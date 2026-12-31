@@ -345,7 +345,8 @@ class R13Tests(unittest.TestCase):
         self.assertIn("parity: 02-home-dark is not a r13 frame", err)
 
     def test_r13_lines_lists_every_frame_without_a_line(self):
-        code, out, _ = run_main("lines", "--design", "r13")
+        with tempfile.NamedTemporaryFile("w", suffix=".txt") as empty:
+            code, out, _ = run_main("lines", "--design", "r13", "--manifest", empty.name)
         self.assertEqual(code, 0)
         self.assertEqual(len(out.splitlines()), 33)
 
