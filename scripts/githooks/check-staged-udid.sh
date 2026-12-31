@@ -17,12 +17,8 @@ in_scope() {
 check_one() {
   local file="$1"
   in_scope "$file" || return 0
-  local line hits=""
-  while IFS= read -r line; do
-    if [[ "$line" == +* && "$line" != "+++"* ]] && grep -qE "$pattern" <<<"$line"; then
-      hits+="$line"$'\n'
-    fi
-  done < <(git diff --cached --unified=0 --diff-filter=ACM -- "$file")
+  local hits
+  hits="$(git diff --cached --unified=0 --diff-filter=ACM -- "$file" | grep -E "^\\+.*$pattern" | grep -vE '^\+\+\+' || true)"
   if [[ -n "$hits" ]]; then
     echo "error: $file adds a simulator UDID; resolve it at run time with scripts/gold-sim-udid.sh or scripts/resolve-ios-sim.sh" >&2
     printf '%s\n' "$hits" >&2

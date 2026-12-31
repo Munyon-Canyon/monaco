@@ -199,7 +199,7 @@ rules:
     covers: [A17]
   - id: A18
     title: "each PR stands alone"
-    text: "Run `monacoctl agents check` before every push; each PR builds and passes it on its own, and CI runs the full suite on the top PR of a stack only, so lower PRs are proven by `agents check`."
+    text: "Run `monacoctl agents check` before every push; each PR builds and passes it on its own, and CI runs the full suite on the top PR of a stack only, so lower PRs are proven by `agents check`. A diff that only adds or edits files under `docs/` passes at once and needs no `.bin` tools."
     audience: all
     surface: [agents-md]
     enforced_by: prose

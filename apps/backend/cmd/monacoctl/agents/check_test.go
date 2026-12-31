@@ -364,6 +364,55 @@ func TestCheck_aChangeToAFileAScriptsTestReadsRunsThatTest(t *testing.T) {
 	}
 }
 
+func TestCheck_aDocsOnlyDiffPassesWithoutBuildingOrRunningARow(t *testing.T) {
+	t.Parallel()
+	const page = "docs/design/system/README.md"
+	cases := []struct {
+		name    string
+		changed map[string]string
+		skipped bool
+	}{
+		{"docs alone", map[string]string{page: "page\n", "docs/design/system/system.html": "<p>\n"}, true},
+		{"docs with a script", map[string]string{page: "page\n", "scripts/a.py": "a = 1\n"}, false},
+		{"docs with Go", map[string]string{page: "page\n", "apps/backend/internal/a/a.go": "package a\n"}, false},
+		{"a folder that only starts like docs", map[string]string{"docsite/a.md": "page\n"}, false},
+		{"a journey", map[string]string{"docs/journeys/auth/note.md": "notes\n"}, false},
+		{"an agent brief", map[string]string{"docs/agents/owner.md": "brief\n"}, false},
+		{"the platform doc", map[string]string{"docs/architecture/backend-platform.md": "rules\n"}, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			h := newCheckHarness(t)
+			h.affected = "./internal/a\n"
+			tree := h.commit(t, tc.changed)
+			code, stdout, stderr := h.check(t)
+			said := strings.Contains(stdout, "docs only, nothing to check")
+			if code != 0 || said != tc.skipped || (h.laneBuilds == 0) != tc.skipped {
+				t.Fatalf("check: %d %q %q, %d lane builds", code, stdout, stderr, h.laneBuilds)
+			}
+			if _, err := os.Stat(h.Env(t).statePath("checks", strings.TrimSpace(tree))); err != nil {
+				t.Fatalf("the push guard finds no record: %v", err)
+			}
+		})
+	}
+}
+
+func TestCheck_aDocsOnlyDiffFailsWhenItsRecordCannotBeWritten(t *testing.T) {
+	t.Parallel()
+	h := newCheckHarness(t)
+	h.commit(t, map[string]string{"docs/design/system/README.md": "page\n"})
+	checks := h.stateDir(t, "checks")
+	if err := os.RemoveAll(checks); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, checks, "")
+	code, stdout, stderr := h.check(t)
+	if code != 1 || !strings.Contains(stderr, "write "+checks) || strings.Contains(stdout, "docs only") {
+		t.Fatalf("check: %d %q %q", code, stdout, stderr)
+	}
+}
+
 func TestCheck_aDeletedOrRenamedFileRunsTheCitedPathTests(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

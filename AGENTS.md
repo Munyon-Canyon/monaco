@@ -28,7 +28,7 @@
 - Repo onboarding must be machine-agnostic—another dev clones, decrypts, and runs the same way; prune machine-specific docs or commands.
 - Ship each ticket as one PR, or a short stack of small PRs, never one large PR.
 - Branch from `staging`, push with `git push -u origin <branch>`, open the PR with `gh pr create --base staging --draft`, then set the body with `scripts/pr-body.sh`.
-- Run `monacoctl agents check` before every push; each PR builds and passes it on its own, and CI runs the full suite on the top PR of a stack only, so lower PRs are proven by `agents check`.
+- Run `monacoctl agents check` before every push; each PR builds and passes it on its own, and CI runs the full suite on the top PR of a stack only, so lower PRs are proven by `agents check`. A diff that only adds or edits files under `docs/` passes at once and needs no `.bin` tools.
 - There is no PR size cap; split a branch only when the split helps a reader.
 - The PR format check is advisory: `pr-format.yml` warns and stays green, and `scripts/pr-body.sh` sets the body even when the check finds problems, so fix findings when convenient and never loop on them.
 - PR titles say what the PR changes, present tense, with no issue number or commit-type prefix (link the issue under Why), and bodies follow `.github/pull_request_template.md` (pr-summary style: TLDR, Why, What changed, Proof, What came up, Reviewer focus), set with `scripts/pr-body.sh <pr> "<title>" <file>`, which runs the PR format check and marks the draft ready.
