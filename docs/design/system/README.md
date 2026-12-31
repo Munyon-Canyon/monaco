@@ -11,7 +11,14 @@ The page has two halves. **Primitives** are final. **Combined** shows primitives
 - Dark only.
 - Orbs in amber, copper and green are background. They never sit behind bare text, and their colours are not used on buttons.
 - Controls, bars, sheets and toasts are glass lit from above. Cards are solid. Nothing you can press is flat, disabled controls included.
+- A button has a thin edge under it and sinks onto that edge when pressed. Round glass buttons and hold to vote have no edge.
+- A card goes only around something you act on or a key number. Lists sit straight on the page.
+- Corners have three sizes: 26 for a card, 14 inside a card, and fully round for controls. A sheet uses 49 and a pop-up uses 38. Small pictures scale down.
 - An inside corner is the outside corner minus the gap between them.
+- A balance is 40 pt with a label above it and small grey cents. An amount being typed is 52 pt.
+- Labels are outlines with no fill. The result of a trade or transfer is a small badge on its picture.
+- A cabal's row shows a small chart of its week.
+- The tab bar has Home, Cabals, Markets and Profile, with a round Propose button beside it.
 - Inter for text and numbers, with equal-width digits.
 - Bright green means money went up. A button that retries failed money or a failed trade is red.
 - The ribbon is the only chart. There are no candle charts.
