@@ -2,67 +2,29 @@ import MonacoAPI
 import MonacoCore
 import SwiftUI
 
-private struct SolidSheetBackground: ViewModifier {
-    let isSolid: Bool
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if isSolid {
-            content.presentationBackground(MonacoTheme.canvas)
-        } else {
-            content
-        }
-    }
-}
-
 struct ProposeReviewScreen: View {
+    let service: MonacoCore.ProposeService
+    let cabalID: String
+    let draft: MonacoCore.ProposalDraft
+    let preview: MonacoCore.ProposePreview
+    let trade: MonacoCore.ProposeTrade
+    var buyName: String?
+    var bestChain: MonacoCore.AssetBestChain?
+    var logoURL: URL?
+    let memory: MonacoCore.ProposeReviewMemory
+    var sendsOnAppear = false
+
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.hostMainTab) private var hostMainTab
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @MonacoReduceTransparency private var reduceTransparency
-    @FocusState private var thesisFocused: Bool
+    @FocusState private var isWriting: Bool
     @State private var model: MonacoCore.ProposeReviewModel?
     @State private var cabalFailed = false
-    @State private var showsMarketOrder = false
-    @Binding private var isSending: Bool
-    @Binding private var isWriting: Bool
-    private let service: MonacoCore.ProposeService
-    private let cabalID: String
-    private let draft: MonacoCore.ProposalDraft
-    private let preview: MonacoCore.ProposePreview
-    private let trade: MonacoCore.ProposeTrade
-    private let buyName: String?
-    private let bestChain: MonacoCore.AssetBestChain?
-    private let logoURL: URL?
-    private let memory: MonacoCore.ProposeReviewMemory
-    private let sendsOnAppear: Bool
-    private let focusesThesis: Bool
-    private let onChangeCabal: (() -> Void)?
 
-    init(
-        service: MonacoCore.ProposeService, cabalID: String, draft: MonacoCore.ProposalDraft,
-        preview: MonacoCore.ProposePreview, trade: MonacoCore.ProposeTrade, buyName: String? = nil,
-        bestChain: MonacoCore.AssetBestChain? = nil, logoURL: URL? = nil, memory: MonacoCore.ProposeReviewMemory,
-        isSending: Binding<Bool> = .constant(false), isWriting: Binding<Bool> = .constant(false),
-        sendsOnAppear: Bool = false, focusesThesis: Bool = false, onChangeCabal: (() -> Void)? = nil
-    ) {
-        self.focusesThesis = focusesThesis
-        self.onChangeCabal = onChangeCabal
-        self.buyName = buyName
-        self.bestChain = bestChain
-        self.logoURL = logoURL
-        self.memory = memory
-        self.sendsOnAppear = sendsOnAppear
-        self.service = service
-        self.cabalID = cabalID
-        self.draft = draft
-        self.preview = preview
-        self.trade = trade
-        _isSending = isSending
-        _isWriting = isWriting
-    }
+    static let boxHeight: CGFloat = 200
+    private static let boxInset: CGFloat = 18
+    private static let boxLines = 5
+    private static let lineGap: CGFloat = 4
 
     var body: some View {
         Group {
@@ -75,19 +37,20 @@ struct ProposeReviewScreen: View {
                 ProposeReviewSkeleton()
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .monacoCanvas()
+        .monacoTabBarHidden()
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(model?.isSending == true || model?.proposalID != nil)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Color.clear.frame(width: 1, height: MonacoTheme.Size.buttonSmall).accessibilityHidden(true)
+            }
+        }
         .task { await load() }
-        .onChange(of: model?.isSending ?? false) { _, sending in isSending = sending }
-        .onChange(of: thesisFocused) { _, focused in isWriting = focused }
-        .onChange(of: isWriting) { _, writing in if !writing { thesisFocused = false } }
-        .onDisappear { if model?.proposalID != nil { closeFlow() } }
-        .modifier(SolidSheetBackground(isSolid: reduceTransparency))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("propose-review-screen")
     }
-
-    private var tab: MainTab { hostMainTab ?? environment.navigator.selectedTab }
-
-    private func closeFlow() { environment.navigator.closeProposeFlow(in: tab) }
 
     @ViewBuilder
     private func content(_ model: MonacoCore.ProposeReviewModel) -> some View {
@@ -101,130 +64,148 @@ struct ProposeReviewScreen: View {
     private func sent(_ model: MonacoCore.ProposeReviewModel, proposalID: String) -> some View {
         OutcomeView(tone: .done, title: ProposeFlowCopy.proposalSentTitle, message: model.sentMessage) {
             Button(ProposeFlowCopy.viewProposal) {
-                closeFlow()
+                let tab = hostMainTab ?? environment.navigator.selectedTab
+                environment.navigator.closeProposeFlow(in: tab)
                 environment.navigator.open(ProposalRoute(proposalID: proposalID), in: tab)
-                dismiss()
             }
             .buttonStyle(.monacoPrimary)
             .padding(.horizontal, MonacoTheme.Space.gutter)
             .accessibilityIdentifier("propose-review-view-proposal")
         }
         .frame(maxHeight: .infinity)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                MonacoGlassButton(systemImage: "xmark", accessibilityLabel: "Close") {
+                    environment.navigator.closeProposeFlow(in: hostMainTab ?? environment.navigator.selectedTab)
+                }
+                .accessibilityIdentifier("propose-review-close")
+            }
+            .withoutGlass()
+        }
         .accessibilityIdentifier("propose-review-sent")
     }
 
     private func form(_ model: MonacoCore.ProposeReviewModel) -> some View {
-        let writing = thesisFocused
-        return ScrollView {
+        ScrollView {
             VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
-                if writing { foldedTrade(model) }
-                thesisBox(model)
-                if !writing {
-                    tradeCard(model)
-                    if model.isPreIpoBuy {
-                        ProposalPreIpoLedger(
-                            lines: model.preIpoLedger, eligibility: .eligible, showsEligibility: false,
-                            identifier: "propose-review-preipo-ledger")
-                    } else {
-                        factsLine(model)
-                    }
+                tradeRow(model)
+                reasonBox(model)
+                if model.isPreIpoBuy {
+                    ProposalPreIpoLedger(
+                        lines: model.preIpoLedger, eligibility: .eligible, showsEligibility: false,
+                        identifier: "propose-review-preipo-ledger")
                 }
             }
             .padding(.horizontal, MonacoTheme.Space.gutter)
             .padding(.vertical, MonacoTheme.Space.s)
-            .animation(Self.swap(reduceMotion: reduceMotion), value: writing)
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) { footer(model, writing: writing) }
-        .sheet(isPresented: $showsMarketOrder) {
-            MonacoInfoSheet(
-                title: ProposeFlowCopy.marketOrderTitle, message: ProposeFlowCopy.marketOrderBody, rows: [],
-                identifier: "propose-review-market-order")
+        .safeAreaInset(edge: .bottom) { footer(model) }
+        .task {
+            guard !sendsOnAppear, !dynamicTypeSize.isAccessibilitySize else { return }
+            isWriting = true
         }
     }
 
-    private func assetRow(_ model: MonacoCore.ProposeReviewModel) -> some View {
-        let stacked = dynamicTypeSize.isAccessibilitySize
+    private func tradeRow(_ model: MonacoCore.ProposeReviewModel) -> some View {
         let layout =
-            stacked
+            dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: MonacoTheme.Space.s))
             : AnyLayout(HStackLayout(spacing: MonacoTheme.Space.sm))
         return layout {
-            assetTitle(model)
-            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
-            VStack(alignment: stacked ? .leading : .trailing, spacing: MonacoTheme.Space.xs) {
-                Text(model.amountLabel).moneyFigure(.large).foregroundStyle(MonacoTheme.ink).minimumScaleFactor(0.6)
-                    .lineLimit(1)
-                if let treasury = model.treasuryLine {
-                    Text(treasury).font(MonacoTheme.Typo.subhead).foregroundStyle(MonacoTheme.secondaryText)
-                        .accessibilityIdentifier("propose-review-treasury")
-                }
+            StockMark(
+                symbol: model.symbol, displayName: model.assetDisplayName, assetKind: model.assetKind,
+                size: ProposeAmountScreen.markSize, logoURL: logoURL)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(model.tradeTitle)
+                    .font(MonacoTheme.Typo.title)
+                    .foregroundStyle(MonacoTheme.primaryText)
+                Text(model.tradeLine)
+                    .font(MonacoTheme.Typo.subhead)
+                    .foregroundStyle(MonacoTheme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .monacoPrivate()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let amount = model.tradeAmount {
+                Text(amount)
+                    .font(MonacoTheme.Typo.title)
+                    .foregroundStyle(MonacoTheme.primaryText)
+                    .monacoPrivateFigure()
             }
         }
-        .padding(.vertical, MonacoTheme.Space.sm)
+        .minimumScaleFactor(0.7)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("propose-review-header")
     }
 
-    private func cabalRow(_ model: MonacoCore.ProposeReviewModel) -> some View {
-        HStack(spacing: MonacoTheme.Space.sm) {
-            HStack(spacing: MonacoTheme.Space.sm) {
-                CabalMark(groupId: cabalID, name: model.cabal.name, size: 32)
-                VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
-                    Text(model.cabal.name).font(MonacoTheme.Typo.headline).foregroundStyle(MonacoTheme.ink)
+    private func reasonBox(_ model: MonacoCore.ProposeReviewModel) -> some View {
+        VStack(alignment: .trailing, spacing: MonacoTheme.Space.s) {
+            ZStack(alignment: .topLeading) {
+                if model.thesis.isEmpty {
+                    Text(model.thesisPrompt)
+                        .foregroundStyle(MonacoTheme.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(model.cabalLine).font(MonacoTheme.Typo.subhead).foregroundStyle(MonacoTheme.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityHidden(true)
                 }
+                TextField("", text: Binding(get: { model.thesis }, set: { model.setThesis($0) }), axis: .vertical)
+                    .lineLimit(1...Self.boxLines)
+                    .focused($isWriting)
+                    .accessibilityLabel(model.thesisPrompt)
+                    .accessibilityHint(Self.thesisHint)
+                    .accessibilityIdentifier("propose-review-thesis-field")
             }
-            .accessibilityElement(children: .combine)
-            Spacer(minLength: 0)
-            if let onChangeCabal {
-                Button(ProposeFlowCopy.changeCabal, action: onChangeCabal)
-                    .buttonStyle(.monacoText)
-                    .disabled(model.isSending)
-                    .accessibilityIdentifier("propose-review-change-cabal")
+            .font(MonacoTheme.Typo.writing)
+            .lineSpacing(Self.lineGap)
+            .foregroundStyle(MonacoTheme.primaryText)
+            .tint(MonacoTheme.primaryText)
+            .disabled(model.isSending)
+            .padding(.horizontal, Self.boxInset)
+            .padding(.vertical, MonacoTheme.Space.m)
+            .frame(maxWidth: .infinity, minHeight: Self.boxHeight, alignment: .topLeading)
+            .monacoCarved(in: RoundedRectangle(cornerRadius: MonacoTheme.Radius.card, style: .continuous))
+            .contentShape(Rectangle())
+            .onTapGesture { isWriting = true }
+            .monacoPrivate()
+            if let counter = model.thesisCounter {
+                Text(counter)
+                    .font(MonacoTheme.Typo.caption.monospacedDigit())
+                    .foregroundStyle(MonacoTheme.secondaryText)
+                    .accessibilityLabel(Self.counterSpeech(counter))
+                    .accessibilityIdentifier("propose-review-thesis-counter")
             }
         }
-        .padding(.vertical, MonacoTheme.Space.sm)
     }
 
-    private func footer(_ model: MonacoCore.ProposeReviewModel, writing: Bool) -> some View {
+    private func footer(_ model: MonacoCore.ProposeReviewModel) -> some View {
         VStack(spacing: MonacoTheme.Space.sm) {
-            if model.errorMessage != nil { errorNotice(model) }
-            HStack(spacing: 0) {
-                if writing { Spacer(minLength: 0) }
-                Button {
-                    Task { await model.send() }
-                } label: {
-                    Label(model.sendTitle, systemImage: "paperplane.fill")
-                }
-                .buttonStyle(.monacoPrimary)
-                .monacoFullWidthButtons(!writing)
-                .fixedSize(horizontal: writing, vertical: false)
-                .disabled(!model.canSend)
-                .accessibilityIdentifier("propose-review-send")
+            if let message = model.errorMessage {
+                MonacoNotice(
+                    .error, title: message == model.errorNotice ? nil : model.errorNotice, message: message
+                )
+                .accessibilityIdentifier("propose-review-error-notice")
             }
             if let problem = model.chainProblem {
                 Text(problem).font(MonacoTheme.Typo.subhead).foregroundStyle(MonacoTheme.secondaryText)
                     .accessibilityIdentifier("propose-review-chain-problem")
             }
+            MonacoSlideToSend(title: model.sendTitle) {
+                isWriting = false
+                await model.send()
+            }
+            .disabled(!model.canSend)
+            .accessibilityIdentifier("propose-review-send")
         }
         .padding(.horizontal, MonacoTheme.Space.gutter)
-        .padding(.top, MonacoTheme.Space.sm)
-        .padding(.bottom, MonacoTheme.Space.s)
-        .frame(maxWidth: .infinity)
-        .background(MonacoTheme.sheetSurface)
+        .padding(.vertical, MonacoTheme.Space.sm)
+        .background(MonacoTheme.canvas)
     }
 
-    @ViewBuilder
-    private func errorNotice(_ model: MonacoCore.ProposeReviewModel) -> some View {
-        let detail = model.errorMessage.flatMap { $0 == model.errorNotice ? nil : $0 }
-        MonacoNotice(
-            .error, title: detail == nil ? nil : model.errorNotice, message: detail ?? model.errorNotice
-        )
-        .accessibilityIdentifier("propose-review-error-notice")
+    static var thesisHint: String { "Optional. Up to \(MonacoCore.ProposeReasonRules.thesisLimit) characters." }
+
+    static func counterSpeech(_ counter: String) -> String {
+        counter.replacingOccurrences(of: " / ", with: " of ") + " characters"
     }
 
     private func preIpoProfile() async -> PreIpoDetail.Profile? {
@@ -258,192 +239,6 @@ struct ProposeReviewScreen: View {
     }
 }
 
-extension ProposeReviewScreen {
-    static func swap(reduceMotion: Bool) -> Animation {
-        reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.3, dampingFraction: 0.85)
-    }
-
-    private func tradeCard(_ model: MonacoCore.ProposeReviewModel) -> some View {
-        VStack(spacing: 0) {
-            assetRow(model)
-            MonacoRule()
-            cabalRow(model)
-        }
-        .padding(.horizontal, MonacoTheme.Space.gutter)
-        .background(
-            RoundedRectangle(cornerRadius: MonacoTheme.Radius.card, style: .continuous)
-                .fill(MonacoTheme.surfaceSunken)
-        )
-        .environment(\.monacoKeyRowsInset, true)
-        .transition(.opacity)
-    }
-
-    private func foldedTrade(_ model: MonacoCore.ProposeReviewModel) -> some View {
-        let stacked = dynamicTypeSize.isAccessibilitySize
-        let layout =
-            stacked
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MonacoTheme.Space.s))
-            : AnyLayout(HStackLayout(spacing: MonacoTheme.Space.s))
-        return layout {
-            StockMark(
-                symbol: model.symbol, displayName: model.assetDisplayName, assetKind: model.assetKind,
-                size: Self.foldedMarkSize, logoURL: logoURL)
-            (Text(model.foldedTradeLine).font(MonacoTheme.Typo.headline).foregroundStyle(MonacoTheme.ink)
-                + Text(" · \(model.cabal.name)").font(MonacoTheme.Typo.subhead)
-                .foregroundStyle(MonacoTheme.secondaryText))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("propose-review-trade-folded")
-        .transition(.opacity)
-    }
-
-    static let foldedMarkSize: CGFloat = 24
-    static let thesisMinHeight: CGFloat = 96
-
-    private func thesisBox(_ model: MonacoCore.ProposeReviewModel) -> some View {
-        let stacked = dynamicTypeSize.isAccessibilitySize
-        let face = model.cabal.faces[environment.viewer?.userID ?? ""]
-        let profile = environment.sessionStore.profile
-        let avatar = MonacoAvatar(
-            photoURL: face?.photoURL ?? profile?.photoURL?.absoluteString,
-            displayName: face?.name ?? profile?.displayName ?? "", size: Self.avatarSize,
-            seed: environment.viewer?.userID
-        )
-        .accessibilityHidden(true)
-        let field = TextField(
-            "", text: Binding(get: { model.thesis }, set: { model.setThesis($0) }),
-            prompt: Text(model.thesisPrompt).foregroundStyle(MonacoTheme.secondaryText), axis: .vertical
-        )
-        .lineLimit(1...8)
-        .font(MonacoTheme.Typo.body)
-        .foregroundStyle(MonacoTheme.ink)
-        .tint(MonacoTheme.accent)
-        .focused($thesisFocused)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .accessibilityLabel(model.thesisPrompt)
-        .accessibilityHint(Self.thesisHint)
-        .accessibilityIdentifier("propose-review-thesis-field")
-        return Group {
-            if stacked {
-                VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-                    HStack {
-                        avatar
-                        Spacer(minLength: 0)
-                        optionalLabel(model)
-                    }
-                    field
-                }
-            } else {
-                HStack(alignment: .top, spacing: MonacoTheme.Space.sm) {
-                    avatar
-                    field
-                    optionalLabel(model)
-                }
-            }
-        }
-        .padding(MonacoTheme.Space.m)
-        .padding(.bottom, model.thesisCounter == nil ? 0 : MonacoTheme.Space.m)
-        .frame(maxWidth: .infinity, minHeight: Self.thesisMinHeight, alignment: .topLeading)
-        .background(
-            RoundedRectangle(cornerRadius: MonacoTheme.Radius.card, style: .continuous)
-                .fill(MonacoTheme.surfaceSunken)
-        )
-        .overlay(alignment: .bottomTrailing) {
-            counter(model).padding(MonacoTheme.Space.m)
-        }
-        .contentShape(Rectangle())
-        .onTapGesture { thesisFocused = true }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("propose-review-thesis")
-        .task {
-            guard focusesThesis else { return }
-            try? await Task.sleep(for: .milliseconds(400))
-            thesisFocused = true
-        }
-    }
-
-    private func optionalLabel(_ model: MonacoCore.ProposeReviewModel) -> some View {
-        Text(model.thesisOptionalLabel).font(MonacoTheme.Typo.subhead).foregroundStyle(MonacoTheme.secondaryText)
-            .accessibilityHidden(true)
-    }
-
-    @ViewBuilder
-    private func counter(_ model: MonacoCore.ProposeReviewModel) -> some View {
-        if let text = model.thesisCounter {
-            Text(text).font(MonacoTheme.Typo.caption).foregroundStyle(MonacoTheme.secondaryText)
-                .monospacedDigit()
-                .accessibilityLabel(Self.counterSpeech(text))
-                .accessibilityIdentifier("propose-review-thesis-counter")
-        }
-    }
-
-    static let avatarSize: CGFloat = 32
-
-    static var thesisHint: String { "Optional. Up to \(MonacoCore.ProposeReasonRules.thesisLimit) characters." }
-
-    static func counterSpeech(_ counter: String) -> String {
-        counter.replacingOccurrences(of: " / ", with: " of ") + " characters"
-    }
-
-    @ViewBuilder
-    func factsLine(_ model: MonacoCore.ProposeReviewModel) -> some View {
-        let leading = model.factsLeading
-        let trailing = model.factsTrailing
-        if !leading.isEmpty || !trailing.isEmpty {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: MonacoTheme.Space.sm) {
-                    Text(leading)
-                    Spacer(minLength: 0)
-                    Text(trailing)
-                }
-                VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
-                    Text(leading)
-                    Text(trailing)
-                }
-            }
-            .font(MonacoTheme.Typo.subhead)
-            .foregroundStyle(MonacoTheme.secondaryText)
-            .padding(.horizontal, MonacoTheme.Space.gutter)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("propose-review-facts")
-        }
-    }
-
-    private func assetTitle(_ model: MonacoCore.ProposeReviewModel) -> some View {
-        let layout =
-            dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MonacoTheme.Space.s))
-            : AnyLayout(HStackLayout(spacing: MonacoTheme.Space.sm))
-        return layout {
-            StockMark(
-                symbol: model.symbol, displayName: model.assetDisplayName, assetKind: model.assetKind,
-                size: ProposeAmountScreen.markSize, logoURL: logoURL)
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
-                Text(model.assetDisplayName).font(MonacoTheme.Typo.headline).foregroundStyle(MonacoTheme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: MonacoTheme.Space.xs) {
-                    Text(model.assetLine).font(MonacoTheme.Typo.subhead).foregroundStyle(MonacoTheme.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if !model.isSell {
-                        Button {
-                            showsMarketOrder = true
-                        } label: {
-                            Image(systemName: MonacoIcon.info.symbol).foregroundStyle(MonacoTheme.secondaryText)
-                        }
-                        .frame(minWidth: CommentRowMetrics.replyTarget, minHeight: CommentRowMetrics.replyTarget)
-                        .contentShape(Rectangle())
-                        .padding(.vertical, -(CommentRowMetrics.replyTarget - MonacoTheme.Space.m) / 2)
-                        .accessibilityLabel(ProposeFlowCopy.marketOrderTitle)
-                        .accessibilityIdentifier("propose-review-market-order-info")
-                    }
-                }
-            }
-        }
-    }
-}
-
 private struct ProposeReviewSkeleton: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
@@ -456,9 +251,7 @@ private struct ProposeReviewSkeleton: View {
                     SkeletonBar(width: nil)
                 }
             }
-            SkeletonBar(width: nil)
-            ForEach(0..<3, id: \.self) { _ in SkeletonBar(width: nil) }
-            ForEach(0..<2, id: \.self) { _ in SkeletonBar(width: nil) }
+            SkeletonBlock(width: nil, height: ProposeReviewScreen.boxHeight, radius: MonacoTheme.Radius.card)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, MonacoTheme.Space.gutter)

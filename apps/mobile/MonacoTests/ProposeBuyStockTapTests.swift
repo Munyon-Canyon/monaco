@@ -18,7 +18,7 @@ struct ProposeBuyStockTapTests {
         try Self.setAutomation(enabled: true)
         defer { try? Self.setAutomation(enabled: false) }
         let (window, navigation) = try Self.window(
-            hosting: ProposeBuyStockView(cabalID: "cabal-1", makeModel: { _ in model }))
+            hosting: ProposePickStockView(cabalID: "cabal-1", makeModel: { _ in model }))
         defer { TestWindow.close(window) }
         try #require(await Self.eventually { !model.rows.isEmpty }, "the list never loaded")
 
@@ -43,7 +43,7 @@ struct ProposeBuyStockTapTests {
         try AccessibilityTree.setAutomation(enabled: enabled)
     }
 
-    private static func window(hosting view: ProposeBuyStockView) throws -> (UIWindow, UINavigationController) {
+    private static func window(hosting view: ProposePickStockView) throws -> (UIWindow, UINavigationController) {
         let scene = try #require(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
             "the test host has no window scene"

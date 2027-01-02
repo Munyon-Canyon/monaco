@@ -9,6 +9,7 @@ struct GalleryControlsPage: View {
             GalleryProfitFigureSample()
             GalleryVoteSamples()
             GalleryButtonSamples()
+            GallerySlideSamples()
             GalleryCompactSamples()
             GalleryDockSamples()
             GallerySelectionSamples()
@@ -38,6 +39,17 @@ struct GalleryButtonRow<Style: ButtonStyle>: View {
                 }
                 .buttonStyle(style)
                 .disabled(true)
+            }
+        }
+    }
+}
+
+private struct GallerySlideSamples: View {
+    var body: some View {
+        GalleryGroup(title: "Slide to send") {
+            VStack(spacing: MonacoTheme.Space.s) {
+                MonacoSlideToSend(title: "Slide to send to vote") { try? await Task.sleep(for: .seconds(2)) }
+                MonacoSlideToSend(title: "Slide to send to vote") {}.disabled(true)
             }
         }
     }

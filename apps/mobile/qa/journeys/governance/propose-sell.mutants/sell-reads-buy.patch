@@ -1,18 +1,18 @@
 journey: governance/propose-sell
 expect-fail: S1
 
-A sell review reads "Buy at the market price" on the asset row. S1.5 expects "Sell at the market price", so it must fail.
+A sell reads "Buy AAPL" on the trade row. S1.5 expects "Sell AAPL", so it must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
 diff --git a/packages/mobile-core/Sources/MonacoCore/Propose/ProposeReviewModel+Frame.swift b/packages/mobile-core/Sources/MonacoCore/Propose/ProposeReviewModel+Frame.swift
 --- a/packages/mobile-core/Sources/MonacoCore/Propose/ProposeReviewModel+Frame.swift
 +++ b/packages/mobile-core/Sources/MonacoCore/Propose/ProposeReviewModel+Frame.swift
-@@ -9,7 +9,7 @@ extension ProposeReviewModel {
+@@ -10,7 +10,7 @@
+         ProposeReasonRules.showsCounter(for: thesis) ? "\(thesis.count) / \(ProposeReasonRules.thesisLimit)" : nil
      }
  
-     public var assetLine: String {
--        guard isPreIpoBuy else { return "\(operation) at the market price" }
-+        guard isPreIpoBuy else { return "Buy at the market price" }
-         guard let shares = estimatedShares else { return "Buy at the estimate" }
-         return "Buy \(shares.value) sh at the estimate"
-     }
+-    public var tradeTitle: String { "\(operation) \(assetName)" }
++    public var tradeTitle: String { "Buy \(assetName)" }
+ 
+     public var tradeLine: String {
+         if isSell { return "\(cabal.name) · \(heroAmount)" }

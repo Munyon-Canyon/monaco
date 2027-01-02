@@ -182,6 +182,23 @@ final class StocksTabMarketsTests: XCTestCase {
 }
 
 extension StocksTabMarketsTests {
+    func testThePickerKeepsEveryStockApartFromPopularAndMovers() async throws {
+        let transport = PrefixTransport([
+            ("/v1/assets?filter=all", try Self.page(["NVDAx": 10])),
+            ("/v1/assets?filter=movers", try Self.page(["TSLAx": -240])),
+            ("/v1/assets?filter=popular", try Self.page(["AAPLx": 120])),
+        ])
+        let model = makeModel(transport, symbols: [])
+
+        await model.loadPicker()
+
+        XCTAssertEqual(model.all.rows.map(\.symbol), ["NVDAx"])
+        XCTAssertEqual(model.stocks.rows.map(\.symbol), ["AAPLx"])
+        XCTAssertEqual(model.movers.map(\.symbol), ["TSLAx"])
+    }
+}
+
+extension StocksTabMarketsTests {
     func testThePreIpoRoundLineSaysWhatTheCompanyIsValuedAtAndWhen() async throws {
         let today = Date(timeIntervalSince1970: 1_793_750_400)
         func line(_ valuation: String?, _ round: String?, _ estimate: String? = nil) -> String {

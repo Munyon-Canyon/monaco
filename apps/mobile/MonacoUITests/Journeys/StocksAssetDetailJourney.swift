@@ -2,7 +2,7 @@ import XCTest
 
 enum StocksAssetDetailJourney {
     static let id = "stocks/asset-detail"
-    static let version = 20
+    static let version = 21
 
     static let alpha = StocksBrowseJourney.alpha
     static let preIpo = StocksBrowseJourney.preIpo
@@ -168,8 +168,8 @@ enum StocksAssetDetailJourney {
         }
         XCTAssertTrue(header.waitForExistence(timeout: 10), "S1.9: no stock header on Amount")
         XCTAssertEqual(
-            header.label, "Buy \(alpha.name)",
-            "S1.9: the Amount header reads '\(header.label)', not 'Buy \(alpha.name)'")
+            header.label, "Buy \(alpha.ticker)",
+            "S1.9: the Amount header reads '\(header.label)', not 'Buy \(alpha.ticker)'")
         app.element("amount-keypad-close").tap()
         XCTAssertTrue(
             app.element("asset-detail-root").waitForExistence(timeout: 10),
@@ -257,8 +257,8 @@ enum StocksAssetDetailJourney {
             let header = app.element("propose-amount-operation")
             XCTAssertTrue(header.waitForExistence(timeout: 10), "S5.3: no stock header on Amount")
             XCTAssertEqual(
-                header.label, "Sell \(alpha.name)",
-                "S5.3: the Amount header reads '\(header.label)', not 'Sell \(alpha.name)'")
+                header.label, "Sell \(alpha.ticker)",
+                "S5.3: the Amount header reads '\(header.label)', not 'Sell \(alpha.ticker)'")
         }
     }
 
