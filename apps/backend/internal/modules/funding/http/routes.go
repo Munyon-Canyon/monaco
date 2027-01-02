@@ -40,7 +40,7 @@ type userHandler func(w http.ResponseWriter, r *http.Request, userID uuid.UUID)
 func (a API) Routes() map[string]http.Handler {
 	return map[string]http.Handler{
 		"POST /v1/webhooks/solana":               http.HandlerFunc(a.receiveBalanceWebhook),
-		"POST /v1/onramp/sessions":               a.signedIn(a.once(a.createOnrampSession)),
+		"POST /v1/onramp/sessions":               a.signedIn(a.createOnrampSession),
 		"POST /v1/onramp/sessions/exchange":      http.HandlerFunc(a.exchangeOnrampToken),
 		"PATCH /v1/onramp/sessions/{id}":         a.signedIn(a.reportOnrampStatus),
 		"POST /v1/me/withdrawals/authorizations": a.signedIn(a.once(a.authorizeWithdrawal)),

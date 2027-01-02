@@ -311,8 +311,9 @@ func TestALinkTokenIsGivenOnceAndNeverStored(t *testing.T) {
 	w := newWorld(t)
 	session := w.newSession()
 	var isStored bool
-	must(t, w.uow.QueryRow(t.Context(), `SELECT bool_or(detail::text LIKE '%' || $1 || '%') FROM money_ops`,
-		session.LinkToken).Scan(&isStored))
+	must(t, w.uow.QueryRow(t.Context(), `SELECT EXISTS (SELECT FROM money_ops m WHERE m::text LIKE '%' || $1 || '%')
+		OR EXISTS (SELECT FROM idempotency_keys k WHERE convert_from(k.response_body, 'UTF8') LIKE '%' || $1 || '%')
+		OR EXISTS (SELECT FROM events e WHERE e::text LIKE '%' || $1 || '%')`, session.LinkToken).Scan(&isStored))
 	w.require("stored in the clear", isStored, false)
 	_, err := w.app.CreateOnrampSession(t.Context(), w.ana.id, "key")
 	must(t, err)

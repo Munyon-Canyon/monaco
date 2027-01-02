@@ -490,8 +490,7 @@ paths:
         '400': { $ref: '#/components/responses/Error', description: InvalidInput }
         '401': { $ref: '#/components/responses/Error', description: Unauthorized }
         '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
-        '409': { $ref: '#/components/responses/Error', description: Conflict or RequestInProgress }
-        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '409': { $ref: '#/components/responses/Error', description: Conflict. This key already got its link. Start again with a new key. }
         '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
   /v1/onramp/sessions/exchange:
     post:
