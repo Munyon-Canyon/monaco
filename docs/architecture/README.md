@@ -80,10 +80,10 @@ Module allow-list (`ALLOWED` above). A module may import the `contract` of the m
 # module       may import contract of
 ledger         -
 market         -
-identity       treasury ops
+identity       treasury
 cabal          identity treasury market ops
-governance     identity cabal market treasury trading ops
-social         identity cabal governance trading market ops
+governance     identity cabal market treasury trading
+social         identity cabal governance trading market
 notify         identity cabal governance social trading funding treasury
 ranking        identity cabal market treasury ledger social
 ops            identity
@@ -141,7 +141,7 @@ trading        ledger market identity funding cabal governance treasury
 | `event_deliveries` | platform | Consumer dedupe and dead letters |
 | `idempotency_keys` | platform | |
 | `admin_actions` | ops | Written by the `admin.audit` consumer |
-| `ops_settings` | ops | Global pause and reminder cursor, written through `ops/contract.Settings` |
+| `ops_settings` | ops | Global pause, written through `ops/contract.Settings` |
 
 - The leaderboard is a materialized view owned by ranking. It is not one of the 28.
 - 19 tables from #8478 (identity 4, cabal 2, governance 2, social 6, notify 1, market 2, ops 2) plus 9 money and platform tables here (ledger 5, platform 4) make 28.
