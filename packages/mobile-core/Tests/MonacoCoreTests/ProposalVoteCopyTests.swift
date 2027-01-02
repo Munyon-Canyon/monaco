@@ -102,6 +102,15 @@ final class ProposalVoteCopyTests: XCTestCase {
         XCTAssertNil(ProposalVoteCopy.decidingLine(myVote: ordinary, needed: 5, voters: 8))
     }
 
+    func testTheTurnoutSaysHowManyVotedAndNeverTheSplit() {
+        let now = Date(timeIntervalSince1970: 1_792_662_780)
+        XCTAssertEqual(
+            ProposalVoteCopy.turnoutLine(
+                tally: ProposalTally(yes: 4, no: 1, voters: 8, needed: 5), expiresAt: now.addingTimeInterval(14_400),
+                now: now),
+            "5 of 8 voted \u{00B7} 4h left")
+    }
+
     func testTheReadOnlyLabels() {
         XCTAssertEqual(ProposalVoteCopy.readOnlyLabel(cabalName: "Pilates"), "Pilates members vote")
         XCTAssertEqual(
@@ -109,7 +118,7 @@ final class ProposalVoteCopyTests: XCTestCase {
         XCTAssertEqual(
             ProposalVoteCopy.readOnlyAccessibilityLabel(
                 tally: ProposalTally(yes: 3, no: 0, voters: 7, needed: 4), middle: "Pilates members vote"),
-            "3 yes, 0 no. Pilates members vote. 3 of 7 voted.")
+            "Pilates members vote. 3 of 7 voted.")
     }
 
     func testTheOrdinaryToastCarriesTheOrdinalFromTheVoteResponseAndUndo() {

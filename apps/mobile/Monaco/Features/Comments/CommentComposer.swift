@@ -8,6 +8,7 @@ struct CommentComposerBar<Restricted: View>: View {
     var thesis: String?
     var offersPoll = false
     var asksCabal = false
+    var showsBar = true
     var onDidStandDown: () -> Void = {}
     @ViewBuilder var restricted: () -> Restricted
 
@@ -16,7 +17,7 @@ struct CommentComposerBar<Restricted: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if model.replySheet == nil { bar }
+            if showsBar, model.replySheet == nil { bar }
         }
         .sheet(item: sheetBinding) { target in
             ReplySheet(
@@ -57,11 +58,12 @@ struct CommentComposerBar<Restricted: View>: View {
 extension CommentComposerBar where Restricted == EmptyView {
     init(
         model: CommentsModel, replyOwner: String? = nil, menuItems: [ComposerMenuItem] = [], thesis: String? = nil,
-        offersPoll: Bool = false, asksCabal: Bool = false, onDidStandDown: @escaping () -> Void = {}
+        offersPoll: Bool = false, asksCabal: Bool = false, showsBar: Bool = true,
+        onDidStandDown: @escaping () -> Void = {}
     ) {
         self.init(
             model: model, replyOwner: replyOwner, menuItems: menuItems, thesis: thesis, offersPoll: offersPoll,
-            asksCabal: asksCabal, onDidStandDown: onDidStandDown,
+            asksCabal: asksCabal, showsBar: showsBar, onDidStandDown: onDidStandDown,
             restricted: { EmptyView() })
     }
 }

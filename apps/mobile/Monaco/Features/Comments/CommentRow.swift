@@ -4,16 +4,10 @@ import SwiftUI
 import UIKit
 
 enum CommentThreadLayout {
-    static let avatarSize: CGFloat = MonacoAvatarSize.feed.rawValue
-    static let indentWidth: CGFloat = avatarSize + MonacoTheme.Space.sm
-
-    static func avatarLeading(level: Int) -> CGFloat {
-        MonacoTheme.Space.gutter + CGFloat(max(level, 0)) * indentWidth
-    }
-
-    static func textLeading(level: Int) -> CGFloat {
-        avatarLeading(level: level) + avatarSize + MonacoTheme.Space.sm
-    }
+    static let avatarSize: CGFloat = 40
+    static let rowPadding: CGFloat = 14
+    static let railWidth: CGFloat = 2
+    static let textLeading: CGFloat = MonacoTheme.Space.gutter + avatarSize + MonacoTheme.Space.sm
 }
 
 enum CommentRowMetrics {
@@ -37,6 +31,7 @@ struct CommentRow: View {
     var reactions: [Components.Schemas.Reaction]?
     var isHighlighted = false
     var canReply = true
+    var showsRail = false
     let onReply: () -> Void
     var onToggleReaction: (String) -> Void = { _ in }
     var onDoubleTap: () -> Void = {}
@@ -50,8 +45,6 @@ struct CommentRow: View {
     @ScaledMetric(relativeTo: .callout) private var nameLineHeight: CGFloat = 20
 
     private var canLongPress: Bool { !row.isDeleted && !row.isSystem }
-
-    private var level: Int { row.indentLevel }
 
     private var shownReactions: [Components.Schemas.Reaction] { reactions ?? row.reactions }
 
@@ -84,11 +77,11 @@ struct CommentRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.leading, CommentThreadLayout.avatarLeading(level: level))
-        .padding(.trailing, MonacoTheme.Space.gutter)
-        .padding(.top, MonacoTheme.Space.s)
-        .padding(.bottom, row.canReact ? 0 : MonacoTheme.Space.m)
+        .padding(.horizontal, MonacoTheme.Space.gutter)
+        .padding(.top, CommentThreadLayout.rowPadding)
+        .padding(.bottom, row.canReact ? 0 : CommentThreadLayout.rowPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(alignment: .topLeading) { if showsRail { rail } }
         .background(isHighlighted ? MonacoTheme.surfaceSunken : Color.clear)
         .animation(.easeOut(duration: 0.2), value: isHighlighted)
         .frame(minHeight: CommentRowMetrics.replyTarget, alignment: .top)
@@ -113,6 +106,16 @@ struct CommentRow: View {
             CommentActions(
                 row: row, canReply: canReply, onReply: onReply, onReact: onDoubleTap, onJump: onJump,
                 onReport: onReport, onBlock: onBlock, onDelete: onDelete))
+    }
+
+    private var rail: some View {
+        Capsule()
+            .fill(MonacoTheme.border)
+            .frame(width: CommentThreadLayout.railWidth)
+            .padding(.leading, MonacoTheme.Space.gutter + CommentThreadLayout.avatarSize / 2 - 1)
+            .padding(.top, CommentThreadLayout.rowPadding + CommentThreadLayout.avatarSize + MonacoTheme.Space.xs)
+            .padding(.bottom, MonacoTheme.Space.xs - CommentThreadLayout.rowPadding)
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder private var avatar: some View {
@@ -214,7 +217,7 @@ struct CommentRow: View {
         Button(action: onReply) {
             Text(CommentsCopy.reply)
                 .font(MonacoTheme.Typo.subhead)
-                .foregroundStyle(MonacoTheme.brand)
+                .foregroundStyle(MonacoTheme.secondaryText)
                 .frame(
                     minWidth: CommentRowMetrics.replyTarget, minHeight: CommentRowMetrics.replyTarget,
                     alignment: .leading

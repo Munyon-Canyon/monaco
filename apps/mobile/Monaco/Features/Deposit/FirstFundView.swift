@@ -243,7 +243,7 @@ struct FirstFundContent: View {
                             symbol: vote.symbol, displayName: vote.assetName, assetKind: .stock,
                             size: MonacoRowLayout.baseMarkSize, logoURL: vote.logoURL.flatMap(URL.init(string:)))
                     },
-                    trailing: { CabalLiveCount(yes: vote.yes, no: vote.no) })
+                    trailing: { MonacoRowChevron() })
             }
             .buttonStyle(.monacoRow)
             .accessibilityHint("Opens the proposal")

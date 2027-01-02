@@ -14,8 +14,6 @@ public struct CabalInvitePreview: Equatable, Sendable {
         public let symbol: String
         public let assetName: String
         public let logoURL: String?
-        public let yes: Int
-        public let no: Int
         public let expiresAt: Date
     }
 
@@ -115,7 +113,7 @@ public enum CabalInviteCopy {
                 voted: Int(source.voted), eligible: Int(source.eligible), replies: source.replies.map(Int.init),
                 expiresAt: source.expiresAt, now: now),
             symbol: source.symbol, assetName: source.assetName, logoURL: source.assetLogoUrl,
-            yes: Int(source.yes), no: Int(source.no), expiresAt: source.expiresAt)
+            expiresAt: source.expiresAt)
     }
 
     static func wholeDollars(micros raw: String) -> String {

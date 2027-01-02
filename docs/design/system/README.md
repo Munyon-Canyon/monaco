@@ -7,7 +7,8 @@ This is the approved target. The app has its colours, type, materials, buttons, 
 ## Change it
 
 - **A colour, size, corner, shadow or material.** Edit `designs/tokens.json` and run `designs/build.sh`. That rewrites the Swift tokens and the CSS, then builds the pages. `just test mobile` fails when either is stale.
-- **Letter spacing and line height** reach only the HTML. They are drawn for Inter, and the app uses the system font until Inter is added.
+- **Inter** ships in the app as `InterVariable.ttf` from the official rsms/inter release 4.1, under the SIL Open Font License 1.1. The font and its licence are in `apps/mobile/Monaco/Resources/Inter/`. Symbols, share cards, the wordmark and wallet addresses stay on the system font.
+- **Letter spacing** reaches the app for money figures. Line height reaches only the HTML.
 - **A part.** Change it in `apps/mobile/Monaco/Design` and in `designs/system` in the same PR.
 - **A screen's layout.** Edit `designs/layouts`. It is newer than `designs/app/screens`, which supplies the parts.
 

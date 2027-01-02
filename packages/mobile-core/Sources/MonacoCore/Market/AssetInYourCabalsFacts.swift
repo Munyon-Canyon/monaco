@@ -48,9 +48,7 @@ public struct AssetOpenProposalRowFacts: Equatable, Sendable, Identifiable {
     public let pictureURL: String?
     public let title: String
     public let subtitle: String
-    public let trailing: String
-    public let yes: Int
-    public let no: Int
+    public let totals: ProposalTally?
 
     public var id: String { proposalID }
 
@@ -64,15 +62,13 @@ public struct AssetOpenProposalRowFacts: Equatable, Sendable, Identifiable {
         pictureURL = item.cabalPictureUrl
         let action = item.action == "sell" ? "Sell" : "Buy"
         title = "\(cabalName) · \(action)" + (item.usdcMicros.map { " \(Self.dollars($0))" } ?? "")
+        let counts = ProposalTally(yes: tally.yes, no: tally.no, voters: tally.voters, needed: tally.needed)
         subtitle =
             ProposalVoteCopy.cardLine(
-                cabalName: nil,
-                tally: ProposalTally(yes: tally.yes, no: tally.no, voters: tally.voters, needed: tally.needed),
+                cabalName: nil, tally: counts,
                 replies: Int(item.commentCount), expiresAt: expiresAt, now: now
             ).full
-        trailing = "✓ \(tally.yes) · ✕ \(tally.no)"
-        yes = Int(tally.yes)
-        no = Int(tally.no)
+        totals = item.myBallot == nil ? nil : counts
     }
 
     private static func dollars(_ micros: Int64) -> String {

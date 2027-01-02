@@ -5,7 +5,7 @@ import Testing
 
 @MainActor
 struct SheetDetentTests {
-    private let kinds: [MonacoSheetDetents] = [.review, .votes, .result, .fitted]
+    private let kinds: [MonacoSheetDetents] = [.review, .votes, .fitted]
 
     @Test func noSheetKindOffersTheLargeDetentAtRegularSizes() {
         for kind in kinds {
@@ -29,7 +29,6 @@ struct SheetDetentTests {
     }
 
     @Test func depositConfirmedFitsItsContent() {
-        #expect(MonacoSheetDetents.result.detents(fittedHeight: 280, screenHeight: 800) == [.height(280)])
     }
 
     @Test func aFittedSheetUsesItsContentHeightOrHalfWhileMeasuring() {

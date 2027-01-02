@@ -106,7 +106,7 @@ struct CabalMark: View {
 
     private var initialsLabel: some View {
         Text(initials)
-            .font(.system(size: size * (initials.count > 1 ? 0.36 : 0.42), weight: .semibold))
+            .font(.monaco(fixed: size * (initials.count > 1 ? 0.36 : 0.42)).weight(.semibold))
             .foregroundStyle(tint.onFill)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
@@ -396,14 +396,14 @@ struct StockMark: View {
         switch content {
         case .letter(let letter):
             Text(letter)
-                .font(.system(size: size * StockMark.textScale(for: letter), weight: .semibold))
+                .font(.monaco(fixed: size * StockMark.textScale(for: letter)).weight(.semibold))
                 .foregroundStyle(MonacoTheme.primaryText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .padding(.horizontal, size * 0.08)
         case .wordmark(let word):
             Text(word)
-                .font(.system(size: size * StockMark.textScale(for: word), weight: .semibold))
+                .font(.monaco(fixed: size * StockMark.textScale(for: word)).weight(.semibold))
                 .foregroundStyle(MonacoTheme.primaryText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)

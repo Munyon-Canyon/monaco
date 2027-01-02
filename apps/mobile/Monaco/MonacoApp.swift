@@ -65,6 +65,7 @@ struct MonacoApp: App {
                 .environmentObject(appEnvironment.auth)
                 .environment(\.analytics, appEnvironment.analytics)
                 .background(TapTrackingInstaller(analytics: appEnvironment.analytics))
+                .font(.monaco(17, relativeTo: .body))
                 .tint(MonacoTheme.ink)
                 .onChange(of: scenePhase) { _, phase in
                     Task { await appEnvironment.sceneDidChange(phase) }

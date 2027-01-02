@@ -16,3 +16,4 @@
 .cabal .b.sm { flex: none; } .note .t-subhead { white-space: normal; }
 @media (prefers-reduced-motion: reduce) { .sk, .spinring::before { animation: none; } .case, .lbl { transition: opacity var(--press); transform: none; } }
 .stack > .opt { margin: 0; } .stack > .opt .line2 { padding: 0 0 0 4px; } .board > figure:has(.device) { padding-bottom: 40px; }
+.board .vsides { display: grid; grid-template-columns: 1fr 1fr; } .vsides > div + div { border-left: 1px solid var(--c-border); padding-left: 16px; } .vn { font: 600 40px/44px var(--font-text); letter-spacing: -1.4px; } .vf { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .board .res > .b { width: auto; flex: none; }

@@ -47,8 +47,6 @@ public struct CommentThreadRow: Equatable, Sendable, Identifiable {
 
     public var isFolded: Bool { isReply }
 
-    public var indentLevel: Int { isReply ? 1 : 0 }
-
     public var isDeleted: Bool { comment.body == nil && comment.attachment == nil }
 
     public var isSystem: Bool { comment.author.kind == .system }
@@ -98,6 +96,13 @@ public enum CommentThreadEntry: Equatable, Identifiable, Sendable {
         switch self {
         case .row(let row): row.id
         case .fold(let rootID, _, _): "fold-\(rootID)"
+        }
+    }
+
+    public var continuesThread: Bool {
+        switch self {
+        case .row(let row): row.isReply
+        case .fold: true
         }
     }
 }

@@ -14,7 +14,9 @@ struct VoteHoldButton: View {
     let count: Int?
     let phase: VoteHoldPhase
 
-    static let height: CGFloat = 44
+    static let height: CGFloat = 50
+    private static let dimmedOpacity = 0.45
+    private static let pickedRim: CGFloat = 1.5
 
     static func spokenLabel(side: VoteSide, count: Int?, isCommitted: Bool) -> String {
         let title = isCommitted ? "Voted \(side.title)" : side.title
@@ -26,80 +28,54 @@ struct VoteHoldButton: View {
         width * min(max(progress, 0), 1)
     }
 
-    private var shape: Capsule { Capsule(style: .continuous) }
-
     private var progress: Double? {
-        guard case .holding(let value) = phase else { return nil }
-        return min(max(value, 0), 1)
+        switch phase {
+        case .holding(let value): min(max(value, 0), 1)
+        case .committed: 1
+        case .idle, .picked, .dimmed, .disabled: nil
+        }
     }
 
     private var isCommitted: Bool { phase == .committed }
 
-    private var baseFill: Color {
-        switch phase {
-        case .committed: return MonacoTheme.brandFill
-        case .dimmed: return MonacoTheme.surfaceSunken.opacity(0.55)
-        case .idle, .picked, .holding, .disabled: return MonacoTheme.surfaceSunken
-        }
-    }
+    private var material: MonacoMaterial { side == .yes ? .go : .stop }
 
-    private var labelColor: Color {
-        switch phase {
-        case .committed: return MonacoTheme.onBrand
-        case .dimmed: return MonacoTheme.secondaryText
-        case .disabled: return MonacoTheme.disabledLabel
-        case .idle, .picked, .holding: return MonacoTheme.primaryText
-        }
-    }
-
-    private func labelRow(_ color: Color) -> some View {
-        HStack(spacing: MonacoTheme.Space.xs) {
-            Label(side.title, systemImage: side.symbol)
+    var body: some View {
+        HStack(spacing: MonacoTheme.Space.s) {
+            Image(systemName: side.symbol)
+            Text(side.title)
             if let count { Text("\(count)").monospacedDigit() }
         }
         .font(MonacoTheme.Typo.button)
-        .foregroundStyle(color)
+        .foregroundStyle(phase == .disabled ? MonacoTheme.disabledLabel : MonacoTheme.primaryText)
         .lineLimit(1)
-        .fixedSize(horizontal: true, vertical: false)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    var body: some View {
-        ZStack {
-            shape.fill(baseFill)
-            if phase == .picked {
-                shape.fill(MonacoTheme.brandFill.opacity(0.35))
-            }
+        .fixedSize(horizontal: true, vertical: true)
+        .frame(maxWidth: .infinity, minHeight: Self.height)
+        .background {
             if let progress {
-                sweep(progress)
-            }
-            labelRow(labelColor)
-            if let progress {
-                labelRow(MonacoTheme.onBrand)
-                    .mask(alignment: .leading) {
-                        GeometryReader { geometry in
-                            Rectangle().frame(
-                                width: Self.sweepWidth(progress: progress, width: geometry.size.width))
+                GeometryReader { geometry in
+                    Color.clear
+                        .monacoMaterial(material, in: .monacoPill, depth: 0)
+                        .mask(alignment: .leading) {
+                            Rectangle()
+                                .frame(width: Self.sweepWidth(progress: progress, width: geometry.size.width))
                         }
-                    }
+                }
             }
         }
-        .frame(minHeight: Self.height)
-        .contentShape(shape)
+        .monacoMaterial(
+            phase == .disabled ? .glassOff : .glass, in: .monacoPill, depth: MonacoTheme.Size.buttonEdge
+        )
+        .overlay {
+            if phase == .picked {
+                Capsule(style: .continuous)
+                    .strokeBorder(MonacoTheme.primaryText, lineWidth: Self.pickedRim)
+            }
+        }
+        .opacity(phase == .dimmed ? Self.dimmedOpacity : 1)
+        .contentShape(Capsule(style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Self.spokenLabel(side: side, count: count, isCommitted: isCommitted))
         .accessibilityAddTraits(phase == .picked || isCommitted ? .isSelected : [])
-    }
-
-    private func sweep(_ progress: Double) -> some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                Capsule(style: .continuous)
-                    .fill(MonacoTheme.brandFill)
-                    .frame(width: Self.sweepWidth(progress: progress, width: geometry.size.width))
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .clipShape(shape)
     }
 }

@@ -11,7 +11,7 @@ Branch `logan/feat/new-layouts`. Paths are relative to the repo root unless they
 
 ## Start here
 
-- The app builds again. Step 4 is done on `logan/feat/layouts-cabal`. Step 5, the proposal, is next.
+- The app builds again. Step 4 is done on `logan/feat/layouts-cabal`. Step 5, the proposal, is done on `logan/feat/layouts-proposal`. Step 6 is next.
 - The target is `designs/layouts/`. Build it with `sh designs/build.sh`, or open the built copy in `docs/design/layouts/layouts.html`. Steps 1 to 3 were built from an earlier copy of the same screens.
 - Screenshots and my helper scripts are only on the first machine.
 
@@ -37,7 +37,7 @@ Read before coding: [build-plan.md](build-plan.md), `AGENTS.md`, `docs/design/sy
 | 2. Four tabs and the green plus | Done | `36d1e9363` |
 | 3. Home | Done | `fcc87cd5a` |
 | 4. A cabal | Done | `logan/feat/layouts-cabal` |
-| 5. The proposal | Not started, code read only | none |
+| 5. The proposal | Done | `logan/feat/layouts-proposal` |
 
 **Step 1.** App built. MonacoContrastTests passed, 20 of 20. Looked at on the simulator. Commit check passed.
 
@@ -173,22 +173,15 @@ There may be more. This list comes from a text search, not from a compiler.
 - Core tests: AppNavigatorTests, PushRouterTests, EditCabalCopyTests and PrivateDataMaskTests, plus the lint allowlist for money text. Add tests for `CabalTradeRow` and `CabalRulesRows.facts`. Neither has one.
 - Commit as `feat(mobile): ...` for the cabal once it is built, tested and looked at.
 
-## Step 5, remaining work: the proposal
+## Step 5, done: the proposal
 
-Nothing is written. Target frames: prop3, voteword, passed2, notpassed. Find them as `frames/proposals-<id>.html`.
+`docs/screens.md` describes every state. Later steps can reuse these parts:
 
-- **Hidden totals.** Vote and poll totals stay hidden until the viewer has voted. Before that, show an empty tally line and "5 of 8 voted · 4h left". This covers `P/ProposalVoteSection.swift`, `P/ProposalVotesSheet.swift`, `P/ProposalVotersView.swift`, `P/ProposalSidesRow.swift` and the replies. Check that spoken labels do not give totals away.
-- **`P/ProposalScreen.swift`**: proposer row (48 avatar, name, "AC Capital · 4h left"), then the reason, the trade box, a hairline and the replies. The vote controls are docked at the bottom. A reply button sits at top right. No bottom tab bar.
-- **`P/ProposalReasonSection.swift`**: the reason in 24 on 32, medium weight.
-- **`P/ProposalHero.swift`**: an outlined box with radius 18. Stock mark 40, "Buy NVDA", "About 1.82 shares", "$400", and a 70 high ribbon chart.
-- **`P/ProposalCommentsSlot.swift`**: replies as thread rows with a 40 avatar and a rail.
-- **`P/ProposalVoteSection.swift`**: hold Yes and hold No. Keep the hold gesture and the vote rules as they are.
-- **`P/VoteHoldSheet.swift`**: after the vote, a sheet opens over the same page, so the post and replies stay visible behind it. It shows a tick dome, "You voted yes", a field "Say why, if you like", Skip and Post. Use `MonacoDome`.
-- **`P/ProposalPassedSheet.swift`**: full screen. A 104 tick dome, "You own NVDA" at 60, "$400 at $219.40", avatars, "5 of you said yes." and a green "See the cabal".
-- **`P/ProposalResultCard.swift`**: the same post with "Didn't pass", Yes and No columns with counts at 40 and avatars at 28, a hairline, replies, and the reply box.
-- Say "You own" only after the trade has filled, never when the vote has only passed.
-- Keep the states that have no frame: sell, rule change, executed, blocked, expired, withdrawn, voided, and a viewer who cannot vote.
-- Update the samples, `docs/screens.md`, the HTML twins and the tests. Look at every state.
+- `ProposalSummary.shownTally` is nil until the viewer has voted or the vote has closed. `VoteTallyBar`, `VoteTallyEnds`, `VoteHoldButton` and `VoteCard` take optional counts, so pass it straight through. Never pass `tally.yes` to a shared part for an open vote.
+- `ProposalVoteCopy.turnoutLine` gives "5 of 8 voted · 4h left".
+- `VotedSheet` is the sheet after a vote. It needs a `CastVote` (the side, and what to announce once the sheet closes) and a `CommentsModel`.
+- `CommentRow` and `CommentThreadView` draw every reply list. `showsHeader: false` drops the title.
+- `MonacoFaceStack` takes a `size` and `maxFaces`. `MonacoMomentBackdrop` is the glow behind a full-screen moment.
 
 ## After step 5
 
@@ -215,7 +208,8 @@ Nothing is written. Target frames: prop3, voteword, passed2, notpassed. Find the
 - **Looked at:** the carved boxes. The tab bar, plus button, a pushed page, the feed and the controls gallery. Home with data, its cabals and stocks, loading, large text and a loss.
 - **Looked at once, not opened after its last change:** Home for a new user, after Deposit became a quiet button.
 - **Looked at in step 4:** every cabal tab and state, Home, Pending votes, Leaderboard, Profile and another person's profile.
-- **Not looked at:** step 5, and the cabal ··· menu open.
+- **Looked at in step 5:** every proposal state, with Large Text and Reduce Motion, and Home, Cabal, Leaderboard, Profile and Pending votes in Inter.
+- **Not looked at:** the cabal ··· menu open.
 
 ## Traps
 

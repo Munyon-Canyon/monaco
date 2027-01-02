@@ -3,31 +3,31 @@ import MonacoCore
 import SwiftUI
 
 struct ProposalHero: View {
+    let model: ProposalDetailModel
     let summary: ProposalSummary
-    let asset: ProposalAsset?
-    let members: [ProposalMember]
-    let paused: Bool
-    var subtitle: String?
     let facts: ProposalFacts?
+    let paused: Bool
     var onInfo: () -> Void = {}
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var state: ProposalState { summary.state(now: .now) }
-    private var proposer: ProposalMember? { members.first { $0.id == summary.proposerID } }
-    private var cabalLabel: String { summary.cabalName.isEmpty ? "Your cabal" : summary.cabalName }
-    private var kindLabel: String { summary.kind == "sell" ? "Sell" : "Buy" }
-    private var ruleChange: ProposalRuleChange? { summary.isRule ? summary.ruleChange : nil }
-    private var ticker: String {
-        asset?.kind == .preIpo
-            ? summary.assetName(asset: asset)
-            : AssetSymbolFormatter.display(summary.symbol, kind: asset?.kind ?? .stock)
-    }
+    private static let avatarSize: CGFloat = 48
+    private static let markSize: CGFloat = 40
+    private static let chartHeight: CGFloat = 70
+    private static let boxFill = 0.04
+    private static let leadTracking: CGFloat = -0.4
 
-    static let avatarSize: CGFloat = 32
-    static let chipHeight: CGFloat = 28
-    static let chipMark: CGFloat = 16
-    static let infoGlyph: CGFloat = 16
+    private var asset: ProposalAsset? { model.asset }
+    private var isOpen: Bool { summary.state(now: .now).isOpen }
+    private var isSell: Bool { summary.kind == "sell" }
+    private var proposer: ProposalMember? { model.members.first { $0.id == summary.proposerID } }
+    private var cabalName: String { summary.cabalName.isEmpty ? "Your cabal" : summary.cabalName }
+    private var ruleChange: ProposalRuleChange? { summary.isRule ? summary.ruleChange : nil }
+    private var timing: String {
+        isOpen
+            ? ProposalVoteCopy.timeLeft(until: summary.expiresAt, now: .now)
+            : RelativeTimeFormatter.label(date: summary.createdAt, now: .now)
+    }
 
     static func firstName(of name: String?) -> String? {
         name?.split(whereSeparator: \.isWhitespace).first.map(String.init)
@@ -53,245 +53,157 @@ struct ProposalHero: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
-            crest
-            heroRow
-            if paused && state.isOpen {
-                Text(ProposalCardCopy.pausedCaption(isSell: summary.kind == "sell"))
+        VStack(alignment: .leading, spacing: MonacoTheme.Space.sm) {
+            askerRow
+            if let thesis = summary.thesis, !thesis.isEmpty {
+                Text(thesis)
+                    .font(MonacoTheme.Typo.lead)
+                    .tracking(Self.leadTracking)
+                    .foregroundStyle(MonacoTheme.primaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("proposal-reason")
+            }
+            tradeBox.padding(.top, MonacoTheme.Space.sm)
+            if paused && isOpen {
+                Text(ProposalCardCopy.pausedCaption(isSell: isSell))
                     .font(MonacoTheme.Typo.subhead)
                     .foregroundStyle(MonacoTheme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("proposal-paused-caption")
             }
         }
+        .padding(.horizontal, MonacoTheme.Space.gutter)
     }
 
-    @ViewBuilder private var crest: some View {
-        if proposer == nil || Self.firstName(of: proposer?.name) == nil {
-            cabalChip.frame(maxWidth: .infinity, alignment: .leading)
-        } else if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
-                proposerGroup
-                cabalChip
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } else {
-            HStack(spacing: MonacoTheme.Space.s) {
-                proposerGroup
-                Spacer(minLength: MonacoTheme.Space.s)
-                cabalChip.containerRelativeFrame(.horizontal, alignment: .trailing) { width, _ in width / 2 }
-            }
-        }
-    }
-
-    @ViewBuilder private var proposerGroup: some View {
-        if let proposer, let firstName = Self.firstName(of: proposer.name) {
-            HStack(spacing: MonacoTheme.Space.s) {
-                MonacoAvatar(
-                    photoURL: proposer.photoURL?.absoluteString, displayName: proposer.name, size: Self.avatarSize,
-                    seed: proposer.id)
-                Text(firstName)
-                    .font(MonacoTheme.Typo.headline)
-                    .foregroundStyle(MonacoTheme.primaryText)
-                    .lineLimit(1)
-                Text(ProposalStats.crestAge(since: summary.createdAt, now: .now, calendar: .current))
-                    .font(MonacoTheme.Typo.subhead)
-                    .foregroundStyle(MonacoTheme.secondaryText)
-                    .lineLimit(1)
-            }
-            .fixedSize(horizontal: true, vertical: false)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(
-                Self.proposedLabel(firstName: firstName, createdAt: summary.createdAt, now: .now, calendar: .current))
-        }
-    }
-
-    private var cabalChip: some View {
+    private var askerRow: some View {
         NavigationLink(value: AnyAppRoute(CabalRoute(id: summary.cabalID))) {
-            HStack(spacing: MonacoTheme.Space.s) {
-                CabalMark(groupId: summary.cabalID, name: cabalLabel, size: Self.chipMark)
-                Text(cabalLabel)
-                    .font(MonacoTheme.Typo.subhead)
-                    .foregroundStyle(MonacoTheme.primaryText)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+            HStack(spacing: MonacoTheme.Space.sm) {
+                if let proposer {
+                    MonacoAvatar(
+                        photoURL: proposer.photoURL?.absoluteString, displayName: proposer.name,
+                        size: Self.avatarSize, seed: proposer.id)
+                } else {
+                    CabalMark(groupId: summary.cabalID, name: cabalName, size: Self.avatarSize)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(Self.firstName(of: proposer?.name) ?? cabalName)
+                        .font(MonacoTheme.Typo.headline)
+                        .foregroundStyle(MonacoTheme.primaryText)
+                    Text(proposer == nil ? timing : "\(cabalName) \u{00B7} \(timing)")
+                        .font(MonacoTheme.Typo.subhead)
+                        .foregroundStyle(MonacoTheme.secondaryText)
+                }
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, MonacoTheme.Space.sm)
-            .padding(.vertical, MonacoTheme.Space.xs)
-            .frame(minHeight: Self.chipHeight)
-            .background(MonacoTheme.surface, in: Capsule())
-            .frame(minHeight: MonacoButtonMetrics.hitTarget)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(cabalLabel), opens the cabal")
-        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(askerLabel)
+        .accessibilityHint("Opens the cabal")
         .accessibilityIdentifier("proposal-crest-line")
     }
 
-    @ViewBuilder private var heroRow: some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-                    mark
-                    VStack(alignment: .leading, spacing: 0) {
-                        title
-                        subline
-                    }
-                    amount
-                }
-                .accessibilityElement(children: .combine)
-            } else {
-                HStack(alignment: .center, spacing: MonacoTheme.Space.sm) {
-                    mark
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(alignment: .firstTextBaseline, spacing: MonacoTheme.Space.s) {
-                            title
-                            Spacer(minLength: MonacoTheme.Space.s)
-                            amount
-                        }
-                        subline
-                    }
-                }
-                .accessibilityElement(children: .combine)
+    private var askerLabel: String {
+        let asker = Self.firstName(of: proposer?.name).map {
+            Self.proposedLabel(firstName: $0, createdAt: summary.createdAt, now: .now, calendar: .current)
+        }
+        return [asker, cabalName, isOpen ? timing : nil].compactMap { $0 }.joined(separator: ". ")
+    }
+
+    private var tradeBox: some View {
+        let shape = RoundedRectangle(cornerRadius: MonacoTheme.Radius.box, style: .continuous)
+        return Button(action: onInfo) {
+            VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
+                trade
+                chart
             }
-            if let facts {
-                factsRow(facts)
-                    .padding(.leading, dynamicTypeSize.isAccessibilitySize ? 0 : Self.factsInset)
-            }
+            .padding(MonacoTheme.Space.sm)
+            .background(MonacoTheme.primaryText.opacity(Self.boxFill), in: shape)
+            .overlay { shape.strokeBorder(MonacoTheme.border, lineWidth: 1) }
+            .contentShape(shape)
         }
-    }
-
-    private static let factsInset = StockMarkSize.review.rawValue + MonacoTheme.Space.sm
-
-    @ViewBuilder private var mark: some View {
-        if summary.isRule {
-            SunkenGlyphMark(icon: .thesis, size: StockMarkSize.review.rawValue)
-        } else {
-            stockMark
-        }
-    }
-
-    private var stockMark: some View {
-        StockMark(
-            symbol: summary.symbol, displayName: summary.assetName(asset: asset), assetKind: asset?.kind ?? .stock,
-            size: .review, logoURL: asset?.logoURL)
-    }
-
-    private var title: some View {
-        Text(summary.isRule ? ProposalRuleCopy.heroTitle : "\(kindLabel) \(ticker)")
-            .font(MonacoTheme.Typo.title)
-            .foregroundStyle(MonacoTheme.ink)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
-    @ViewBuilder private var amount: some View {
-        if let ruleChange {
-            Text(ruleChange.changeLine)
-                .font(MonacoTheme.Typo.subhead)
-                .foregroundStyle(MonacoTheme.ink)
-                .multilineTextAlignment(.trailing)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("proposal-hero-rule-change")
-        } else if let micros = amountMicros {
-            Text(Self.amountLabel(micros: micros))
-                .moneyFigure(.card)
-                .foregroundStyle(MonacoTheme.ink)
-                .accessibilityIdentifier("proposal-hero-amount")
-        }
-    }
-
-    @ViewBuilder private var subline: some View {
-        let isAccessibility = dynamicTypeSize.isAccessibilitySize
-        if let text = subtitle ?? ruleChange?.title {
-            let line = Text(text)
-                .font(MonacoTheme.Typo.subhead)
-                .foregroundStyle(MonacoTheme.secondaryText)
-                .lineLimit(isAccessibility ? nil : 1)
-                .minimumScaleFactor(isAccessibility ? 1 : 0.75)
-                .fixedSize(horizontal: false, vertical: isAccessibility)
-            if subtitle != nil {
-                line.accessibilityIdentifier("proposal-hero-subtitle")
-            } else {
-                line
-            }
-        }
-    }
-
-    private var amountMicros: Int64? {
-        if summary.kind == "sell" {
-            return summary.quoteOutAmount > 0 ? TokenAmount.int64(summary.quoteOutAmount) : nil
-        }
-        return summary.usdcMicros
-    }
-}
-
-extension ProposalHero {
-    @ViewBuilder private func factsRow(_ facts: ProposalFacts) -> some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                stackedFacts(facts)
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: 0) {
-                        estimateLine(facts)
-                        Spacer(minLength: MonacoTheme.Space.s)
-                        treasuryLine(facts)
-                    }
-                    stackedFacts(facts)
-                }
-            }
-        }
+        .buttonStyle(.plain)
+        .allowsHitTesting(facts?.info != nil)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(facts.spoken)
-        .accessibilityAction(named: Self.infoLabel(facts.info)) { onInfo() }
+        .accessibilityLabel(tradeLabel)
+        .accessibilityAddTraits(facts?.info == nil ? [] : .isButton)
+        .accessibilityHint(facts?.info == nil ? "" : Self.infoLabel(facts?.info))
+        .accessibilityAction { if facts?.info != nil { onInfo() } }
         .accessibilityIdentifier("proposal-facts")
     }
 
-    private func stackedFacts(_ facts: ProposalFacts) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            estimateLine(facts)
-            treasuryLine(facts)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    private var tradeLabel: String {
+        let head = [tradeTitle, amountText].compactMap { $0 }.joined(separator: ", ")
+        return [head + ".", facts?.spoken ?? sublines.map { $0 + "." }.joined(separator: " ")]
+            .joined(separator: " ")
     }
 
-    @ViewBuilder private func estimateLine(_ facts: ProposalFacts) -> some View {
-        if let estimate = facts.estimate {
-            HStack(alignment: .firstTextBaseline, spacing: MonacoTheme.Space.xs) {
-                Text(estimate)
-                    .font(MonacoTheme.Typo.subhead)
-                    .foregroundStyle(MonacoTheme.secondaryText)
-                    .monospacedDigit()
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("proposal-facts-estimate")
-                if facts.info != nil {
-                    Button(action: onInfo) {
-                        Image(systemName: MonacoIcon.info.symbol)
-                            .font(MonacoTheme.Typo.subhead)
-                            .foregroundStyle(MonacoTheme.secondaryText)
-                            .frame(width: MonacoButtonMetrics.hitTarget, height: MonacoButtonMetrics.hitTarget)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .padding(-(MonacoButtonMetrics.hitTarget - Self.infoGlyph) / 2)
-                    .accessibilityLabel(Self.infoLabel(facts.info))
-                    .accessibilityIdentifier("proposal-facts-info")
+    private var trade: some View {
+        let layout =
+            dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MonacoTheme.Space.s))
+            : AnyLayout(HStackLayout(spacing: MonacoTheme.Space.sm))
+        return layout {
+            if summary.isRule {
+                SunkenGlyphMark(icon: .thesis, size: Self.markSize)
+            } else {
+                StockMark(
+                    symbol: summary.symbol, displayName: summary.assetName(asset: asset),
+                    assetKind: asset?.kind ?? .stock, size: Self.markSize, logoURL: asset?.logoURL)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(tradeTitle)
+                    .font(MonacoTheme.Typo.headline)
+                    .foregroundStyle(MonacoTheme.primaryText)
+                ForEach(sublines, id: \.self) { line in
+                    Text(line)
+                        .font(MonacoTheme.Typo.subhead)
+                        .foregroundStyle(MonacoTheme.secondaryText)
+                        .multilineTextAlignment(.leading)
                 }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let amountText {
+                Text(amountText)
+                    .moneyFigure(.row)
+                    .foregroundStyle(MonacoTheme.primaryText)
             }
         }
     }
 
-    @ViewBuilder private func treasuryLine(_ facts: ProposalFacts) -> some View {
-        if let treasury = facts.treasury {
-            Text(treasury)
-                .font(MonacoTheme.Typo.subhead)
-                .foregroundStyle(MonacoTheme.secondaryText)
-                .monospacedDigit()
-                .lineLimit(1)
-                .fixedSize()
-                .accessibilityIdentifier("proposal-facts-treasury")
+    @ViewBuilder private var chart: some View {
+        if !summary.isRule, model.priceCurve?.isEmpty != true {
+            MonacoRibbonChart(
+                points: model.priceCurve ?? [], direction: model.priceDirection, inset: 0, selection: .constant(nil)
+            )
+            .frame(height: Self.chartHeight)
+            .allowsHitTesting(false)
+            .task(id: model.value?.summary.symbol) { await model.loadPriceCurve() }
         }
+    }
+
+    private var tradeTitle: String {
+        if summary.isRule { return ProposalRuleCopy.heroTitle }
+        let ticker =
+            asset?.kind == .preIpo
+            ? summary.assetName(asset: asset)
+            : AssetSymbolFormatter.display(summary.symbol, kind: asset?.kind ?? .stock)
+        return "\(isSell ? "Sell" : "Buy") \(ticker)"
+    }
+
+    private var sublines: [String] {
+        if let ruleChange { return [ruleChange.title, ruleChange.changeLine] }
+        let shares = ProposalResultCopy.filledShares(summary.swap) ?? facts?.shares ?? facts?.estimate
+        return [shares, asset?.preIpo == nil ? nil : PreIpoCopy.proposalSubtitle].compactMap { $0 }
+    }
+
+    private var amountText: String? {
+        guard !summary.isRule else { return nil }
+        let micros = isSell ? TokenAmount.int64(summary.quoteOutAmount) : summary.usdcMicros
+        return micros.flatMap { $0 > 0 ? Self.amountLabel(micros: $0) : nil }
     }
 
     static func infoLabel(_ info: ProposalFacts.Info?) -> String {

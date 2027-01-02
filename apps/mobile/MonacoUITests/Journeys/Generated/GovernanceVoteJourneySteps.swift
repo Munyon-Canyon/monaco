@@ -1,47 +1,40 @@
 enum GovernanceVoteJourneySteps {
     static let id = "governance/vote"
-    static let version = 10
+    static let version = 11
 
     static let s1p1 = JourneyStep(
         id: "S1.1",
         name: "tap the Home tab",
         actor: "A",
         seconds: 15,
-        copy: ["Your vote", "0"]
+        copy: ["Your vote", "Yes", "No"]
     )
     static let s1p2 = JourneyStep(
         id: "S1.2",
         name: "tap the card's row (home-vote-open-<proposalID>)",
         actor: "A",
         seconds: 15,
-        copy: [
-            "of treasury",
-            "QA vote {QA.run}",
-            "0 of 3 voted",
-            "closes in",
-            "Yes, 0 votes",
-            "No, 0 votes",
-            "Remind me at close",
-        ]
+        copy: ["of treasury", "QA vote {QA.run}", "0 of 3 voted", " left", "Remind me at close"]
     )
     static let s1p3 = JourneyStep(
         id: "S1.3",
         name: "tap proposal-vote-yes, and let go before 0.6 s",
         actor: "A",
         seconds: 15,
-        copy: ["Yes, 0 votes", "No, 0 votes"]
+        copy: []
     )
     static let s1p4 = JourneyStep(
         id: "S1.4",
-        name: "tap proposal-vote-yes",
+        name: "tap proposal-vote-yes, then voted-sheet-skip",
         actor: "A",
         seconds: 10,
         copy: [
-            "Voted Yes, 1 vote",
-            "1 of 3 voted",
-            "closes in",
+            "You voted yes",
+            "Skip",
             "Voted Yes. 1st of 3.",
             "Undo",
+            "You voted Yes. 1 yes, 0 no.",
+            "1 of 3 voted",
             "Hear how votes end?",
             "Not now",
         ]
@@ -51,37 +44,36 @@ enum GovernanceVoteJourneySteps {
         name: "tap proposal-change-vote Change, then proposal-vote-no, then",
         actor: "A",
         seconds: 10,
-        copy: [
-            "You voted Yes",
-            "Yes, 0 votes",
-            "Voted No, 1 vote",
-            "Changed to No.",
-            "Change",
-            "Voted Yes, 1 vote",
-            "No, 0 votes",
-            "Changed to Yes.",
-        ]
+        copy: ["You voted No. 0 yes, 1 no.", "Changed to No.", "You voted Yes. 1 yes, 0 no.", "Changed to Yes."]
     )
     static let s1p6 = JourneyStep(
         id: "S1.6",
         name: "open the cabal the Cabals tab, then the cabal named",
         actor: "B",
         seconds: 15,
-        copy: ["1 vote", "0 votes", "1 of 3 voted", "closes in"]
+        copy: ["1 of 3 voted", " left"]
     )
     static let s1p7 = JourneyStep(
         id: "S1.7",
-        name: "pick and hold proposal-vote-no, then the toast's Undo while",
+        name: "pick and hold proposal-vote-no, then voted-sheet-skip, then",
         actor: "B",
         seconds: 10,
-        copy: ["Voted No, 1 vote", "Voted No. 2nd of 3.", "Undo", "1 vote", "0 votes", "Vote undone."]
+        copy: [
+            "You voted no",
+            "Skip",
+            "You voted No. 1 yes, 1 no.",
+            "Voted No. 2nd of 3.",
+            "Undo",
+            "Vote undone.",
+            "1 of 3 voted",
+        ]
     )
     static let s1p8 = JourneyStep(
         id: "S1.8",
         name: "pick and hold proposal-vote-yes",
         actor: "B",
         seconds: 10,
-        copy: ["Voted Yes. Passed 2–0.", "Passed 2–0", "2 of 3 voted", "Your vote decided it."]
+        copy: ["Voted Yes. Passed 2–0.", "Passed", "2 of 3 voted", "Your vote decided it."]
     )
     static let s1p9 = JourneyStep(
         id: "S1.9",
@@ -106,10 +98,10 @@ enum GovernanceVoteJourneySteps {
     )
     static let s2p3 = JourneyStep(
         id: "S2.3",
-        name: "pick and hold proposal-vote-yes",
+        name: "pick and hold proposal-vote-yes, then voted-sheet-skip",
         actor: "A",
         seconds: 10,
-        copy: ["Voted Yes.", "Undo"]
+        copy: ["You voted yes", "Skip", "Voted Yes.", "Undo"]
     )
     static let s3p1 = JourneyStep(
         id: "S3.1",

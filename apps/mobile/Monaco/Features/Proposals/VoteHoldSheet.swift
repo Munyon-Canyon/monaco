@@ -19,6 +19,7 @@ struct VoteHoldSheet: View {
     @Environment(\.analytics) private var analytics
     @State private var box = VoteHoldBox()
     @State private var holding = false
+    @State private var castVote: CastVote?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var detents: Set<PresentationDetent> {
@@ -28,6 +29,23 @@ struct VoteHoldSheet: View {
 
     var body: some View {
         let model = box.model(request: request, environment: environment)
+        ZStack {
+            if let castVote, let comments = box.comments {
+                VotedSheet(vote: castVote, comments: comments)
+            } else {
+                vote(model)
+            }
+        }
+        .task {
+            async let comments: Void? = box.comments?.load()
+            await model.load()
+            await model.detail.observe()
+            await comments
+        }
+        .onDisappear { box.isGone = true }
+    }
+
+    private func vote(_ model: VoteHoldModel) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
                 header
@@ -40,10 +58,6 @@ struct VoteHoldSheet: View {
         .padding(.top, MonacoTheme.Space.m)
         .presentationDetents(detents)
         .presentationDragIndicator(.visible)
-        .task {
-            await model.load()
-            await model.detail.observe()
-        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("vote-hold-sheet")
     }
@@ -115,7 +129,7 @@ struct VoteHoldSheet: View {
             title: Self.title(summary),
             mark: summary.isRule ? .rule : .stock(symbol: summary.symbol, name: list.assetName, logoURL: list.logoURL),
             line: Self.line(summary, tally: tally, replies: model.detail.value?.replyCount, now: .now),
-            yes: tally.yes, no: tally.no, eligible: tally.voters,
+            yes: summary.shownTally?.yes, no: summary.shownTally?.no, eligible: tally.voters,
             identifierPrefix: "vote-hold", identifierSuffix: nil, onOpen: openProposal
         ) {
             if let change = summary.ruleChange, summary.isRule {
@@ -135,7 +149,7 @@ struct VoteHoldSheet: View {
     {
         switch model.phase {
         case .ready:
-            pair(model, summary, tally)
+            pair(model, summary)
         case .alreadyVoted(let side):
             let line = ProposalVoteCopy.committedOrdinary(choice: side, tally: tally)
             HStack {
@@ -166,12 +180,10 @@ struct VoteHoldSheet: View {
         }
     }
 
-    @ViewBuilder private func pair(_ model: VoteHoldModel, _ summary: ProposalSummary, _ tally: ProposalTally)
-        -> some View
-    {
+    @ViewBuilder private func pair(_ model: VoteHoldModel, _ summary: ProposalSummary) -> some View {
         let settled = model.detail.lastVote?.settled == true
         VotePair(
-            yes: tally.yes, no: tally.no,
+            yes: summary.shownTally?.yes, no: summary.shownTally?.no,
             selection: Binding(
                 get: { ProposalVoteSection.selection(model.detail.voteSelection) },
                 set: { model.detail.voteSelection = ProposalVoteSection.selection($0) }),
@@ -213,8 +225,6 @@ struct VoteHoldSheet: View {
                 toast.offersUndo
                 ? MonacoToastAction(title: "Undo", expiresAt: outcome.undoUntil) { undo(model) }
                 : nil
-            dismiss()
-            toasts.show(vote: toast, action: action)
             let sample = PushSample.afterVote(
                 symbol: summary.symbol, status: outcome.status, tally: outcome.tally, isSell: summary.kind == "sell",
                 usdcMicros: summary.usdcMicros, closesAt: summary.expiresAt, swap: summary.swap, pendingUnits: nil,
@@ -223,7 +233,16 @@ struct VoteHoldSheet: View {
                     proposerID: summary.proposerID,
                     name: model.detail.members.first { $0.id == summary.proposerID }?.name,
                     viewerID: environment.viewer?.userID))
-            await environment.pushPrePrompt.noteFirstVote(sample: sample, after: toasts)
+            let announce = {
+                toasts.show(vote: toast, action: action)
+                Task { await environment.pushPrePrompt.noteFirstVote(sample: sample, after: toasts) }
+            }
+            if !box.isGone, !outcome.settled, !outcome.changed, box.comments?.canComment == true {
+                castVote = CastVote(side: outcome.choice, announce: announce)
+            } else {
+                dismiss()
+                announce()
+            }
         }
     }
 
@@ -247,6 +266,8 @@ struct VoteHoldSheet: View {
 @MainActor
 final class VoteHoldBox {
     private var model: VoteHoldModel?
+    private(set) var comments: CommentsModel?
+    var isGone = false
 
     func model(request: VoteHoldRequest, environment: AppEnvironment) -> VoteHoldModel {
         if let model { return model }
@@ -254,6 +275,10 @@ final class VoteHoldBox {
             proposalID: request.proposalID, pick: request.pick, repository: ProposalsRepository(api: environment.api),
             hints: environment.hints)
         model = created
+        comments = CommentsModel(
+            source: ProposalCommentsSource(proposalID: request.proposalID, api: environment.api),
+            hints: environment.hints, clock: ContinuousClock(),
+            reactions: ReactionsModel(api: environment.api, clock: ContinuousClock()))
         return created
     }
 }

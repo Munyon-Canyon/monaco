@@ -30,7 +30,7 @@ Finish, look at and commit each step before the next. [handoff.md](handoff.md) s
 | 2 | Tab bar with the green plus | `fan` | Done. The plus opens the propose flow |
 | 3 | Home | `homefeed` `homefeed2` `newuser` | Done. Posts in the feed still have the old look |
 | 4 | A cabal | `portfolio` `chatcards` `cabalabout` `members` `cabalmenu` `invite` `rules` `empty3` | Done |
-| 5 | The proposal | `prop3` `voteword` `passed2` `notpassed` | To do |
+| 5 | The proposal | `prop3` `voteword` `passed2` `notpassed` | Done on `logan/feat/layouts-proposal` |
 | 6 | Propose a trade | `pstock` `pamount2` `why` | To do |
 | 7 | Cabals, leaderboard, joining | `cabalscov` `leaders` `addcabal` `join` `joinlook` `newcabal` | To do |
 | 8 | Markets and a stock | `mk3` `results` `nomatch` `stock4` `stockabout` | To do |
@@ -60,10 +60,7 @@ Do not build these without asking Logan: `dm`, `refcode`, `refer`, `taste` and `
 
 - **Vote totals.** A person sees the totals once they have voted, as the layouts show. Before that they see only how many people have voted.
 - **Where this goes.** Build these screens in the current app, on this branch. Do not build them on the `mvp` branch.
-
-## Open question for Logan
-
-- **Should the app use Inter?** It uses the system font until the Inter files are added.
+- **Inter.** The app uses the Inter font, because the screens are drawn in it.
 
 ## Shipping
 

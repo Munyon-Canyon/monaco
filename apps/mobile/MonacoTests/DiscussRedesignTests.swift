@@ -6,13 +6,9 @@ import Testing
 
 @MainActor
 struct CommentThreadLayoutTests {
-    @Test func eachLevelStepsInByOneIndent() {
-        #expect(CommentThreadLayout.avatarLeading(level: 0) == MonacoTheme.Space.gutter)
+    @Test func aFoldLinesUpWithTheWordsOfTheReplyAboveIt() {
         #expect(
-            CommentThreadLayout.avatarLeading(level: 1)
-                == MonacoTheme.Space.gutter + CommentThreadLayout.indentWidth)
-        #expect(
-            CommentThreadLayout.textLeading(level: 0) == MonacoTheme.Space.gutter + CommentThreadLayout.avatarSize
+            CommentThreadLayout.textLeading == MonacoTheme.Space.gutter + CommentThreadLayout.avatarSize
                 + MonacoTheme.Space.sm)
     }
 

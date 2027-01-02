@@ -54,7 +54,7 @@ struct HomeVoteCard: View {
             title: inCabal && row.isRule ? "Rule change" : model.headline,
             mark: row.isRule ? .rule : .stock(symbol: row.symbol ?? "", name: row.assetName, logoURL: row.logoURL),
             line: line,
-            yes: showsTotals ? tally.yes : 0, no: showsTotals ? tally.no : 0, eligible: tally.voters,
+            yes: showsTotals ? tally.yes : nil, no: showsTotals ? tally.no : nil, eligible: tally.voters,
             identifierPrefix: identifierPrefix, identifierSuffix: model.id, showsChevron: !compact,
             ruleIcon: inCabal ? .eye : .thesis,
             onOpen: { openProposal() }

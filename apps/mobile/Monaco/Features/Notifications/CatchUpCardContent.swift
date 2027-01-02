@@ -108,9 +108,13 @@ struct CatchUpCardContent: View {
     }
 
     private func tally(_ proposal: Components.Schemas.CatchUpProposal) -> some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-            VoteTallyBar(yes: proposal.yes, no: proposal.no, eligible: proposal.eligible)
-            VoteTallyEnds(yes: proposal.yes, no: proposal.no, middle: "", identifierPrefix: "catch-up-deck")
+        let isHidden = proposal.status == "open" && proposal.yourChoice == nil
+        return VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
+            VoteTallyBar(
+                yes: isHidden ? nil : proposal.yes, no: isHidden ? nil : proposal.no, eligible: proposal.eligible)
+            if !isHidden {
+                VoteTallyEnds(yes: proposal.yes, no: proposal.no, middle: "", identifierPrefix: "catch-up-deck")
+            }
             Text(CatchUpDeckCopy.statusLine(proposal, now: now))
                 .font(MonacoTheme.Typo.subhead)
                 .foregroundStyle(MonacoTheme.secondaryText)
@@ -120,9 +124,7 @@ struct CatchUpCardContent: View {
 
     private func closed(_ proposal: Components.Schemas.CatchUpProposal) -> some View {
         VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-            VoteTallyBar(
-                yes: proposal.yes, no: proposal.no, eligible: proposal.voted,
-                winner: proposal.yes > proposal.no ? .yes : .no)
+            VoteTallyBar(yes: proposal.yes, no: proposal.no, eligible: proposal.voted)
             VoteTallyEnds(yes: proposal.yes, no: proposal.no, middle: "", identifierPrefix: "catch-up-deck-closed")
             Text(CatchUpDeckCopy.closedLine(item))
                 .font(MonacoTheme.Typo.subhead)

@@ -20,13 +20,13 @@ final class FeedPostFactsTests: XCTestCase {
         XCTAssertEqual(facts.object?.showsLogo, true)
         XCTAssertEqual(
             facts.attachment,
-            .tally(.init(yes: 4, no: 1, voters: 8, needed: 5, statusLine: "5 of 8 voted · ends in 4h")))
+            .tally(.init(yes: nil, no: nil, voters: 8, needed: 5, statusLine: "5 of 8 voted · ends in 4h")))
     }
 
     func testTheSpokenLabelReadsOneSentence() {
         XCTAssertEqual(
             FeedPostFacts(proposal(), now: now).spoken,
-            "Maya proposed Buy AAPL, 500 dollars, in Weekend investors, 2 hours ago. 4 yes, 1 no. "
+            "Maya proposed Buy AAPL, 500 dollars, in Weekend investors, 2 hours ago. "
                 + "5 of 8 voted, ends in 4 hours.")
     }
 

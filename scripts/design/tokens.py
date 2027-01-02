@@ -11,8 +11,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DESIGN = ROOT / "apps/mobile/Monaco/Design"
-# The system text style with each size at the default text size.
-STYLES = {11: "caption2", 12: "caption", 13: "footnote", 15: "subheadline", 16: "callout", 17: "body", 20: "title3", 22: "title2", 28: "title"}
+# The system text style each size scales with.
+STYLES = {11: "caption2", 12: "caption", 13: "footnote", 15: "subheadline", 16: "callout", 17: "body", 20: "title3", 22: "title2", 24: "title2", 28: "title", 40: "largeTitle", 60: "largeTitle"}
 WEIGHTS = {400: "regular", 500: "medium", 600: "semibold", 700: "bold"}
 T = json.loads((ROOT / "designs/tokens.json").read_text())
 
@@ -48,11 +48,9 @@ def swift_theme_layout():
 
 
 def swift_type():
-    family = T["font"]["swift"]
     lines = []
     for name, t in T["type"].items():
-        style = STYLES[t["size"]]
-        face = f'Font.custom("{family}", size: {t["size"]}, relativeTo: .{style})' if family else f"Font.{style}"
+        face = f'Font.monaco({t["size"]}, relativeTo: .{STYLES[t["size"]]})'
         weight = "" if t["weight"] == 400 else f".weight(.{WEIGHTS[t['weight']]})"
         lines.append(f"        static let {name} = {face}{weight}")
     return lines
@@ -67,9 +65,8 @@ def swift_money(key):
 
 def swift_tokens():
     out = ["import SwiftUI", ""]
-    family = T["font"]["swift"]
     out += ["extension MonacoTheme {"]
-    out += [f"    static let fontFamily: String? = {json.dumps(family) if family else 'nil'}", ""]
+    out += [f"    static let fontFamily = {json.dumps(T['font']['swift'])}", ""]
     for group, kind in (("size", "CGFloat"), ("motion", "Double")):
         out.append(f"    enum {group.capitalize()} {{")
         out += [f"        static let {name}: {kind} = {value}" for name, value in T[group].items()] + ["    }", ""]
@@ -138,9 +135,10 @@ def outputs():
     yield DESIGN / "MonacoTokens.swift", lambda: swift_tokens()
     yield theme, lambda: region(theme, "enum MonacoTheme {", "\n    static let canvas = ", swift_theme_colors())
     yield theme, lambda: region(theme, "    enum Typo {", "        static let display = ", swift_type())
-    yield theme, lambda: region(theme, "        static let stamp = Font.footnote.weight(.medium).monospacedDigit()\n    }\n", "\n    enum ReactionChipMetrics {", swift_theme_layout())
+    yield theme, lambda: region(theme, "        static let stamp = Font.monaco(13, relativeTo: .footnote).weight(.medium).monospacedDigit()\n    }\n", "\n    enum ReactionChipMetrics {", swift_theme_layout())
     yield money, lambda: region(money, "    var baseSize: CGFloat" + switch, "        case .display: ", swift_money("size"))
     yield money, lambda: region(money, "    var weight: Font.Weight" + switch, "        case .card, .caption: ", swift_money("weight"))
+    yield money, lambda: region(money, "    var tracking: CGFloat" + switch, "        case .display: ", swift_money("tracking"))
     yield ROOT / "designs/system/tokens.css", css
 
 

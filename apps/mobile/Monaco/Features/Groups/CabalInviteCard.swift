@@ -135,26 +135,10 @@ private struct CabalInviteProposalRow: View {
                     .foregroundStyle(MonacoTheme.secondaryText)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
             }
-            Spacer(minLength: MonacoTheme.Space.s)
-            counts
+            Spacer(minLength: 0)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "\(proposal.title). \(proposal.detail). \(proposal.yes) yes, \(proposal.no) no"
-        )
+        .accessibilityLabel("\(proposal.title). \(proposal.detail)")
         .accessibilityIdentifier("cabal-invite-proposal")
-    }
-
-    private var counts: some View {
-        HStack(spacing: MonacoTheme.Space.s) {
-            Label("\(proposal.yes)", systemImage: "checkmark")
-                .foregroundStyle(MonacoTheme.profit)
-            Text("\u{00B7}")
-                .foregroundStyle(MonacoTheme.secondaryText)
-            Label("\(proposal.no)", systemImage: "xmark")
-                .foregroundStyle(MonacoTheme.loss)
-        }
-        .font(MonacoTheme.Typo.headline)
-        .fixedSize()
     }
 }

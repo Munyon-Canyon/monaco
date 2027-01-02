@@ -463,8 +463,7 @@ extension MonacoContrastTests {
     private static var fMarkPairs: [Pair] {
         var pairs: [Pair] = []
         for (label, color) in [
-            ("VoteTallyBar winner fill", VoteTallyBar.fill(.yes, winner: .yes)),
-            ("VoteTallyBar idle fill", VoteTallyBar.fill(.yes, winner: nil)),
+            ("VoteTallyBar yes fill", MonacoTheme.voteYes), ("VoteTallyBar no fill", MonacoTheme.loss),
         ] {
             pairs.append(Pair("\(label) against its track", color, on: [MonacoTheme.surfaceSunken], minimum: 3))
         }

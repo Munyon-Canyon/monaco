@@ -69,21 +69,23 @@ struct FeedOutsideTally: View {
     let identifier: String
     var line: String?
 
-    private var split: Text {
+    private func split(yes: Int, no: Int) -> Text {
         Text(Image(systemName: "checkmark")).foregroundColor(MonacoTheme.profit)
-            + Text(verbatim: " \(tally.yes) · ")
+            + Text(verbatim: " \(yes) · ")
             + Text(Image(systemName: "xmark")).foregroundColor(MonacoTheme.loss)
-            + Text(verbatim: " \(tally.no)")
+            + Text(verbatim: " \(no)")
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
-            split
-                .font(MonacoTheme.Typo.headline)
-                .foregroundStyle(MonacoTheme.primaryText)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityLabel("\(tally.yes) yes, \(tally.no) no")
-                .accessibilityIdentifier("feed-vote-ends-\(identifier)")
+            if let yes = tally.yes, let no = tally.no {
+                split(yes: yes, no: no)
+                    .font(MonacoTheme.Typo.headline)
+                    .foregroundStyle(MonacoTheme.primaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel("\(yes) yes, \(no) no")
+                    .accessibilityIdentifier("feed-vote-ends-\(identifier)")
+            }
             VoteStatusLine(
                 result: nil, facts: [line ?? tally.statusLine], identifierPrefix: "feed", identifierSuffix: identifier,
                 minHeight: 0)

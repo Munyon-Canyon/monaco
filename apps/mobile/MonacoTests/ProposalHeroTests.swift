@@ -7,7 +7,7 @@ import UIKit
 @testable import Monaco
 
 @MainActor
-struct ProposalStatRowTests {
+struct ProposalHeroTests {
     private nonisolated static let now = Date(timeIntervalSince1970: 1_792_662_780)
     private static var utc: Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -24,25 +24,6 @@ struct ProposalStatRowTests {
             hints: FakeHintSource(), now: { now }, calendar: utc)
     }
 
-    private static func stats(_ fixture: Components.Schemas.ProposalDetail) -> ProposalStats {
-        model(fixture).stats ?? ProposalStats(cells: [])
-    }
-
-    private static let open = stats(.openNVDA(now: now))
-
-    @Test func theRowHasFourColumnsAtLargeTwoAtXXLargeAndOneAtAccessibility3() {
-        #expect(StatMetrics.columns(requested: 4, dynamicTypeSize: .large) == 4)
-        #expect(StatMetrics.columns(requested: 4, dynamicTypeSize: .xxLarge) == 2)
-        #expect(StatMetrics.columns(requested: 4, dynamicTypeSize: .accessibility3) == 1)
-    }
-
-    @Test func aFarOutCloseKeepsItsDayAndTimeWholeAndSpeaksWithPlainSpaces() {
-        let cells = [ProposalStats.Cell(label: "Closes", value: "Fri 5:41 PM")]
-        let items = ProposalStatRow.items(ProposalStats(cells: cells))
-        #expect(items.first?.value == "Fri 5:41\u{00A0}PM")
-        #expect(items.first?.spokenValue == "Fri 5:41 PM")
-    }
-
     private static let spoken = "About 1.82 shares at $220.00. 2 percent of treasury."
 
     @Test func theOpenHeroReadsItsFactsAsOneLineAtEverySize() async throws {
@@ -53,14 +34,15 @@ struct ProposalStatRowTests {
         #expect(facts?.spoken == Self.spoken)
         for size in [DynamicTypeSize.large, .accessibility3] {
             let hero = NavigationStack {
-                ProposalHero(summary: summary, asset: model.asset, members: [], paused: false, facts: facts)
+                ProposalHero(model: model, summary: summary, facts: facts, paused: false)
             }
-            let labels = try await RenderedView.labels(hero, size: size) { $0.contains(Self.spoken) }
-            #expect(labels.contains(Self.spoken), "\(size): \(labels)")
+            let expected = "Buy NVDA, $400. " + Self.spoken
+            let labels = try await RenderedView.labels(hero, size: size) { $0.contains(expected) }
+            #expect(labels.contains(expected), "\(size): \(labels)")
         }
     }
 
-    @Test func aFilledProposalHasNoFactsSoTheSlotDrawsTheGrid() throws {
+    @Test func aFilledProposalHasNoEstimateToExplain() throws {
         let model = Self.model(.filledNVDA(now: Self.now))
         let detail = try #require(model.value)
         #expect(ProposalFacts.make(detail: detail, asset: model.asset) == nil)
@@ -69,13 +51,6 @@ struct ProposalStatRowTests {
     @Test func theInfoLabelNamesWhatTheSheetExplains() {
         #expect(ProposalHero.infoLabel(.price) == "About price")
         #expect(ProposalHero.infoLabel(.estimate) == "About the estimate")
-    }
-
-    @Test func aFilledProposalColoursSinceInTheGainTone() {
-        let items = ProposalStatRow.items(Self.stats(.filledNVDA(now: Self.now)))
-        #expect(items.map(\.value) == ["$219.40", "1.82", "$220.00", "+0.3%"])
-        #expect(items.last?.tone == .gain)
-        #expect(items.allSatisfy { $0.info == nil })
     }
 
     @Test func theProposerFirstNameIsTheFirstWordOrNil() {

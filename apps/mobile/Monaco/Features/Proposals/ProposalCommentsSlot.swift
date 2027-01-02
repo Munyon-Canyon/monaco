@@ -24,7 +24,7 @@ private struct ProposalCommentsSlotView: View {
 
     var body: some View {
         if let model {
-            CommentThreadView(model: model, previewRoots: 2, showsAll: $showsAll)
+            CommentThreadView(model: model, showsHeader: false, previewRoots: 2, showsAll: $showsAll)
                 .id(ProposalFocus.repliesAnchorID)
                 .onChange(of: detail?.value?.replyCount, initial: true) { _, count in
                     if let count { model.declare(count: count) }

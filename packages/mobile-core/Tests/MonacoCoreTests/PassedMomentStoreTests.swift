@@ -155,48 +155,14 @@ final class PassedMomentStoreTests: XCTestCase {
         XCTAssertFalse(book.store(for: "user-a") === book.store(for: "user-b"))
     }
 
-    func testTheSheetCopyMatchesTheFrame() async throws {
-        let fixture = detail()
-        let summary = fixture.summary
-        let swap = try XCTUnwrap(summary.swap)
+    func testTheMomentCopyMatchesTheFrame() async throws {
+        let swap = try XCTUnwrap(detail().summary.swap)
         XCTAssertEqual(
-            ProposalResultCopy.passedSheetTitle(
-                kind: summary.kind, symbol: summary.symbol, assetKind: .stock, amountMicros: summary.usdcMicros),
-            "Buy NVDA · $400")
+            ProposalResultCopy.momentTitle(symbol: "NVDAx", assetKind: .stock, isSell: false), "You own NVDA")
         XCTAssertEqual(
-            ProposalResultCopy.passedSheetTitle(
-                kind: "sell", symbol: "TSLAx", assetKind: .stock, amountMicros: 900_000_000),
-            "Sell TSLA · $900")
-        XCTAssertEqual(
-            ProposalResultCopy.passedSheetTally(
-                tally: ProposalTally(yes: 5, no: 1, voters: 8, needed: 5), closedAt: clock.addingTimeInterval(-720),
-                now: clock, calendar: utc),
-            "✓ 5 · ✕ 1 · closed 9:41 AM")
-        XCTAssertEqual(
-            ProposalResultCopy.passedSheetTally(
-                tally: ProposalTally(yes: 5, no: 1, voters: 8, needed: 5),
-                closedAt: clock.addingTimeInterval(-3 * 86_400), now: clock, calendar: utc),
-            "✓ 5 · ✕ 1 · closed Oct 19")
-        XCTAssertEqual(
-            ProposalResultCopy.passedSheetSpokenTally(
-                tally: ProposalTally(yes: 5, no: 1, voters: 8, needed: 5), closedAt: clock.addingTimeInterval(-720),
-                now: clock, calendar: utc),
-            "5 yes, 1 no, closed 9:41 AM")
-        XCTAssertEqual(
-            ProposalResultCopy.passedSheetSpokenTally(
-                tally: ProposalTally(yes: 5, no: 1, voters: 8, needed: 5), closedAt: nil, now: clock, calendar: utc),
-            "5 yes, 1 no")
-        XCTAssertEqual(
-            ProposalResultCopy.passedSheetTrade(swap, symbol: "NVDAx", assetKind: .stock, isSell: false),
-            "Bought 1.82 NVDA at $219.40.")
-        XCTAssertEqual(
-            ProposalResultCopy.passedSheetTrade(swap, symbol: "TSLAx", assetKind: .stock, isSell: true),
-            "Sold 1.82 TSLA at $219.40.")
-        XCTAssertEqual(
-            ProposalResultCopy.calledItLine(proposerName: "Mia", isViewer: false, voted: 6, voters: 8),
-            "Mia called it · 6 of 8 voted")
-        XCTAssertEqual(
-            ProposalResultCopy.calledItLine(proposerName: "Mia", isViewer: true, voted: 6, voters: 8),
-            "You called it · 6 of 8 voted")
+            ProposalResultCopy.momentTitle(symbol: "TSLAx", assetKind: .stock, isSell: true), "You sold TSLA")
+        XCTAssertEqual(ProposalResultCopy.momentTrade(swap), "$399 at $219.40")
+        XCTAssertEqual(ProposalResultCopy.filledShares(swap), "1.82 shares")
+        XCTAssertEqual(ProposalResultCopy.momentVotes(yes: 5), "5 of you said yes.")
     }
 }

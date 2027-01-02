@@ -8,8 +8,8 @@ enum MonacoAppearance {
         let secondaryText = UIColor(MonacoTheme.secondaryText)
         let tint = UIColor(MonacoTheme.tint)
         let border = UIColor(MonacoTheme.border)
-        let titleFont = UIFont.systemFont(ofSize: 17, weight: .semibold)
-        let largeTitleFont = UIFont.systemFont(ofSize: 28, weight: .bold)
+        let titleFont = UIFont.monaco(17, weight: .semibold)
+        let largeTitleFont = UIFont.monaco(28, weight: .bold)
         let titleAttributes: [NSAttributedString.Key: Any] = [
             .foregroundColor: primaryText,
             .font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: titleFont, maximumPointSize: 22),
@@ -236,7 +236,7 @@ extension View {
 }
 
 enum MonacoSheetDetents {
-    case review, reviewWriting, votes, result, fitted, tall
+    case review, reviewWriting, votes, fitted, tall
 
     static let halfFraction: CGFloat = 0.5
     static let tallFraction: CGFloat = 0.72
@@ -278,7 +278,7 @@ enum MonacoSheetDetents {
             base = Self.half + [.large]
         case .tall:
             base = [.fraction(Self.tallFraction)]
-        case .result, .fitted:
+        case .fitted:
             if fittedHeight > 0, fittedHeight < screenHeight * Self.halfFraction {
                 base = [.height(fittedHeight)]
             } else {

@@ -47,6 +47,10 @@ enum ProposalSampleScenario: String, CaseIterable {
     case spaceXOpen
     case voteOrdinary
     case voteSettles
+    case votedSheet
+    case withdrawn
+    case voided
+    case ruleOpen
     case votePicked
     case voteHolding
     case nonMember
@@ -79,6 +83,7 @@ enum ProposalSampleScenario: String, CaseIterable {
         case .votePicked: ProposalSampleRoute(votes: .closed, seed: .picked)
         case .voteHolding: ProposalSampleRoute(votes: .closed, seed: .holding)
         case .voteSettles: ProposalSampleRoute(votes: .closed, seed: .settle)
+        case .votedSheet: ProposalSampleRoute(votes: .closed, seed: .votedSheet)
         case .nvdaPassedMoment: ProposalSampleRoute(votes: .closed)
         default: ProposalSampleRoute(votes: .closed)
         }
@@ -88,7 +93,11 @@ enum ProposalSampleScenario: String, CaseIterable {
         var script = SampleAPIScript()
         switch self {
         case .open: script.proposal = .sample(canVote: true)
-        case .voted: script.proposal = .sample(myBallot: .yes)
+        case .voted:
+            script.asset = .nvda
+            script.proposal = .votableNVDA().voted(.yes)
+            script.proposal?.tally = .init(yes: 5, no: 1, voters: 8, needed: 5)
+            script.showReplies(ProposalSampleThreads.open, total: 6)
         case .passed: script.proposal = .sample(status: .passed)
         case .swapping: script.proposal = .sample(status: .passed, swap: .sample(.submitted))
         case .executed: script.proposal = .sample(status: .executed, swap: .sample(.confirmed))
@@ -157,7 +166,13 @@ enum ProposalSampleScenario: String, CaseIterable {
         case .tslaFailed:
             script.asset = .teslaTSLA
             script.proposal = Components.Schemas.ProposalDetail.failedTSLA()
-                .closedResult(yes: 2, no: 2, voters: 5, needed: 3, ballot: .no, order: 2, sides: false)
+                .closedResult(yes: 1, no: 2, voters: 5, needed: 3, ballot: .no, order: 2, sides: true)
+            script.proposal?.thesis = "Deliveries missed again. I\u{2019}d rather hold cash."
+            script.chart.points = zip(script.chart.points, script.chart.points.reversed()).map { point, mirrored in
+                var falling = point
+                falling.closeMicros = mirrored.closeMicros
+                return falling
+            }
             script.showReplies(ProposalSampleThreads.failed, total: 4)
         case .spaceXOpen:
             script.asset = .spaceX
@@ -167,6 +182,19 @@ enum ProposalSampleScenario: String, CaseIterable {
             script.asset = .nvda
             script.proposal = .votableNVDA()
             script.showReplies(ProposalSampleThreads.open, total: 6)
+        case .votedSheet:
+            script.asset = .nvda
+            script.proposal = .votableNVDA().voted(.yes)
+            script.proposal?.tally = .init(yes: 5, no: 1, voters: 8, needed: 5)
+            script.showReplies(ProposalSampleThreads.open, total: 6)
+        case .ruleOpen:
+            script.proposal = .ruleSample(now: .now)
+            script.proposal?.canVote = true
+        case .withdrawn, .voided:
+            script.asset = .nvda
+            script.proposal = .openNVDA()
+            script.proposal?.status = self == .withdrawn ? .withdrawn : .voided
+            script.showReplies(ProposalSampleThreads.failed, total: 4)
         case .votePicked, .voteHolding:
             script.asset = .nvda
             script.proposal = .votableNVDA()
@@ -211,12 +239,13 @@ nonisolated struct ProposalSampleRoute: AppRoute {
         ProposalScreen(proposalID: "proposal-1", sections: [ProposalSampleDetailSlot.self, ProposalCommentsSlot.self])
             .environment(\.presentsProposalVotes, votes == .open)
             .environment(\.proposalSampleSeed, seed)
+            .environment(\.presentsVotedSheet, seed == .votedSheet ? .yes : nil)
             .environment(\.voteHoldPreview, seed == .holding ? 0.4 : nil)
     }
 }
 
 nonisolated enum ProposalSampleSeed: Hashable, Sendable {
-    case none, picked, holding, settle
+    case none, picked, holding, settle, votedSheet
 }
 
 private struct ProposalSampleSeedKey: EnvironmentKey {
@@ -230,40 +259,21 @@ extension EnvironmentValues {
     }
 }
 
-@MainActor
-private final class ProposalSampleModelBox {
-    var model: ProposalDetailModel?
-}
-
 private struct ProposalSampleDetail: View {
-    let proposalID: String
-    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.proposalDetail) private var model
     @Environment(\.proposalSampleSeed) private var seed
-    @State private var box = ProposalSampleModelBox()
 
     var body: some View {
-        if seed == .none {
-            ProposalDetailSlotView(proposalID: proposalID)
-        } else {
-            let model = seededModel()
-            ProposalDetailSlotView(proposalID: proposalID, model: model)
-                .task {
-                    guard seed == .settle else { return }
-                    await model.load()
-                    SampleDetailFreezeProtocol.freeze()
-                    _ = await model.vote(ProposalBallot.yes.rawValue)
-                }
-        }
-    }
-
-    private func seededModel() -> ProposalDetailModel {
-        if let model = box.model { return model }
-        let model = ProposalDetailModel(
-            id: proposalID, cabalID: "", repository: ProposalsRepository(api: environment.api),
-            hints: environment.hints)
-        if seed == .picked || seed == .holding { model.voteSelection = .picked(.yes) }
-        box.model = model
-        return model
+        ProposalDetailSlotView()
+            .onAppear {
+                if seed == .picked || seed == .holding { model?.voteSelection = .picked(.yes) }
+            }
+            .task {
+                guard seed == .settle, let model else { return }
+                await model.load()
+                SampleDetailFreezeProtocol.freeze()
+                _ = await model.vote(ProposalBallot.yes.rawValue)
+            }
     }
 }
 
@@ -360,7 +370,7 @@ enum ProposalSampleDetailSlot: ProposalSection {
     static let isLive = true
 
     static func body(for context: ProposalContext) -> some View {
-        ProposalSampleDetail(proposalID: context.proposalID)
+        ProposalSampleDetail()
     }
 }
 

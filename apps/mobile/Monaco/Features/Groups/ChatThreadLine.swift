@@ -83,7 +83,7 @@ struct ChatThreadLine: View {
     private var labels: some View {
         HStack(spacing: MonacoTheme.Space.s) {
             Text(GroupChatCopy.replies(message.replyCount))
-                .font(Font.footnote.weight(.semibold))
+                .font(MonacoTheme.Typo.captionStrong)
                 .foregroundStyle(MonacoTheme.primaryText)
             if let age = Self.ageText(of: message, now: now) {
                 Text(age)

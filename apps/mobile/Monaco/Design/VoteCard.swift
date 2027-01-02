@@ -10,8 +10,8 @@ struct VoteCard<Actions: View>: View {
     let title: String
     let mark: Mark
     let line: VoteCardLine
-    let yes: Int
-    let no: Int
+    let yes: Int?
+    let no: Int?
     let eligible: Int
     let identifierPrefix: String
     let identifierSuffix: String?
@@ -95,13 +95,13 @@ struct VoteCard<Actions: View>: View {
             line: VoteCardLine(
                 full: "AC Capital \u{00B7} 5 of 8 voted \u{00B7} 6 replies \u{00B7} closes in 4h",
                 short: "AC Capital \u{00B7} 5 of 8 voted \u{00B7} 6 replies \u{00B7} 4h"),
-            yes: 4, no: 1, eligible: 8, identifierPrefix: "preview", identifierSuffix: "1", onOpen: {}
+            yes: nil, no: nil, eligible: 8, identifierPrefix: "preview", identifierSuffix: "1", onOpen: {}
         ) {}
         VoteCard(
             title: "Rule change \u{00B7} Show who voted what", mark: .rule,
             line: VoteCardLine(
                 full: "5 of 8 voted \u{00B7} closes in 4h", short: "5 of 8 voted \u{00B7} 4h"),
-            yes: 4, no: 1, eligible: 8, identifierPrefix: "preview", identifierSuffix: "2", onOpen: {}
+            yes: nil, no: nil, eligible: 8, identifierPrefix: "preview", identifierSuffix: "2", onOpen: {}
         ) {}
     }
     .padding(MonacoTheme.Space.m)

@@ -142,8 +142,6 @@ struct CatchUpRow: View {
             .overlay(alignment: .leading) {
                 Rectangle().fill(MonacoTheme.hairline).frame(width: 2)
             }
-        } else if item.kind == .waitingVote, let proposal = item.proposal {
-            CabalLiveCount(yes: proposal.yes, no: proposal.no)
         }
     }
 

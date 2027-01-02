@@ -38,7 +38,7 @@ struct MonacoStepList<Step: Hashable, Action: View>: View {
                 if isDone {
                     Image(monaco: .check).font(.system(size: 15, weight: .semibold))
                 } else {
-                    Text("\(number)").font(.system(size: 17, weight: .semibold))
+                    Text("\(number)").font(.monaco(fixed: 17).weight(.semibold))
                 }
             }
             .opacity(isFuture ? MonacoStepListMetrics.futureOpacity : 1)

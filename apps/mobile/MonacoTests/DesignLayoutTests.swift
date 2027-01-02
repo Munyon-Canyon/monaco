@@ -41,10 +41,11 @@ struct MoneyStyleScalingTests {
         #expect(MoneyStyle.caption.weight == .semibold)
     }
 
-    @Test func onlyTheDisplayFigureSetsTracking() {
+    @Test func theLargeFiguresTightenTheirTrackingAndRowsDoNot() {
         #expect(MoneyStyle.display.tracking == -0.5)
-        #expect(MoneyStyle.home.tracking == 0)
-        #expect(MoneyStyle.hero.tracking == 0)
+        #expect(MoneyStyle.home.tracking == -1.4)
+        #expect(MoneyStyle.hero.tracking == -1.4)
+        #expect(MoneyStyle.row.tracking == 0)
     }
 }
 
@@ -243,10 +244,10 @@ struct FLargeTextLayoutRuleTests {
     }
 
     @Test func theVotePairStacksAtAccessibility1AndSitsSideBySideBefore() {
-        #expect(VoteHoldButton.height == 44)
-        #expect(Self.fitted(Self.yesNo(), at: .large).height == 44)
-        #expect(Self.fitted(Self.yesNo(), at: .accessibility1).height > 44)
-        #expect(Self.fitted(Self.yesNo(), at: .accessibility5).height > 44)
+        #expect(VoteHoldButton.height == 50)
+        #expect(Self.fitted(Self.yesNo(), at: .large).height == 50)
+        #expect(Self.fitted(Self.yesNo(), at: .accessibility1).height > 50)
+        #expect(Self.fitted(Self.yesNo(), at: .accessibility5).height > 50)
     }
 
     @Test func theStatRowGoesFourToTwoByTwoAtXXLargeAndOnePerRowAtAccessibility1() {
@@ -297,7 +298,7 @@ struct FLargeTextLayoutRuleTests {
         #expect(height < 2 * MonacoUnderlineTabsMetrics.minHeight + 16, "\(height)pt at \(size)")
     }
 
-    @Test(arguments: [MonacoSheetDetents.review, .votes, .result, .fitted])
+    @Test(arguments: [MonacoSheetDetents.review, .votes, .fitted])
     func theSheetHelperAddsLargeFromXxxLarge(sheet: MonacoSheetDetents) {
         let screen: CGFloat = 800
         let regular = sheet.detents(fittedHeight: 200, screenHeight: screen, dynamicTypeSize: .xxLarge)

@@ -75,7 +75,7 @@ struct ChatPinListSheet: View {
     private func header(_ title: String, count: Int?) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: MonacoTheme.Space.s) {
             Text(title)
-                .font(.title3.weight(.semibold))
+                .font(MonacoTheme.Typo.section)
                 .foregroundStyle(MonacoTheme.primaryText)
             if let count {
                 Text(ChatPinListLayout.countLabel(count))

@@ -21,12 +21,15 @@ struct ProposalVoteSectionTests {
         let model: ProposalDetailModel
         let toasts: ToastCenter
         let recorder: Recorder
+        var comments: CommentsModel?
+        var castVote: Binding<CastVote?> = .constant(nil)
 
         var body: some View {
             if let summary = model.summary {
                 ProposalVoteSection(
                     model: model, summary: summary, haptics: recorder.haptics,
-                    warning: { recorder.warnings += 1 }, viewerID: "viewer-1"
+                    warning: { recorder.warnings += 1 }, viewerID: "viewer-1", comments: comments,
+                    castVote: castVote
                 )
                 .environment(toasts)
             }
@@ -85,16 +88,15 @@ struct ProposalVoteSectionTests {
     @Test func theCardIsHiddenWhenClosedReadOnlyForANonVoterAndAPairOtherwise() {
         func card(
             open: Bool = true, settled: Bool = false, role: ProposalViewerRole = .voter,
-            selection: ProposalVoteSelection = .none, flash: Bool = false
+            selection: ProposalVoteSelection = .none
         ) -> ProposalVoteSection.Card {
             ProposalVoteSection.card(
-                isOpen: open, isSettled: settled, role: role, selection: selection, showsCommitted: flash)
+                isOpen: open, isSettled: settled, role: role, selection: selection)
         }
 
         #expect(card() == .pair)
         #expect(card(selection: .picked(.yes)) == .pair)
         #expect(card(selection: .committed(.yes)) == .voted(.yes))
-        #expect(card(selection: .committed(.yes), flash: true) == .pair)
         #expect(card(open: false) == .hidden)
         #expect(card(open: false, settled: true, selection: .committed(.yes)) == .pair)
         #expect(card(role: .nonMember) == .readOnly)
@@ -133,11 +135,9 @@ struct ProposalVoteSectionTests {
         #expect(identifiers.contains("proposal-vote-yes") && identifiers.contains("proposal-vote-no"))
         #expect(!identifiers.contains("proposal-vote-readonly"))
         let status = try #require(VoteTestKit.node("proposal-vote-status", in: window))
-        let line = try #require(model.cardLine(now: .now))
-        #expect(status.accessibilityLabel == ProposalVoteCopy.spoken(facts: [line.full]))
-        #expect(status.accessibilityLabel?.contains("closes in") == true)
+        #expect(status.accessibilityLabel?.hasPrefix("5 of 8 voted") == true)
         let yes = try #require(VoteTestKit.node("proposal-vote-yes", in: window))
-        #expect(yes.accessibilityLabel == "Yes, 4 votes")
+        #expect(yes.accessibilityLabel == "Yes", "the count shows before the viewer voted")
 
         try await hold("yes", in: window)
         await VoteTestKit.settle { toasts.current != nil }
@@ -149,6 +149,57 @@ struct ProposalVoteSectionTests {
         #expect(model.voteSelection == .committed(.yes))
         let gets = await transport.sent.filter { $0.path == detailPath }
         #expect(gets.count == 2)
+    }
+
+    private func encoded(_ value: some Encodable) throws -> StubTransport.Reply {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        return .json(.ok, String(decoding: try encoder.encode(value), as: UTF8.self))
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func aVoteByAMemberWhoCanReplyOpensTheVotedSheetAndHoldsTheToastBack() async throws {
+        let transport = StubTransport(
+            routes: [
+                detailPath: [try detail(), try detail(ballot: .yes, yes: 5)],
+                votesPath: [cast(yes: 5, no: 1)],
+                "/v1/proposals/proposal-1/comments": [
+                    try encoded(
+                        Components.Schemas.ProposalCommentPage(feedObjectId: "feed-1", items: [], nextCursor: nil))
+                ],
+                "/v1/feed/feed-1": [
+                    try encoded(
+                        Components.Schemas.FeedItemDetail(
+                            item: Components.Schemas.FeedItem.samples[0], visible: true, canComment: true))
+                ],
+            ])
+        let comments = CommentsModel(
+            source: ProposalCommentsSource(
+                proposalID: "proposal-1",
+                api: APIClient(
+                    serverURL: testServerURL, tokens: StubTokenProvider(token: "token-1"), transport: transport)),
+            hints: FakeHintSource(), clock: ContinuousClock())
+        await comments.load()
+        #expect(comments.canComment)
+        let model = await loaded(transport)
+        let toasts = ToastCenter()
+        let recorder = Recorder()
+        var cast: CastVote?
+        let window = try VoteTestKit.window(
+            Host(
+                model: model, toasts: toasts, recorder: recorder, comments: comments,
+                castVote: Binding(get: { cast }, set: { cast = $0 })))
+        defer { TestWindow.close(window) }
+        await VoteTestKit.settle()
+
+        try await hold("yes", in: window)
+        await VoteTestKit.settle { cast != nil }
+
+        #expect(cast?.side == .yes)
+        #expect(toasts.current == nil)
+        cast?.announce()
+        #expect(toasts.current?.message == "Voted Yes. 6th of 8.")
+        #expect(recorder.landed == 1)
     }
 
     @Test(.timeLimit(.minutes(1)))
@@ -207,7 +258,9 @@ struct ProposalVoteSectionTests {
         #expect(yes.accessibilityLabel == "Voted Yes, 5 votes")
         #expect(!identifiers.contains("proposal-remind") && !identifiers.contains("proposal-change-vote"))
     }
+}
 
+extension ProposalVoteSectionTests {
     @Test(.timeLimit(.minutes(1)))
     func tappingUndoSendsOneDeleteAndToastsVoteUndone() async throws {
         let transport = StubTransport(
@@ -273,7 +326,7 @@ struct ProposalVoteSectionTests {
         #expect(!identifiers.contains("proposal-vote-yes") && !identifiers.contains("proposal-vote-no"))
         #expect(!identifiers.contains("proposal-remind") && !identifiers.contains("proposal-change-vote"))
         let card = try #require(VoteTestKit.node("proposal-vote-readonly", in: window))
-        #expect(card.accessibilityLabel == "3 yes, 0 no. Pilates members vote. 3 of 7 voted.")
+        #expect(card.accessibilityLabel == "Pilates members vote. 3 of 7 voted.")
     }
 
     @Test(.timeLimit(.minutes(1)))

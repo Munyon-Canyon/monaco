@@ -10,21 +10,19 @@ struct ProposalVoteSection: View {
         case voted(ProposalBallot)
     }
 
-    static let committedHold: Duration = .milliseconds(1_200)
-    static let statusOverlap: CGFloat = 8
-    static let remindOverlap: CGFloat = 6
+    private static let gap: CGFloat = 10
 
     let model: ProposalDetailModel
     let summary: ProposalSummary
     var haptics: VoteHaptics = .live
     var warning: @MainActor () -> Void = Haptics.warning
     var viewerID: String?
+    var comments: CommentsModel?
+    var castVote: Binding<CastVote?> = .constant(nil)
     @Environment(ToastCenter.self) private var toasts
     @Environment(AppEnvironment.self) private var environment: AppEnvironment?
     @Environment(\.analytics) private var analytics
     @State private var holding = false
-    @State private var showsCommitted = false
-    @State private var hold: Task<Void, Never>?
     @State private var showsVotes = false
 
     private var state: ProposalState { summary.state(now: .now) }
@@ -33,52 +31,38 @@ struct ProposalVoteSection: View {
     private var isSettled: Bool { model.lastVote?.settled == true }
 
     static func card(
-        isOpen: Bool, isSettled: Bool, role: ProposalViewerRole, selection: ProposalVoteSelection, showsCommitted: Bool
+        isOpen: Bool, isSettled: Bool, role: ProposalViewerRole, selection: ProposalVoteSelection
     ) -> Card {
         if isSettled { return .pair }
         guard isOpen else { return .hidden }
         guard role == .voter else { return .readOnly }
-        if case .committed(let side) = selection, !showsCommitted { return .voted(side) }
+        if case .committed(let side) = selection { return .voted(side) }
         return .pair
     }
 
     private var card: Card {
-        Self.card(
-            isOpen: state.isOpen, isSettled: isSettled, role: role, selection: model.voteSelection,
-            showsCommitted: showsCommitted)
+        Self.card(isOpen: state.isOpen, isSettled: isSettled, role: role, selection: model.voteSelection)
     }
 
     var body: some View {
-        content
-            .padding(.horizontal, MonacoTheme.Space.gutter)
-            .onChange(of: model.voteSelection) { old, new in
-                guard case .pending = old, case .committed = new else { return }
-                showsCommitted = true
-                hold?.cancel()
-                hold = Task {
-                    try? await Task.sleep(for: Self.committedHold)
-                    guard !Task.isCancelled else { return }
-                    showsCommitted = false
-                }
+        VStack(alignment: .leading, spacing: Self.gap) {
+            switch card {
+            case .hidden: EmptyView()
+            case .readOnly: readOnly
+            case .pair: pair
+            case .voted(let side): voted(side)
             }
-            .onDisappear { hold?.cancel() }
-    }
-
-    @ViewBuilder private var content: some View {
-        switch card {
-        case .hidden:
-            EmptyView()
-        case .readOnly:
-            readOnly
-        case .pair:
-            pair
-        case .voted(let side):
-            voted(side)
         }
+        .padding(.horizontal, MonacoTheme.Space.gutter)
+        .onChange(of: model.voteSelection) { old, new in
+            if VoteHaptics.playsLanded(from: Self.selection(old), to: Self.selection(new)) { haptics.landed() }
+        }
+        .sheet(isPresented: $showsVotes) { ProposalVotesSheet(model: model) }
     }
 
     private var tally: ProposalTally { summary.tally }
-    private var voters: Int { tally.voters }
+    private var shown: ProposalTally? { summary.shownTally }
+    private var bar: VoteTallyBar { VoteTallyBar(yes: shown?.yes, no: shown?.no, eligible: tally.voters) }
 
     private var selection: Binding<VoteSelection> {
         Binding(
@@ -104,18 +88,35 @@ struct ProposalVoteSection: View {
         }
     }
 
-    private var statusLine: some View {
-        Button {
-            showsVotes = true
-        } label: {
-            if let line = model.cardLine(now: .now) {
-                VoteStatusLine(line: line, identifierPrefix: "proposal")
+    private func footer(@ViewBuilder trailing: () -> some View) -> some View {
+        let trailing = trailing()
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: MonacoTheme.Space.s) {
+                statusLine
+                trailing
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                statusLine
+                trailing
             }
         }
-        .buttonStyle(.plain)
-        .padding(.vertical, -Self.statusOverlap)
-        .accessibilityHint("Shows who voted")
-        .sheet(isPresented: $showsVotes) { ProposalVotesSheet(model: model) }
+    }
+
+    @ViewBuilder private var statusLine: some View {
+        if case .picked = model.voteSelection {
+            hint
+        } else {
+            Button {
+                showsVotes = true
+            } label: {
+                VoteStatusLine(
+                    result: nil,
+                    facts: [ProposalVoteCopy.turnoutLine(tally: tally, expiresAt: summary.expiresAt, now: .now)],
+                    identifierPrefix: "proposal")
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Shows who voted")
+        }
     }
 
     private var readOnly: some View {
@@ -123,12 +124,12 @@ struct ProposalVoteSection: View {
             role == .memberNotVoter
             ? ProposalVoteCopy.readOnlyVoterLabel(cabalName: summary.cabalName)
             : ProposalVoteCopy.readOnlyLabel(cabalName: summary.cabalName)
-        return MonacoCard(style: .tight) {
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-                VoteTallyBar(yes: tally.yes, no: tally.no, eligible: voters)
-                VoteTallyEnds(yes: tally.yes, no: tally.no, middle: middle, identifierPrefix: "proposal")
-                    .padding(.vertical, MonacoTheme.Space.s)
-                statusLine
+        return VStack(alignment: .leading, spacing: 0) {
+            bar
+            footer {
+                Text(middle)
+                    .font(MonacoTheme.Typo.subhead)
+                    .foregroundStyle(MonacoTheme.secondaryText)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -137,20 +138,16 @@ struct ProposalVoteSection: View {
     }
 
     private var pair: some View {
-        MonacoCard(style: .tight) {
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-                VoteTallyBar(yes: tally.yes, no: tally.no, eligible: voters)
-                VotePair(
-                    yes: tally.yes, no: tally.no, selection: selection, isEnabled: !isSettled,
-                    identifierPrefix: "proposal", onCommit: commit,
-                    onPhaseChange: { holding = $0 == .holding }, haptics: haptics)
-                if let facts = model.settledFacts {
-                    settled(facts)
-                } else {
-                    statusLine
-                    hint
-                    remindControl
-                }
+        VStack(alignment: .leading, spacing: Self.gap) {
+            bar
+            VotePair(
+                yes: shown?.yes, no: shown?.no, selection: selection, isEnabled: !isSettled,
+                identifierPrefix: "proposal", onCommit: commit, onPhaseChange: { holding = $0 == .holding },
+                haptics: VoteHaptics(pick: haptics.pick, landed: {}))
+            if let facts = model.settledFacts {
+                settled(facts)
+            } else {
+                footer { remindControl }
             }
         }
         .accessibilityElement(children: .contain)
@@ -175,45 +172,31 @@ struct ProposalVoteSection: View {
         return summary.status == .executed || summary.isRule ? .passed : .executing
     }
 
-    @ViewBuilder private var hint: some View {
-        if case .picked = model.voteSelection {
-            Label(
-                ProposalVoteCopy.hint(holding ? .holding : .picked),
-                systemImage: holding ? "hand.tap" : "hand.point.up"
-            )
-            .font(MonacoTheme.Typo.subhead)
-            .foregroundStyle(MonacoTheme.secondaryText)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityIdentifier("proposal-vote-hint")
-        }
+    private var hint: some View {
+        Label(
+            ProposalVoteCopy.hint(holding ? .holding : .picked), systemImage: holding ? "hand.tap" : "hand.point.up"
+        )
+        .font(MonacoTheme.Typo.subhead)
+        .foregroundStyle(MonacoTheme.secondaryText)
+        .frame(maxWidth: .infinity, minHeight: MonacoButtonMetrics.hitTarget, alignment: .leading)
+        .accessibilityIdentifier("proposal-vote-hint")
     }
 
     private func voted(_ side: ProposalBallot) -> some View {
         let line = ProposalVoteCopy.committedOrdinary(choice: side, tally: tally)
-        return MonacoCard(style: .tight) {
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-                VoteTallyBar(yes: tally.yes, no: tally.no, eligible: voters)
-                HStack(spacing: MonacoTheme.Space.sm) {
-                    Image(systemName: "checkmark.seal.fill")
-                        .foregroundStyle(MonacoTheme.profit)
-                        .accessibilityHidden(true)
-                    Text(line.title)
-                        .font(MonacoTheme.Typo.headline)
-                        .foregroundStyle(MonacoTheme.primaryText)
-                        .accessibilityIdentifier("proposal-voted")
-                    Label("\(line.yes)", systemImage: "checkmark")
-                        .foregroundStyle(MonacoTheme.profit)
-                    Label("\(line.no)", systemImage: "xmark")
-                        .foregroundStyle(MonacoTheme.loss)
-                    Spacer(minLength: MonacoTheme.Space.sm)
-                    Button("Change") { model.beginChange() }
-                        .buttonStyle(.monacoText)
-                        .accessibilityIdentifier("proposal-change-vote")
-                }
-                .font(MonacoTheme.Typo.subhead)
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel(line.accessibilityLabel)
-                statusLine
+        return VStack(alignment: .leading, spacing: Self.gap) {
+            bar
+            VoteHoldRow(
+                yes: VoteHoldButton(side: .yes, count: shown?.yes, phase: side == .yes ? .committed : .dimmed),
+                no: VoteHoldButton(side: .no, count: shown?.no, phase: side == .no ? .committed : .dimmed)
+            )
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(line.accessibilityLabel)
+            .accessibilityIdentifier("proposal-voted")
+            footer {
+                Button("Change") { model.beginChange() }
+                    .buttonStyle(.monacoText)
+                    .accessibilityIdentifier("proposal-change-vote")
             }
         }
         .accessibilityElement(children: .contain)
@@ -238,8 +221,6 @@ struct ProposalVoteSection: View {
             toast.offersUndo
             ? MonacoToastAction(title: "Undo", expiresAt: outcome.undoUntil) { undo() }
             : nil
-        toasts.show(vote: toast, action: action)
-        guard let prompt = environment?.pushPrePrompt else { return }
         let sample = PushSample.afterVote(
             symbol: summary.symbol, status: outcome.status, tally: outcome.tally, isSell: summary.kind == "sell",
             usdcMicros: summary.usdcMicros, closesAt: summary.expiresAt, swap: summary.swap, pendingUnits: nil,
@@ -247,7 +228,16 @@ struct ProposalVoteSection: View {
             callerName: HomePendingVote.callerName(
                 proposerID: summary.proposerID, name: model.members.first { $0.id == summary.proposerID }?.name,
                 viewerID: viewer))
-        Task { await prompt.noteFirstVote(sample: sample, after: toasts) }
+        let announce = {
+            toasts.show(vote: toast, action: action)
+            guard let prompt = environment?.pushPrePrompt else { return }
+            Task { await prompt.noteFirstVote(sample: sample, after: toasts) }
+        }
+        if comments?.canComment == true, !outcome.settled, !outcome.changed {
+            castVote.wrappedValue = CastVote(side: outcome.choice, announce: announce)
+        } else {
+            announce()
+        }
     }
 
     private func refused() {
@@ -270,18 +260,10 @@ struct ProposalVoteSection: View {
 }
 
 extension ProposalVoteSection {
-    private var hasCommitted: Bool {
-        if case .committed = model.voteSelection { return true }
-        return false
-    }
-
     @ViewBuilder private var remindControl: some View {
-        if let remind = model.remind, state.isOpen, role == .voter, summary.myBallot == nil,
-            !hasCommitted
-        {
-            RemindControl(isOn: remind.isOn, onTitle: "Remind me at close") { toggleRemind(remind) }
+        if let remind = model.remind, state.isOpen, role == .voter, summary.myBallot == nil {
+            RemindControl(isOn: remind.isOn, offTitle: "Remind me", onTitle: "Reminder on") { toggleRemind(remind) }
                 .disabled(remind.isSending)
-                .padding(.vertical, -Self.remindOverlap)
                 .accessibilityLabel(remind.isOn ? "Remind me at close, on" : "Remind me at close")
                 .accessibilityIdentifier("proposal-remind")
         }

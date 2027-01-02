@@ -24,7 +24,6 @@ final class CommentThreadTests: XCTestCase {
         let rows = CommentThreadRow.rows(from: threads)
 
         XCTAssertEqual(rows.map(\.id), ["c1", "c3", "c4", "c2"])
-        XCTAssertEqual(rows.map(\.indentLevel), [0, 1, 1, 0])
         XCTAssertEqual(rows.map(\.isReply), [false, true, true, false])
     }
 
@@ -63,7 +62,7 @@ final class CommentThreadTests: XCTestCase {
 
         XCTAssertEqual(rows.map(\.foldedCount), [2, 0, 0, 0])
         XCTAssertEqual(rows.map(\.isFolded), [false, true, true, false])
-        XCTAssertEqual(rows.map(\.indentLevel), [0, 1, 1, 0])
+        XCTAssertEqual(rows.map(\.isReply), [false, true, true, false])
     }
 
     func testAQuoteNamesWhoItAnswersAndWhereToJump() throws {

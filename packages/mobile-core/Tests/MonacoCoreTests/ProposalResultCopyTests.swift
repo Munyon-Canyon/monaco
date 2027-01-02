@@ -37,17 +37,12 @@ final class ProposalResultCopyTests: XCTestCase {
     }
 
     func testHeadlines() {
-        let cases: [(ProposalStatus, ProposalTally, String)] = [
-            (.passed, tally, "Passed 5–1"), (.executed, tally, "Passed 5–1"),
-            (.executionBlocked, tally, "Passed 5–1"),
-            (.failed, ProposalTally(yes: 2, no: 2, voters: 5, needed: 3), "Failed 2–2"),
-            (.expired, ProposalTally(yes: 3, no: 1, voters: 5, needed: 4), "Expired 3–1"),
-            (.expired, ProposalTally(yes: 0, no: 0, voters: 5, needed: 4), "Expired"),
-            (.withdrawn, tally, "Withdrawn"), (.voided, tally, "Voided by Monaco"),
-            (.open, tally, "Voting open"),
+        let expected: [ProposalStatus: String] = [
+            .passed: "Passed", .executed: "Passed", .executionBlocked: "Passed", .failed: "Didn\u{2019}t pass",
+            .expired: "Expired", .withdrawn: "Withdrawn", .voided: "Voided by Monaco", .open: "Voting open",
         ]
-        for (status, tally, expected) in cases {
-            XCTAssertEqual(ProposalResultCopy.headline(status: status, tally: tally), expected)
+        for status in ProposalStatus.allCases {
+            XCTAssertEqual(ProposalResultCopy.headline(status: status), expected[status])
         }
     }
 
@@ -206,17 +201,9 @@ final class ProposalResultCopyTests: XCTestCase {
         XCTAssertFalse(row.title.contains(" sh "), row.title)
     }
 
-    func testThePassedSheetOfASellShowsTheProceedsOfTheFillNotTheQuoteFromWhenItOpened() {
-        let fill = swap(filledAt: Date(timeIntervalSince1970: 1_792_662_060), usdc: 90_000_000)
-        XCTAssertEqual(
-            ProposalResultCopy.passedSheetAmount(
-                isSell: true, usdcMicros: nil, quoteOutAmount: 100_000_000, swap: fill),
-            90_000_000)
-        XCTAssertEqual(
-            ProposalResultCopy.passedSheetAmount(isSell: true, usdcMicros: nil, quoteOutAmount: 100_000_000, swap: nil),
-            100_000_000)
-        XCTAssertEqual(
-            ProposalResultCopy.passedSheetAmount(
-                isSell: false, usdcMicros: 25_000_000, quoteOutAmount: 100_000_000, swap: fill), 25_000_000)
+    func testTheMomentSaysNothingUntilTheTradeFilled() {
+        XCTAssertNil(ProposalResultCopy.momentTrade(nil))
+        XCTAssertNil(ProposalResultCopy.momentTrade(swap(filledAt: nil, usdc: 90_000_000)))
+        XCTAssertNil(ProposalResultCopy.filledShares(swap(filledAt: nil, usdc: 90_000_000)))
     }
 }

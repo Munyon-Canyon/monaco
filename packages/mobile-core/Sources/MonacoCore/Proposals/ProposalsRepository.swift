@@ -79,6 +79,7 @@ public struct ProposalSummary: Identifiable, Equatable, Sendable {
     public let ruleChange: ProposalRuleChange?
 
     public var isRule: Bool { kind == "rule" }
+    public var shownTally: ProposalTally? { status == .open && myBallot == nil ? nil : tally }
 
     init(_ other: ProposalSummary, ballot: String, tally: ProposalTally) {
         self = other.replacing(ballot: ballot, tally: tally)
@@ -554,6 +555,14 @@ public struct ProposalsRepository: Sendable {
     public func asset(symbol: String) async throws -> ProposalAsset {
         try await api.read { client in
             ProposalAsset(try await client.getAsset(path: .init(symbol: symbol)).ok.body.json)
+        }
+    }
+
+    func priceCurve(symbol: String) async throws -> [CurvePoint] {
+        try await api.read { client in
+            let chart = try await client.getAssetChart(path: .init(symbol: symbol), query: .init(range: ._1m)).ok.body
+                .json
+            return chart.points.map { CurvePoint(at: $0.t, value: $0.closeMicros) }
         }
     }
 

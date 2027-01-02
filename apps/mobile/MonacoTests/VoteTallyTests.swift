@@ -102,11 +102,8 @@ struct VoteTallyTests {
         #expect(VoteTallyBar.fractions(yes: 3, no: 2, eligible: 0) == (0, 0))
     }
 
-    @Test func bothEndsAreNeutralGreyAndTheWinnerTakesThePrimaryText() {
-        #expect(VoteTallyBar.fill(.yes, winner: nil) == MonacoTheme.secondaryText)
-        #expect(VoteTallyBar.fill(.no, winner: nil) == MonacoTheme.secondaryText)
-        #expect(VoteTallyBar.fill(.yes, winner: .yes) == MonacoTheme.primaryText)
-        #expect(VoteTallyBar.fill(.no, winner: .yes) == MonacoTheme.secondaryText)
+    @Test func aHiddenSplitDrawsAnEmptyBar() {
+        #expect(VoteTallyBar.fractions(yes: nil, no: nil, eligible: 8) == (0, 0))
     }
 
     @Test func aHoldShortOfTheEndDoesNotCommitAndTheEndCommitsOnce() {
@@ -335,32 +332,17 @@ struct VoteTallyViewTests {
         #expect((yes.accessibilityCustomActions ?? []).isEmpty)
     }
 
-    @Test func thePairAndTheSidesRowFitAtTheLargestStandardAccessibilitySize() {
+    @Test func thePairFitsAtTheLargestStandardAccessibilitySize() {
         let pair = VotePair(
             yes: 4, no: 1, selection: .constant(.none), isEnabled: true, identifierPrefix: "proposal",
             onCommit: { _ in })
-        let people = ["Mia", "Christelle", "Logan", "Sam", "You"].map {
-            MonacoAvatar.Source(id: $0, displayName: $0, photoURL: nil)
-        }
-        let sides = VoteSidesRow(
-            lines: [.init(side: .yes, avatars: people, text: "Mia, Christelle, Logan, Sam, you")],
-            identifierPrefix: "proposal")
 
         let normal = VoteTestKit.size(of: pair, size: .large)
         let large = VoteTestKit.size(of: pair, size: .accessibility3)
-        let row = VoteTestKit.size(of: sides, size: .accessibility3)
 
         #expect(normal.height >= VoteHoldButton.height && normal.height < 2 * VoteHoldButton.height)
         #expect(large.height >= 2 * VoteHoldButton.height)
-        #expect(large.width <= 390 && row.width <= 390)
-    }
-
-    @Test func theSidesRowSpeaksEachLineAsOneElement() {
-        let yes = VoteSidesRow.Line(side: .yes, avatars: [], text: "Mia, Christelle, Logan, Sam, you")
-        let none = VoteSidesRow.Line(side: nil, avatars: [], text: "Jordan and Priya did not vote")
-
-        #expect(VoteSidesRow.spokenLabel(yes) == "Voted yes: Mia, Christelle, Logan, Sam, you.")
-        #expect(VoteSidesRow.spokenLabel(none) == "Jordan and Priya did not vote.")
+        #expect(large.width <= 390)
     }
 
     @Test func sweepWidthFollowsProgressAndClamps() {

@@ -9,8 +9,10 @@ struct FeedProposalAttachment: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
             VoteTallyBar(yes: tally.yes, no: tally.no, eligible: tally.voters)
-            VoteTallyEnds(
-                yes: tally.yes, no: tally.no, middle: "", identifierPrefix: "feed", identifierSuffix: identifier)
+            if tally.yes != nil {
+                VoteTallyEnds(
+                    yes: tally.yes, no: tally.no, middle: "", identifierPrefix: "feed", identifierSuffix: identifier)
+            }
             VoteStatusLine(
                 result: nil, facts: [line ?? tally.statusLine], identifierPrefix: "feed", identifierSuffix: identifier,
                 minHeight: 0)

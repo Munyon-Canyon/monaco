@@ -203,11 +203,11 @@ struct ChatPinCapsule: View {
                 voteMark(vote)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(vote.headline)
-                        .font(.subheadline.weight(.semibold))
+                        .font(MonacoTheme.Typo.subheadStrong)
                         .foregroundStyle(MonacoTheme.primaryText)
                         .lineLimit(dynamicTypeSize >= .xxxLarge ? 2 : 1)
                     Text(vote.line)
-                        .font(.footnote)
+                        .font(MonacoTheme.Typo.subhead)
                         .foregroundStyle(MonacoTheme.secondaryText)
                         .lineLimit(2)
                 }
@@ -242,7 +242,7 @@ struct ChatPinCapsule: View {
     private var voteButton: some View {
         Button(action: castVote) {
             Text(ChatPinCopy.vote)
-                .font(.subheadline.weight(.semibold))
+                .font(MonacoTheme.Typo.subheadStrong)
                 .foregroundStyle(MonacoTheme.primaryText)
                 .padding(.horizontal, MonacoTheme.Space.sm)
                 .frame(minHeight: ChatPinMetrics.voteButtonHeight)
@@ -262,7 +262,8 @@ struct ChatPinCapsule: View {
                     .font(MonacoTheme.Typo.caption)
                     .foregroundStyle(MonacoTheme.secondaryText)
                     .accessibilityHidden(true)
-                (Text(pinner).font(.footnote.weight(.semibold)) + Text(" ") + Text(text).font(.footnote))
+                (Text(pinner).font(MonacoTheme.Typo.captionStrong) + Text(" ")
+                    + Text(text).font(MonacoTheme.Typo.subhead))
                     .foregroundStyle(MonacoTheme.primaryText)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                     .truncationMode(.tail)

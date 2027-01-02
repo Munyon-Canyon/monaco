@@ -73,14 +73,6 @@ public struct ProposalSides: Equatable, Sendable {
         }.map(\.0)
     }
 
-    public var votedCount: Int { yes.count + no.count + votedHidden.count }
-
-    public var strip: String {
-        sidesVisible
-            ? "\(yes.count) yes · \(no.count) no · \(notVoted.count) not voted"
-            : "\(votedCount) voted · \(notVoted.count) not voted"
-    }
-
     public var rows: [Row] {
         yes.map { Row(entry: $0, side: .yes) } + no.map { Row(entry: $0, side: .no) }
             + votedHidden.map { Row(entry: $0, side: .voted) } + notVoted.map { Row(entry: $0, side: .notVoted) }
