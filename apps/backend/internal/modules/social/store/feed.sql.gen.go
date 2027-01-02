@@ -14,7 +14,7 @@ import (
 )
 
 const getFeedItem = `-- name: GetFeedItem :one
-SELECT id, kind, ref_kind, ref_id, cabal_id, actor_id, asset_id, payload, hidden_at, created_at, updated_at FROM feed_items WHERE id = $1 AND hidden_at IS NULL
+SELECT id, kind, ref_kind, ref_id, cabal_id, actor_id, asset_id, payload, hidden_at, created_at, updated_at FROM feed_items WHERE id = $1 AND hidden_at IS NULL AND (kind <> 'proposal' OR actor_id IS NOT NULL)
 `
 
 func (q *Queries) GetFeedItem(ctx context.Context, id uuid.UUID) (FeedItem, error) {
@@ -50,7 +50,7 @@ func (q *Queries) HideCabalFeedItems(ctx context.Context, cabalID uuid.UUID) (in
 
 const listFeed = `-- name: ListFeed :many
 SELECT f.id, f.kind, f.ref_kind, f.ref_id, f.cabal_id, f.actor_id, f.asset_id, f.payload, f.hidden_at, f.created_at, f.updated_at FROM feed_items f
-WHERE f.hidden_at IS NULL
+WHERE f.hidden_at IS NULL AND (f.kind <> 'proposal' OR f.actor_id IS NOT NULL)
   AND (f.created_at, f.id) < ($1::timestamptz, $2::uuid)
   AND (NOT $3::bool OR EXISTS (
     SELECT 1 FROM follows w WHERE w.follower_id = $4 AND w.followee_id = f.actor_id
@@ -116,14 +116,14 @@ func (q *Queries) ListFeed(ctx context.Context, arg ListFeedParams) ([]FeedItem,
 
 const upsertFeedItem = `-- name: UpsertFeedItem :one
 INSERT INTO feed_items (kind, ref_kind, ref_id, cabal_id, actor_id, asset_id, payload, hidden_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+VALUES ($1, $2, $3, $4, $5, $6, $7, CASE WHEN $8::bool THEN now() END)
 ON CONFLICT (ref_id, ref_kind, kind) DO UPDATE
 SET
   actor_id = coalesce(feed_items.actor_id, excluded.actor_id),
   asset_id = coalesce(feed_items.asset_id, excluded.asset_id),
   payload = feed_items.payload || excluded.payload,
   updated_at = now()
-RETURNING id
+RETURNING id, actor_id
 `
 
 type UpsertFeedItemParams struct {
@@ -134,10 +134,15 @@ type UpsertFeedItemParams struct {
 	ActorID  pgtype.UUID
 	AssetID  pgtype.UUID
 	Payload  []byte
-	HiddenAt pgtype.Timestamptz
+	IsHidden bool
 }
 
-func (q *Queries) UpsertFeedItem(ctx context.Context, arg UpsertFeedItemParams) (uuid.UUID, error) {
+type UpsertFeedItemRow struct {
+	ID      uuid.UUID
+	ActorID pgtype.UUID
+}
+
+func (q *Queries) UpsertFeedItem(ctx context.Context, arg UpsertFeedItemParams) (UpsertFeedItemRow, error) {
 	row := q.db.QueryRow(ctx, upsertFeedItem,
 		arg.Kind,
 		arg.RefKind,
@@ -146,9 +151,9 @@ func (q *Queries) UpsertFeedItem(ctx context.Context, arg UpsertFeedItemParams) 
 		arg.ActorID,
 		arg.AssetID,
 		arg.Payload,
-		arg.HiddenAt,
+		arg.IsHidden,
 	)
-	var id uuid.UUID
-	err := row.Scan(&id)
-	return id, err
+	var i UpsertFeedItemRow
+	err := row.Scan(&i.ID, &i.ActorID)
+	return i, err
 }
