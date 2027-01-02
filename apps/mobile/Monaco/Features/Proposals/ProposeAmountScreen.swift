@@ -55,6 +55,7 @@ struct ProposeAmountScreen: View {
             }
         }
         .monacoCanvas()
+        .monacoTabBarHidden()
         .task { await model.load() }
         .task { await model.prefetchBestChain() }
         .task { await applySeed() }
@@ -73,7 +74,7 @@ struct ProposeAmountScreen: View {
         AmountKeypadScreen(
             amountText: $amountText,
             state: AmountKeypadState(model.keypadState),
-            line: (model.message(assetName: stock.name) ?? model.keypadLine).map { AmountKeypadLine(text: $0) },
+            line: line.map { AmountKeypadLine(text: $0) },
             presets: presets,
             max: max,
             action: AmountKeypadAction(
@@ -99,6 +100,11 @@ struct ProposeAmountScreen: View {
                     sendsOnAppear: seed.sendsReview)
             }
         }
+    }
+
+    private var line: String? {
+        if case .invalid = model.keypadState { return nil }
+        return model.message(assetName: stock.name) ?? model.keypadLine
     }
 
     private var header: some View {
