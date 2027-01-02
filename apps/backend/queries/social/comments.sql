@@ -29,3 +29,9 @@ WHERE thread_id = @cabal_id AND deleted_at IS NULL AND author_id <> @viewer_id::
 -- name: SoftDeleteComment :execrows
 UPDATE comments SET deleted_at = now(), deleted_by = @deleted_by::uuid, deleted_by_kind = @deleted_by_kind::comment_deleter
 WHERE id = @id AND deleted_at IS NULL AND author_kind = 'user';
+
+-- name: CountReplies :many
+SELECT thread_id, count(*) AS total FROM comments
+WHERE thread_id = ANY(@feed_item_ids::uuid[]) AND deleted_at IS NULL AND author_kind = 'user'
+  AND NOT author_id = ANY(@hidden_user_ids::uuid[])
+GROUP BY thread_id;
