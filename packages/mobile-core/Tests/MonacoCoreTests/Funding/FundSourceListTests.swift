@@ -53,6 +53,6 @@ final class FundSourceListTests: XCTestCase {
     func testTheCopyReadsWholePercentsAndCash() {
         XCTAssertEqual(FundSourceCopy.yours(bps: 800), "8% yours")
         XCTAssertEqual(FundSourceCopy.yours(bps: 0), "0% yours")
-        XCTAssertEqual(FundSourceCopy.cash(micros: 500_000_000), "Cash $500.00")
+        XCTAssertEqual(FundSourceCopy.cash(micros: 500_000_000), "$500 cash")
     }
 }

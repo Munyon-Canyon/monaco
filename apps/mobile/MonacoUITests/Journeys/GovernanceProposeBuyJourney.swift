@@ -316,9 +316,10 @@ extension GovernanceProposeBuyJourney {
         app.scrollIntoReach(action)
         XCTAssertTrue(action.waitForExistence(timeout: screenTimeout), "\(step): no Cash out action")
         action.tap()
-        XCTAssertTrue(app.navigationBars["Cash out"].waitForExistence(timeout: checkTimeout), "\(step): no Cash out")
+        XCTAssertTrue(
+            app.element("amount-keypad-screen").waitForExistence(timeout: checkTimeout), "\(step): no Cash out")
         tapLabel(app, "All", step: step)
-        let submit = app.buttons["cash-out-submit"]
+        let submit = app.buttons["amount-keypad-action"]
         XCTAssertTrue(
             JoinJourney.waitForLabel(submit, containing: "Cash out $", timeout: screenTimeout) && submit.isEnabled,
             "\(step): the submit does not read Cash out $… and enable within \(Int(screenTimeout)) s: \(submit.label)"

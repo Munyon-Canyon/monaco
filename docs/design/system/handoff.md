@@ -40,6 +40,7 @@ Read before coding: [build-plan.md](build-plan.md), `AGENTS.md`, `docs/design/sy
 | 5. The proposal | Done | `logan/feat/layouts-proposal` |
 | 6. Propose a trade | Done | `logan/feat/layouts-propose` |
 | 7. Cabals, leaderboard, joining | Done | `logan/feat/layouts-cabals-tab` |
+| 11. Money | Done | `logan/feat/layouts-money` |
 
 **Step 1.** App built. MonacoContrastTests passed, 20 of 20. Looked at on the simulator. Commit check passed.
 
@@ -184,6 +185,17 @@ There may be more. This list comes from a text search, not from a compiler.
 - `VotedSheet` is the sheet after a vote. It needs a `CastVote` (the side, and what to announce once the sheet closes) and a `CommentsModel`.
 - `CommentRow` and `CommentThreadView` draw every reply list. `showsHeader: false` drops the title.
 - `MonacoFaceStack` takes a `size` and `maxFaces`. `MonacoMomentBackdrop` is the glow behind a full-screen moment.
+
+## Step 11, done: money
+
+`docs/screens.md` describes every state. Later steps can reuse these parts:
+
+- `MoneyFailure` is the full page for money that did not move: what happened, where the money is now, Try again and Get help. Fund, Withdraw and Cash out share it.
+- `MonacoDome(isStop:)` and `.monacoStop` are the red mark and the red button. They use the `stop` material already in the tokens.
+- Fund, Withdraw and Cash out all sit on `AmountKeypadScreen`. Cash out has no review page now. The facts it showed sit behind the (i) button.
+- `AccountActivityRow` gives a History row its title, second line and date column. `ReceiptContent.shareText` is the text that Share receipt sends.
+
+The API has no fee, card digits or wallet address on a receipt, and does not say whether a deposit came by card. Those are left out.
 
 ## Step 12, done: sign-up
 

@@ -10,9 +10,9 @@ final class AccountActivityRowTests: XCTestCase {
 
     func testEachKindGetsItsTitleAndGlyph() throws {
         let expected: [(Components.Schemas.UserTxn.KindPayload, String, String)] = [
-            (.deposit, "Deposit received", "arrow.down"),
+            (.deposit, "Deposit", "arrow.down"),
             (.withdrawal, "Withdrawal", "arrow.up.right"),
-            (.fund, "Funding Sunday Investors", "person.3"),
+            (.fund, "Funded Sunday Investors", "person.3"),
             (.cashOut, "Cashed out of Sunday Investors", "arrow.down.left"),
         ]
         for (kind, title, glyph) in expected {
@@ -22,56 +22,38 @@ final class AccountActivityRowTests: XCTestCase {
         }
     }
 
-    func testEveryKindTitlesItselfByStatus() throws {
-        typealias Status = ReceiptContent.Status
-        let expected: [(Components.Schemas.UserTxn.KindPayload, [Status: String])] = [
-            (
-                .deposit,
-                [
-                    .completed: "Deposit received", .pending: "Deposit pending", .failed: "Deposit not completed",
-                    .unknown: "Checking deposit status",
-                ]
-            ),
-            (
-                .withdrawal,
-                [.completed: "Withdrawal", .pending: "Withdrawal", .failed: "Withdrawal", .unknown: "Withdrawal"]
-            ),
-            (
-                .fund,
-                [
-                    .completed: "Funding Sunday Investors", .pending: "Funding Sunday Investors",
-                    .failed: "Funding Sunday Investors", .unknown: "Funding Sunday Investors",
-                ]
-            ),
-            (
-                .cashOut,
-                [
-                    .completed: "Cashed out of Sunday Investors", .pending: "Cash-out pending",
-                    .failed: "Cash-out not completed", .unknown: "Checking cash-out status",
-                ]
-            ),
-        ]
-        for (kind, titles) in expected {
-            let row = try makeRow(kind: kind, cabal: Self.sundayInvestors)
-            for status in [Status.completed, .pending, .failed, .unknown] {
-                XCTAssertEqual(row.title(for: status), titles[status], "\(kind) \(status)")
-            }
+    func testAnUnfinishedMoveNeverClaimsTheMoneyMoved() throws {
+        let unfinished: [Components.Schemas.UserTxn.StatusPayload] = [.pending, .failed]
+        for status in unfinished {
+            let fund = try makeRow(kind: .fund, status: status, cabal: Self.sundayInvestors)
+            let cashOut = try makeRow(kind: .cashOut, status: status, cabal: Self.sundayInvestors)
+            XCTAssertEqual(fund.title, "Funding Sunday Investors", "\(status)")
+            XCTAssertEqual(cashOut.title, "Cash-out from Sunday Investors", "\(status)")
         }
     }
 
-    func testOnlyASettledDepositOrCashOutClaimsToBeReceived() throws {
-        let unfinished: [Components.Schemas.UserTxn.StatusPayload] = [.pending, .failed]
-        for status in unfinished {
-            let deposit = try makeRow(kind: .deposit, status: status, cabal: nil)
-            let cashOut = try makeRow(kind: .cashOut, status: status, cabal: Self.sundayInvestors)
-            XCTAssertNotEqual(deposit.title, "Deposit received", "\(status)")
-            XCTAssertFalse(cashOut.title.hasPrefix("Cashed out"), "\(status)")
-        }
-        XCTAssertEqual(try makeRow(kind: .deposit, status: .settled, cabal: nil).title, "Deposit received")
+    func testTheSubtitleSaysWhereTheMoneyIsOrWhyItIsNot() throws {
+        XCTAssertEqual(try makeRow(kind: .deposit).subtitle, "USDC")
+        XCTAssertEqual(try makeRow(kind: .fund, cabal: Self.sundayInvestors).subtitle, "From cash")
+        XCTAssertEqual(try makeRow(kind: .cashOut, cabal: Self.sundayInvestors).subtitle, "To cash")
+        XCTAssertEqual(try makeRow(kind: .withdrawal, status: .pending).subtitle, "Pending")
+        XCTAssertEqual(try makeRow(kind: .withdrawal, status: .failed).subtitle, "Failed")
+    }
+
+    func testTheDateColumnFollowsTheDeviceTimeZoneAndAnOlderYearIsNamed() throws {
+        let row = try makeRow(at: "2026-10-03T15:00:00Z")
+        XCTAssertEqual([row.month, row.day, row.subtitle], ["Oct", "3", "USDC"])
+        let central = try makeRow(at: "2026-01-01T02:00:00Z", timeZone: try Self.zone(hours: -5))
+        XCTAssertEqual([central.month, central.day, central.subtitle], ["Dec", "31", "USDC · 2025"])
+    }
+
+    func testTheListDropsCentsOnlyWhenTheyAreZero() throws {
+        XCTAssertEqual(try makeRow(micros: "100000000").listAmount, "+$100")
+        XCTAssertEqual(try makeRow(micros: "-250500000").listAmount, "\u{2212}$250.50")
     }
 
     func testAFundOrCashOutWithoutACabalSaysACabal() throws {
-        XCTAssertEqual(try makeRow(kind: .fund, cabal: nil).title, "Funding a cabal")
+        XCTAssertEqual(try makeRow(kind: .fund, cabal: nil).title, "Funded a cabal")
         XCTAssertEqual(try makeRow(kind: .cashOut, cabal: nil).title, "Cashed out of a cabal")
     }
 
@@ -93,12 +75,6 @@ final class AccountActivityRowTests: XCTestCase {
         XCTAssertEqual(failed.status.rowLabel, "Failed")
     }
 
-    func testTheReceiptCallsASettledRowDone() throws {
-        XCTAssertEqual(try makeRow(status: .pending).status.receiptLabel, "Pending")
-        XCTAssertEqual(try makeRow(status: .settled).status.receiptLabel, "Done")
-        XCTAssertEqual(try makeRow(status: .failed).status.receiptLabel, "Not completed")
-    }
-
     func testAmountsCarryTheirSignAndATypographicMinus() throws {
         XCTAssertEqual(try makeRow(micros: "25000000").amount, "+$25.00")
         XCTAssertEqual(try makeRow(micros: "-500000000").amount, "\u{2212}$500.00")
@@ -114,22 +90,6 @@ final class AccountActivityRowTests: XCTestCase {
         }
     }
 
-    func testTheDateShowsTheTimeThisYearAndTheYearOtherwise() throws {
-        XCTAssertEqual(try makeRow(at: "2026-10-03T15:00:00Z").date, "Oct 3 at 3:00\u{202F}PM")
-        XCTAssertEqual(try makeRow(at: "2026-01-01T00:05:00Z").date, "Jan 1 at 12:05\u{202F}AM")
-        XCTAssertEqual(try makeRow(at: "2025-10-03T15:00:00Z").date, "Oct 3, 2025")
-    }
-
-    func testTheDateIsInTheDeviceTimeZone() throws {
-        let eastern = try Self.zone(hours: -4)
-        XCTAssertEqual(try makeRow(at: "2026-10-03T15:00:00Z", timeZone: eastern).date, "Oct 3 at 11:00\u{202F}AM")
-    }
-
-    func testTheYearIsJudgedInTheDeviceTimeZone() throws {
-        let central = try Self.zone(hours: -5)
-        XCTAssertEqual(try makeRow(at: "2026-01-01T02:00:00Z", timeZone: central).date, "Dec 31, 2025")
-    }
-
     func testTheFullDateAlwaysHasTheYearAndTheTime() throws {
         XCTAssertEqual(try makeRow(at: "2026-10-03T15:00:00Z").fullDate, "Oct 3, 2026 at 3:00\u{202F}PM")
         XCTAssertEqual(try makeRow(at: "2025-10-03T15:00:00Z").fullDate, "Oct 3, 2025 at 3:00\u{202F}PM")
@@ -137,27 +97,12 @@ final class AccountActivityRowTests: XCTestCase {
 
     func testTheTimeFollowsA24HourLocale() throws {
         let gb = Locale(identifier: "en_GB")
-        XCTAssertEqual(try makeRow(at: "2026-10-03T15:05:00Z", locale: gb).date, "3 Oct at 15:05")
         XCTAssertEqual(try makeRow(at: "2026-10-03T15:05:00Z", locale: gb).fullDate, "3 Oct 2026 at 15:05")
     }
 
     func testSolscanLinksTheTransactionOnlyOnceItWasSent() throws {
         XCTAssertEqual(try makeRow(signature: "abc123").solscanURL, URL(string: "https://solscan.io/tx/abc123"))
         XCTAssertNil(try makeRow(signature: nil).solscanURL)
-    }
-
-    func testEachKindGetsItsSubtitleLeadAndKind() throws {
-        let expected: [(Components.Schemas.UserTxn.KindPayload, AccountActivityRow.Kind, String)] = [
-            (.deposit, .deposit, "USDC · Oct 3 at 3:00\u{202F}PM"),
-            (.withdrawal, .withdrawal, "USDC · Oct 3 at 3:00\u{202F}PM"),
-            (.fund, .fund, "From cash · Oct 3 at 3:00\u{202F}PM"),
-            (.cashOut, .cashOut, "To cash · Oct 3 at 3:00\u{202F}PM"),
-        ]
-        for (payload, kind, subtitle) in expected {
-            let row = try makeRow(kind: payload, cabal: Self.sundayInvestors)
-            XCTAssertEqual(row.kind, kind, "\(payload)")
-            XCTAssertEqual(row.subtitle, subtitle, "\(payload)")
-        }
     }
 
     @MainActor
@@ -170,6 +115,21 @@ final class AccountActivityRowTests: XCTestCase {
         model.filter = .pending
         XCTAssertEqual(model.visibleRows.map(\.title), ["Withdrawal"])
         XCTAssertFalse(model.isFilterEmpty)
+    }
+
+    @MainActor
+    func testInAndOutSplitTheHistoryByTheSignOfTheAmount() async {
+        let model = AccountActivityModel.preview(.full, clock: { Date(timeIntervalSince1970: 1_790_996_400) })
+        await model.load()
+        let all = model.rows.count
+        model.filter = .incoming
+        let incoming = model.visibleRows
+        model.filter = .outgoing
+        let outgoing = model.visibleRows
+
+        XCTAssertTrue(!incoming.isEmpty && incoming.allSatisfy { $0.amount.hasPrefix("+") })
+        XCTAssertTrue(!outgoing.isEmpty && outgoing.allSatisfy { $0.amount.hasPrefix("\u{2212}") })
+        XCTAssertEqual(incoming.count + outgoing.count, all)
     }
 
     @MainActor
@@ -204,10 +164,10 @@ final class AccountActivityRowTests: XCTestCase {
             try AccountActivityRow($0, now: now, timeZone: zone, locale: Locale(identifier: "en_US_POSIX"))
         }
 
-        XCTAssertEqual(first.prefix(3).map(\.title), ["Deposit received", "Funding QA pot", "Withdrawal"])
+        XCTAssertEqual(first.prefix(3).map(\.title), ["Deposit", "Funded QA pot", "Withdrawal"])
         XCTAssertEqual(first.prefix(3).map(\.amount), ["+$25.00", "\u{2212}$10.00", "\u{2212}$5.00"])
         XCTAssertEqual(first[2].status, .pending)
-        XCTAssertTrue(second.contains { $0.date.hasSuffix(", 2025") })
+        XCTAssertTrue(second.contains { $0.subtitle.hasSuffix(" · 2025") })
         XCTAssertEqual(Set((first + second).map(\.id)).count, first.count + second.count)
         XCTAssertNotNil(Components.Schemas.UserTxnPage.sampleFirst.nextCursor)
         XCTAssertNil(Components.Schemas.UserTxnPage.sampleSecond.nextCursor)

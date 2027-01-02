@@ -36,7 +36,7 @@ final class WithdrawModelTests: XCTestCase {
         await flush(rig)
 
         XCTAssertEqual(rig.model.state, .typed)
-        XCTAssertEqual(rig.model.line, "$0.50 fee · arrives in about a minute")
+        XCTAssertEqual(rig.model.line, "To your wallet ending 4H6P\n$0.50 fee · arrives in about a minute")
         XCTAssertEqual(rig.model.buttonTitle, "Withdraw $120")
         XCTAssertTrue(rig.model.canSubmit)
         let bodies = await previewBodies(rig.transport)
@@ -50,7 +50,7 @@ final class WithdrawModelTests: XCTestCase {
         await flush(rig)
 
         XCTAssertEqual(rig.model.state, .invalid(maxMicros: 499_500_000, overMicros: 150_500_000))
-        XCTAssertEqual(rig.model.line, "$0.50 fee · arrives in about a minute")
+        XCTAssertEqual(rig.model.line, "To your wallet ending 4H6P\n$0.50 fee · arrives in about a minute")
         XCTAssertEqual(rig.model.limitSlot, "Up to $499.50")
         XCTAssertNil(rig.model.buttonTitle)
         XCTAssertFalse(rig.model.canSubmit)
@@ -63,7 +63,7 @@ final class WithdrawModelTests: XCTestCase {
         await flush(rig)
 
         XCTAssertEqual(rig.model.state, .typed)
-        XCTAssertEqual(rig.model.line, "$0.50 fee · arrives in about a minute")
+        XCTAssertEqual(rig.model.line, "To your wallet ending 4H6P\n$0.50 fee · arrives in about a minute")
     }
 
     func testAnAmountUnderTheMinimumIsBelowMinimum() async {
@@ -337,6 +337,10 @@ extension WithdrawModelTests {
         await waitUntil { if case .failed = rig.model.state { true } else { false } }
 
         XCTAssertEqual(rig.model.state, .failed(WithdrawProgress.didNotGoThrough))
+        XCTAssertTrue(rig.model.transferFailed)
+        rig.model.retryAfterFailure()
+        XCTAssertFalse(rig.model.transferFailed)
+        XCTAssertEqual(rig.model.amountText, "120")
         XCTAssertNil(rig.model.checkLine)
         XCTAssertTrue(rig.model.canSubmit)
         await rig.model.submit()
@@ -426,7 +430,7 @@ extension WithdrawModelTests {
         rig.model.setAmountText("120")
         await flush(rig)
 
-        XCTAssertEqual(rig.model.line, "$0.01 fee · arrives in about a minute")
+        XCTAssertEqual(rig.model.line, "To your wallet ending eaed\n$0.01 fee · arrives in about a minute")
     }
 
     func testASolanaAmountReadsExactlyInOneUnit() async {
@@ -435,7 +439,7 @@ extension WithdrawModelTests {
         rig.model.setAmountText("120")
         await flush(rig)
 
-        XCTAssertEqual(rig.model.line, "$0.50 fee · arrives in about a minute")
+        XCTAssertEqual(rig.model.line, "To your wallet ending 4H6P\n$0.50 fee · arrives in about a minute")
     }
 
     func testARefusedAddressKeepsWithdrawDisabledUntilTheAddressChanges() async throws {

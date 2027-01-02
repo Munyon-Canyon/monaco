@@ -130,7 +130,9 @@ public struct CashOutJob: Equatable, Sendable {
                 raisedMicros: payoutMicros
             )
         case .failed:
-            CashOutNotice(jobID: id, message: Self.failure(resultCode), isSuccess: false)
+            CashOutNotice(
+                jobID: id, message: Self.failure(resultCode), isSuccess: false,
+                saleFellShort: resultCode == "sale_short")
         }
     }
 
@@ -149,12 +151,20 @@ public struct CashOutNotice: Equatable, Sendable {
     public let message: String
     public let isSuccess: Bool
     public let raisedMicros: Int64?
+    public let saleFellShort: Bool
 
-    public init(jobID: String, message: String, isSuccess: Bool, raisedMicros: Int64? = nil) {
+    public init(
+        jobID: String, message: String, isSuccess: Bool, raisedMicros: Int64? = nil, saleFellShort: Bool = false
+    ) {
         self.jobID = jobID
         self.message = message
         self.isSuccess = isSuccess
         self.raisedMicros = raisedMicros
+        self.saleFellShort = saleFellShort
+    }
+
+    public func failureMessage(cabalName: String) -> String {
+        (saleFellShort ? "The sale fell short. " : "") + "Your share is still in \(cabalName)."
     }
 
     public var isPartial: Bool { raisedMicros != nil }

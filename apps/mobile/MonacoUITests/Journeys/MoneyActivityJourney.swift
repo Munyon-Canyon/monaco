@@ -2,7 +2,7 @@ import XCTest
 
 enum MoneyActivityJourney {
     static let id = "money/activity"
-    static let version = 5
+    static let version = 6
 
     static let screenTimeout: TimeInterval = 15
     static let depositKey = "deposit-txn"
@@ -24,8 +24,8 @@ enum MoneyActivityJourney {
         app.scrollIntoReach(activity)
         activity.tap()
         XCTAssertTrue(
-            app.navigationBars["Account activity"].waitForExistence(timeout: screenTimeout),
-            "\(step): the Account activity screen did not show within \(Int(screenTimeout)) s"
+            app.navigationBars["History"].waitForExistence(timeout: screenTimeout),
+            "\(step): the History screen did not show within \(Int(screenTimeout)) s"
         )
     }
 
@@ -41,8 +41,7 @@ enum MoneyActivityJourney {
         recorder.step("S1.1", "the seeded deposit is listed") {
             openActivity(app, step: "S1.1")
             XCTAssertTrue(row.waitForExistence(timeout: screenTimeout), "S1.1: no row for the seeded deposit")
-            XCTAssertTrue(
-                row.label.contains("Deposit received"), "S1.1: the row does not read Deposit received: \(row.label)")
+            XCTAssertTrue(row.label.contains("Deposit"), "S1.1: the row does not read Deposit: \(row.label)")
             XCTAssertTrue(row.label.contains("$1.23"), "S1.1: the row does not read $1.23: \(row.label)")
         }
 
@@ -50,12 +49,10 @@ enum MoneyActivityJourney {
             row.tap()
             let amount = app.element("account-txn-receipt-amount")
             XCTAssertTrue(amount.waitForExistence(timeout: 10), "S1.2: the receipt did not show within 10 s")
-            XCTAssertTrue(
-                app.navigationBars["Transaction receipt"].exists, "S1.2: the receipt is not titled Transaction receipt")
             XCTAssertTrue(amount.label.contains("$1.23"), "S1.2: the receipt amount: \(amount.label)")
             XCTAssertTrue(
-                app.element("account-txn-receipt-status").label.contains("Done"),
-                "S1.2: the status is not Done: \(app.element("account-txn-receipt-status").label)"
+                app.element("account-txn-receipt-status").label.contains("Landed in your cash"),
+                "S1.2: the status is not Landed in your cash: \(app.element("account-txn-receipt-status").label)"
             )
             XCTAssertTrue(app.element("account-txn-receipt-time").exists, "S1.2: no time on the receipt")
             let solscan = app.element("account-txn-receipt-solscan")
@@ -65,7 +62,7 @@ enum MoneyActivityJourney {
         }
 
         recorder.step("S1.3", "go back from the receipt") {
-            app.navigationBars.buttons["Account activity"].tap()
+            app.navigationBars.buttons.firstMatch.tap()
             let gone = NSPredicate(format: "exists == false")
             let closed = XCTNSPredicateExpectation(predicate: gone, object: app.element("account-txn-receipt-amount"))
             XCTAssertEqual(XCTWaiter().wait(for: [closed], timeout: 5), .completed, "S1.3: Back did not pop")
@@ -75,13 +72,13 @@ enum MoneyActivityJourney {
 
     static func cabalMove(_ app: XCUIApplication, run: String, recorder: JourneyRecorder) {
         let name = cabal(run: run)
-        let funded = row(app, titled: "Funding \(name)")
+        let funded = row(app, titled: "Funded \(name)")
 
         recorder.step("S2.1", "the fund is listed") {
             openActivity(app, step: "S2.1")
             XCTAssertTrue(
                 funded.waitForExistence(timeout: screenTimeout),
-                "S2.1: no row Funding \(name) within \(Int(screenTimeout)) s (known failure, #651)"
+                "S2.1: no row Funded \(name) within \(Int(screenTimeout)) s (known failure, #651)"
             )
         }
 

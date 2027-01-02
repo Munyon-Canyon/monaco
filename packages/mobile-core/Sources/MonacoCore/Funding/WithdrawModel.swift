@@ -34,6 +34,7 @@ public final class WithdrawModel {
         case submitting
         case accepted(Accepted)
         case failed(String)
+        case transferFailed
     }
 
     private struct Accepted {
@@ -130,6 +131,7 @@ public final class WithdrawModel {
         case .submitting: return .submitting
         case .accepted(let accepted): return state(of: accepted)
         case .failed(let message): return .failed(message)
+        case .transferFailed: return .failed(WithdrawProgress.didNotGoThrough)
         case nil: break
         }
         guard amountMicros > 0 else { return .empty }
@@ -172,8 +174,12 @@ public final class WithdrawModel {
             return WithdrawCopy.feeLine(feeMicros: quote?.feeMicros, arrivalSeconds: quote?.arrivalSeconds)
         case .typed, .needsAddress, .failed, .invalid:
             if quoteFailed { return WithdrawCopy.feeFailed }
-            guard let fresh = freshQuote else { return nil }
-            return WithdrawCopy.feeLine(feeMicros: fresh.feeMicros, arrivalSeconds: fresh.arrivalSeconds)
+            let fee = freshQuote.map {
+                WithdrawCopy.feeLine(feeMicros: $0.feeMicros, arrivalSeconds: $0.arrivalSeconds)
+            }
+            let wallet = refusedAddress == nil ? validAddress.map(WithdrawCopy.toWallet) : nil
+            let lines = [wallet, fee].compactMap { $0 }
+            return lines.isEmpty ? nil : lines.joined(separator: "\n")
         case .belowMinimum(let min): return WithdrawCopy.belowMinimum(minMicros: min)
         case .settled(_, _, let network, let arrival, _):
             return WithdrawCopy.settledLine(network: network, arrivalSeconds: arrival)
@@ -269,12 +275,8 @@ public final class WithdrawModel {
 
     private func clearFailure() {
         checkingPending = false
-        if case .failed = outcome {
-            outcome = nil
-        } else if case .accepted = outcome, case .failed = state {
-            release()
-            outcome = nil
-        }
+        if transferFailed { release() }
+        if case .failed = state { outcome = nil }
     }
 
     public func dismiss() {
@@ -290,6 +292,19 @@ public final class WithdrawModel {
 }
 
 extension WithdrawModel {
+    public var transferFailed: Bool {
+        guard case .failed = state else { return false }
+        switch outcome {
+        case .accepted, .transferFailed: return true
+        case .submitting, .failed, nil: return false
+        }
+    }
+
+    public func retryAfterFailure() {
+        clearFailure()
+        retryQuote()
+    }
+
     public var suggestedNetwork: WithdrawNetwork? {
         guard network == .solana, networks.contains(.base),
             case .success = EVMAddress.validate(address.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -370,7 +385,7 @@ extension WithdrawModel {
         switch await withdrawing.submit(micros: micros, toAddress: to, network: sentNetwork) {
         case .accepted(let accepted):
             if case .failed = withdrawing.progress {
-                outcome = .failed(WithdrawProgress.didNotGoThrough)
+                outcome = .transferFailed
                 return
             }
             var confirmedAtOnce = false

@@ -17,13 +17,13 @@ struct DepositNetworksTests {
 
     @Test func oneNetworkOpensItsAddressDirectly() {
         #expect(DepositChooser.cryptoRoute([solana]) == AnyAppRoute(DepositAddressRoute(network: solana)))
-        #expect(DepositChooser.cryptoHint([solana]) == "Send USDC on Solana")
+        #expect(DepositChooser.cryptoTitle([solana]) == "USDC on Solana")
     }
 
     @Test func moreThanOneNetworkOpensTheListSolanaFirst() {
         let networks = [solana, base]
         #expect(DepositChooser.cryptoRoute(networks) == AnyAppRoute(DepositNetworksRoute(networks: networks)))
-        #expect(DepositChooser.cryptoHint(networks) == "Solana or Base")
+        #expect(DepositChooser.cryptoTitle(networks) == "USDC on Solana or Base")
     }
 
     @Test func eachNetworkShowsItsAddressWithCopyAndQR() throws {
@@ -63,7 +63,7 @@ struct DepositNetworksTests {
         let networks = [solana, base]
         let paid = DepositNetwork(id: "base", address: base.address, estimatedFeeMicros: 163_098)
         var strings = [
-            DepositChooser.cryptoTitle, DepositChooser.cryptoHint(networks), DepositNetworksView.title,
+            DepositChooser.cryptoTitle(networks), DepositNetworksView.title,
             DepositAddressCard.evmArrival, PlatformBalanceCard.arrivingLabel,
             try #require(DepositAddressCard.feeNote(for: paid)),
         ]

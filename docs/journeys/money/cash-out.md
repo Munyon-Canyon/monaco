@@ -1,7 +1,7 @@
 ---
 id: money/cash-out
 title: Cash out
-version: 6
+version: 7
 milestone: M15
 requires: [auth/sign-in]
 actors: [A]
@@ -18,6 +18,8 @@ A member with money in Monaco opens a cabal's "Cash out", picks 25%, cashes out,
 Version 4 (F launch, #6576): no F frame draws Cash out (founder decision Q26). It keeps today's `AmountEntry` with the restyled keys and the presets "25%", "50%" and "All", and its review step. S2 is `MoneyWithdrawJourney.withdrawAll`, the one-screen Withdraw.
 
 Version 6 (#7348): the S1 setup funds 1 USDC of A's 2 into the cabal, so A has a slice to cash out, and S1.2 opens the Treasury tab before it taps `cabal-treasury-cash-out`.
+
+Version 7 (approved layouts, step 11): Cash out is the shared amount keypad on one page. The review step is gone, and its warnings are behind the (i) on the line.
 
 Old app (`c838bd24`): the cabal screen -> "Sell" -> `Redeem/SellCabalView.swift` with "25%", "50%", "All" and "Cash out $X", which pops back with a toast. Then Withdraw to wallet. Spec: "Money: Cash out" (`CashOutRoute`) and "Withdraw" (`WithdrawRoute`) in [screens.md](../../screens.md).
 
@@ -39,10 +41,10 @@ The format of this doc is in [App journeys](../README.md).
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
 | S1.1 | A | wait | `platform-balance-value` on Home | | The account balance reads more than "$0.00" within 60 s: the run is funded |
-| S1.2 | A | tap, type, tap, then tap | the Cabals tab, `cabals-search-field`, the `cabals-search-result-<id>`, then `cabal-treasury-cash-out` | `QA cash out {QA.run}` | The "Cash out your share" screen shows `cash-out-amount` with "25%", "50%" and "All", and `cash-out-explainer` reads "We sell this much of your slice and move the cash to your account balance. You stay in the cabal." within 10 s |
-| S1.3 | A | wait | the helper under `cash-out-amount` | | The helper reads "$… current share value" within 10 s |
-| S1.4 | A | tap | "25%" | | `cash-out-review` is enabled and reads "Review cash-out" within 5 s |
-| S1.5 | A | tap, then tap | `cash-out-review`, then `cash-out-submit` | | The toast "Cashing out $…. The final amount is known when it settles" shows and the outcome page (`cash-out-progress`) shows within 10 s |
+| S1.2 | A | tap, type, tap, then tap | the Cabals tab, `cabals-search-field`, the `cabals-search-result-<id>`, then `cabal-treasury-cash-out` | `QA cash out {QA.run}` | `amount-keypad-screen` shows with `amount-keypad-preset-25%`, `-50%`, `-75%` and `-All` within 10 s |
+| S1.3 | A | wait | `amount-keypad-line` | | The line reads "You have $… in " and the cabal within 10 s |
+| S1.4 | A | tap | `amount-keypad-preset-25%` | | `amount-keypad-action` is enabled and reads "Cash out $…" within 5 s |
+| S1.5 | A | tap | `amount-keypad-action` | | The toast "Cashing out $…. The final amount is known when it settles" shows and the outcome page (`cash-out-progress`) shows within 10 s |
 
 ### S2 Withdraw to a wallet
 

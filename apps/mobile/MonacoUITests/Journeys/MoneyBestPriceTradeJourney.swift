@@ -94,9 +94,10 @@ enum MoneyBestPriceTradeJourney {
             app.scrollIntoReach(action)
             XCTAssertTrue(action.waitForExistence(timeout: screenTimeout), "S5.1: no Cash out action")
             action.tap()
-            XCTAssertTrue(app.navigationBars["Cash out"].waitForExistence(timeout: checkTimeout), "S5.1: no Cash out")
+            XCTAssertTrue(
+                app.element("amount-keypad-screen").waitForExistence(timeout: checkTimeout), "S5.1: no Cash out")
             GovernanceProposeBuyJourney.tapLabel(app, "All", step: "S5.1")
-            let submit = app.buttons["cash-out-submit"]
+            let submit = app.buttons["amount-keypad-action"]
             XCTAssertTrue(
                 JoinJourney.waitForLabel(submit, containing: "Cash out $", timeout: screenTimeout) && submit.isEnabled,
                 "S5.1: the submit does not read Cash out $… and enable: \(submit.label)"
