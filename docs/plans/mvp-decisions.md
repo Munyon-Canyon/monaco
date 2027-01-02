@@ -29,7 +29,7 @@ Answered 2026-12-31 on the Monaco MVP rebuild page. "default" = my recommendatio
 - **GOV1** Keep the 15 s vote undo (flow 10a)? -> Cut
 - **GOV2** Keep the opt-in 'remind me at close' (flow 10b)? -> Cut, rely on notify votes-left reminder
 - **GOV3** Keep sell proposals? -> Buy + sell
-- **GOV4** Can members see who voted yes/no after a vote closes? -> Yes, names shown after close (assumed for every cabal, no setting).
+- **GOV4** What do members see of a vote? -> While open: a member who has voted sees the yes and no totals; a member who has not voted sees only how many have voted. After close: names with their side, for every cabal, no setting. (Totals rule from the owner via the design session, 2027-01-01.)
 - **GOV5** Keep the max_trade_bps per-trade cap? -> Keep
 - **TRA1** Keep the multichain.Router comparison at all? -> Delete Router and trade_routes; Solana and Jupiter only
 - **TRA2** Serialize trades per cabal on Solana? -> Take ledger.LockCabal around the checks and the swap insert
@@ -56,7 +56,7 @@ Answered 2026-12-31 on the Monaco MVP rebuild page. "default" = my recommendatio
 
 - **DB1** How far to collapse the schema? -> 24 tables (see db-collapse.md "Target: 24 tables"); 47-table list is the fallback
 - **CI1** Backend-only PR time budget? -> under 1 min: one job, warm caches, template DB, affected packages only; race/E2E/crash points hourly; a PR job over 60 s fails a timing check
-- **SCOPE1** Feed and follows? -> KEEP (owner, 2027-01-01). Flows 20, 21b, 21d back in. Contact matching stays cut (needs link phone / Link X). Friends board: KEEP (filter on the leaderboard view).
+- **SCOPE1** Feed and follows? -> KEEP (owner, 2027-01-01). Flows 20 and 21b back in. Reply polls (21d) are cut (owner said yes to cutting them, 2027-01-01). Contact matching stays cut (needs link phone / Link X). Friends board: KEEP (filter on the leaderboard view).
 - **PROC1** No-comments rule? -> KEEP (owner, 2027-01-01). Carry over `agent-guard-go-comments.sh` and the SwiftLint `no_comments` rule.
 - **DB2** Merge user_blocks into mutes? -> No, separate.
 - **DB3** Identity tables? -> 4: users, wallets, device_tokens, user_blocks.

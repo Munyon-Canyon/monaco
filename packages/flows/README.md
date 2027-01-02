@@ -55,7 +55,7 @@ Retired ids: 00 01b 01c 01d 10a 10b 19a 19b 21d 22a 22b 22c 22d 22e 22f 25 28 30
 | 07 | Fund cabal | Moves USDC from a person's cash into the pot and mints shares at the live price. | Money in |
 | 08 | Bounce a direct transfer to a pot | USDC or a listed stock sent straight to a pot goes back to its sender. It never counts as pot value and never pauses the cabal. | Money in |
 | 09 | Propose trade | A voter proposes to buy or sell an xStock, within the pot and the cabal's per-trade cap. | Trade |
-| 10 | Vote and close | Voters say yes or no until close. Members see the count and who voted while it is open, and each person's side after it closes. | Trade |
+| 10 | Vote and close | Voters say yes or no until close. While it is open, a member who has voted sees the yes and no totals; a member who has not voted sees only how many have voted. Each person's side shows after it closes. | Trade |
 | 11 | Execute trade | Swaps through Jupiter on Solana, one trade at a time per cabal. The result is posted in the proposal thread. | Trade |
 | 12 | Retry failed trade | Any member can rerun a failed trade with a fresh quote. | Trade |
 | 13 | Withdraw proposal | The proposer takes it back before anyone else has voted. | Trade |
