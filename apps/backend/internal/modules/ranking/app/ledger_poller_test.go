@@ -131,4 +131,7 @@ func TestLedgerPoller_isNamedAndRunsEveryFifteenMinutes(t *testing.T) {
 	if p.Name() != "ranking.weekly_ledger" || p.Interval() != 15*time.Minute {
 		t.Fatalf("poller = %s every %s, want ranking.weekly_ledger every 15m0s", p.Name(), p.Interval())
 	}
+	if got := (app.LedgerPoller{Every: time.Second}).Interval(); got != time.Second {
+		t.Fatalf("configured interval = %s, want 1s", got)
+	}
 }
