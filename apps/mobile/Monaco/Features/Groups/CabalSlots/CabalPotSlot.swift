@@ -36,7 +36,7 @@ struct CabalTreasuryFigure: View {
                 QuietChart(message: CabalTreasuryCopy.noPositions)
                     .accessibilityIdentifier("cabal-chart-quiet")
             } else {
-                MonacoPerformanceChartSkeleton(identifier: "cabal-chart-loading")
+                MonacoPerformanceChartSkeleton(identifier: "cabal-chart-loading", ranges: LeaderboardRange.cabalPeriods)
             }
         }
         .accessibilityElement(children: .contain)

@@ -274,7 +274,13 @@ enum GroupDetailSampleData {
     static var fMembers: SampleAPIScript {
         var script = fTreasury
         var page = Components.Schemas.CabalMemberPage.sampleACCapital
+        page.items = page.items.map { item in
+            var item = item
+            if item.role == .creator { item.role = .admin }
+            return item
+        }
         page.items[0].userId = Components.Schemas.Me.sample.id
+        page.items[0].role = .creator
         script.memberPage = page
         return script
     }

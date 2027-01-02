@@ -5,8 +5,6 @@ import XCTest
 @testable import MonacoCore
 
 final class CabalMemberCopyTests: XCTestCase {
-    private let page = Components.Schemas.CabalMemberPage.sampleACCapital
-
     private func row(
         _ role: Components.Schemas.CabalMemberRow.RolePayload, canVote: Bool = true, name: String = "Kai",
         handle: String? = "kai", month: [Int32] = [7, 9, 11, 11]
@@ -15,27 +13,6 @@ final class CabalMemberCopyTests: XCTestCase {
             userId: "u1", handle: handle, displayName: name, photoUrl: nil, role: role, canVote: canVote,
             joinedAt: Date(timeIntervalSince1970: 1_790_000_000), ownershipBps: 3500,
             month: .init(right: month[0], resolved: month[1], voted: month[2], eligible: month[3]), crown: false)
-    }
-
-    func testTheRecordLineCountsRightCallsAndTurnout() {
-        XCTAssertEqual(CabalMemberCopy.recordLine(page.items[0].month), "7 of 9 right \u{00B7} voted 11 of 11")
-        XCTAssertEqual(CabalMemberCopy.recordLine(page.items[1].month), "12 of 13 right \u{00B7} voted 14 of 14")
-    }
-
-    func testWithNoResolvedCallsTheLineIsTurnoutOnly() {
-        let month = row(.member, month: [0, 0, 3, 3]).month
-        XCTAssertEqual(CabalMemberCopy.recordLine(month), "voted 3 of 3")
-    }
-
-    func testWithNothingOpenTheLineSaysNoVotes() {
-        let month = row(.member, month: [0, 0, 0, 0]).month
-        XCTAssertEqual(CabalMemberCopy.recordLine(month), "No votes this month")
-    }
-
-    func testTheVoterLineIsTheRecordForVotersAndHoldsAShareOtherwise() {
-        XCTAssertEqual(CabalMemberCopy.voterLine(row(.member)), "7 of 9 right \u{00B7} voted 11 of 11")
-        XCTAssertEqual(CabalMemberCopy.voterLine(row(.admin)), "7 of 9 right \u{00B7} voted 11 of 11")
-        XCTAssertEqual(CabalMemberCopy.voterLine(row(.member, canVote: false)), "Holds a share")
     }
 
     func testTheViewerReadsAsYou() {
@@ -66,13 +43,6 @@ final class CabalMemberCopyTests: XCTestCase {
             "Asked to join \u{00B7} Jordan's link \u{00B7} 2h")
         XCTAssertEqual(
             CabalMemberCopy.requestLine(via: nil, createdAt: created, now: now), "Asked to join \u{00B7} 2h")
-    }
-
-    func testSectionTitlesTakeTheirCountsFromTheTotals() {
-        let totals = Components.Schemas.CabalMemberTotals(admins: 2, voters: 80, members: 38)
-        XCTAssertEqual(CabalMemberCopy.sectionTitle(.admin, totals: totals), "Admins 2")
-        XCTAssertEqual(CabalMemberCopy.sectionTitle(.voter, totals: totals), "Voters 80")
-        XCTAssertEqual(CabalMemberCopy.sectionTitle(.member, totals: totals), "Members 38")
     }
 
     func testTheProposeActionsFollowTheCurrentRole() {

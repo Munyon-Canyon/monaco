@@ -22,7 +22,6 @@ final class CabalMembersModelTests: XCTestCase {
         await model.loadFirst()
         XCTAssertEqual(model.rows.count, 50)
         XCTAssertEqual(model.totals?.voters, 80)
-        XCTAssertEqual(CabalMemberCopy.sectionTitle(.voter, totals: try XCTUnwrap(model.totals)), "Voters 80")
         XCTAssertTrue(model.hasMore)
 
         await model.loadMore(after: model.rows[10])

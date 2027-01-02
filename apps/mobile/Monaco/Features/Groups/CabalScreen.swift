@@ -295,7 +295,7 @@ final class CabalScreenModels {
         let created =
             chart
             ?? ValueChartModel(
-                subjects: [.cabal(id: cabalID)], ranges: LeaderboardRange.figurePeriods, range: .oneMonth,
+                subjects: [.cabal(id: cabalID)], ranges: LeaderboardRange.cabalPeriods, range: .oneMonth,
                 api: environment.api, hints: environment.hints)
         chart = created
         return created

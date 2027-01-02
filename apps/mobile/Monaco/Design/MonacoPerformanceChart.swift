@@ -16,7 +16,8 @@ struct MonacoPerformanceChart: View {
         VStack(alignment: .leading, spacing: 0) {
             switch model?.state ?? .loading {
             case .idle, .loading:
-                MonacoPerformanceChartSkeleton(identifier: "\(statePrefix)-loading")
+                MonacoPerformanceChartSkeleton(
+                    identifier: "\(statePrefix)-loading", ranges: model?.ranges ?? LeaderboardRange.figurePeriods)
             case .failed:
                 MonacoErrorRow(thing: thing, identifier: "\(statePrefix)-failed") {
                     Task { await model?.load() }
@@ -52,6 +53,7 @@ struct MonacoPerformanceChart: View {
 
 struct MonacoPerformanceChartSkeleton: View {
     let identifier: String
+    var ranges = LeaderboardRange.figurePeriods
 
     var body: some View {
         VStack(spacing: 0) {
@@ -59,7 +61,7 @@ struct MonacoPerformanceChartSkeleton: View {
                 SkeletonBlock(height: nil, radius: MonacoTheme.Radius.cardTight)
                     .padding(.horizontal, MonacoTheme.Space.gutter)
             }
-            MonacoRangeChipsSkeleton(ranges: LeaderboardRange.figurePeriods)
+            MonacoRangeChipsSkeleton(ranges: ranges)
                 .padding(.horizontal, MonacoTheme.Space.gutter)
         }
         .accessibilityElement(children: .ignore)
