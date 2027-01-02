@@ -150,8 +150,7 @@ func TestValidateRulesRejectsBadRules(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(dir, "scripts"), 0o750); err != nil {
 		t.Fatal(err)
 	}
-	guard := "def rule_present(inv):\n    return None\n"
-	if err := os.WriteFile(filepath.Join(dir, "scripts/agent-guard.py"), []byte(guard), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "scripts/present.sh"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	root := os.DirFS(dir)
@@ -161,7 +160,7 @@ func TestValidateRulesRejectsBadRules(t *testing.T) {
 		Text:       "x",
 		Audience:   "all",
 		Surface:    []string{"agents-md"},
-		EnforcedBy: "hook:rule_present",
+		EnforcedBy: "hook:present.sh",
 	}
 	with := func(edit func(*rule)) rule {
 		r := ok
@@ -170,7 +169,7 @@ func TestValidateRulesRejectsBadRules(t *testing.T) {
 	}
 	cases := map[string][]rule{
 		"missing workflow":    {with(func(r *rule) { r.EnforcedBy = "ci:no-such-workflow" })},
-		"missing hook":        {with(func(r *rule) { r.EnforcedBy = "hook:rule_absent" })},
+		"missing hook":        {with(func(r *rule) { r.EnforcedBy = "hook:absent.sh" })},
 		"missing path":        {with(func(r *rule) { r.EnforcedBy = "test:no/such/file" })},
 		"unknown kind":        {with(func(r *rule) { r.EnforcedBy = "magic:x" })},
 		"empty id":            {with(func(r *rule) { r.ID = "" })},
@@ -186,7 +185,7 @@ func TestValidateRulesRejectsBadRules(t *testing.T) {
 		}
 	}
 	if err := validateRules(os.DirFS(t.TempDir()), []rule{ok}); err == nil {
-		t.Error("a hook rule without scripts/agent-guard.py: want an error")
+		t.Error("a hook rule without its script: want an error")
 	}
 	if err := validateRules(root, []rule{ok}); err != nil {
 		t.Fatalf("a valid rule failed: %v", err)

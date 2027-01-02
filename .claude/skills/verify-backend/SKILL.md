@@ -13,7 +13,7 @@ description: Explains what monacoctl verify checks, how to read a failed ci / e2
 
 - **The PR check.** Stage 1 runs the `e2e` job in `.github/workflows/ci-jobs.yml`. It shows as `ci / E2E (monacoctl verify on the real binaries)`. The job runs `scripts/ci/e2e.sh`, which runs `verify all` and then one `verify all --crash-at <point>` pass per crash point that `monacoctl flows crash-points` prints. It uploads the `.verify` directory under `apps/backend` as the `verify-evidence` artifact, kept for 7 days.
 - **Nightly.** `scripts/ci/nightly-backend.sh` runs `verify all` and uploads `nightly-verify-evidence`.
-- **Owners do not run it.** Stage 0 is `go run ./cmd/monacoctl agents check`. The agent guard in `scripts/agent-guard.py` blocks heavy test runs in owner worktrees. The operator or the root agent may reproduce a failure locally.
+- **Owners do not run it.** Stage 0 is `go run ./cmd/monacoctl agents check`. The operator or the root agent may reproduce a failure locally.
 
 ## What one run does
 
