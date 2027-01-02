@@ -14,7 +14,8 @@ import (
 )
 
 func newTreasury(
-	uow *db.UnitOfWork, usdc string, book ledger.Module, people identity.Module, cabals cabal.Module, log *slog.Logger,
+	uow *db.UnitOfWork, usdc string, book ledger.Module, people identity.Module, cabals cabal.Module,
+	rent app.Rent, log *slog.Logger,
 ) treasury.Module {
 	stocks := market.New(market.Deps{UoW: uow, Log: log, Now: time.Now})
 	return treasury.New(treasury.Deps{Authenticate: people.Authenticate, App: app.App{
@@ -31,7 +32,7 @@ func newTreasury(
 		Catalog:   unbuilt{},
 		Prices:    stocks.Prices,
 		Transfers: unbuilt{},
-		Rent:      unbuilt{},
+		Rent:      rent,
 		USDC:      usdc,
 		Log:       log,
 		Now:       time.Now,

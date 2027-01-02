@@ -1153,6 +1153,146 @@ paths:
         '409': { $ref: '#/components/responses/Error', description: 'SwapNotRetryable, InsufficientFunds or RequestInProgress' }
         '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
         '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable or PriceUnavailable }
+  /v1/webhooks/solana:
+    post:
+      operationId: receiveSolanaWebhook
+      summary: Hear from the RPC provider that wallets changed. The chain is read again before any money is booked.
+      security:
+        - webhookSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: array, items: { type: object } }
+      responses:
+        '204': { description: The known wallets are queued for a scan }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '503': { $ref: '#/components/responses/Error', description: Unavailable }
+  /v1/onramp/sessions:
+    post:
+      operationId: createOnrampSession
+      summary: Start a card deposit and get a link token that works once, for 15 minutes
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: The session and its link token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OnrampSession' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '409': { $ref: '#/components/responses/Error', description: Conflict. This key already got its link. Start again with a new key. }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/onramp/sessions/exchange:
+    post:
+      operationId: exchangeOnrampToken
+      summary: Trade the link token for the session, once. The token is the only credential.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [link_token]
+              properties:
+                link_token: { type: string }
+      responses:
+        '200':
+          description: The opened session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OpenedOnrampSession' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput or OnrampLinkInvalid }
+        '409': { $ref: '#/components/responses/Error', description: OnrampLinkExpired }
+  /v1/onramp/sessions/{id}:
+    patch:
+      operationId: reportOnrampStatus
+      summary: Report how the card deposit went. This never moves money.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [confirmed, submitted, cancelled, failed] }
+                privy_session_id: { type: string }
+      responses:
+        '204': { description: The report is stored }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: Forbidden or AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: NotFound }
+        '409': { $ref: '#/components/responses/Error', description: OnrampInvalidTransition }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/me/withdrawals/authorizations:
+    post:
+      operationId: authorizeWithdrawal
+      summary: Confirm one withdrawal after a sign-in in the last 5 minutes. It lasts 10 minutes and works once.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, address]
+              properties:
+                amount: { $ref: '#/components/schemas/USDC' }
+                address: { type: string, description: 'The Solana wallet to pay, in base58' }
+      responses:
+        '201':
+          description: The confirmation to send with the withdrawal
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WithdrawalAuthorization' }
+        '400': { $ref: '#/components/responses/Error', description: "InvalidInput, InvalidAddress or WithdrawToOwnWallet" }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized or ReauthRequired }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '409': { $ref: '#/components/responses/Error', description: RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/me/withdrawals:
+    post:
+      operationId: withdraw
+      summary: Send USDC to a Solana address
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, address]
+              properties:
+                amount: { $ref: '#/components/schemas/USDC' }
+                address: { type: string, description: 'The Solana wallet to pay, in base58' }
+                authorization_id:
+                  type: string
+                  format: uuid
+                  description: Needed above 1,000 USDC and for an address with no confirmed withdrawal yet
+      responses:
+        '200':
+          description: The withdrawal as it stands now
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Withdrawal' }
+        '400': { $ref: '#/components/responses/Error', description: "InvalidInput, InvalidAddress or WithdrawToOwnWallet" }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: StepUpRequired or AccountDeleted }
+        '409': { $ref: '#/components/responses/Error', description: "InsufficientFunds, StepUpMismatch or RequestInProgress" }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '429': { $ref: '#/components/responses/Error', description: RateLimited }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
 components:
   requestBodies:
     AdminReason:
@@ -1180,6 +1320,10 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: The Privy access token, valid for one hour
+    webhookSecret:
+      type: apiKey
+      in: header
+      name: Authorization
   parameters:
     UserID:
       name: id
@@ -1610,3 +1754,35 @@ components:
       properties:
         reports: { type: array, items: { $ref: '#/components/schemas/OpenReport' } }
         next_cursor: { type: [string, 'null'] }
+    USDC:
+      type: string
+      pattern: '^\d+(\.\d{1,6})?$'
+      description: An amount above zero with at most 6 decimals
+    OnrampSession:
+      type: object
+      required: [id, link_token, expires_at]
+      properties:
+        id: { type: string, format: uuid }
+        link_token: { type: string }
+        expires_at: { type: string, format: date-time }
+    OpenedOnrampSession:
+      type: object
+      required: [id, wallet_address]
+      properties:
+        id: { type: string, format: uuid }
+        wallet_address: { type: string }
+    WithdrawalAuthorization:
+      type: object
+      required: [authorization_id, expires_at]
+      properties:
+        authorization_id: { type: string, format: uuid }
+        expires_at: { type: string, format: date-time }
+    Withdrawal:
+      type: object
+      required: [id, status, amount, address, failure]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [created, signing, submitted, confirmed, failed, stuck] }
+        amount: { $ref: '#/components/schemas/USDC' }
+        address: { type: string }
+        failure: { type: [string, 'null'] }
