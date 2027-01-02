@@ -1,13 +1,13 @@
 package http
 
 import (
+	"context"
 	"encoding/json"
 	"log/slog"
 	"net/http"
 
 	"github.com/google/uuid"
 
-	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth"
@@ -15,11 +15,13 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/idem"
 )
 
+type Authenticate func(ctx context.Context, token string) (uuid.UUID, error)
+
 type API struct {
-	App      app.App
-	Sessions identity.Sessions
-	Idem     *idem.Store
-	Log      *slog.Logger
+	App          app.App
+	Authenticate Authenticate
+	Idem         *idem.Store
+	Log          *slog.Logger
 }
 
 type swapResponse struct {
@@ -66,7 +68,7 @@ func (a API) authenticate(r *http.Request) (uuid.UUID, error) {
 	if err != nil {
 		return uuid.Nil, err
 	}
-	return a.Sessions.Authenticate(r.Context(), token)
+	return a.Authenticate(r.Context(), token)
 }
 
 func (a API) fail(w http.ResponseWriter, r *http.Request, err error) {

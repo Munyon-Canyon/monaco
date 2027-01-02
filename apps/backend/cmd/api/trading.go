@@ -12,9 +12,10 @@ import (
 	identitycontract "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ledger"
 	ledgercontract "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
+	"github.com/monaco/monaco/apps/backend/internal/modules/market"
+	marketcontract "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/app"
-	"github.com/monaco/monaco/apps/backend/internal/modules/trading/domain"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/jupiter"
 )
@@ -23,15 +24,26 @@ const usdcMint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 
 func newTrading(uow *db.UnitOfWork, people identity.Module, log *slog.Logger) trading.Module {
 	var missing unbuiltTrading
+	stocks := market.New(market.Deps{UoW: uow, Log: log, Now: time.Now})
 	book := ledger.New(uow, missing, time.Now)
 	return trading.New(app.App{
 		UoW: uow,
 		Money: app.Money{
 			Store: book.Store, Reader: book.Reader, Cycle: book.Cycle, Chain: missing, USDCMint: usdcMint,
 		},
-		Proposals: missing, Cabals: missing, Market: missing, TopUps: missing, Signer: missing,
-		Jupiter: unbuiltJupiter{}, Wallets: people.Wallets, People: people.Users, Log: log, Now: time.Now,
-	}, people.Sessions)
+		Proposals: missing,
+		Cabals:    missing,
+		Assets:    stocks.Assets,
+		Prices:    stocks.Prices,
+		Mints:     missing,
+		TopUps:    missing,
+		Signer:    missing,
+		Jupiter:   unbuiltJupiter{},
+		Wallets:   people.Wallets,
+		People:    people.Users,
+		Log:       log,
+		Now:       time.Now,
+	}, people.Authenticate)
 }
 
 type unbuiltTrading struct{}
@@ -60,16 +72,8 @@ func (unbuiltTrading) PauseForStuckSwap(context.Context, *db.Tx, uuid.UUID) erro
 	return notBuilt("cabal")
 }
 
-func (unbuiltTrading) Asset(context.Context, db.Querier, uuid.UUID) (app.Asset, error) {
-	return app.Asset{}, notBuilt("market")
-}
-
-func (unbuiltTrading) ByMint(context.Context, db.Querier, string) (app.Asset, error) {
-	return app.Asset{}, notBuilt("market")
-}
-
-func (unbuiltTrading) Prices(context.Context, db.Querier, []string) (map[string]domain.Price, error) {
-	return nil, notBuilt("market")
+func (unbuiltTrading) ByMint(context.Context, db.Querier, string) (marketcontract.Asset, error) {
+	return marketcontract.Asset{}, notBuilt("the market lookup by mint")
 }
 
 func (unbuiltTrading) EnsureRent(context.Context, string) error { return notBuilt("funding") }

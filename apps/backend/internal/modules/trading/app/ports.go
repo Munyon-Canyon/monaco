@@ -7,7 +7,7 @@ import (
 
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
-	"github.com/monaco/monaco/apps/backend/internal/modules/trading/domain"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 )
 
@@ -34,23 +34,8 @@ type Cabals interface {
 	PauseForStuckSwap(ctx context.Context, tx *db.Tx, cabalID uuid.UUID) error
 }
 
-type Tradability string
-
-const (
-	Tradable   Tradability = "tradable"
-	Untradable Tradability = "untradable"
-	Paused     Tradability = "paused"
-)
-
-type Asset struct {
-	Mint        string
-	Tradability Tradability
-}
-
-type Market interface {
-	Asset(ctx context.Context, q db.Querier, assetID uuid.UUID) (Asset, error)
-	ByMint(ctx context.Context, q db.Querier, mint string) (Asset, error)
-	Prices(ctx context.Context, q db.Querier, mints []string) (map[string]domain.Price, error)
+type Mints interface {
+	ByMint(ctx context.Context, q db.Querier, mint string) (market.Asset, error)
 }
 
 type TopUps interface {

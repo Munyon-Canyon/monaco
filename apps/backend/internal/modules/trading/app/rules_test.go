@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
@@ -39,7 +40,7 @@ func (w *world) together(runs ...func() error) {
 func TestTwoProposalsPassedTogetherTradeOneAfterTheOther(t *testing.T) {
 	t.Parallel()
 	w := fundedWorld(t)
-	first, second := w.propose(ledger.Buy, stock, 6_000, 10_000), w.propose(ledger.Buy, stock, 3_000, 10_000)
+	first, second := w.propose(ledger.Buy, 6_000, 10_000), w.propose(ledger.Buy, 3_000, 10_000)
 	w.together(
 		func() error { return w.pass(t.Context(), first) }, func() error { return w.pass(t.Context(), second) },
 	)
@@ -60,14 +61,14 @@ func TestTwoProposalsPassedTogetherTradeOneAfterTheOther(t *testing.T) {
 func TestAProposalDeliveredTwiceTradesOnce(t *testing.T) {
 	t.Parallel()
 	w := fundedWorld(t)
-	proposal := w.propose(ledger.Buy, stock, 3_000, 10_000)
+	proposal := w.propose(ledger.Buy, 3_000, 10_000)
 	again := func() error { return w.pass(t.Context(), proposal) }
 	w.together(again, again)
 	w.settle()
 	w.must(again())
 	w.settle()
 	w.requireBalance(ledger.Treasury, usdc, 7_000)
-	w.requireEvents("trade.submitted", "proposal.executed", "trade.confirmed")
+	w.requireEvents("trade.submitted", "trade.confirmed", "proposal.executed")
 	w.check()
 }
 
@@ -89,12 +90,13 @@ func TestASignerThatLostItsLeaseDropsItsBytes(t *testing.T) {
 	t.Parallel()
 	w := fundedWorld(t)
 	op := w.buy(3_000)
-	var once sync.Once
+	isOvertaken := false
 	w.jupiter.OnQuote(func() {
-		once.Do(func() {
+		if !isOvertaken {
+			isOvertaken = true
 			w.expireLeases()
 			w.must(w.poll(t.Context()))
-		})
+		}
 	})
 	if err := w.poll(t.Context()); err == nil {
 		t.Fatal("the slow signer saved its swap too")
@@ -127,7 +129,7 @@ func TestATradeWaitsForAQueuedCashOut(t *testing.T) {
 func TestAVoidedProposalNeverTrades(t *testing.T) {
 	t.Parallel()
 	w := fundedWorld(t)
-	voided := w.propose(ledger.Buy, stock, 3_000, 10_000)
+	voided := w.propose(ledger.Buy, 3_000, 10_000)
 	w.exec(`UPDATE proposals SET status = 'voided' WHERE id = $1`, voided)
 	w.must(w.pass(t.Context(), voided))
 	w.buy(1_000)
@@ -137,7 +139,7 @@ func TestAVoidedProposalNeverTrades(t *testing.T) {
 	w.settle()
 	w.requireStatus(waiting.ID, ledger.Failed)
 	w.requireBalance(ledger.Treasury, usdc, 9_000)
-	if got := w.retryCode("ana", waiting.ID); got != string(contract.SwapNotRetryable) {
+	if got := w.retryCode(w.ana, waiting.ID); got != string(contract.SwapNotRetryable) {
 		t.Fatalf("retrying a voided trade replied %s", got)
 	}
 	w.check()
@@ -148,11 +150,29 @@ func TestTheTradeCapIsCheckedAgainstThePotNow(t *testing.T) {
 	w := fundedWorld(t)
 	w.seed(stock, 1_000)
 	for amount, want := range map[int64]ledger.OpStatus{1_301: ledger.Blocked, 1_300: ledger.Created} {
-		proposal := w.propose(ledger.Buy, stock, amount, 1_000)
+		proposal := w.propose(ledger.Buy, amount, 1_000)
 		w.must(w.pass(t.Context(), proposal))
 		w.requireStatus(w.latest(proposal).ID, want)
 		w.settle()
 	}
+	w.check()
+}
+
+func TestTheCapValuesStockByItsShareMultiplierAtThatMoment(t *testing.T) {
+	t.Parallel()
+	w := fundedWorld(t)
+	w.seed(stock, 10_000)
+	w.market.next = market.NextMultiplier{Multiplier: market.Multiplier{Num: 4, Den: 1}, At: w.now().Add(time.Hour)}
+	require := func(amount int64, want ledger.OpStatus) {
+		t.Helper()
+		proposal := w.propose(ledger.Buy, amount, 1_000)
+		w.must(w.pass(t.Context(), proposal))
+		w.requireStatus(w.latest(proposal).ID, want)
+	}
+	require(4_001, ledger.Blocked)
+	w.wait(2 * time.Hour)
+	require(7_001, ledger.Blocked)
+	require(7_000, ledger.Created)
 	w.check()
 }
 
@@ -161,7 +181,7 @@ func TestACappedTradeWaitsForPrices(t *testing.T) {
 	w := fundedWorld(t)
 	w.seed(stock, 1_000)
 	w.market.isUnpriced = true
-	proposal := w.propose(ledger.Buy, stock, 1_000, 1_000)
+	proposal := w.propose(ledger.Buy, 1_000, 1_000)
 	w.must(w.pass(t.Context(), proposal))
 	w.settle()
 	w.requireStatus(w.latest(proposal).ID, ledger.Waiting)
@@ -246,16 +266,16 @@ func TestAnExpiredSwapReleasesItsReserveOnlyOnceProven(t *testing.T) {
 func TestTwoMembersWhoRetryTogetherGetOneSwap(t *testing.T) {
 	t.Parallel()
 	w := fundedWorld(t)
-	w.signUp("bob")
+	bob := w.signUp("bob")
 	failed := w.failedSwap()
 	var got [2]app.Swap
-	press := func(i int, token string) func() error {
-		return func() error {
-			_, got[i], _ = w.pressRetry(t.Context(), token, failed, i)
-			return nil
+	press := func(i int, userID uuid.UUID) func() error {
+		return func() (err error) {
+			got[i], err = w.app.RetryTrade(t.Context(), userID, failed)
+			return err
 		}
 	}
-	w.together(press(0, "ana"), press(1, "bob"))
+	w.together(press(0, w.ana), press(1, bob))
 	if got[0].ID == uuid.Nil || got[0].ID != got[1].ID {
 		t.Fatalf("the two presses got %v", got)
 	}
@@ -271,7 +291,7 @@ func TestWhatCannotBeRetried(t *testing.T) {
 		"a blocked trade": func(w *world) uuid.UUID { return w.buy(20_000).ID },
 		"a cash-out sale": func(w *world) uuid.UUID {
 			w.seed(stock, 100)
-			w.market.state[stock] = app.Paused
+			w.market.state[stock] = market.Paused
 			cashOut := w.openCashOut(ledger.Selling, map[string]int64{stock: 100})
 			w.settle()
 			return w.children(cashOut)[stock].ID
@@ -280,7 +300,7 @@ func TestWhatCannotBeRetried(t *testing.T) {
 			first := w.failedSwap()
 			for range 2 {
 				w.chain.rejection = "no"
-				w.retryCode("ana", w.latest(w.op(first).ProposalID).ID)
+				w.retryCode(w.ana, w.latest(w.op(first).ProposalID).ID)
 				w.settle()
 			}
 			return first
@@ -305,21 +325,11 @@ func TestWhatCannotBeRetried(t *testing.T) {
 			t.Parallel()
 			w := fundedWorld(t)
 			swap := prepare(w)
-			if got := w.retryCode("ana", swap); got != string(contract.SwapNotRetryable) {
+			if got := w.retryCode(w.ana, swap); got != string(contract.SwapNotRetryable) {
 				t.Fatalf("replied %s", got)
 			}
 			w.check()
 		})
-	}
-}
-
-func TestABannedPersonCannotRetry(t *testing.T) {
-	t.Parallel()
-	w := fundedWorld(t)
-	failed := w.failedSwap()
-	w.exec(`UPDATE users SET banned_at = now() WHERE id = $1`, w.ana)
-	if got := w.retryCode("ana", failed); got != string(errs.Unauthorized) {
-		t.Fatalf("replied %s", got)
 	}
 }
 
@@ -330,7 +340,7 @@ func TestACashOutSellsEachStockOnceOutOfItsOwnSlice(t *testing.T) {
 	w.seed(gold, 1_000)
 	w.cabal.isPaused = true
 	cashOut := w.openCashOut(ledger.Selling, map[string]int64{usdc: 50, stock: 100, gold: 200})
-	other := w.openOtherCashOut(stock, 300)
+	other := w.openCashOutOf("other", stock, 300)
 	started := func() error {
 		return w.deliver(t.Context(), "trading.cashout_sell", app.CashOutStarted{CashOutID: cashOut, CabalID: w.pot})
 	}
@@ -350,10 +360,10 @@ func TestACashOutSellsEachStockOnceOutOfItsOwnSlice(t *testing.T) {
 	w.check()
 }
 
-func (w *world) openOtherCashOut(mint string, units int64) uuid.UUID {
+func (w *world) openCashOutOf(name, mint string, units int64) uuid.UUID {
 	w.t.Helper()
 	ana := w.ana
-	w.ana = w.signUp("other")
+	w.ana = w.signUp(name)
 	defer func() { w.ana = ana }()
 	return w.openCashOut(ledger.Selling, map[string]int64{mint: units})
 }
@@ -366,8 +376,8 @@ func TestAFailedSaleLeavesTheUnitsForTreasuryToReturn(t *testing.T) {
 	}{
 		"rejected on chain": {func(w *world) { w.chain.rejection = "no" }, contract.SwapFailed},
 		"no route":          {func(w *world) { w.jupiter.RemoveRoutes() }, contract.NoRoute},
-		"asset paused":      {func(w *world) { w.market.state[stock] = app.Paused }, contract.AssetPaused},
-		"asset untradable":  {func(w *world) { w.market.state[stock] = app.Untradable }, contract.AssetUntradable},
+		"asset paused":      {func(w *world) { w.market.state[stock] = market.Paused }, contract.AssetPaused},
+		"asset untradable":  {func(w *world) { w.market.state[stock] = market.Untradable }, contract.AssetUntradable},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

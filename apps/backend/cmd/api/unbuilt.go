@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity/app"
+	"github.com/monaco/monaco/apps/backend/internal/platform/apns"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
@@ -38,6 +39,8 @@ func (unbuilt) Put(context.Context, string, string, []byte) error {
 }
 
 func (unbuilt) URL(key string) string { return key }
+
+func (unbuilt) Send(context.Context, apns.Push) error { return notBuilt("the APNs client") }
 
 func notBuilt(what string) error {
 	return errs.New(errs.Unavailable, what+" is not built yet")

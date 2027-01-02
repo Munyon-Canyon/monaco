@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/app"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 )
@@ -70,7 +71,7 @@ func (w *world) blockedBuy(amount int64) string {
 	op := w.buy(amount)
 	w.requireStatus(op.ID, ledger.Blocked)
 	w.settle()
-	w.requireEvents("proposal.execution_blocked", "trade.blocked")
+	w.requireEvents("trade.blocked", "proposal.execution_blocked")
 	w.requireBalance(ledger.Treasury, usdc, 10_000)
 	if w.jupiter.QuoteCount() != 0 {
 		w.t.Fatal("a blocked trade asked for a quote")
@@ -100,15 +101,15 @@ func TestFlow11ExecuteTrade(t *testing.T) {
 			w.requireBalance(ledger.Treasury, usdc, 7_000)
 			w.requireBalance(ledger.Venue, usdc, 0)
 			w.requireBalance(ledger.Treasury, stock, 990)
-			w.requireEvents("trade.submitted", "proposal.executed", "trade.confirmed")
+			w.requireEvents("trade.submitted", "trade.confirmed", "proposal.executed")
 			return "ok"
 		},
 		"AssetUntradable": func(w *world) string {
-			w.market.state[stock] = app.Untradable
+			w.market.state[stock] = market.Untradable
 			return w.blockedBuy(3_000)
 		},
 		"AssetPaused": func(w *world) string {
-			w.market.state[stock] = app.Paused
+			w.market.state[stock] = market.Paused
 			return w.blockedBuy(3_000)
 		},
 		"CabalPaused": func(w *world) string {
@@ -160,7 +161,7 @@ func TestFlow12RetryTrade(t *testing.T) {
 	testOutcomes(t, "12", map[string]func(w *world) string{
 		"ok": func(w *world) string {
 			failed := w.failedSwap()
-			got := w.retryCode("ana", failed)
+			got := w.retryCode(w.ana, failed)
 			retried := w.latest(w.op(failed).ProposalID)
 			w.requireBalance(ledger.Venue, usdc, 3_000)
 			w.settle()
@@ -168,25 +169,30 @@ func TestFlow12RetryTrade(t *testing.T) {
 			w.requireStatus(failed, ledger.Failed)
 			w.requireBalance(ledger.Treasury, stock, 990)
 			w.requireEvents("trade.submitted", "trade.failed", "trade.retry_requested", "trade.submitted",
-				"proposal.executed", "trade.confirmed")
+				"trade.confirmed", "proposal.executed")
 			return got
 		},
-		"Unauthorized": func(w *world) string { return w.retryCode("", w.failedSwap()) },
-		"SwapNotFound": func(w *world) string { return w.retryCode("ana", w.ana) },
+		"Unauthorized": func(w *world) string {
+			failed := w.failedSwap()
+			w.exec(`UPDATE users SET banned_at = now() WHERE id = $1`, w.ana)
+			return w.retryCode(w.ana, failed)
+		},
+		"SwapNotFound": func(w *world) string { return w.retryCode(w.ana, w.ana) },
 		"NotCabalMember": func(w *world) string {
-			w.cabal.members[w.signUp("eve")] = false
-			return w.retryCode("eve", w.failedSwap())
+			eve := w.signUp("eve")
+			w.cabal.members[eve] = false
+			return w.retryCode(eve, w.failedSwap())
 		},
 		"SwapNotRetryable": func(w *world) string {
 			op := w.buy(3_000)
 			w.settle()
-			return w.retryCode("ana", op.ID)
+			return w.retryCode(w.ana, op.ID)
 		},
 		"InsufficientFunds": func(w *world) string {
 			failed := w.failedSwap()
 			w.buy(8_000)
 			w.settle()
-			return w.retryCode("ana", failed)
+			return w.retryCode(w.ana, failed)
 		},
 	})
 }
@@ -204,15 +210,11 @@ func (w *world) resolve(swapID uuid.UUID, resolution ledger.OpStatus) string {
 
 func (w *world) stuckSwap() uuid.UUID {
 	w.t.Helper()
-	w.chain.distort = func(spent, received *big.Int) []ledger.Delta {
-		return []ledger.Delta{
-			delta(usdc, new(big.Int).Neg(spent)), delta(stock, received), delta(gold, big.NewInt(5)),
-		}
-	}
+	w.chain.stray = true
 	op := w.buy(3_000)
 	w.settle()
 	w.requireStatus(op.ID, ledger.Stuck)
-	w.chain.distort = nil
+	w.chain.stray = false
 	return op.ID
 }
 
@@ -228,7 +230,7 @@ func TestFlow48ForceResolveSwap(t *testing.T) {
 			w.requireStatus(swap, ledger.Confirmed)
 			w.requireBalance(ledger.Treasury, gold, 5)
 			w.requireBalance(ledger.Treasury, stock, 990)
-			w.requireEvents("trade.submitted", "admin.action", "proposal.executed", "trade.confirmed")
+			w.requireEvents("trade.submitted", "trade.confirmed", "proposal.executed", "admin.action")
 			return got
 		},
 		"InvalidInput": func(w *world) string {
@@ -259,11 +261,11 @@ func TestFlowMain(t *testing.T) {
 	w.settle()
 	w.requireStatus(bought.ID, ledger.Confirmed)
 	failed := w.failedSwap()
-	if got := w.retryCode("ana", failed); got != "ok" {
+	if got := w.retryCode(w.ana, failed); got != "ok" {
 		t.Fatalf("the retry replied %s", got)
 	}
 	w.settle()
-	sale := w.propose(ledger.Sell, stock, 1_000, 10_000)
+	sale := w.propose(ledger.Sell, 1_000, 10_000)
 	w.must(w.pass(t.Context(), sale))
 	w.settle()
 	w.requireStatus(w.latest(sale).ID, ledger.Confirmed)

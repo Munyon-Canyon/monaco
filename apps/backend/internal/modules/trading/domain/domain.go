@@ -27,12 +27,18 @@ type SwapDetail struct {
 type Price struct {
 	Micros *big.Int
 	Units  *big.Int
-	At     time.Time
 }
 
-func (p Price) IsFresh(now time.Time) bool {
-	return p.Micros != nil && p.Units != nil && p.Micros.Sign() > 0 && p.Units.Sign() > 0 &&
-		now.Sub(p.At) <= maxPriceAge
+func PriceOfUnits(microsPerShare *big.Int, sharesNum, sharesDen int64, decimals int16) Price {
+	unitsPerToken := new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(decimals)), nil)
+	return Price{
+		Micros: new(big.Int).Mul(microsPerShare, big.NewInt(sharesNum)),
+		Units:  unitsPerToken.Mul(unitsPerToken, big.NewInt(sharesDen)),
+	}
+}
+
+func IsFreshPrice(micros *big.Int, at, now time.Time) bool {
+	return micros.Sign() > 0 && now.Sub(at) <= maxPriceAge
 }
 
 func (p Price) ValueOf(units *big.Int) *big.Int { return mulDiv(units, p.Micros, p.Units) }

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity"
+	"github.com/monaco/monaco/apps/backend/internal/modules/notify"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 )
 
@@ -39,6 +40,12 @@ func run(ctx context.Context, log *slog.Logger) error {
 		UoW: uow, Privy: unbuilt{}, Balances: unbuilt{}, Photos: unbuilt{}, Log: log, Now: time.Now,
 	})
 	for pattern, handler := range people.Routes {
+		mux.Handle(pattern, handler)
+	}
+	for pattern, handler := range notify.New(notify.Deps{
+		UoW: uow, Authenticate: people.Authenticate, Users: people.Users, Devices: people.Devices,
+		APNS: unbuilt{}, Log: log, Now: time.Now,
+	}).Routes {
 		mux.Handle(pattern, handler)
 	}
 	for pattern, handler := range newTrading(uow, people, log).Routes {

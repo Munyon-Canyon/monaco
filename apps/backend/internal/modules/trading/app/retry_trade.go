@@ -101,7 +101,7 @@ func (a App) requireRetryAllowed(
 	if isBusy {
 		return notRetryable("the pot is busy with another trade or a cash-out")
 	}
-	asset, err := a.Market.ByMint(ctx, tx, failed.Asset)
+	asset, err := a.Mints.ByMint(ctx, tx, failed.Asset)
 	if err != nil {
 		return err
 	}

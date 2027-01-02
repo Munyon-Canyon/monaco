@@ -11,6 +11,7 @@ import (
 
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/domain"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
@@ -34,7 +35,9 @@ type App struct {
 	Money     Money
 	Proposals Proposals
 	Cabals    Cabals
-	Market    Market
+	Assets    market.Assets
+	Prices    market.Prices
+	Mints     Mints
 	TopUps    TopUps
 	Signer    Signer
 	Jupiter   jupiter.SwapAPI

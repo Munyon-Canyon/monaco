@@ -24,6 +24,7 @@ type Device struct {
 type Devices interface {
 	Register(ctx context.Context, tx *db.Tx, device Device) error
 	Remove(ctx context.Context, tx *db.Tx, token string) error
+	RemoveOwn(ctx context.Context, tx *db.Tx, userID uuid.UUID, token string) error
 	TokensOf(ctx context.Context, q db.Querier, userIDs []uuid.UUID) ([]Device, error)
 	DeleteFor(ctx context.Context, tx *db.Tx, userID uuid.UUID) error
 }

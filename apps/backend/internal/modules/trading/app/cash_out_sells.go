@@ -63,7 +63,7 @@ func (a App) openSell(ctx context.Context, tx *db.Tx, cashOut ledger.Op, mint st
 	if err != nil || units.Sign() <= 0 {
 		return err
 	}
-	asset, err := a.Market.ByMint(ctx, tx, mint)
+	asset, err := a.Mints.ByMint(ctx, tx, mint)
 	if err != nil {
 		return err
 	}

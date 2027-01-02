@@ -5,8 +5,8 @@ package app_test
 import (
 	"context"
 	"errors"
-	"fmt"
 	"maps"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -36,7 +36,7 @@ func (w *world) polling(start func(ctx context.Context) error) func(ctx context.
 
 func crashCases() map[string]crashCase {
 	trade := func(w *world) func(ctx context.Context) error {
-		proposal := w.propose(ledger.Buy, stock, 3_000, 10_000)
+		proposal := w.propose(ledger.Buy, 3_000, 10_000)
 		return w.polling(func(ctx context.Context) error { return w.pass(ctx, proposal) })
 	}
 	return map[string]crashCase{
@@ -61,9 +61,8 @@ func crashCases() map[string]crashCase {
 			prepare: func(w *world) func(ctx context.Context) error {
 				failed := w.failedSwap()
 				return w.polling(func(ctx context.Context) error {
-					w.keys++
-					w.pressRetry(ctx, "ana", failed, w.keys)
-					return faultpoint.Alive(ctx)
+					_, err := w.app.RetryTrade(ctx, w.ana, failed)
+					return err
 				})
 			},
 		},
@@ -95,7 +94,7 @@ func crashCases() map[string]crashCase {
 func (w *world) ending() map[string]string {
 	w.t.Helper()
 	ending := map[string]string{
-		"events": strings.Join(w.events(), ","), "sent": fmt.Sprint(w.chain.sentCount()),
+		"events": strings.Join(w.events(), ","), "sent": strconv.Itoa(w.chain.sentCount()),
 	}
 	balances, err := w.book.Reader.Balances(w.t.Context(), w.uow, ledger.Cabal(w.pot))
 	w.must(err)
@@ -113,33 +112,37 @@ func TestEveryCrashEndsAsIfItNeverHappened(t *testing.T) {
 				t.Parallel()
 				calm := fundedWorld(t)
 				calm.must(c.prepare(calm)(t.Context()))
-				want := calm.ending()
-				crashes := 0
-				for hit := 1; ; hit++ {
-					w := fundedWorld(t)
-					run := c.prepare(w)
-					ctx, fuse := faultpoint.Arm(t.Context(), point, hit)
-					err := run(ctx)
-					if !fuse.IsBlown() {
-						w.must(err)
-						break
-					}
-					crashes++
-					if _, isCrash := errors.AsType[faultpoint.CrashError](err); !isCrash {
-						t.Fatalf("hit %d ended with %v", hit, err)
-					}
-					w.restart()
-					w.expireLeases()
-					w.must(run(t.Context()))
-					if got := w.ending(); !maps.Equal(got, want) {
-						t.Fatalf("hit %d:\nwant %v\ngot  %v", hit, want, got)
-					}
-					w.check()
+				hits := 0
+				for c.recovers(t, point, hits+1, calm.ending()) {
+					hits++
 				}
-				if crashes == 0 {
+				if hits == 0 {
 					t.Fatal("the flow never reaches this point")
 				}
 			})
 		}
 	}
+}
+
+func (c crashCase) recovers(t *testing.T, point faultpoint.Point, hit int, want map[string]string) bool {
+	t.Helper()
+	w := fundedWorld(t)
+	run := c.prepare(w)
+	ctx, fuse := faultpoint.Arm(t.Context(), point, hit)
+	err := run(ctx)
+	if !fuse.IsBlown() {
+		w.must(err)
+		return false
+	}
+	if _, isCrash := errors.AsType[faultpoint.CrashError](err); !isCrash {
+		t.Fatalf("hit %d ended with %v", hit, err)
+	}
+	w.restart()
+	w.expireLeases()
+	w.must(run(t.Context()))
+	if got := w.ending(); !maps.Equal(got, want) {
+		t.Fatalf("hit %d:\nwant %v\ngot  %v", hit, want, got)
+	}
+	w.check()
+	return true
 }

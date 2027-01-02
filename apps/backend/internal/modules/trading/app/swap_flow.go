@@ -59,14 +59,11 @@ func (f swapFlow) requireSafe(
 	if !isOurs || terms.InputAmount.Cmp(inputOf(op).Big()) != 0 {
 		return errs.NewCode(errs.Conflict, contract.SwapFailed, "jupiter built a different swap")
 	}
-	prices, err := f.Market.Prices(ctx, f.UoW, []string{op.Asset})
+	prices, err := f.freshPrices(ctx, f.UoW, []string{op.Asset})
 	if err != nil {
 		return err
 	}
 	price := prices[op.Asset]
-	if !price.IsFresh(f.Now()) {
-		return errs.NewCode(errs.Unavailable, contract.PriceUnavailable, "no fresh price for the swapped asset")
-	}
 	atMarket := price.ValueOf(terms.InputAmount)
 	if op.Side == ledger.Buy {
 		atMarket = price.UnitsFor(terms.InputAmount)

@@ -2,12 +2,12 @@ package app
 
 import (
 	"context"
-	"maps"
 	"math/big"
 
 	"github.com/google/uuid"
 
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/domain"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
@@ -17,7 +17,7 @@ import (
 
 type order struct {
 	cabalID     uuid.UUID
-	asset       Asset
+	asset       market.Asset
 	side        ledger.Side
 	input       ledger.Amount
 	maxTradeBps int32
@@ -43,7 +43,7 @@ func (a App) ExecuteTrade(ctx context.Context, tx *db.Tx, event events.Event) er
 	if proposal.CabalID != passed.CabalID {
 		return errs.New(errs.InvalidInput, "the proposal belongs to another cabal")
 	}
-	asset, err := a.Market.Asset(ctx, tx, proposal.AssetID)
+	asset, err := a.Assets.Asset(ctx, tx, proposal.AssetID)
 	if err != nil {
 		return err
 	}
@@ -83,7 +83,7 @@ func (a App) resumeWaiting(ctx context.Context, opID uuid.UUID) error {
 				domain.SwapDetail{Code: contract.ProposalVoided})
 			return err
 		}
-		asset, err := a.Market.Asset(ctx, tx, proposal.AssetID)
+		asset, err := a.Assets.Asset(ctx, tx, proposal.AssetID)
 		if err != nil {
 			return err
 		}
@@ -99,7 +99,7 @@ func (a App) resumeWaiting(ctx context.Context, opID uuid.UUID) error {
 	})
 }
 
-func (a App) judge(ctx context.Context, tx *db.Tx, proposal Proposal, asset Asset) (verdict, error) {
+func (a App) judge(ctx context.Context, tx *db.Tx, proposal Proposal, asset market.Asset) (verdict, error) {
 	detail := domain.SwapDetail{SlippageBps: proposal.SlippageBps, MaxTradeBps: proposal.MaxTradeBps}
 	isBusy, err := a.isPotBusy(ctx, tx, proposal.CabalID)
 	if err != nil || isBusy {
@@ -162,13 +162,13 @@ func (a App) refusal(ctx context.Context, tx *db.Tx, o order) (errs.Code, error)
 	return a.capRefusal(ctx, tx, o, input)
 }
 
-func untradable(asset Asset) errs.Code {
+func untradable(asset market.Asset) errs.Code {
 	switch asset.Tradability {
-	case Tradable:
+	case market.Tradable:
 		return ""
-	case Paused:
+	case market.Paused:
 		return contract.AssetPaused
-	case Untradable:
+	case market.Untradable:
 		return contract.AssetUntradable
 	}
 	return contract.AssetUntradable
@@ -193,18 +193,15 @@ func (a App) capRefusal(ctx context.Context, tx *db.Tx, o order, input string) (
 		}
 		held[b.Asset].Add(held[b.Asset], b.Amount.Big())
 	}
-	quoted, err := a.Market.Prices(ctx, tx, mints)
+	prices, err := a.freshPrices(ctx, tx, mints)
+	if errs.CodeOf(err) == contract.PriceUnavailable {
+		return contract.PriceUnavailable, nil
+	}
 	if err != nil {
 		return "", err
 	}
-	prices := map[string]domain.Price{}
-	maps.Copy(prices, quoted)
-	prices[a.Money.USDCMint] = domain.Price{Micros: big.NewInt(1), Units: big.NewInt(1), At: a.Now()}
 	pot := new(big.Int)
 	for mint, units := range held {
-		if !prices[mint].IsFresh(a.Now()) {
-			return contract.PriceUnavailable, nil
-		}
 		pot.Add(pot, prices[mint].ValueOf(units))
 	}
 	if domain.IsOverCap(prices[input].ValueOf(o.input.Big()), pot, o.maxTradeBps) {

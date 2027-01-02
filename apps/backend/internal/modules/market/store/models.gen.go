@@ -77,12 +77,3 @@ type Asset struct {
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
 }
-
-type ValuePoint struct {
-	SubjectKind ValueSubject
-	SubjectID   uuid.UUID
-	Ts          time.Time
-	Value       pgtype.Numeric
-	TotalShares pgtype.Numeric
-	CabalSeq    pgtype.Int8
-}

@@ -28,6 +28,7 @@ type chain struct {
 	signed    int
 	isDown    bool
 	isDropped bool
+	stray     bool
 	rejection string
 	distort   func(spent, received *big.Int) []ledger.Delta
 	received  func(quoted *big.Int) *big.Int
@@ -92,6 +93,9 @@ func (c *chain) Broadcast(_ context.Context, signed []byte) error {
 	}
 	if c.distort != nil {
 		deltas = c.distort(terms.InputAmount, received)
+	}
+	if c.stray {
+		deltas = append(deltas, delta(gold, big.NewInt(5)))
 	}
 	for _, d := range deltas {
 		c.balances[d.Mint] = c.balances[d.Mint].Add(d.Amount)

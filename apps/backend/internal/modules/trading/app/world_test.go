@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"log/slog"
 	"math/big"
-	"net/http"
-	"net/http/httptest"
 	"slices"
 	"strconv"
 	"sync"
@@ -19,15 +17,14 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/ledger"
 	ledgercontract "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract/ledgertest"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/domain"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth"
-	"github.com/monaco/monaco/apps/backend/internal/platform/auth/authtest"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
-	"github.com/monaco/monaco/apps/backend/internal/platform/idem"
 	"github.com/monaco/monaco/apps/backend/internal/platform/jupiter/jupitertest"
 	"github.com/monaco/monaco/apps/backend/internal/testkit"
 )
@@ -44,11 +41,11 @@ type world struct {
 	chain   *chain
 	jupiter *jupitertest.Swaps
 	cabal   *cabal
-	market  *market
-	privy   *authtest.Privy
+	market  *stocks
 	book    ledger.Module
 	people  identity.Module
 	module  trading.Module
+	app     app.App
 	ana     uuid.UUID
 	pot     uuid.UUID
 	keys    int
@@ -63,15 +60,12 @@ func newWorld(t *testing.T) *world {
 		t:       t,
 		uow:     db.New(testkit.DB(t)),
 		jupiter: jupitertest.NewSwaps(),
-		privy:   authtest.NewPrivy(),
-		clock:   time.Now(),
 	}
+	w.must(w.uow.QueryRow(t.Context(), `SELECT now()`).Scan(&w.clock))
 	w.chain = newChain(w.jupiter)
-	w.market = &market{w: w, ids: map[uuid.UUID]string{}, state: map[string]app.Tradability{}}
+	w.market = &stocks{w: w, ids: map[uuid.UUID]string{}, state: map[string]market.Tradability{}}
 	w.cabal = &cabal{members: map[uuid.UUID]bool{}}
-	w.people = identity.New(identity.Deps{
-		UoW: w.uow, Privy: w.privy, Log: slog.New(slog.DiscardHandler), Now: w.now, Photos: noPhotos{},
-	})
+	w.people = identity.New(identity.Deps{UoW: w.uow, Now: w.now})
 	w.restart()
 	w.ana = w.signUp("ana")
 	w.pot = w.insert(`INSERT INTO cabals
@@ -97,15 +91,25 @@ func newWorld(t *testing.T) *world {
 
 func (w *world) restart() {
 	w.book = ledger.New(w.uow, w.chain, w.now)
-	w.module = trading.New(app.App{
+	w.app = app.App{
 		UoW: w.uow,
 		Money: app.Money{
 			Store: w.book.Store, Reader: w.book.Reader, Cycle: w.book.Cycle, Chain: w.chain, USDCMint: usdc,
 		},
-		Proposals: governance{}, Cabals: w.cabal, Market: w.market, TopUps: w.chain, Signer: w.chain,
-		Jupiter: w.jupiter, Wallets: w.people.Wallets, People: w.people.Users,
-		Log: slog.New(slog.DiscardHandler), Now: w.now,
-	}, w.people.Sessions)
+		Proposals: governance{},
+		Cabals:    w.cabal,
+		Assets:    w.market,
+		Prices:    w.market,
+		Mints:     w.market,
+		TopUps:    w.chain,
+		Signer:    w.chain,
+		Jupiter:   w.jupiter,
+		Wallets:   w.people.Wallets,
+		People:    w.people.Users,
+		Log:       slog.New(slog.DiscardHandler),
+		Now:       w.now,
+	}
+	w.module = trading.New(w.app, w.people.Authenticate)
 }
 
 func (w *world) now() time.Time {
@@ -147,12 +151,7 @@ func (w *world) exec(sql string, args ...any) {
 
 func (w *world) signUp(name string) uuid.UUID {
 	w.t.Helper()
-	token := w.privy.SignUp(name, auth.Email)
-	r := httptest.NewRequestWithContext(w.t.Context(), http.MethodPost, "/v1/auth/sign-in", nil)
-	r.Header.Set("Authorization", "Bearer "+token)
-	w.people.Routes["POST /v1/auth/sign-in"].ServeHTTP(httptest.NewRecorder(), r)
-	id, err := w.people.Sessions.Authenticate(w.t.Context(), token)
-	w.must(err)
+	id := w.insert(`INSERT INTO users (privy_user_id) VALUES ($1) RETURNING id`, name)
 	w.cabal.members[id] = true
 	return id
 }
@@ -183,12 +182,12 @@ func (w *world) entry(account ledgercontract.Account, mint string, units int64) 
 	}
 }
 
-func (w *world) propose(side ledgercontract.Side, mint string, amount int64, maxTradeBps int) uuid.UUID {
+func (w *world) propose(side ledgercontract.Side, amount int64, maxTradeBps int) uuid.UUID {
 	w.t.Helper()
 	return w.insert(`INSERT INTO proposals (cabal_id, proposer_id, side, asset_id, amount, quote_out_amount,
 		quoted_at, threshold_votes, voter_count, slippage_bps, max_trade_bps, expires_at, status, closed_at)
 		SELECT $1, $2, $3, id, $4, 1, now(), 1, 1, 100, $5, now(), 'passed', now() FROM assets WHERE mint = $6
-		RETURNING id`, w.pot, w.ana, side, amount, maxTradeBps, mint)
+		RETURNING id`, w.pot, w.ana, side, amount, maxTradeBps, stock)
 }
 
 func (w *world) deliver(ctx context.Context, consumer string, payload events.Payload) error {
@@ -196,11 +195,12 @@ func (w *world) deliver(ctx context.Context, consumer string, payload events.Pay
 	if err != nil {
 		return err
 	}
-	handler := w.module.Consumers[consumer]
-	if handler.Event != event.Type {
-		return errs.New(errs.Internal, consumer+" listens to "+handler.Event)
+	for _, c := range w.module.Consumers {
+		if c.Name == consumer && c.EventType == event.Type {
+			return w.uow.Do(ctx, func(tx *db.Tx) error { return c.Handle(ctx, tx, event) })
+		}
 	}
-	return w.uow.Do(ctx, func(tx *db.Tx) error { return handler.Handle(ctx, tx, event) })
+	return errs.New(errs.Internal, consumer+" does not listen to "+event.Type)
 }
 
 func (w *world) pass(ctx context.Context, proposalID uuid.UUID) error {
@@ -209,7 +209,7 @@ func (w *world) pass(ctx context.Context, proposalID uuid.UUID) error {
 
 func (w *world) poll(ctx context.Context) error {
 	for _, name := range []string{"trading.cashout_sell_sweep", "trading.swap_sweep", "trading.swap_confirm"} {
-		if err := w.module.Pollers[name](ctx); err != nil {
+		if err := w.module.Pollers[name].Run(ctx); err != nil {
 			return err
 		}
 	}
@@ -225,7 +225,7 @@ func (w *world) settle() {
 
 func (w *world) buy(amount int64) ledgercontract.Op {
 	w.t.Helper()
-	proposal := w.propose(ledgercontract.Buy, stock, amount, 10_000)
+	proposal := w.propose(ledgercontract.Buy, amount, 10_000)
 	w.must(w.pass(w.t.Context(), proposal))
 	return w.latest(proposal)
 }
@@ -310,38 +310,13 @@ func (w *world) expireLeases() {
 	w.exec(`UPDATE money_ops SET lease_until = now() - interval '1 minute' WHERE lease_until IS NOT NULL`)
 }
 
-func (w *world) pressRetry(ctx context.Context, token string, swapID uuid.UUID, key int) (int, app.Swap, string) {
+func (w *world) retryCode(userID, swapID uuid.UUID) string {
 	w.t.Helper()
-	r := httptest.NewRequestWithContext(ctx, http.MethodPost, "/v1/swaps/"+swapID.String()+"/retry", nil)
-	if token != "" {
-		r.Header.Set("Authorization", "Bearer "+token)
-	}
-	r.Header.Set(idem.Header, "00000000-0000-4000-8000-"+strconv.Itoa(100_000_000_000+key))
-	mux := http.NewServeMux()
-	for pattern, handler := range w.module.Routes {
-		mux.Handle(pattern, handler)
-	}
-	recorder := httptest.NewRecorder()
-	mux.ServeHTTP(recorder, r)
-	var got struct {
-		ID     uuid.UUID               `json:"id"`
-		Status ledgercontract.OpStatus `json:"status"`
-		Code   string                  `json:"code"`
-	}
-	if err := json.Unmarshal(recorder.Body.Bytes(), &got); err != nil {
-		w.t.Errorf("replied %q: %v", recorder.Body, err)
-	}
-	return recorder.Code, app.Swap{ID: got.ID, Status: got.Status}, got.Code
-}
-
-func (w *world) retryCode(token string, swapID uuid.UUID) string {
-	w.t.Helper()
-	w.keys++
-	status, _, code := w.pressRetry(w.t.Context(), token, swapID, w.keys)
-	if status == http.StatusAccepted {
+	_, err := w.app.RetryTrade(w.t.Context(), userID, swapID)
+	if err == nil {
 		return "ok"
 	}
-	return code
+	return string(errs.CodeOf(err))
 }
 
 func (w *world) openCashOut(status ledgercontract.OpStatus, slice map[string]int64) uuid.UUID {
@@ -357,7 +332,7 @@ func (w *world) openCashOut(status ledgercontract.OpStatus, slice map[string]int
 		})
 		w.must(err)
 		id = op.ID
-		var entries []ledgercontract.Entry
+		entries := make([]ledgercontract.Entry, 0, 2*len(slice))
 		for mint, units := range slice {
 			entries = append(entries,
 				w.entry(ledgercontract.Treasury, mint, -units), w.entry(ledgercontract.CashOut, mint, units))
@@ -428,38 +403,49 @@ func (c *cabal) PauseForStuckSwap(context.Context, *db.Tx, uuid.UUID) error {
 	return nil
 }
 
-type market struct {
+type stocks struct {
 	w          *world
 	ids        map[uuid.UUID]string
-	state      map[string]app.Tradability
+	state      map[string]market.Tradability
+	next       market.NextMultiplier
 	isUnpriced bool
 }
 
-func (m *market) Asset(ctx context.Context, q db.Querier, id uuid.UUID) (app.Asset, error) {
-	return m.ByMint(ctx, q, m.ids[id])
+func (s *stocks) Asset(_ context.Context, _ db.Querier, id uuid.UUID) (market.Asset, error) {
+	asset := market.Asset{
+		ID: id, Mint: s.ids[id], Decimals: 2, Multiplier: market.Multiplier{Num: 2, Den: 1},
+		NextMultiplier: s.next, Tradability: market.Tradable,
+	}
+	if state, isSet := s.state[asset.Mint]; isSet {
+		asset.Tradability = state
+	}
+	return asset, nil
 }
 
-func (m *market) ByMint(_ context.Context, _ db.Querier, mint string) (app.Asset, error) {
-	state, isSet := m.state[mint]
-	if !isSet {
-		state = app.Tradable
+func (s *stocks) ByMint(ctx context.Context, q db.Querier, mint string) (market.Asset, error) {
+	for id, known := range s.ids {
+		if known == mint {
+			return s.Asset(ctx, q, id)
+		}
 	}
-	return app.Asset{Mint: mint, Tradability: state}, nil
+	return market.Asset{}, errs.New(errs.NotFound, "no asset has mint "+mint)
 }
 
-func (m *market) Prices(_ context.Context, _ db.Querier, mints []string) (map[string]domain.Price, error) {
-	if m.isUnpriced {
-		return nil, nil
-	}
-	prices := map[string]domain.Price{}
-	for _, mint := range mints {
-		prices[mint] = domain.Price{Micros: big.NewInt(3), Units: big.NewInt(1), At: m.w.now()}
+func (*stocks) BySymbol(context.Context, db.Querier, string) (market.Asset, error) {
+	return market.Asset{}, errs.New(errs.Internal, "trading does not look up symbols")
+}
+
+func (s *stocks) Tradable(ctx context.Context, q db.Querier, id uuid.UUID) (market.Tradability, error) {
+	asset, err := s.Asset(ctx, q, id)
+	return asset.Tradability, err
+}
+
+func (s *stocks) Latest(_ context.Context, _ db.Querier, ids []uuid.UUID) (map[uuid.UUID]market.Price, error) {
+	prices := map[uuid.UUID]market.Price{}
+	for _, id := range ids {
+		if !s.isUnpriced {
+			prices[id] = market.Price{MicrosPerShare: big.NewInt(150), At: s.w.now()}
+		}
 	}
 	return prices, nil
 }
-
-type noPhotos struct{}
-
-func (noPhotos) Put(context.Context, string, string, []byte) error { return nil }
-
-func (noPhotos) URL(key string) string { return key }
