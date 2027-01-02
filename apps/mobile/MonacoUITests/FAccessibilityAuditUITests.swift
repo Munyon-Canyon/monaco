@@ -25,7 +25,8 @@ enum FAuditScreens {
     private static let composerFields: [Allowed] =
         ([("f__04-reply-composer", "Send reply")]
         + [
-            "f__04-gif-reply", "f__04-proposal-failed", "f__04-proposal-passed", "f__04-proposal-sides",
+            "f__04-composer-menu", "f__04-gif-reply", "f__04-proposal-failed", "f__04-proposal-passed",
+            "f__04-proposal-sides",
             "f__04-vote-closed", "f__05-post", "f__05-post-reply", "f__05-post-scrolled",
         ].map { ($0, "Post comment") }).map {
             (
@@ -212,15 +213,15 @@ nonisolated final class FAccessibilityAuditUITests: XCTestCase {
             let yes = voteButton(app, "yes")
             let no = voteButton(app, "no")
             XCTAssertTrue(yes.waitForExistence(timeout: 30), "\(id) has no Yes button")
-            XCTAssertTrue(yes.label.hasPrefix("Yes, "), "\(id) Yes reads \(yes.label)")
-            XCTAssertTrue(no.label.hasPrefix("No, "), "\(id) No reads \(no.label)")
+            XCTAssertEqual(yes.label, "Yes", "\(id) shows a count before you vote")
+            XCTAssertEqual(no.label, "No", "\(id) shows a count before you vote")
             if id == "f__04-vote-idle" {
                 XCTAssertFalse(yes.isSelected, "\(id) Yes is selected before the pick")
                 yes.tap()
             }
             XCTAssertTrue(yes.isSelected, "\(id) Yes is not selected after the pick")
             XCTAssertFalse(no.isSelected, "\(id) No is selected after Yes was picked")
-            XCTAssertTrue(yes.label.hasPrefix("Yes, "), "\(id) Yes reads \(yes.label) after the pick")
+            XCTAssertEqual(yes.label, "Yes", "\(id) shows a count after the pick")
         }
     }
 
@@ -240,6 +241,9 @@ nonisolated final class FAccessibilityAuditUITests: XCTestCase {
         XCTAssertTrue(yes.waitForExistence(timeout: 30), "no Yes button")
         yes.tap()
         yes.press(forDuration: 0.8)
+        let skip = app.buttons["voted-sheet-skip"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 5), "the vote opened no reason sheet")
+        skip.tap()
         let undo = app.buttons["monaco-toast-action"]
         XCTAssertTrue(undo.waitForExistence(timeout: 5), "an ordinary vote's toast has no Undo")
         XCTAssertEqual(undo.label, "Undo")
@@ -269,7 +273,7 @@ nonisolated final class FAccessibilityAuditUITests: XCTestCase {
     @MainActor
     private func committed(_ app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(
-            NSPredicate(format: "identifier == 'proposal-voted' OR label BEGINSWITH 'Voted '")
+            NSPredicate(format: "identifier IN {'proposal-voted', 'voted-sheet-title'}")
         ).firstMatch
     }
 

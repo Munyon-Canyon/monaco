@@ -117,7 +117,7 @@ struct CabalActionsRow: View {
         let share = summary?.shareMicros ?? 0
         let profile = environment.sessionStore.profile
         let layout =
-            dynamicTypeSize.isAccessibilitySize
+            dynamicTypeSize >= .xxxLarge
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: MonacoTheme.Space.sm))
             : AnyLayout(HStackLayout(spacing: MonacoTheme.Space.sm))
         return MonacoCard(style: .tight) {

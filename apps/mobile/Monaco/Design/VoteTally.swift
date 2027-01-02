@@ -396,6 +396,7 @@ struct VoteTallyEnds: View {
         .accessibilityLabel(
             [yes.map { "\($0) yes" }, no.map { "\($0) no" }, middle].compactMap { $0 }.joined(separator: ", ")
         )
+        .accessibilityAddTraits(.isStaticText)
         .accessibilityIdentifier(VoteIdentifier.make(identifierPrefix, "vote-ends", identifierSuffix))
     }
 }

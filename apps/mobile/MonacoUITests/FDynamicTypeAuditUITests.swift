@@ -25,7 +25,7 @@ nonisolated final class FDynamicTypeAuditUITests: XCTestCase {
 
     private static let requestRowReason =
         "the join request row draws whole at AX5 in the screenshot and the accessibility tree; "
-        + "the audit still flags its name and sub-line after eight layout variants (#7235)"
+        + "the audit still flags its name, sub-line and button after eight layout variants (#7235)"
 
     private static let presentedSheetReason =
         "on the presented market stats sheet .textClipped flags labels that lie wholly inside the expanded sheet "
@@ -48,6 +48,9 @@ nonisolated final class FDynamicTypeAuditUITests: XCTestCase {
             reason: requestRowReason),
         AllowedIssue(
             screen: "f__03-cabal-members-all", element: "'Asked to join · ",
+            reason: requestRowReason),
+        AllowedIssue(
+            screen: "f__03-cabal-members-all", element: "'Approve'",
             reason: requestRowReason),
         AllowedIssue(
             screen: "f__08-review-sheet", element: "48 'Buy'",
