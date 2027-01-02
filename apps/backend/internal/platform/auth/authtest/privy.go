@@ -12,6 +12,7 @@ import (
 type Privy struct {
 	mu      sync.Mutex
 	isDown  bool
+	asked   int
 	methods map[string][]auth.LoginMethod
 	wallets map[string]auth.Wallet
 }
@@ -39,6 +40,12 @@ func (p *Privy) WalletCount() int {
 	return len(p.wallets)
 }
 
+func (p *Privy) WalletRequests() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.asked
+}
+
 func (p *Privy) VerifyToken(_ context.Context, token string) (string, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -63,6 +70,7 @@ func (p *Privy) FindOrCreateWallet(_ context.Context, privyUserID string) (auth.
 	if p.isDown {
 		return auth.Wallet{}, errs.New(errs.Unavailable, "privy is down")
 	}
+	p.asked++
 	if wallet, isFound := p.wallets[privyUserID]; isFound {
 		return wallet, nil
 	}

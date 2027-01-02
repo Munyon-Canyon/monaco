@@ -67,6 +67,9 @@ func (a App) Authenticate(ctx context.Context, token string) (uuid.UUID, error) 
 
 func (a App) me(ctx context.Context, q db.Querier, userID uuid.UUID) (Me, error) {
 	row, err := store.New(q).GetMe(ctx, userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Me{}, accountDeleted()
+	}
 	if err != nil {
 		return Me{}, errs.Wrap(err, "read profile")
 	}

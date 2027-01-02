@@ -14,7 +14,7 @@ const maxDisplayNameLength = 32
 type DisplayName string
 
 func ParseDisplayName(raw string) (DisplayName, error) {
-	name := strings.TrimSpace(raw)
+	name := strings.Join(strings.Fields(raw), " ")
 	isNamed := strings.ContainsFunc(name, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) })
 	if !isNamed || utf8.RuneCountInString(name) > maxDisplayNameLength || strings.ContainsFunc(name, isHidden) {
 		return "", errs.NewCode(errs.InvalidInput, contract.DisplayNameInvalid,

@@ -14,11 +14,11 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 )
 
-func TestADisplayNameCannotBeBlankHiddenOrTooLong(t *testing.T) {
+func TestADisplayNameIsSpacedPlainlyAndNeverBlankHiddenOrTooLong(t *testing.T) {
 	t.Parallel()
 	for raw, want := range map[string]domain.DisplayName{
 		" Ana María ": "Ana María", "王": "王", "J.R. 🚀": "J.R. 🚀", strings.Repeat("é", 32): domain.DisplayName(strings.Repeat("é", 32)),
-		"": "", "!!!": "", strings.Repeat("a", 33): "", "a\nb": "", "a\u202eb": "", "a\u200bb": "", "\u3164": "", "a\xff": "",
+		"": "", "!!!": "", strings.Repeat("a", 33): "", "山田\u3000太郎": "山田 太郎", "Ana\u00a0 M": "Ana M", "a\x00b": "", "a\u202eb": "", "a\u200bb": "", "\u3164": "", "a\xff": "",
 	} {
 		got, err := domain.ParseDisplayName(raw)
 		if got != want || (want == "") != (errs.CodeOf(err) == contract.DisplayNameInvalid) {

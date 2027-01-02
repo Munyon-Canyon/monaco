@@ -30,7 +30,7 @@ paths:
               properties:
                 display_name:
                   type: string
-                  description: 1 to 32 visible characters with at least one letter or number. Outer spaces are trimmed.
+                  description: 1 to 32 visible characters with at least one letter or number. Runs of spaces become one.
       responses:
         '200': { $ref: '#/components/responses/Me' }
         '400': { $ref: '#/components/responses/Error', description: InvalidInput or DisplayNameInvalid }

@@ -41,8 +41,8 @@ func TestALaterSignInNeedsNoWalletFromPrivy(t *testing.T) {
 	w.signUp("ana")
 	w.signUp("ana")
 	w.requireEvents("user.created")
-	if w.privy.WalletCount() != 1 {
-		t.Fatalf("one person has %d wallets", w.privy.WalletCount())
+	if w.privy.WalletRequests() != 1 {
+		t.Fatalf("privy was asked for a wallet %d times", w.privy.WalletRequests())
 	}
 }
 
