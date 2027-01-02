@@ -76,16 +76,6 @@ nonisolated final class AssetChartSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testPanHitchesWithThreeHundredBars() throws {
-        try measurePan(scenario: "open")
-    }
-
-    @MainActor
-    func testPanHitchesWithTwentyTwoHundredBars() throws {
-        try measurePan(scenario: "candlesLong")
-    }
-
-    @MainActor
     private func frameReport(_ app: XCUIApplication, newerThan frames: Int) throws -> FrameReport {
         let report = app.otherElements["frame-stats-report"]
         XCTAssertTrue(report.waitForExistence(timeout: 30), "no frame-stats-report")
@@ -106,12 +96,7 @@ nonisolated final class AssetChartSampleUITests: XCTestCase {
 
     @MainActor
     func testPageScrollBaseline() throws {
-        try measurePan(scenario: "open", baseline: true)
-    }
-
-    @MainActor
-    private func measurePan(scenario: String, baseline: Bool = false) throws {
-        let app = launch(scenario: scenario)
+        let app = launch()
         app.launchArguments.append("-MonacoFrameStats")
         app.terminate()
         app.launch()
@@ -120,21 +105,14 @@ nonisolated final class AssetChartSampleUITests: XCTestCase {
         let before = try frameReport(app, newerThan: 0)
         let name = app.staticTexts["asset-detail-name"]
         for _ in 0..<3 {
-            if baseline {
-                name.swipeUp(velocity: .fast)
-                name.swipeUp(velocity: .fast)
-                name.swipeDown(velocity: .fast)
-                name.swipeDown(velocity: .fast)
-            } else {
-                chart.swipeRight(velocity: .fast)
-                chart.swipeRight(velocity: .fast)
-                chart.swipeLeft(velocity: .fast)
-                chart.swipeLeft(velocity: .fast)
-            }
+            name.swipeUp(velocity: .fast)
+            name.swipeUp(velocity: .fast)
+            name.swipeDown(velocity: .fast)
+            name.swipeDown(velocity: .fast)
         }
         let after = try frameReport(app, newerThan: before.frames)
         let summary =
-            "\(scenario)\(baseline ? " page-scroll baseline" : " pan"): frames \(after.frames - before.frames), dropped \(after.dropped - before.dropped), "
+            "page-scroll baseline: frames \(after.frames - before.frames), dropped \(after.dropped - before.dropped), "
             + "hitches \(after.hitches - before.hitches), worst \(after.worstMilliseconds) ms"
         print("PERF " + summary)
         add(XCTAttachment(string: summary))

@@ -33,7 +33,8 @@ enum StocksTabSampleScenario: String, CaseIterable {
         case .failed: script.mode = .assetsUnavailable
         case .empty: script.mode = .empty
         case .paused: script = SampleAPIScript(includesPausedStock: true)
-        case .noResults, .movers, .listMovers: script = SampleAPIScript(catalog: MoversSample.catalog)
+        case .noResults: script = SampleAPIScript(catalog: MoversSample.movers)
+        case .movers, .listMovers: script = SampleAPIScript(catalog: MoversSample.catalog)
         }
         return script
     }

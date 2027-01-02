@@ -101,20 +101,22 @@ nonisolated final class AssetDetailSampleUITests: XCTestCase {
 
     @MainActor
     func testTheStarAddsAndRemovesTheStock() throws {
-        let app = launch("noProposals")
-        waitForScreen(app, "noProposals")
+        let app = launch("loss")
+        waitForScreen(app, "loss")
         let star = app.buttons["asset-watch-star"]
         XCTAssertTrue(star.waitForExistence(timeout: 30), "no star")
         XCTAssertEqual(star.label, "Add to watchlist")
         XCTAssertFalse(star.isSelected)
 
         star.tap()
-        XCTAssertEqual(star.label, "Remove from watchlist")
+        let removes = app.buttons.matching(NSPredicate(format: "label == 'Remove from watchlist'")).firstMatch
+        XCTAssertTrue(removes.waitForExistence(timeout: 10), "the star did not fill")
         XCTAssertTrue(star.isSelected)
         attachScreenshot(app, name: "stock-starred")
 
         star.tap()
-        XCTAssertEqual(star.label, "Add to watchlist")
+        let adds = app.buttons.matching(NSPredicate(format: "label == 'Add to watchlist'")).firstMatch
+        XCTAssertTrue(adds.waitForExistence(timeout: 10), "the star did not empty")
         XCTAssertFalse(star.isSelected)
     }
 
