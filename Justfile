@@ -13,7 +13,7 @@ tools:
 check base='origin/mvp':
     ./scripts/check.sh {{base}}
 
-# The full run: build, vet, lint and race-test everything, crash points included
+# The full run: build, vet, lint and test everything, crash points included
 full:
     ./scripts/full.sh
 

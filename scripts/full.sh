@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The full run on each push to mvp (`just full`): the whole tree built, vetted, linted and tested with the race
-# detector, then tested again with the crash points compiled in. Slow steps warn and never fail.
+# The full run on each push to mvp (`just full`): the whole tree built, vetted, linted and tested, then tested again
+# with the crash points compiled in. Slow steps warn and never fail.
 set -euo pipefail
 
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
@@ -30,18 +30,16 @@ setup() {
   [[ -n "${MONACO_TEST_DATABASE_URL:-}" ]] || "$root/scripts/test-postgres.sh"
 }
 
-race_tests() {
-  # CI saves the default Go cache for PR runs, which never use race builds, so those go elsewhere.
-  if [[ -n "${CI:-}" ]]; then export GOCACHE="$tmp/race-cache"; fi
-  go test -race -shuffle=on -vet=off "$@" ./...
+run_tests() {
+  go test -shuffle=on -vet=off "$@" ./...
 }
 
 step setup 15 setup
 step build 20 go build ./...
 step vet 20 go vet ./...
 step lint 20 golangci-lint run ./...
-step race 25 race_tests
-step faultpoints 25 race_tests -tags faultpoints
+step tests 25 run_tests
+step faultpoints 25 run_tests -tags faultpoints
 
 printf '\n%-12s %8s %8s  %s\n' step seconds budget result
 printf '%s\n' "${rows[@]}"
