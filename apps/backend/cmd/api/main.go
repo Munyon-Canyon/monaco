@@ -49,11 +49,15 @@ func run(ctx context.Context, log *slog.Logger) error {
 	}).Routes {
 		mux.Handle(pattern, handler)
 	}
-	for pattern, handler := range cabal.New(cabal.Deps{
+	cabals := cabal.New(cabal.Deps{
 		UoW: uow, Authenticate: people.Authenticate, People: people.Users, Admins: people.Users, Blocks: people.Blocks,
 		Wallets: people.Wallets, PotWallets: unbuiltCabal{}, Treasury: unbuiltCabal{}, Pictures: unbuilt{},
 		GlobalPause: unbuiltCabal{}, Log: log, Now: time.Now,
-	}).Routes {
+	})
+	for pattern, handler := range cabals.Routes {
+		mux.Handle(pattern, handler)
+	}
+	for pattern, handler := range newRanking(uow, people, cabals, log).Routes {
 		mux.Handle(pattern, handler)
 	}
 	server := &http.Server{
