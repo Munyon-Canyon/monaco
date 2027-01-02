@@ -21,5 +21,14 @@ fail() {
   exit 1
 }
 
-swift format lint --strict "${files[@]}" || fail
-scripts/swiftlint-ratchet.sh "${files[@]}" || fail
+if swift format --version >/dev/null 2>&1; then
+  swift format lint --strict "${files[@]}" || fail
+else
+  echo "pre-commit: skipped swift format lint (swift format not installed)"
+fi
+if [[ -x scripts/swiftlint-ratchet.sh ]]; then
+  scripts/swiftlint-ratchet.sh "${files[@]}" || fail
+else
+  echo "pre-commit: skipped swiftlint (scripts/swiftlint-ratchet.sh does not exist yet); ran the comment grep instead"
+  scripts/githooks/check-staged-comments.sh "${files[@]}"
+fi

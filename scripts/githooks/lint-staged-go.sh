@@ -21,11 +21,23 @@ fi
 
 lint=golangci-lint
 if ! command -v golangci-lint >/dev/null 2>&1; then
-  lint="$(go env GOPATH)/bin/golangci-lint"
+  lint="$(go env GOPATH 2>/dev/null || true)/bin/golangci-lint"
 fi
-if ! command -v "$lint" >/dev/null 2>&1; then
-  echo "error: golangci-lint is not on PATH. Run: just install" >&2
-  exit 1
+if [[ ! -f apps/backend/go.mod ]] || ! command -v "$lint" >/dev/null 2>&1; then
+  echo "pre-commit: skipped golangci-lint and nogo on Go files (no apps/backend/go.mod or golangci-lint); ran gofmt and the comment grep only"
+  if ! command -v gofmt >/dev/null 2>&1; then
+    echo "pre-commit: skipped gofmt (not on PATH)"
+  else
+    unformatted=()
+    for file in "${staged[@]}"; do
+      if ! out="$(git show ":$file" | gofmt -l 2>&1)" || [[ -n "$out" ]]; then unformatted+=("$file"); fi
+    done
+    if [[ ${#unformatted[@]} -gt 0 ]]; then
+      echo "pre-commit: not gofmt-formatted or does not parse: ${unformatted[*]}. Run: gofmt -w ${unformatted[*]}" >&2
+      exit 1
+    fi
+  fi
+  exec scripts/githooks/check-staged-comments.sh "${staged[@]}"
 fi
 
 hash_before=()
@@ -56,9 +68,15 @@ if ! "$lint" run --allow-parallel-runners --new-from-rev=HEAD "${pkgs[@]}"; then
   echo "pre-commit: golangci-lint found issues in staged apps/backend packages." >&2
   exit 1
 fi
-if ! go run ./internal/platform/lint/nogo/cmd/nogo "${pkgs[@]}"; then
+if [[ ! -d internal/platform/lint/nogo/cmd/nogo ]]; then
+  echo "pre-commit: skipped nogo (apps/backend/internal/platform/lint/nogo/cmd/nogo does not exist yet)"
+elif ! go run ./internal/platform/lint/nogo/cmd/nogo "${pkgs[@]}"; then
   echo "pre-commit: nogo found bare go statements in staged apps/backend packages." >&2
   exit 1
+fi
+if [[ ! -d cmd/monacoctl ]]; then
+  cd "$root"
+  exec scripts/githooks/check-staged-comments.sh "${staged[@]}"
 fi
 if ! go run ./cmd/monacoctl lint comments "${files[@]}"; then
   echo "pre-commit: comments found in staged apps/backend Go files. No comments in Go. Use a better name, a type, a test, or an issue." >&2
