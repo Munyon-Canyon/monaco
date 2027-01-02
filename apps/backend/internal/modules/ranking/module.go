@@ -8,10 +8,15 @@ import (
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
+	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
+	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/contract"
 	rankinghttp "github.com/monaco/monaco/apps/backend/internal/modules/ranking/http"
+	social "github.com/monaco/monaco/apps/backend/internal/modules/social/contract"
+	treasury "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
 )
@@ -19,12 +24,12 @@ import (
 type Deps struct {
 	UoW          *db.UnitOfWork
 	Authenticate func(ctx context.Context, token string) (uuid.UUID, error)
-	Banned       app.BannedCabals
-	Cabals       app.Cabals
-	Members      app.Members
-	People       app.People
-	Blocks       app.Blocks
-	Follows      app.Follows
+	Census       cabal.Census
+	Cabals       cabal.Cabals
+	Members      cabal.Members
+	People       identity.Users
+	Blocks       identity.Blocks
+	Follows      social.Follows
 	Log          *slog.Logger
 }
 
@@ -37,7 +42,7 @@ func New(d Deps) Module {
 	api := rankinghttp.API{
 		Boards: app.Boards{
 			UoW:     d.UoW,
-			Banned:  d.Banned,
+			Census:  d.Census,
 			Cabals:  d.Cabals,
 			Members: d.Members,
 			People:  d.People,
@@ -52,12 +57,13 @@ func New(d Deps) Module {
 
 type JobDeps struct {
 	UoW       *db.UnitOfWork
-	Cabals    app.OpenCabals
-	Pots      app.Pots
-	Ledger    app.Ledger
-	Assets    app.Assets
+	Cabals    cabal.Census
+	Pots      treasury.Pots
+	Ledger    ledger.BalanceReader
+	Catalog   market.Catalog
 	Prices    market.Prices
-	History   app.History
+	History   market.History
+	USDC      string
 	Publisher app.Publisher
 	Log       *slog.Logger
 	Now       func() time.Time
@@ -70,8 +76,8 @@ type Jobs struct {
 
 func NewJobs(d JobDeps) Jobs {
 	valuation := app.Valuation{
-		UoW: d.UoW, Cabals: d.Cabals, Pots: d.Pots, Ledger: d.Ledger, Assets: d.Assets, Prices: d.Prices,
-		History: d.History, Log: d.Log, Now: d.Now,
+		UoW: d.UoW, Cabals: d.Cabals, Pots: d.Pots, Ledger: d.Ledger, Catalog: d.Catalog, Prices: d.Prices,
+		History: d.History, USDC: d.USDC, Log: d.Log, Now: d.Now,
 	}
 	return Jobs{
 		RunValuation: valuation.RunValuation,

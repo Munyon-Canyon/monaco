@@ -15,6 +15,8 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/store"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
+	trading "github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
+	treasury "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
@@ -22,14 +24,15 @@ import (
 
 type App struct {
 	UoW     *db.UnitOfWork
-	Users   Users
+	Users   identity.Users
 	Cabals  cabal.Cabals
 	Members cabal.Members
 	Assets  market.Assets
 	Prices  market.Prices
-	Quotes  Quotes
-	Swaps   Swaps
-	Pots    Pots
+	Quotes  trading.Quotes
+	Swaps   trading.Swaps
+	Pots    treasury.Pots
+	USDC    string
 	Now     func() time.Time
 }
 

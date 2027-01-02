@@ -30,21 +30,21 @@ func Verdict(yes, uncast, threshold int32) contract.Status {
 type Trade struct {
 	Side        contract.Side
 	Amount      int64
-	Available   int64
+	Available   *big.Int
 	ValueMicros *big.Int
-	PotMicros   int64
+	PotMicros   *big.Int
 	MaxTradeBps int32
 }
 
 func (t Trade) Check() error {
-	if t.Amount > t.Available {
+	if big.NewInt(t.Amount).Cmp(t.Available) > 0 {
 		if t.Side == contract.Buy {
 			return errs.NewCode(errs.Conflict, contract.PotExceeded, "the pot holds less cash than the buy")
 		}
 		return errs.NewCode(errs.Conflict, contract.CabalSharesShort, "the pot holds fewer units than the sell")
 	}
 	trade := new(big.Int).Mul(t.ValueMicros, big.NewInt(wholeBps))
-	limit := new(big.Int).Mul(big.NewInt(t.PotMicros), big.NewInt(int64(t.MaxTradeBps)))
+	limit := new(big.Int).Mul(t.PotMicros, big.NewInt(int64(t.MaxTradeBps)))
 	if trade.Cmp(limit) > 0 {
 		return errs.NewCode(errs.Conflict, contract.OverTradeCap, "the trade is over the cabal's cap")
 	}

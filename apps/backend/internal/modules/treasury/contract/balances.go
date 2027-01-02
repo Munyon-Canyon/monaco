@@ -10,9 +10,10 @@ import (
 )
 
 type Holding struct {
-	Cash          *big.Int
-	Shares        map[uuid.UUID]*big.Int
-	IsMoneyMoving bool
+	Cash             *big.Int
+	Shares           map[uuid.UUID]*big.Int
+	IsMoneyMoving    bool
+	IsPotMoneyMoving bool
 }
 
 func (h Holding) HasCash() bool   { return h.Cash != nil && h.Cash.Sign() > 0 }

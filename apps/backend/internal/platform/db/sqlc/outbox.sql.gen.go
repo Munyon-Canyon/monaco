@@ -18,7 +18,7 @@ WITH redriven AS (
   DELETE FROM event_deliveries d
   WHERE d.consumer = $1 AND d.event_id = $2 AND d.status = 'dead' RETURNING d.event_id
 )
-UPDATE events SET published_at = now() FROM redriven WHERE events.id = redriven.event_id
+UPDATE events SET published_at = NULL FROM redriven WHERE events.id = redriven.event_id
 `
 
 type DeleteDeadDeliveryParams struct {
@@ -72,27 +72,6 @@ func (q *Queries) GetDelivery(ctx context.Context, arg GetDeliveryParams) (Event
 		&i.Error,
 		&i.CreatedAt,
 		&i.DeadAt,
-	)
-	return i, err
-}
-
-const getEvent = `-- name: GetEvent :one
-SELECT id, type, version, subject, payload, actor_kind, actor_id, occurred_at, published_at FROM events WHERE id = $1
-`
-
-func (q *Queries) GetEvent(ctx context.Context, id uuid.UUID) (Event, error) {
-	row := q.db.QueryRow(ctx, getEvent, id)
-	var i Event
-	err := row.Scan(
-		&i.ID,
-		&i.Type,
-		&i.Version,
-		&i.Subject,
-		&i.Payload,
-		&i.ActorKind,
-		&i.ActorID,
-		&i.OccurredAt,
-		&i.PublishedAt,
 	)
 	return i, err
 }
@@ -211,12 +190,27 @@ func (q *Queries) ListDeadDeliveries(ctx context.Context, arg ListDeadDeliveries
 	return items, nil
 }
 
-const listUnpublishedEvents = `-- name: ListUnpublishedEvents :many
-SELECT id, type, version, subject, payload, actor_kind, actor_id, occurred_at, published_at FROM events WHERE published_at IS NULL ORDER BY occurred_at, id LIMIT $1 FOR UPDATE SKIP LOCKED
+const listUndeliveredEvents = `-- name: ListUndeliveredEvents :many
+SELECT id, type, version, subject, payload, actor_kind, actor_id, occurred_at, published_at FROM events e
+WHERE e.published_at IS NULL AND e.type = ANY($1::text[]) AND e.id <> ALL($2::uuid[])
+  AND NOT EXISTS (SELECT 1 FROM event_deliveries d WHERE d.consumer = $3 AND d.event_id = e.id)
+ORDER BY e.occurred_at, e.id LIMIT $4
 `
 
-func (q *Queries) ListUnpublishedEvents(ctx context.Context, maxRows int32) ([]Event, error) {
-	rows, err := q.db.Query(ctx, listUnpublishedEvents, maxRows)
+type ListUndeliveredEventsParams struct {
+	Types      []string
+	WaitingIds []uuid.UUID
+	Consumer   string
+	MaxRows    int32
+}
+
+func (q *Queries) ListUndeliveredEvents(ctx context.Context, arg ListUndeliveredEventsParams) ([]Event, error) {
+	rows, err := q.db.Query(ctx, listUndeliveredEvents,
+		arg.Types,
+		arg.WaitingIds,
+		arg.Consumer,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -245,13 +239,36 @@ func (q *Queries) ListUnpublishedEvents(ctx context.Context, maxRows int32) ([]E
 	return items, nil
 }
 
-const markEventPublished = `-- name: MarkEventPublished :exec
-UPDATE events SET published_at = now() WHERE id = $1
+const lockPublishing = `-- name: LockPublishing :exec
+SELECT pg_advisory_xact_lock(hashtextextended('bus.publish', 0))
 `
 
-func (q *Queries) MarkEventPublished(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.Exec(ctx, markEventPublished, id)
+func (q *Queries) LockPublishing(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockPublishing)
 	return err
+}
+
+const markDeliveredEventsPublished = `-- name: MarkDeliveredEventsPublished :execrows
+WITH subscriptions AS (SELECT unnest($1::text[]) AS consumer, unnest($2::text[]) AS type)
+UPDATE events e SET published_at = now()
+WHERE e.published_at IS NULL AND NOT EXISTS (
+  SELECT 1 FROM subscriptions s
+  WHERE s.type = e.type
+    AND NOT EXISTS (SELECT 1 FROM event_deliveries d WHERE d.consumer = s.consumer AND d.event_id = e.id)
+)
+`
+
+type MarkDeliveredEventsPublishedParams struct {
+	Consumers []string
+	Types     []string
+}
+
+func (q *Queries) MarkDeliveredEventsPublished(ctx context.Context, arg MarkDeliveredEventsPublishedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markDeliveredEventsPublished, arg.Consumers, arg.Types)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const sweepPublishedEvents = `-- name: SweepPublishedEvents :execrows

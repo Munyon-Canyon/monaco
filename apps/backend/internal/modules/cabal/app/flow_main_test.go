@@ -17,9 +17,10 @@ import (
 func TestFlowMain(t *testing.T) {
 	t.Parallel()
 	ctx, uow, people := t.Context(), db.New(testkit.DB(t)), apptest.NewPeople()
+	pots := &apptest.Treasury{IsPriced: true}
 	a := app.App{
 		UoW: uow, People: people, Admins: people, Blocks: apptest.Blocks{}, Wallets: apptest.Wallets{},
-		PotWallets: &apptest.PotWallets{}, Treasury: &apptest.Treasury{IsPriced: true},
+		PotWallets: &apptest.PotWallets{}, Balances: pots, Pots: pots,
 		Pictures: &apptest.Pictures{}, GlobalPause: apptest.GlobalPause{},
 		Guesses: app.NewGuessLimit(func() time.Time { return time.Unix(0, 0) }),
 	}

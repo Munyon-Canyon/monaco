@@ -11,17 +11,21 @@ import (
 	"github.com/google/uuid"
 )
 
-const hasLiveOp = `-- name: HasLiveOp :one
-SELECT EXISTS (
-  SELECT 1 FROM money_ops WHERE user_id = $1::uuid AND settled_at IS NULL AND status <> 'authorized'
-)
+const countLiveOps = `-- name: CountLiveOps :one
+SELECT count(*) AS total, count(cabal_id) AS with_a_pot FROM money_ops
+WHERE user_id = $1::uuid AND settled_at IS NULL AND status <> 'authorized'
 `
 
-func (q *Queries) HasLiveOp(ctx context.Context, userID uuid.UUID) (bool, error) {
-	row := q.db.QueryRow(ctx, hasLiveOp, userID)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
+type CountLiveOpsRow struct {
+	Total    int64
+	WithAPot int64
+}
+
+func (q *Queries) CountLiveOps(ctx context.Context, userID uuid.UUID) (CountLiveOpsRow, error) {
+	row := q.db.QueryRow(ctx, countLiveOps, userID)
+	var i CountLiveOpsRow
+	err := row.Scan(&i.Total, &i.WithAPot)
+	return i, err
 }
 
 const listLiveOpsOfCabal = `-- name: ListLiveOpsOfCabal :many

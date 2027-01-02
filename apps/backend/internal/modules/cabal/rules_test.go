@@ -12,7 +12,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/cabal"
-	"github.com/monaco/monaco/apps/backend/internal/modules/cabal/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
@@ -132,7 +131,7 @@ func TestLeaveIsRefusedWhileMoneyMovesSoSharesAreNotMintedToANonMember(t *testin
 	t.Parallel()
 	w := newWorld(t)
 	made := w.create("open")
-	w.treasury.Held = app.Stake{IsMoneyMoving: true}
+	w.treasury.IsPotMoneyMoving = true
 	if got := w.call("ana", leaveRoute(made), ""); got.Code != "LeaveHoldsShares" {
 		t.Fatalf("replied %q", got.Code)
 	}

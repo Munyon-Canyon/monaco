@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"math/big"
 	"slices"
 	"strings"
 	"unicode"
@@ -50,7 +51,15 @@ func (e Edit) Apply(terms Terms) (Terms, error) {
 	return terms, nil
 }
 
-func IsWorthHolding(micros int64) bool { return micros >= minStake }
+func IsWorthHolding(micros *big.Int) bool { return micros.Cmp(big.NewInt(minStake)) >= 0 }
+
+func StakeValue(shares, totalShares, potMicros *big.Int) *big.Int {
+	if shares == nil || totalShares.Sign() <= 0 {
+		return new(big.Int)
+	}
+	value := new(big.Int).Mul(shares, potMicros)
+	return value.Quo(value, totalShares)
+}
 
 func replace[T any](into, value *T) {
 	if value != nil {

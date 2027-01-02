@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"math/big"
 	"sync/atomic"
 	"time"
 
@@ -13,7 +14,8 @@ import (
 	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	governance "github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
-	"github.com/monaco/monaco/apps/backend/internal/modules/social/app"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
+	trading "github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 )
@@ -153,12 +155,28 @@ func (p *proposals) Card(_ context.Context, _ db.Querier, _, viewer uuid.UUID) (
 
 type trades struct{}
 
-func (trades) Cards(_ context.Context, _ db.Querier, wanted []uuid.UUID) (map[uuid.UUID]app.TradeCard, error) {
-	cards := map[uuid.UUID]app.TradeCard{}
+func (trades) Cards(_ context.Context, _ db.Querier, wanted []uuid.UUID) (map[uuid.UUID]trading.Card, error) {
+	cards := map[uuid.UUID]trading.Card{}
 	for _, id := range wanted {
-		cards[id] = app.TradeCard{Side: "buy", AmountIn: "5000000", AmountOut: "20000000"}
+		cards[id] = trading.Card{Side: trading.Buy, Spent: big.NewInt(5_000_000), Received: big.NewInt(20_000_000)}
 	}
 	return cards, nil
+}
+
+type catalog struct{}
+
+func (catalog) ByMint(ctx context.Context, q db.Querier, mints []string) (map[string]market.Asset, error) {
+	rows, err := q.Query(ctx, `SELECT mint, id FROM assets WHERE mint = ANY($1)`, mints)
+	if err != nil {
+		return nil, err
+	}
+	assets := map[string]market.Asset{}
+	var asset market.Asset
+	_, err = pgx.ForEachRow(rows, []any{&asset.Mint, &asset.ID}, func() error {
+		assets[asset.Mint] = asset
+		return nil
+	})
+	return assets, err
 }
 
 type published struct {

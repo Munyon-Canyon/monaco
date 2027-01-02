@@ -32,6 +32,7 @@ type Module struct {
 	Pollers      map[string]Poller
 	ForceResolve func(ctx context.Context, order app.ForceResolve) error
 	Swaps        contract.Swaps
+	Trades       contract.Trades
 	Quotes       contract.Quotes
 }
 
@@ -50,6 +51,7 @@ func New(a app.App, authenticate tradinghttp.Authenticate) Module {
 		},
 		ForceResolve: a.ForceResolveSwap,
 		Swaps:        a,
+		Trades:       a,
 		Quotes:       a,
 	}
 }

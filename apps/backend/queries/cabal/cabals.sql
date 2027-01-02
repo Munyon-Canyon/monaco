@@ -62,3 +62,9 @@ WHERE id = @id AND status = 'active';
 
 -- name: CloseCabal :execrows
 UPDATE cabals SET status = 'closed', closed_at = now(), updated_at = now() WHERE id = @id AND status = 'winding_down';
+
+-- name: ListCabalIDsOpenOrClosedAfter :many
+SELECT id FROM cabals WHERE closed_at IS NULL OR closed_at > @closed_after::timestamptz ORDER BY id;
+
+-- name: ListBannedCabalIDs :many
+SELECT id FROM cabals WHERE banned_at IS NOT NULL ORDER BY id;

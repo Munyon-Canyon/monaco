@@ -3,6 +3,7 @@ package app_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"math/big"
@@ -22,6 +23,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/domain"
+	treasury "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/testkit"
@@ -52,13 +54,14 @@ func newWorld(t *testing.T) *world {
 		t: t, uow: db.New(testkit.DB(t)), prices: map[uuid.UUID]market.Price{},
 		published: &published{}, log: &bytes.Buffer{},
 	}
-	fakes := sqlFakes{w}
+	fakes := sqlFakes{w: w}
 	w.jobs = ranking.NewJobs(ranking.JobDeps{
 		UoW:       w.uow,
 		Cabals:    fakes,
 		Pots:      fakes,
 		Ledger:    fakes,
-		Assets:    fakes,
+		Catalog:   fakes,
+		USDC:      usdc,
 		Prices:    fakes,
 		History:   fakes,
 		Publisher: w.published,
@@ -66,7 +69,7 @@ func newWorld(t *testing.T) *world {
 		Now:       func() time.Time { return w.now },
 	})
 	w.boards = app.Boards{
-		UoW: w.uow, Banned: fakes, Cabals: fakes, Members: fakes, People: fakes, Blocks: fakes, Follows: fakes,
+		UoW: w.uow, Census: fakes, Cabals: fakes, Members: fakes, People: fakes, Blocks: fakes, Follows: fakes,
 	}
 	must(t, w.uow.QueryRow(t.Context(), `SELECT now()`).Scan(&w.now))
 	w.asset = market.Asset{Mint: stock, Decimals: 8, Multiplier: market.Multiplier{Num: 1, Den: 1}}
@@ -298,7 +301,7 @@ type published struct {
 	failOn   string
 }
 
-func (p *published) Publish(_ context.Context, channel string, _ any) error {
+func (p *published) Publish(_ context.Context, channel, _ string, _ json.RawMessage) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if channel == p.failOn {
@@ -308,7 +311,25 @@ func (p *published) Publish(_ context.Context, channel string, _ any) error {
 	return nil
 }
 
-type sqlFakes struct{ w *world }
+type (
+	cabalReader   = cabal.Cabals
+	memberReader  = cabal.Members
+	peopleReader  = identity.Users
+	blockReader   = identity.Blocks
+	balanceReader = ledger.BalanceReader
+	valueHistory  = market.History
+)
+
+type sqlFakes struct {
+	cabalReader
+	memberReader
+	peopleReader
+	blockReader
+	balanceReader
+	valueHistory
+
+	w *world
+}
 
 func ids(ctx context.Context, q db.Querier, sql string, args ...any) ([]uuid.UUID, error) {
 	rows, err := q.Query(ctx, sql, args...)
@@ -409,26 +430,28 @@ func (sqlFakes) CabalSeq(ctx context.Context, q db.Querier, cabalID uuid.UUID) (
 	return seq, err
 }
 
-func (sqlFakes) Snapshot(ctx context.Context, tx *db.Tx, cabalID uuid.UUID) (app.Pot, error) {
+func (sqlFakes) Snapshot(ctx context.Context, tx *db.Tx, cabalID uuid.UUID) (treasury.PotSnapshot, error) {
 	if !tx.Holds(db.CabalLock, cabalID) {
-		return app.Pot{}, errs.New(errs.Internal, "money can move between the reads of one pot")
+		return treasury.PotSnapshot{}, errs.New(errs.Internal, "money can move between the reads of one pot")
 	}
 	rows, err := tx.Query(ctx, `SELECT account::text, asset, amount::text FROM balances
 		WHERE owner_kind = 'cabal' AND owner_id = $1 AND account IN ('treasury', 'venue', 'issued')`, cabalID)
 	if err != nil {
-		return app.Pot{}, err
+		return treasury.PotSnapshot{}, err
 	}
-	var pot app.Pot
+	pot := treasury.PotSnapshot{
+		Treasury: map[string]*big.Int{}, Venue: map[string]*big.Int{}, TotalShares: new(big.Int),
+	}
 	var account, asset, text string
 	_, err = pgx.ForEachRow(rows, []any{&account, &asset, &text}, func() error {
 		amount, err := ledger.ParseAmount(text)
-		switch {
-		case account == "issued":
-			pot.TotalShares = amount.Neg()
-		case asset == usdc:
-			pot.Cash = pot.Cash.Add(amount)
+		switch account {
+		case "issued":
+			pot.TotalShares = amount.Neg().Big()
+		case "venue":
+			pot.Venue[asset] = amount.Big()
 		default:
-			pot.Holdings = append(pot.Holdings, app.Holding{Mint: asset, Units: amount})
+			pot.Treasury[asset] = amount.Big()
 		}
 		return err
 	})

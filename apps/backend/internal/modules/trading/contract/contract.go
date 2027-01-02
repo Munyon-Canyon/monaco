@@ -23,7 +23,17 @@ type Quote struct {
 }
 
 type Swaps interface {
-	HasLiveSwap(ctx context.Context, tx *db.Tx, cabalID uuid.UUID) (bool, error)
+	HasLiveSwapFor(ctx context.Context, tx *db.Tx, proposalID uuid.UUID) (bool, error)
+}
+
+type Card struct {
+	Side     Side
+	Spent    *big.Int
+	Received *big.Int
+}
+
+type Trades interface {
+	Cards(ctx context.Context, q db.Querier, swapIDs []uuid.UUID) (map[uuid.UUID]Card, error)
 }
 
 type Quotes interface {

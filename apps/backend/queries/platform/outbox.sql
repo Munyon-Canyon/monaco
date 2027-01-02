@@ -4,14 +4,23 @@ VALUES (coalesce(sqlc.narg(id)::uuid, gen_random_uuid()), @type, @version, @subj
 ON CONFLICT (id) DO NOTHING
 RETURNING id;
 
--- name: ListUnpublishedEvents :many
-SELECT * FROM events WHERE published_at IS NULL ORDER BY occurred_at, id LIMIT @max_rows FOR UPDATE SKIP LOCKED;
+-- name: ListUndeliveredEvents :many
+SELECT * FROM events e
+WHERE e.published_at IS NULL AND e.type = ANY(@types::text[]) AND e.id <> ALL(@waiting_ids::uuid[])
+  AND NOT EXISTS (SELECT 1 FROM event_deliveries d WHERE d.consumer = @consumer AND d.event_id = e.id)
+ORDER BY e.occurred_at, e.id LIMIT @max_rows;
 
--- name: MarkEventPublished :exec
-UPDATE events SET published_at = now() WHERE id = @id;
+-- name: LockPublishing :exec
+SELECT pg_advisory_xact_lock(hashtextextended('bus.publish', 0));
 
--- name: GetEvent :one
-SELECT * FROM events WHERE id = @id;
+-- name: MarkDeliveredEventsPublished :execrows
+WITH subscriptions AS (SELECT unnest(@consumers::text[]) AS consumer, unnest(@types::text[]) AS type)
+UPDATE events e SET published_at = now()
+WHERE e.published_at IS NULL AND NOT EXISTS (
+  SELECT 1 FROM subscriptions s
+  WHERE s.type = e.type
+    AND NOT EXISTS (SELECT 1 FROM event_deliveries d WHERE d.consumer = s.consumer AND d.event_id = e.id)
+);
 
 -- name: SweepPublishedEvents :execrows
 DELETE FROM events
@@ -38,7 +47,7 @@ WITH redriven AS (
   DELETE FROM event_deliveries d
   WHERE d.consumer = @consumer AND d.event_id = @event_id AND d.status = 'dead' RETURNING d.event_id
 )
-UPDATE events SET published_at = now() FROM redriven WHERE events.id = redriven.event_id;
+UPDATE events SET published_at = NULL FROM redriven WHERE events.id = redriven.event_id;
 
 -- name: DiscardDeadDelivery :execrows
 UPDATE event_deliveries SET status = 'discarded'

@@ -2,6 +2,7 @@ package governance_test
 
 import (
 	"bufio"
+	"math/big"
 	"os"
 	"slices"
 	"strings"
@@ -34,7 +35,7 @@ func TestARetryAfterTheStoredReplyIsGoneDoesNotProposeTwice(t *testing.T) {
 	key := w.newKey()
 	first := w.ok(w.proposeWith("ana", w.order("buy", dollar), key))
 	w.exec(`DELETE FROM idempotency_keys`)
-	w.pot.CashMicros = 0
+	w.pot.Treasury = nil
 	retry := w.ok(w.proposeWith("ana", w.order("buy", dollar), key))
 	if retry.ID != first.ID || retry.Amount != "1000000" {
 		t.Fatalf("the retry opened %+v after %+v", retry, first)
@@ -427,5 +428,18 @@ func TestEveryServedRouteIsInTheSpec(t *testing.T) {
 		if !slices.Contains(specified, route) {
 			t.Errorf("openapi.yaml misses %s", route)
 		}
+	}
+}
+
+func TestAQuoteOfNothingIsNoRouteAndAnUnpricedPotIsNotJudged(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, "ana")
+	w.pot.IsPriced = false
+	if got := w.propose("ana"); got.Code != "PriceUnavailable" {
+		t.Errorf("an unpriced pot replied %d %q", got.HTTPStatus, got.Code)
+	}
+	w.quoteOut = new(big.Int)
+	if got := w.propose("ana"); got.Code != "NoRoute" {
+		t.Errorf("a quote of nothing replied %d %q", got.HTTPStatus, got.Code)
 	}
 }

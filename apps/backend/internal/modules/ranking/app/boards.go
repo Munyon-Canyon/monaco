@@ -10,18 +10,19 @@ import (
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/domain"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/store"
+	social "github.com/monaco/monaco/apps/backend/internal/modules/social/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 )
 
 type Boards struct {
 	UoW     *db.UnitOfWork
-	Banned  BannedCabals
-	Cabals  Cabals
-	Members Members
-	People  People
-	Blocks  Blocks
-	Follows Follows
+	Census  cabal.Census
+	Cabals  cabal.Cabals
+	Members cabal.Members
+	People  identity.Users
+	Blocks  identity.Blocks
+	Follows social.Follows
 }
 
 type Score struct {
@@ -48,7 +49,7 @@ type Board[Row any] struct {
 }
 
 func (b Boards) ReadCabalBoard(ctx context.Context, page domain.Page) (Board[CabalRow], error) {
-	banned, err := b.Banned.Banned(ctx, b.UoW)
+	banned, err := b.Census.Banned(ctx, b.UoW)
 	if err != nil {
 		return Board[CabalRow]{}, errs.Wrap(err, "list banned cabals")
 	}

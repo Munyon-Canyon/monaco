@@ -33,7 +33,6 @@ type world struct {
 	t       *testing.T
 	uow     *db.UnitOfWork
 	people  map[string]uuid.UUID
-	bus     *apptest.Bus
 	posthog *apptest.PostHog
 	logs    *bytes.Buffer
 	module  ops.Module
@@ -56,7 +55,7 @@ func newWorldOn(t *testing.T, pool *pgxpool.Pool) *world {
 	t.Helper()
 	w := &world{
 		t: t, uow: db.New(pool), people: map[string]uuid.UUID{},
-		bus: &apptest.Bus{}, posthog: &apptest.PostHog{}, logs: &bytes.Buffer{},
+		posthog: &apptest.PostHog{}, logs: &bytes.Buffer{},
 	}
 	for _, handle := range []string{"admin", "ana"} {
 		id, err := apptest.People{}.SignUp(t.Context(), w.uow, handle, handle == "admin")
@@ -64,7 +63,7 @@ func newWorldOn(t *testing.T, pool *pgxpool.Pool) *world {
 		w.people[handle] = id
 	}
 	w.module = ops.New(ops.Deps{
-		UoW: w.uow, Users: apptest.People{}, DeadLetters: w.bus, PostHog: w.posthog,
+		UoW: w.uow, Users: apptest.People{}, PostHog: w.posthog,
 		Log: slog.New(slog.NewJSONHandler(w.logs, nil)), Now: func() time.Time { return time.Unix(1_800_000_000, 0) },
 		Authenticate: func(_ context.Context, token string) (uuid.UUID, error) {
 			id, isKnown := w.people[token]
@@ -121,7 +120,7 @@ func (w *world) orderWithKey(ctx context.Context, token, verb, id, reason, key s
 
 func (w *world) kill() domain.DeadLetterID {
 	w.t.Helper()
-	id, err := w.bus.Kill(w.t.Context(), w.uow, "treasury.cashout", "the pot is short")
+	id, err := apptest.Kill(w.t.Context(), w.uow, "treasury.cashout", "the pot is short")
 	w.must(err)
 	return id
 }

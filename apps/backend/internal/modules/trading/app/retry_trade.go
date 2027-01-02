@@ -101,12 +101,12 @@ func (a App) requireRetryAllowed(
 	if isBusy {
 		return notRetryable("the pot is busy with another trade or a cash-out")
 	}
-	asset, err := a.Mints.ByMint(ctx, tx, failed.Asset)
+	assets, err := a.Catalog.ByMint(ctx, tx, []string{failed.Asset})
 	if err != nil {
 		return err
 	}
 	refusal, err := a.refusal(ctx, tx, order{
-		failed.CabalID, asset, failed.Side, inputOf(failed), detail.MaxTradeBps,
+		failed.CabalID, assets[failed.Asset], failed.Side, inputOf(failed), detail.MaxTradeBps,
 	})
 	switch {
 	case err != nil:

@@ -3,7 +3,6 @@ package apptest
 import (
 	"context"
 	"errors"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -16,7 +15,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 )
 
-type People struct{}
+type People struct{ identity.Users }
 
 func (People) SignUp(ctx context.Context, q db.Querier, handle string, isAdmin bool) (uuid.UUID, error) {
 	var id uuid.UUID
@@ -51,9 +50,7 @@ func (People) SetAdmin(ctx context.Context, tx *db.Tx, id uuid.UUID, isAdmin boo
 	return errs.Wrap(err, "set admin flag")
 }
 
-type Bus struct{ IsDown bool }
-
-func (*Bus) Kill(ctx context.Context, q db.Querier, consumer, failure string) (domain.DeadLetterID, error) {
+func Kill(ctx context.Context, q db.Querier, consumer, failure string) (domain.DeadLetterID, error) {
 	id := domain.DeadLetterID{Consumer: consumer}
 	event, err := sqlc.New(q).InsertEvent(ctx, sqlc.InsertEventParams{
 		Type: "cashout.started", Version: 1, Subject: "cash-out", Payload: []byte("{}"), ActorKind: "system",
@@ -66,49 +63,6 @@ func (*Bus) Kill(ctx context.Context, q db.Querier, consumer, failure string) (d
 		Consumer: consumer, EventID: event, Attempts: 8, Error: failure,
 	})
 	return id, errs.Wrap(err, "insert dead delivery")
-}
-
-func (*Bus) ListOpen(ctx context.Context, q db.Querier) ([]app.DeadLetter, error) {
-	rows, err := sqlc.New(q).
-		ListDeadDeliveries(ctx, sqlc.ListDeadDeliveriesParams{DeadAfter: time.Time{}, MaxRows: 1000})
-	letters := make([]app.DeadLetter, 0, len(rows))
-	for _, row := range rows {
-		letters = append(letters, letter(row))
-	}
-	return letters, errs.Wrap(err, "list dead deliveries")
-}
-
-func (*Bus) Find(ctx context.Context, q db.Querier, id domain.DeadLetterID) (app.DeadLetter, error) {
-	row, err := sqlc.New(q).GetDelivery(ctx, sqlc.GetDeliveryParams{Consumer: id.Consumer, EventID: id.EventID})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return app.DeadLetter{}, errs.New(errs.NotFound, "no such delivery")
-	}
-	return letter(row), errs.Wrap(err, "read delivery")
-}
-
-func (b *Bus) Redrive(ctx context.Context, tx *db.Tx, id domain.DeadLetterID) (bool, error) {
-	if b.IsDown {
-		return false, errs.New(errs.Unavailable, "the bus is down")
-	}
-	done, err := sqlc.New(tx).DeleteDeadDelivery(ctx, sqlc.DeleteDeadDeliveryParams{
-		Consumer: id.Consumer, EventID: id.EventID,
-	})
-	return done == 1, errs.Wrap(err, "delete dead delivery")
-}
-
-func (*Bus) Discard(ctx context.Context, tx *db.Tx, id domain.DeadLetterID) (bool, error) {
-	done, err := sqlc.New(tx).DiscardDeadDelivery(ctx, sqlc.DiscardDeadDeliveryParams{
-		Consumer: id.Consumer, EventID: id.EventID,
-	})
-	return done == 1, errs.Wrap(err, "discard dead delivery")
-}
-
-func letter(row sqlc.EventDelivery) app.DeadLetter {
-	return app.DeadLetter{
-		ID:     domain.DeadLetterID{Consumer: row.Consumer, EventID: row.EventID},
-		IsOpen: row.Status == sqlc.DeliveryStatusDead, Attempts: row.Attempts, Error: row.Error.String,
-		DeadAt: row.DeadAt.Time,
-	}
 }
 
 type PostHog struct {

@@ -6,7 +6,6 @@ import (
 
 	"github.com/google/uuid"
 
-	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/domain"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
@@ -14,17 +13,13 @@ import (
 )
 
 func (a App) listedPrices(ctx context.Context, q db.Querier, mints []string) (map[string]domain.Price, error) {
-	assets := make([]market.Asset, 0, len(mints))
-	ids := make([]uuid.UUID, 0, len(mints))
-	for _, mint := range mints {
-		asset, err := a.Mints.ByMint(ctx, q, mint)
-		if errs.CodeOf(err) == market.AssetNotFound {
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		assets, ids = append(assets, asset), append(ids, asset.ID)
+	assets, err := a.Catalog.ByMint(ctx, q, mints)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]uuid.UUID, 0, len(assets))
+	for _, asset := range assets {
+		ids = append(ids, asset.ID)
 	}
 	latest, err := a.Prices.Latest(ctx, q, ids)
 	if err != nil {

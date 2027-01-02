@@ -8,13 +8,14 @@ import (
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/cabal/store"
+	ops "github.com/monaco/monaco/apps/backend/internal/modules/ops/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 )
 
 type Cabals struct {
 	Pictures    PictureStore
-	GlobalPause GlobalPause
+	GlobalPause ops.GlobalPause
 }
 
 func (a App) Reader() Cabals { return Cabals{Pictures: a.Pictures, GlobalPause: a.GlobalPause} }
@@ -73,6 +74,16 @@ func (c Cabals) IsPaused(ctx context.Context, q db.Querier, id uuid.UUID) (bool,
 func (Cabals) WindingDown(ctx context.Context, q db.Querier) ([]uuid.UUID, error) {
 	ids, err := store.New(q).ListWindingDownCabalIDs(ctx)
 	return ids, errs.Wrap(err, "list cabals winding down")
+}
+
+func (Cabals) Banned(ctx context.Context, q db.Querier) ([]uuid.UUID, error) {
+	ids, err := store.New(q).ListBannedCabalIDs(ctx)
+	return ids, errs.Wrap(err, "list banned cabals")
+}
+
+func (Cabals) OpenOrClosedAfter(ctx context.Context, q db.Querier, closedAfter time.Time) ([]uuid.UUID, error) {
+	ids, err := store.New(q).ListCabalIDsOpenOrClosedAfter(ctx, closedAfter)
+	return ids, errs.Wrap(err, "list cabals with a pot")
 }
 
 type Members struct{}

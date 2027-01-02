@@ -10,25 +10,11 @@ import (
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/ops/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ops/domain"
+	"github.com/monaco/monaco/apps/backend/internal/platform/bus"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
 )
-
-type DeadLetter struct {
-	ID       domain.DeadLetterID
-	IsOpen   bool
-	Attempts int32
-	Error    string
-	DeadAt   time.Time
-}
-
-type DeadLetters interface {
-	ListOpen(ctx context.Context, q db.Querier) ([]DeadLetter, error)
-	Find(ctx context.Context, q db.Querier, id domain.DeadLetterID) (DeadLetter, error)
-	Redrive(ctx context.Context, tx *db.Tx, id domain.DeadLetterID) (wasOpen bool, err error)
-	Discard(ctx context.Context, tx *db.Tx, id domain.DeadLetterID) (wasOpen bool, err error)
-}
 
 type DeadLetterOrder struct {
 	AdminID uuid.UUID
@@ -37,23 +23,23 @@ type DeadLetterOrder struct {
 }
 
 func (a App) RedriveDeadLetter(ctx context.Context, order DeadLetterOrder) error {
-	return a.close(ctx, order, "dead_letter_redrive", a.DeadLetters.Redrive)
+	return a.close(ctx, order, "dead_letter_redrive", bus.Redrive)
 }
 
 func (a App) DiscardDeadLetter(ctx context.Context, order DeadLetterOrder) error {
-	return a.close(ctx, order, "dead_letter_discard", a.DeadLetters.Discard)
+	return a.close(ctx, order, "dead_letter_discard", bus.Discard)
 }
 
 func (a App) close(
 	ctx context.Context, order DeadLetterOrder, action string,
-	run func(ctx context.Context, tx *db.Tx, id domain.DeadLetterID) (bool, error),
+	run func(ctx context.Context, tx *db.Tx, consumer string, eventID uuid.UUID) (bool, error),
 ) error {
 	return a.UoW.Do(ctx, func(tx *db.Tx) error {
 		reason, err := a.authorize(ctx, tx, order.AdminID, order.Reason)
 		if err != nil {
 			return err
 		}
-		letter, err := a.DeadLetters.Find(ctx, tx, order.ID)
+		letter, err := bus.FindDead(ctx, tx, order.ID.Consumer, order.ID.EventID)
 		if err != nil {
 			return errs.Wrap(err, "find dead letter")
 		}
@@ -69,7 +55,7 @@ func (a App) close(
 		}); err != nil {
 			return err
 		}
-		wasOpen, err := run(ctx, tx, order.ID)
+		wasOpen, err := run(ctx, tx, order.ID.Consumer, order.ID.EventID)
 		if err == nil && !wasOpen {
 			return notOpen()
 		}
@@ -78,27 +64,27 @@ func (a App) close(
 }
 
 type DeadLetterWatch struct {
-	UoW         *db.UnitOfWork
-	DeadLetters DeadLetters
-	Log         *slog.Logger
-	reported    map[domain.DeadLetterID]time.Time
+	UoW      *db.UnitOfWork
+	Log      *slog.Logger
+	reported map[domain.DeadLetterID]time.Time
 }
 
 func (w *DeadLetterWatch) RecordDeadLetter(ctx context.Context) error {
-	letters, err := w.DeadLetters.ListOpen(ctx, w.UoW)
+	letters, err := bus.ListDead(ctx, w.UoW)
 	if err != nil {
 		return errs.Wrap(err, "list dead letters")
 	}
 	open := make(map[domain.DeadLetterID]time.Time, len(letters))
 	for _, letter := range letters {
-		open[letter.ID] = letter.DeadAt
-		if at, isReported := w.reported[letter.ID]; isReported && at.Equal(letter.DeadAt) {
+		id := domain.DeadLetterID{Consumer: letter.Consumer, EventID: letter.EventID}
+		open[id] = letter.DeadAt
+		if at, isReported := w.reported[id]; isReported && at.Equal(letter.DeadAt) {
 			continue
 		}
 		w.Log.ErrorContext(ctx, "dead letter",
-			slog.String("dead_letter_id", letter.ID.String()),
-			slog.String("consumer", letter.ID.Consumer),
-			slog.String("event_id", letter.ID.EventID.String()),
+			slog.String("dead_letter_id", id.String()),
+			slog.String("consumer", letter.Consumer),
+			slog.String("event_id", letter.EventID.String()),
 			slog.String("error", letter.Error),
 		)
 	}

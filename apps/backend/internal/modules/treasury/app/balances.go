@@ -43,9 +43,14 @@ func (b Balances) Holding(ctx context.Context, tx *db.Tx, userID uuid.UUID) (con
 			shares[cabalID] = balance.Amount.Big()
 		}
 	}
-	isMoving, err := store.New(tx).HasLiveOp(ctx, userID)
+	live, err := store.New(tx).CountLiveOps(ctx, userID)
 	if err != nil {
 		return contract.Holding{}, errs.Wrap(err, "look for live ops")
 	}
-	return contract.Holding{Cash: cash.Big(), Shares: shares, IsMoneyMoving: isMoving}, nil
+	return contract.Holding{
+		Cash:             cash.Big(),
+		Shares:           shares,
+		IsMoneyMoving:    live.Total > 0,
+		IsPotMoneyMoving: live.WithAPot > 0,
+	}, nil
 }

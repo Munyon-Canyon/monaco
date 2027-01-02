@@ -112,6 +112,54 @@ func (q *Queries) InsertCabal(ctx context.Context, arg InsertCabalParams) (uuid.
 	return id, err
 }
 
+const listBannedCabalIDs = `-- name: ListBannedCabalIDs :many
+SELECT id FROM cabals WHERE banned_at IS NOT NULL ORDER BY id
+`
+
+func (q *Queries) ListBannedCabalIDs(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listBannedCabalIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCabalIDsOpenOrClosedAfter = `-- name: ListCabalIDsOpenOrClosedAfter :many
+SELECT id FROM cabals WHERE closed_at IS NULL OR closed_at > $1::timestamptz ORDER BY id
+`
+
+func (q *Queries) ListCabalIDsOpenOrClosedAfter(ctx context.Context, closedAfter time.Time) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listCabalIDsOpenOrClosedAfter, closedAfter)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCabals = `-- name: ListCabals :many
 SELECT
   id, name, picture_key, creator_id, join_code, join_mode, voter_mode, threshold, proposal_expiry_seconds,

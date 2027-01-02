@@ -97,7 +97,7 @@ func newWorld(t *testing.T) *world {
 	}
 	w.module = social.New(social.Deps{
 		UoW: w.uow, Authenticate: authenticate, Users: users{}, Blocks: blocks{}, Cabals: cabals{}, Members: members{},
-		Proposals: w.proposals, Trades: trades{}, Realtime: w.ably, Reports: w.gauge,
+		Proposals: w.proposals, Trades: trades{}, Catalog: catalog{}, Realtime: w.ably, Reports: w.gauge,
 		Log: slog.New(slog.DiscardHandler), Now: func() time.Time { return w.now },
 	})
 	mux := http.NewServeMux()

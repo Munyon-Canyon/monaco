@@ -15,6 +15,7 @@ import (
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/domain"
+	trading "github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
 	"github.com/monaco/monaco/apps/backend/internal/testkit"
@@ -73,8 +74,8 @@ type noProposals struct{ governance.Proposals }
 
 type noTrades struct{}
 
-func (noTrades) Cards(context.Context, db.Querier, []uuid.UUID) (map[uuid.UUID]app.TradeCard, error) {
-	return map[uuid.UUID]app.TradeCard{}, nil
+func (noTrades) Cards(context.Context, db.Querier, []uuid.UUID) (map[uuid.UUID]trading.Card, error) {
+	return map[uuid.UUID]trading.Card{}, nil
 }
 
 type channel struct {

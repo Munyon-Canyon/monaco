@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
+	funding "github.com/monaco/monaco/apps/backend/internal/modules/funding/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
@@ -17,14 +18,6 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
 )
-
-type WindDowns interface {
-	WindingDown(ctx context.Context, q db.Querier) ([]uuid.UUID, error)
-}
-
-type Catalog interface {
-	ByMint(ctx context.Context, q db.Querier, mints []string) (map[string]market.Asset, error)
-}
 
 type Transfer struct {
 	From   identity.Wallet
@@ -38,10 +31,6 @@ type Transfers interface {
 	TokenBalance(ctx context.Context, address, mint string) (ledger.Amount, error)
 }
 
-type Rent interface {
-	EnsureRent(ctx context.Context, address string) error
-}
-
 type App struct {
 	UoW       *db.UnitOfWork
 	Store     ledger.Store
@@ -52,11 +41,10 @@ type App struct {
 	Cabals    cabal.Cabals
 	Members   cabal.Members
 	Lifecycle cabal.Lifecycle
-	WindDowns WindDowns
-	Catalog   Catalog
+	Catalog   market.Catalog
 	Prices    market.Prices
 	Transfers Transfers
-	Rent      Rent
+	Rent      funding.TopUps
 	USDC      string
 	Log       *slog.Logger
 	Now       func() time.Time
