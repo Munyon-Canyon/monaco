@@ -1,0 +1,3 @@
+pattern	file	why
+<prefix>-vote-card	apps/mobile/Monaco/Design/VoteCard.swift	the vote card, prefixed per screen (HomeVoteCard passes home)
+<prefix>-vote-open	apps/mobile/Monaco/Design/VoteCard.swift	the vote card row that opens the proposal

@@ -68,10 +68,10 @@ profile before every round.
 
 ## Screenshot gallery
 
-`scripts/qa/sample-screens.txt` lists every Debug sample-harness screen and its launch flags
+`scripts/qa/sample-screens/` lists every Debug sample-harness screen and its launch flags
 (`-Monaco…Sample`, `-MonacoDesignGallery`). `scripts/qa/screens.sh` launches each and saves a
 PNG. `screens.sh --check` (run by every capture) fails when a harness flag
-or scenario in `apps/mobile/Monaco` has no manifest line: add the line when you add a harness.
+or scenario in `apps/mobile/Monaco` has no manifest line: add a file named after the flag when you add a harness.
 
 ## Results
 

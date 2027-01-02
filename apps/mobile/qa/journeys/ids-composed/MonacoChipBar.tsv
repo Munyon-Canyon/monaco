@@ -1,0 +1,2 @@
+pattern	file	why
+leaderboard-tab-<title>	apps/mobile/Monaco/Design/MonacoChipBar.swift	one chip per board; LeaderboardView passes the leaderboard-tab prefix

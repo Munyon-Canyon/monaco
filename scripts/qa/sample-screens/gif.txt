@@ -1,0 +1,12 @@
+f__04-gif-sheet                     -gifHarness trending
+f__04-gif-reply                     -gifHarness bubble
+gif-sheet-trending            -gifHarness trending
+gif-sheet-trending-dark       -gifHarness trending -AppleInterfaceStyle Dark
+gif-sheet-search              -gifHarness search
+gif-sheet-empty               -gifHarness empty
+gif-sheet-failed              -gifHarness failed
+gif-sheet-failed-tile         -gifHarness failedTile
+gif-reply-bubble              -gifHarness bubble
+gif-reply-bubble-dark         -gifHarness bubble -AppleInterfaceStyle Dark
+gif-reply-reduce-motion       -gifHarness reduceMotion
+gif-viewer                    -gifHarness viewer

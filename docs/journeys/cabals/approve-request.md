@@ -13,7 +13,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/CabalsApproveRequestJourney.swift,
 
 A member who is not in a request cabal asks to join from the cabal screen, changes their mind, and asks again. The creator sees the request as the first row of the Members tab and declines it. In a second scenario the creator approves a request the setup made. The rules are [Cabals](../../architecture/cabals.md#join-and-access-requests). `cabals/join` covers asking after a search; this journey covers the cabal screen's own buttons, Cancel and Decline. A step that says "open the cabal" uses `openCabal(named:)`, and the request row sits in Members · all (`cabal-members-see-all`), where the app lists pending requests.
 
-Old app (`c838bd24`): Cabal (non-member) -> "Request to join" -> "Request sent" -> Cancel (`JoinGroupView.swift`); creator: `GroupDetailView.swift` "N people want to join" -> Approve or Deny. Spec: `CabalJoinSlot` in [screens.md](../../screens.md#cabal-screen-cabalroute).
+Old app (`c838bd24`): Cabal (non-member) -> "Request to join" -> "Request sent" -> Cancel (`JoinGroupView.swift`); creator: `GroupDetailView.swift` "N people want to join" -> Approve or Deny. Spec: `CabalJoinSlot` in [screens/cabal.md](../../screens/cabal.md).
 
 The format of this doc is in [App journeys](../README.md).
 

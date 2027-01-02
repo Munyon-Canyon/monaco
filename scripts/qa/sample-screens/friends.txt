@@ -1,0 +1,7 @@
+friends                       -friendsHarness
+friends-results               -friendsHarness results
+friends-following             -friendsHarness following
+friends-following-empty       -friendsHarness followingEmpty
+friends-no-results            -friendsHarness noResults
+friends-loading               -friendsHarness loading
+friends-error                 -friendsHarness error

@@ -3,7 +3,7 @@
 #
 #   scripts/qa/sheet.sh <name regex> [expected dir]
 #
-# Names are those of scripts/qa/sample-screens.txt. It draws the app that a plain build
+# Names are those of scripts/qa/sample-screens/. It draws the app that a plain build
 # (scripts/ios-build) left in .build/DerivedData. Each worktree draws on its own simulator
 # (scripts/lane-sim-udid.sh), and warns if that is not slim. It holds a `sim` slot while it runs, so do not
 # wrap it in one. It leaves the simulator booted, so the next run starts at once. Shut it down when
@@ -47,10 +47,11 @@ simslim verify "$udid" --profile ci/profiles/base-slim.json >/dev/null 2>&1 \
 tool=.build/sheet-diff
 [[ "$tool" -nt scripts/qa/sheet-diff.swift ]] || xcrun swiftc -O scripts/qa/sheet-diff.swift -o "$tool"
 
+cat scripts/qa/sample-screens/*.txt > "$out/manifest.txt"
 xcrun simctl install "$udid" "$app"
 bundle="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
 xcrun simctl launch --console --terminate-running-process "$udid" "$bundle" -MonacoSheetOnly "$1" \
-  -MonacoSheetOut "$out" -MonacoSheetManifest "$root/scripts/qa/sample-screens.txt" > "$out/test.log" 2>&1 || true
+  -MonacoSheetOut "$out" -MonacoSheetManifest "$out/manifest.txt" > "$out/test.log" 2>&1 || true
 cat "$out/results.txt" 2>/dev/null || true
 grep -qsE '^sheet: [1-9][0-9]* drawn, 0 failed' "$out/results.txt" || { echo "sheet: failed, see $out/results.txt and $out/test.log" >&2; exit 1; }
 status=0

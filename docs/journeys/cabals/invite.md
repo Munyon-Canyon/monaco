@@ -13,7 +13,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/InviteJourney.swift, apps/mobile/M
 
 A member answers an invite from its "Invited" tile on the Cabals tab, finds the F invite sheet with Share and Copy link, and finds that a member is not offered Invite by handle. The creator of another cabal invites someone by handle from the sheet's gear, and the invitee sees the invite as a tile on their Cabals tab and answers it. The rules are [Cabals](../../architecture/cabals.md#invites).
 
-The copy is the Cabals tab's grid and the Members tab's "Invite to <cabal>" row in [screens.md](../../screens.md#cabal-screen-cabalroute); the sheet is `CabalInviteSheet` (frames: `docs/design/v5/screens/11-invite-sheet.png`).
+The copy is the Cabals tab's grid and the Members tab's "Invite to <cabal>" row in [screens/cabal.md](../../screens/cabal.md); the sheet is `CabalInviteSheet` (frames: `docs/design/v5/screens/11-invite-sheet.png`).
 
 The old app (`c838bd24`) had no invites by handle, so their Expect cells say "Old app: none".
 

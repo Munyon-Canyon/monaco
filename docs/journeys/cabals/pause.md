@@ -13,7 +13,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/CabalsPauseJourney.swift, apps/mob
 
 Monaco pauses a cabal when USDC lands in its treasury straight from outside, or when an operator pauses it. A member who opens a paused cabal sees a warning with the reason and when funding and cash outs resume. A cabal that is not paused shows no warning. The rules are [Cabals](../../architecture/cabals.md).
 
-Old app (`c838bd24`): `GroupDetailView.swift`, the pause warning shown after USDC was sent straight to the treasury. Spec: `CabalPauseSlot` in [screens.md](../../screens.md#cabal-screen-cabalroute).
+Old app (`c838bd24`): `GroupDetailView.swift`, the pause warning shown after USDC was sent straight to the treasury. Spec: `CabalPauseSlot` in [screens/cabal.md](../../screens/cabal.md).
 
 The format of this doc is in [App journeys](../README.md).
 

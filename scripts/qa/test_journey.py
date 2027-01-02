@@ -390,23 +390,28 @@ class Targets(Tree):
     def test_a_composed_id_comes_from_the_tsv(self):
         self.doc("`profile-sign-out-confirm`")
         self.assertEqual(len(self.run_targets()[0]), 1)
-        self.write("qa/ids-composed.tsv", "pattern\tfile\twhy\n<identifier>-confirm\t%s\ta dialog\n" % self.APP)
+        self.write("qa/ids-composed/Screen.tsv", "pattern\tfile\twhy\n<identifier>-confirm\t%s\ta dialog\n" % self.APP)
         self.assertEqual(self.run_targets()[0], [])
 
     def test_a_tsv_row_whose_file_builds_no_id_at_run_time_is_an_error(self):
-        self.write("qa/ids-composed.tsv", "pattern\tfile\twhy\n<identifier>-confirm\t%s\ta dialog\n" % self.APP)
+        self.write("qa/ids-composed/Screen.tsv", "pattern\tfile\twhy\n<identifier>-confirm\t%s\ta dialog\n" % self.APP)
         self.doc("`login-submit`")
         self.assertEqual(self.run_targets()[0], [])
         self.app('Text("x").accessibilityIdentifier("login-submit")\n')
         errors = self.run_targets()[0]
         self.assertEqual(len(errors), 1)
-        self.assertIn("ids-composed.tsv", errors[0])
+        self.assertIn("ids-composed/Screen.tsv", errors[0])
         self.assertIn("builds its argument at run time", errors[0])
 
     def test_a_tsv_row_whose_fixed_text_is_gone_is_an_error(self):
-        self.write("qa/ids-composed.tsv", "pattern\tfile\twhy\n<identifier>-gone\t%s\ta dialog\n" % self.APP)
+        self.write("qa/ids-composed/Screen.tsv", "pattern\tfile\twhy\n<identifier>-gone\t%s\ta dialog\n" % self.APP)
         self.doc("`login-submit`")
         self.assertIn("matches nothing", self.run_targets()[0][0])
+
+    def test_a_tsv_row_in_the_file_of_another_swift_file_is_an_error(self):
+        self.write("qa/ids-composed/Other.tsv", "pattern\tfile\twhy\n<identifier>-confirm\t%s\ta dialog\n" % self.APP)
+        self.doc("`login-submit`")
+        self.assertIn("belongs in Screen.tsv", self.run_targets()[0][0])
 
     def test_labels_in_quotes_and_system_controls_are_skipped(self):
         self.doc('"Sign in" and `BackButton`')
@@ -3566,7 +3571,7 @@ class Repo(Tree):
         self.write("docs/journeys/cabals/pot.md", POT_DOC)
         self.write("apps/mobile/Monaco/Row.swift", ROW_SWIFT)
         self.write("apps/mobile/Monaco/Pattern.swift", PATTERN_SWIFT)
-        self.write("qa/ids-composed.tsv", "pattern\tfile\twhy\npat-<x>\tapps/mobile/Monaco/Pattern.swift\tname\n")
+        self.write("qa/ids-composed/Pattern.tsv", "pattern\tfile\twhy\npat-<x>\tapps/mobile/Monaco/Pattern.swift\tname\n")
         self.git("init", "-q")
         self.base = self.commit("base")
         self.write("docs/journeys/auth/sign-in.md", DOC.replace("version: 2 ", "version: 3 "))

@@ -1,0 +1,2 @@
+cabal-closed-banned                 -cabalClosedHarness banned
+cabal-closed-active                 -cabalClosedHarness active

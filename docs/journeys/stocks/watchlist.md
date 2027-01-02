@@ -11,7 +11,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/StocksWatchlistJourney.swift, apps
 
 # Manage the watchlist
 
-A signed-in member chooses Watchlist in the Markets menu, opens the watchlist with Add, stars a stock, goes back and sees it in their watchlist, then takes it off from the stock screen's star. The list lives on the device only, so the journey asserts what the screens show and nothing on the server. The spec is [Markets tab](../../screens.md#markets-tab), [Watchlist](../../screens.md#watchlist) and the star in [Stock screen](../../screens.md#stock-screen).
+A signed-in member chooses Watchlist in the Markets menu, opens the watchlist with Add, stars a stock, goes back and sees it in their watchlist, then takes it off from the stock screen's star. The list lives on the device only, so the journey asserts what the screens show and nothing on the server. The spec is [Markets tab](../../screens/markets.md), [Watchlist](../../screens/watchlist.md) and the star in [Stock screen](../../screens/stock.md).
 
 The format of this doc is in [App journeys](../README.md).
 

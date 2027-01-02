@@ -1,0 +1,4 @@
+cabal-pot-invested            -cabalPotHarness invested
+cabal-pot-cash-only           -cabalPotHarness cashOnly
+cabal-pot-outsider            -cabalPotHarness outsider
+cabal-pot-zero                -cabalPotHarness zero

@@ -1,0 +1,3 @@
+pattern	file	why
+<prefix>-vote-<side>	apps/mobile/Monaco/Design/VoteTally.swift	VoteIdentifier.make(prefix, "vote-yes"/"vote-no", suffix): the Yes and No buttons of every vote tally
+<prefix>-vote-status	apps/mobile/Monaco/Design/VoteTally.swift	the tally status line, prefixed per screen

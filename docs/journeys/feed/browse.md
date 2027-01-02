@@ -13,7 +13,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/FeedBrowseJourney.swift, apps/mobi
 
 The Feed tab lists what happens across Monaco as posts: cabals started, members joining, trades up for a vote, trades made, price moves and replies. Two chips pick whose posts show, "For you" and "Following". A small filter menu beside them holds "Your cabals", "Everyone" and "Muted". A tap on a post opens what it is about.
 
-Old app (`c838bd24`): the Feed tab, its single-choice chips, the "Everyone" / "Following" toggle, search, and cells that open the proposal. Spec: [Feed tab](../../screens.md#feed-tab).
+Old app (`c838bd24`): the Feed tab, its single-choice chips, the "Everyone" / "Following" toggle, search, and cells that open the proposal. Spec: [Feed tab](../../screens/feed.md).
 
 The format of this doc is in [App journeys](../README.md).
 

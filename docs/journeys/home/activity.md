@@ -11,7 +11,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/HomeActivityJourney.swift, apps/mo
 
 # Catch up from the Home bell
 
-A signed-in member sees the Catch up count on Home's bell, opens Notifications, finds a vote waiting, a reply and a result, clears the result, opens the vote and comes back to a lower count. The spec is [Notifications](../../screens.md#notifications-activityfeedroute) and the bell in [Home](../../screens.md#home); the design is `16-catch-up`.
+A signed-in member sees the Catch up count on Home's bell, opens Notifications, finds a vote waiting, a reply and a result, clears the result, opens the vote and comes back to a lower count. The spec is [Notifications](../../screens/notifications.md) and the bell in [Home](../../screens/home.md); the design is `16-catch-up`.
 
 The format of this doc is in [App journeys](../README.md).
 

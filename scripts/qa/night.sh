@@ -16,7 +16,7 @@
 #   3. app unit tests, then each UI test class on its own, on one slimmed simulator,
 #      with a watchdog timeout, one retry when the test runner itself is killed,
 #      and a screen recording per class
-#   4. with --screenshots: a PNG of every screen in scripts/qa/sample-screens.txt
+#   4. with --screenshots: a PNG of every screen in scripts/qa/sample-screens/
 #   5. with --journeys, once after the last round: `journey.py run --all --runs <rounds>`
 #      (1 with --until), `journey.py mutants` for each journey `journey.py affected` lists
 #      for origin/staging over the last 24 h, and `journey.py report` to journeys.md
@@ -242,9 +242,9 @@ while (( round < rounds )); do
       if run_step "$round" app-build 2700 xcode_test build-for-testing; then
         run_step "$round" app-unit 900 xcode_test -only-testing:MonacoTests test-without-building || true
         if [[ "$screenshots" == 1 && "$round" == 1 ]]; then
-          # One line of sample-screens.txt is one launch. 10s covers settle, launch and
+          # One line of sample-screens/ is one launch. 10s covers settle, launch and
           # the shot; a fixed 900s ran out once the gallery passed ~90 screens.
-          screen_rows="$(sed -E 's/#.*//' "$root/scripts/qa/sample-screens.txt" | awk 'NF { n++ } END { print n + 0 }')"
+          screen_rows="$(sed -E 's/#.*//' "$root"/scripts/qa/sample-screens/*.txt | awk 'NF { n++ } END { print n + 0 }')"
           run_step "$round" screens "$((screen_rows * 10))" "$root/scripts/qa/screens.sh" "$sim" \
             "$derived/Build/Products/Debug-iphonesimulator/Monaco.app" "$out/screens" || true
         fi

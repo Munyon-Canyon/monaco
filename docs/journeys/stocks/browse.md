@@ -11,7 +11,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/StocksBrowseJourney.swift, apps/mo
 
 # Browse stocks
 
-A signed-in member opens the Markets tab, reads the search "Search stocks" and the filter menu with All, Watchlist, Pre-IPO and Held, searches by name, chooses Pre-IPO and Held, finds nothing for a nonsense query, and pulls to refresh. The spec is [Markets tab](../../screens.md#markets-tab) and the drawings `mk3`, `results` and `nomatch` in `docs/design/layouts/layouts.html`.
+A signed-in member opens the Markets tab, reads the search "Search stocks" and the filter menu with All, Watchlist, Pre-IPO and Held, searches by name, chooses Pre-IPO and Held, finds nothing for a nonsense query, and pulls to refresh. The spec is [Markets tab](../../screens/markets.md) and the drawings `mk3`, `results` and `nomatch` in `docs/design/layouts/layouts.html`.
 
 The format of this doc is in [App journeys](../README.md).
 

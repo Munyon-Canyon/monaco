@@ -1,0 +1,19 @@
+withdraw-empty                -MonacoWithdrawSample empty
+withdraw-typed                -MonacoWithdrawSample typed
+withdraw-resting              -MonacoWithdrawSample resting
+withdraw-invalid              -MonacoWithdrawSample invalid
+withdraw-settled              -MonacoWithdrawSample settled
+withdraw-needs-address        -MonacoWithdrawSample needsAddress
+withdraw-invalid-address      -MonacoWithdrawSample invalidAddress
+withdraw-evm-fee              -MonacoWithdrawSample evmFee
+withdraw-fee-unknown          -MonacoWithdrawSample feeUnknown
+withdraw-fee-failed           -MonacoWithdrawSample feeFailed
+withdraw-submitting           -MonacoWithdrawSample submitting
+withdraw-failed               -MonacoWithdrawSample failed
+f__09-withdraw-empty                -MonacoWithdrawSample empty
+f__09-withdraw                      -MonacoWithdrawSample typed
+f__09-withdraw-invalid              -MonacoWithdrawSample invalid
+f__09-withdraw-settled              -MonacoWithdrawSample settled
+worst-withdraw                    -MonacoWithdrawSample typed -AppleInterfaceStyle Dark -MonacoWorstData
+worst-withdraw-ax                 -MonacoWithdrawSample typed -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-withdraw-375                -MonacoWithdrawSample typed -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData

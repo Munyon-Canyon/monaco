@@ -13,7 +13,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/ChatCabalChatJourney.swift, apps/m
 
 Members of a cabal talk in its chat, the tab a cabal opens on. A opens the cabal, sees the quiet chat, and sends a message. B, another member, opens the same chat and sees it arrive, reacts to it, and sees A pin it. A vote for a buy lands in the thread, and B casts it there.
 
-Old app (`c838bd24`): Cabal, then Chat, `Groups/GroupChatView.swift`, send; the other member waits for the message. Spec: [Chat (`ChatRoute`)](../../screens.md#chat-chatroute-676), and the v5 frames `docs/design/v5/screens/03-cabal-chat.png` and `03-cabal-chat-few.png`.
+Old app (`c838bd24`): Cabal, then Chat, `Groups/GroupChatView.swift`, send; the other member waits for the message. Spec: [Chat (`ChatRoute`)](../../screens/chat.md), and the v5 frames `docs/design/v5/screens/03-cabal-chat.png` and `03-cabal-chat-few.png`.
 
 The format of this doc is in [App journeys](../README.md).
 

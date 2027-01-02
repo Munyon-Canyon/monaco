@@ -11,7 +11,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/ProfileFollowListsJourney.swift, a
 
 # Followers and following
 
-A member opens the Profile tab, reads their follower and following counts, and opens each list to find the person who follows them and the person they follow. The design is `followers` in `docs/design/layouts/layouts.html`, on the [Profile tab](../../screens.md#profile-tab): one page with two tabs. The old app's version is the counts under the Profile header at `c838bd24`.
+A member opens the Profile tab, reads their follower and following counts, and opens each list to find the person who follows them and the person they follow. The design is `followers` in `docs/design/layouts/layouts.html`, on the [Profile tab](../../screens/profile.md): one page with two tabs. The old app's version is the counts under the Profile header at `c838bd24`.
 
 The format of this doc is in [App journeys](../README.md). The Old app column names the old app's tap or element for each step, or says the step is new in the spec.
 

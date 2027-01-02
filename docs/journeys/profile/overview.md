@@ -14,7 +14,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/ProfileOverviewJourney.swift, apps
 
 Frames: `profx` and `race` in `docs/design/layouts/layouts.html`, `docs/design/v5/screens/11-share-A.png`.
 
-A signed-in member opens the Profile tab, reads their header, this month's profit, the You and friends row and their cabals, pulls to refresh, opens a cabal from the list, opens a block explorer, and signs out. The design is the [Profile tab](../../screens.md#profile-tab). The old app's version is `Profile/ProfileTabView.swift` at `c838bd24`.
+A signed-in member opens the Profile tab, reads their header, this month's profit, the You and friends row and their cabals, pulls to refresh, opens a cabal from the list, opens a block explorer, and signs out. The design is the [Profile tab](../../screens/profile.md). The old app's version is `Profile/ProfileTabView.swift` at `c838bd24`.
 
 The format of this doc is in [App journeys](../README.md). The Old app column names the old app's tap or element for each step, or says the step is new in the spec.
 

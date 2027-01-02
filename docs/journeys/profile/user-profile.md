@@ -11,7 +11,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/ProfileUserProfileJourney.swift, a
 
 # Another member's profile
 
-A member opens a cabal, opens the cabal's Members tab, taps another member's row, reads their profile, follows and unfollows them, reads the cabals they share, and opens the "…" menu. On their own row the profile hides Follow and the menu. The design is the [User profile](../../screens.md#profile-tab) (`UserProfileRoute`). The old app opened its profile from a leaderboard or member row; the new app's is `UserProfileRoute`, which renders `UserProfileScreen`.
+A member opens a cabal, opens the cabal's Members tab, taps another member's row, reads their profile, follows and unfollows them, reads the cabals they share, and opens the "…" menu. On their own row the profile hides Follow and the menu. The design is the [User profile](../../screens/profile.md) (`UserProfileRoute`). The old app opened its profile from a leaderboard or member row; the new app's is `UserProfileRoute`, which renders `UserProfileScreen`.
 
 Frames: `person3` in `docs/design/layouts/layouts.html`.
 

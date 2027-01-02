@@ -120,7 +120,7 @@ var allowedGraph = map[string][]string{
 func graphProblems() {}
 """
 
-SCREENS = "scripts/qa/sample-screens.txt"
+SCREENS = "scripts/qa/sample-screens/flow.txt"
 SCREEN_LINES = ("flow-00-invalid-input         -MonacoFlow 00 invalidInput\n"
                 "flow-00-unauthorized          -MonacoFlow 00 unauthorized\n")
 SCREENS_TEXT = ("# Screens\n\nhome  -MonacoHomeSample populated\n\n# BEGIN generated flow scenarios\n"

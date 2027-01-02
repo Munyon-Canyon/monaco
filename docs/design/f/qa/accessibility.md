@@ -4,7 +4,7 @@ This page records the F accessibility pass: the automated audit and its first ru
 
 ## How it was run
 
-- The audit file is in place: `apps/mobile/MonacoUITests/FAccessibilityAuditUITests.swift`. It holds the 95 launch frames of kind `screen` (`scripts/qa/parity.py frames --kind screen`) with the launch arguments from the `# F parity` block of `scripts/qa/sample-screens.txt`, grouped into 17 tests by the two-digit frame prefix (`testGroup02` … `testGroup19`; `04b-*` runs in group 04).
+- The audit file is in place: `apps/mobile/MonacoUITests/FAccessibilityAuditUITests.swift`. It holds the 95 launch frames of kind `screen` (`scripts/qa/parity.py frames --kind screen`) with the launch arguments from the `f__` lines of `scripts/qa/sample-screens/`, grouped into 17 tests by the two-digit frame prefix (`testGroup02` … `testGroup19`; `04b-*` runs in group 04).
 - Each frame launches with `-MonacoSampleAct`, waits for a labelled element, runs `performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .elementDetection, .trait])`, then swipes up and audits again until the screen stops changing (at most 8 swipes).
 - The inline allow-list `FAuditScreens.allowed` starts empty. Every entry added later needs a reason.
 - It prints `a11y|` (one line per labelled or interactive element), `audit|` (one per issue) and `small|` (one per interactive element under 44 × 44) lines.

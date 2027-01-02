@@ -13,7 +13,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/TalkItOverJourney.swift, apps/mobi
 
 Two members of one cabal talk in its chat. A opens the cabal, which lands on its Chat tab, and sends a message, and B sees it with A's name over it. B replies in a thread, A deletes a message, and B's unread badge shows on the Cabals tab until B opens the chat.
 
-Old app (`c838bd24`): Cabal, then Chat, `Groups/GroupChatView.swift`. Spec: [Chat (`ChatRoute`)](../../screens.md#chat-chatroute-676), and the v5 frame `docs/design/v5/screens/03-cabal-chat.png`. Backend flow 22.
+Old app (`c838bd24`): Cabal, then Chat, `Groups/GroupChatView.swift`. Spec: [Chat (`ChatRoute`)](../../screens/chat.md), and the v5 frame `docs/design/v5/screens/03-cabal-chat.png`. Backend flow 22.
 
 The format of this doc is in [App journeys](../README.md).
 

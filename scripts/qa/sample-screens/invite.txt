@@ -1,0 +1,2 @@
+invite-locked                 -inviteHarness locked
+invite-unlocked               -inviteHarness unlocked

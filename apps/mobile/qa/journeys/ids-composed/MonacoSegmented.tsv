@@ -1,0 +1,2 @@
+pattern	file	why
+home-side-<side>	apps/mobile/Monaco/Design/MonacoSegmented.swift	one segment per Home side; HomeTab passes HomeSide.accessibilityIdentifier

@@ -1,0 +1,7 @@
+create-cabal-ready            -MonacoCreateCabalSample ready
+create-cabal-ready-dark       -MonacoCreateCabalSample ready -AppleInterfaceStyle Dark
+create-cabal-invalid          -MonacoCreateCabalSample invalid
+create-cabal-selected-voters  -MonacoCreateCabalSample selectedVoters
+create-cabal-creating         -MonacoCreateCabalSample creating
+create-cabal-error            -MonacoCreateCabalSample error
+create-cabal-ready-large-text -MonacoCreateCabalSample ready -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL

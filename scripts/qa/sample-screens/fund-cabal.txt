@@ -1,0 +1,20 @@
+fund-cabal-empty              -MonacoFundCabalSample empty
+fund-cabal-typed              -MonacoFundCabalSample typed
+fund-cabal-invalid            -MonacoFundCabalSample invalid
+fund-cabal-settled            -MonacoFundCabalSample settled
+fund-cabal-paused             -MonacoFundCabalSample paused
+fund-cabal-below-minimum      -MonacoFundCabalSample belowMinimum
+fund-cabal-unconfirmed        -MonacoFundCabalSample unconfirmed
+fund-cabal-submitting         -MonacoFundCabalSample submitting
+fund-cabal-pending            -MonacoFundCabalSample pending
+fund-cabal-failed             -MonacoFundCabalSample failed
+fund-cabal-no-cash            -MonacoFundCabalSample noCash
+fund-cabal-loading            -MonacoFundCabalSample loading
+fund-cabal-unavailable        -MonacoFundCabalSample unavailable
+f__09-fund-cabal-empty              -MonacoFundCabalSample empty
+f__09-fund-cabal                    -MonacoFundCabalSample typed
+f__09-fund-cabal-invalid            -MonacoFundCabalSample invalid
+f__09-fund-cabal-settled            -MonacoFundCabalSample settled
+worst-fund                        -MonacoFundCabalSample typed -AppleInterfaceStyle Dark -MonacoWorstData
+worst-fund-ax                     -MonacoFundCabalSample typed -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-fund-375                    -MonacoFundCabalSample typed -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData

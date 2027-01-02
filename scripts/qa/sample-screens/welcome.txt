@@ -1,0 +1,25 @@
+login-welcome                 -MonacoWelcomeSample welcome
+login-signed-out              -MonacoWelcomeSample signedOut
+login-phone                   -MonacoWelcomeSample signInPhone
+login-email                   -MonacoWelcomeSample signInEmail
+login-address-invalid         -MonacoWelcomeSample addressInvalid
+login-sending                 -MonacoWelcomeSample sending
+login-send-offline            -MonacoWelcomeSample sendOffline
+login-code                    -MonacoWelcomeSample code
+login-email-code              -MonacoWelcomeSample emailCode
+login-code-rejected           -MonacoWelcomeSample codeRejected
+login-verifying               -MonacoWelcomeSample verifying
+login-verify-offline          -MonacoWelcomeSample verifyOffline
+login-invite-paste            -MonacoWelcomeSample invitePaste
+first-run-new-account         -MonacoWelcomeSample newAccount
+first-run-phone               -MonacoWelcomeSample addPhone
+first-run-x                   -MonacoWelcomeSample connectX
+first-run-notifications       -MonacoWelcomeSample notifications
+gate-restoring                -MonacoWelcomeSample restoring
+gate-restore-failed           -MonacoWelcomeSample restoreFailed
+gate-loading                  -MonacoWelcomeSample gateLoading
+gate-failed                   -MonacoWelcomeSample gateFailed
+empty-states                  -MonacoWelcomeSample emptyStates
+worst-sign-in                     -MonacoWelcomeSample signInEmail -AppleInterfaceStyle Dark -MonacoWorstData
+worst-sign-in-ax                  -MonacoWelcomeSample signInEmail -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-sign-in-375                 -MonacoWelcomeSample signInEmail -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData

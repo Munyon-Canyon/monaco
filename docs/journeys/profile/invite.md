@@ -11,7 +11,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/ProfileInviteJourney.swift, apps/m
 
 # Invite friends
 
-A signed-in member opens Profile, then Settings → Account, taps "Invite friends", copies their referral link and opens the share sheet. F's Profile has no links list: #6505 moves "Invite friends" to Settings → Account and keeps `profile-invite-row` and the referral screen. The cabal invite sheet over Profile is [cabals/invite](../cabals/invite.md). The old design was `ProfileLinksSlot` in [screens.md](../../screens.md#profile-tab). The old app's version is the Profile "Invite friends" row with a `ShareLink` and a Copy referral link button at `c838bd24`.
+A signed-in member opens Profile, then Settings → Account, taps "Invite friends", copies their referral link and opens the share sheet. F's Profile has no links list: #6505 moves "Invite friends" to Settings → Account and keeps `profile-invite-row` and the referral screen. The cabal invite sheet over Profile is [cabals/invite](../cabals/invite.md). The old design was `ProfileLinksSlot` in [screens/profile.md](../../screens/profile.md). The old app's version is the Profile "Invite friends" row with a `ShareLink` and a Copy referral link button at `c838bd24`.
 
 The format of this doc is in [App journeys](../README.md).
 

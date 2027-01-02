@@ -1,0 +1,9 @@
+leaderboard-people            -MonacoLeaderboardSample people
+leaderboard-people-large-text -MonacoLeaderboardSample people -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
+leaderboard-people-docked     -MonacoLeaderboardSample peopleDocked
+leaderboard-cabals            -MonacoLeaderboardSample cabals
+leaderboard-friends           -MonacoLeaderboardSample friends
+leaderboard-friends-empty     -MonacoLeaderboardSample friendsEmpty
+leaderboard-empty             -MonacoLeaderboardSample empty
+leaderboard-loading           -MonacoLeaderboardSample loading
+leaderboard-error             -MonacoLeaderboardSample error

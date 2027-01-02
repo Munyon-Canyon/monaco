@@ -1,0 +1,12 @@
+settings                      -settingsHarness
+settings-on                   -settingsHarness on
+settings-saving               -settingsHarness on saving
+settings-error                -settingsHarness on error
+settings-sign-out             -settingsHarness on signOut
+settings-sign-out-everywhere  -settingsHarness on signOutEverywhere
+settings-categories           -settingsHarness on categories
+settings-categories-off       -settingsHarness categories
+settings-privacy              -settingsHarness on privacy
+worst-settings                    -settingsHarness on -AppleInterfaceStyle Dark -MonacoWorstData
+worst-settings-ax                 -settingsHarness on -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-settings-375                -settingsHarness on -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData

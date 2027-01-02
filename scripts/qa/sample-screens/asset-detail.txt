@@ -1,0 +1,36 @@
+asset-open                    -MonacoAssetDetailSample open
+asset-many-closed             -MonacoAssetDetailSample manyClosed
+asset-loss                    -MonacoAssetDetailSample loss
+asset-stats-dashes            -MonacoAssetDetailSample statsDashes
+asset-stats-info              -MonacoAssetDetailSample statsInfo
+asset-candles-sparse          -MonacoAssetDetailSample candlesSparse
+asset-candles-long            -MonacoAssetDetailSample candlesLong
+asset-no-holders              -MonacoAssetDetailSample noHolders
+asset-no-proposals            -MonacoAssetDetailSample noProposals
+asset-pre-market              -MonacoAssetDetailSample preMarket
+asset-after-hours             -MonacoAssetDetailSample afterHours
+asset-closed                  -MonacoAssetDetailSample closed
+asset-pre-ipo                 -MonacoAssetDetailSample preIpo
+asset-pre-ipo-scrolled        -MonacoAssetDetailSample preIpo -MonacoSampleScroll 0.4
+asset-pre-ipo-no-profile      -MonacoAssetDetailSample preIpoNoProfile
+asset-paused                  -MonacoAssetDetailSample paused
+asset-untradable              -MonacoAssetDetailSample untradable
+asset-about                   -MonacoAssetDetailSample about
+asset-about-bottom            -MonacoAssetDetailSample about -MonacoSampleScroll bottom
+asset-about-sparse            -MonacoAssetDetailSample aboutSparse -MonacoSampleScroll bottom
+asset-discussion-empty        -MonacoAssetDetailSample discussionEmpty
+asset-empty-chart             -MonacoAssetDetailSample emptyChart
+asset-chart-failed            -MonacoAssetDetailSample chartFailed
+asset-loading                 -MonacoAssetDetailSample loading
+asset-failed                  -MonacoAssetDetailSample failed
+asset-open-bottom             -MonacoAssetDetailSample open -MonacoSampleScroll bottom
+asset-pre-ipo-bottom          -MonacoAssetDetailSample preIpo -MonacoSampleScroll bottom
+asset-about-large-text        -MonacoAssetDetailSample about -MonacoSampleScroll bottom -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
+asset-open-large-text         -MonacoAssetDetailSample open -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
+f__07-stock-dark                    -MonacoAssetDetailSample open
+f__07-stock-light                   -MonacoAssetDetailSample open
+f__07-stock-preipo                  -MonacoAssetDetailSample preIpo
+f__07-stock-preipo-scrolled         -MonacoAssetDetailSample preIpo -MonacoSampleScroll bottom
+worst-stock                       -MonacoAssetDetailSample open -AppleInterfaceStyle Dark -MonacoWorstData
+worst-stock-ax                    -MonacoAssetDetailSample open -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-stock-375                   -MonacoAssetDetailSample open -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData

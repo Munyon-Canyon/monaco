@@ -1,0 +1,11 @@
+composer-docked               -composerHarness docked
+composer-docked-dark          -composerHarness docked -AppleInterfaceStyle Dark
+composer-sheet-comment         -composerHarness sheetComment
+composer-sheet-comment-dark    -composerHarness sheetComment -AppleInterfaceStyle Dark
+composer-sheet-post            -composerHarness sheetPost
+composer-sheet-post-dark       -composerHarness sheetPost -AppleInterfaceStyle Dark
+composer-sending               -composerHarness sending
+composer-failed                -composerHarness failed
+f__04-reply-composer                -composerHarness sheetComment
+f__04-composer-menu                 -composerHarness menu
+f__05-post-reply                    -composerHarness sheetPost

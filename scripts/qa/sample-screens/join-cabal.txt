@@ -1,0 +1,3 @@
+join-cabal                    -MonacoJoinCabalSample empty
+join-cabal-refused            -MonacoJoinCabalSample refused
+join-cabal-large-text         -MonacoJoinCabalSample refused -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL

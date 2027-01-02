@@ -1,0 +1,87 @@
+proposal-open                 -MonacoProposalSample open
+proposal-voted                -MonacoProposalSample voted
+proposal-passed               -MonacoProposalSample passed
+proposal-swapping             -MonacoProposalSample swapping
+proposal-executed             -MonacoProposalSample executed
+proposal-failed-retryable     -MonacoProposalSample failedRetryable
+proposal-failed-final         -MonacoProposalSample failedFinal
+proposal-expired              -MonacoProposalSample expired
+proposal-read-only            -MonacoProposalSample readOnly
+proposal-sell                 -MonacoProposalSample sell
+proposal-loading              -MonacoProposalSample loading
+proposal-unavailable          -MonacoProposalSample unavailable
+proposal-needs-vote           -MonacoProposalSample needsVote
+proposal-needs-vote-empty     -MonacoProposalSample needsVoteEmpty
+proposal-open-bottom          -MonacoProposalSample open -MonacoSampleScroll bottom
+proposal-open-large-text      -MonacoProposalSample open -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
+proposal-not-voter            -MonacoProposalSample notVoter
+proposal-rejected             -MonacoProposalSample rejected
+proposal-blocked              -MonacoProposalSample blocked
+proposal-open-dark            -MonacoProposalSample open -AppleInterfaceStyle Dark
+proposal-nvda-open            -MonacoProposalSample nvdaOpen
+proposal-nvda-open-dark       -MonacoProposalSample nvdaOpen -AppleInterfaceStyle Dark
+proposal-nvda-passed          -MonacoProposalSample nvdaPassed
+proposal-closed-sides-on      -MonacoProposalSample closedSidesOn
+proposal-closed-sides-on-dark -MonacoProposalSample closedSidesOn -AppleInterfaceStyle Dark
+proposal-closed-sides-private -MonacoProposalSample closedSidesPrivate
+proposal-nvda-filled          -MonacoProposalSample nvdaFilled
+proposal-passed-moment         -MonacoProposalSample nvdaPassedMoment
+proposal-passed-moment-dark    -MonacoProposalSample nvdaPassedMoment -AppleInterfaceStyle Dark
+proposal-meta-filled          -MonacoProposalSample metaFilled
+proposal-tsla-failed          -MonacoProposalSample tslaFailed
+proposal-spacex-open          -MonacoProposalSample spaceXOpen
+proposal-votes-open           -MonacoProposalSample votesOpen
+proposal-votes-recorded       -MonacoProposalSample votesRecorded
+proposal-votes-empty          -MonacoProposalSample votesEmpty
+proposal-votes-loading        -MonacoProposalSample votesLoading
+proposal-votes-error          -MonacoProposalSample votesError
+proposal-votes-open-dark      -MonacoProposalSample votesOpen -AppleInterfaceStyle Dark
+proposal-all-open             -MonacoProposalSample allOpen
+proposal-all-closed           -MonacoProposalSample allClosed
+proposal-all-empty            -MonacoProposalSample allEmpty
+proposal-all-loading          -MonacoProposalSample allLoading
+proposal-all-error            -MonacoProposalSample allError
+proposal-all-open-dark        -MonacoProposalSample allOpen -AppleInterfaceStyle Dark
+proposal-closed-empty         -MonacoProposalSample closedEmpty
+proposal-closed-loading       -MonacoProposalSample closedLoading
+proposal-closed-error         -MonacoProposalSample closedError
+proposal-vote-ordinary        -MonacoProposalSample voteOrdinary
+proposal-vote-ordinary-dark   -MonacoProposalSample voteOrdinary -AppleInterfaceStyle Dark
+proposal-vote-settles         -MonacoProposalSample voteSettles
+proposal-vote-settles-dark    -MonacoProposalSample voteSettles -AppleInterfaceStyle Dark
+proposal-voted-sheet          -MonacoProposalSample votedSheet
+proposal-withdrawn            -MonacoProposalSample withdrawn
+proposal-voided               -MonacoProposalSample voided
+proposal-rule-open            -MonacoProposalSample ruleOpen
+proposal-non-member           -MonacoProposalSample nonMember
+proposal-non-member-dark      -MonacoProposalSample nonMember -AppleInterfaceStyle Dark
+proposal-permission-sheet     -MonacoProposalSample permissionSheet
+proposal-permission-sheet-dark -MonacoProposalSample permissionSheet -AppleInterfaceStyle Dark
+proposal-hold-yes             -MonacoProposalSample holdYes
+proposal-hold-voted           -MonacoProposalSample holdVoted
+proposal-hold-closed          -MonacoProposalSample holdClosed
+proposal-hold-view-only       -MonacoProposalSample holdViewOnly
+proposal-hold-cold            -MonacoProposalSample holdCold
+proposal-push-vote            -MonacoProposalSample pushVote -MonacoSampleVotePush 01920000-0000-7000-8000-000000000a01
+f__04-proposal-dark                 -MonacoProposalSample nvdaOpen
+f__04-proposal-light                -MonacoProposalSample nvdaOpen
+f__04-proposal-scrolled             -MonacoProposalSample nvdaOpen -MonacoSampleScroll bottom
+f__04-vote-idle                     -MonacoProposalSample voteOrdinary
+f__04-vote-picked                   -MonacoProposalSample votePicked
+f__04-vote-holding                  -MonacoProposalSample voteHolding
+f__04-vote-committed                -MonacoProposalSample voteSettles
+f__19-permission-sheet              -MonacoProposalSample permissionSheet
+f__04-vote-closed                   -MonacoProposalSample nvdaFilled
+f__04-proposal-passed               -MonacoProposalSample nvdaPassed -MonacoSampleScroll bottom
+f__15-passed                        -MonacoProposalSample nvdaPassedMoment
+f__04-proposal-sides                -MonacoProposalSample closedSidesOn -MonacoSampleScroll bottom
+f__04-proposal-failed               -MonacoProposalSample tslaFailed -MonacoSampleScroll bottom
+f__04-proposal-preipo               -MonacoProposalSample spaceXOpen
+f__14-hold-sheet                    -MonacoProposalSample holdYes
+f__05-post-public                   -MonacoProposalSample nonMember
+worst-proposal                    -MonacoProposalSample nvdaOpen -AppleInterfaceStyle Dark -MonacoWorstData
+worst-proposal-ax                 -MonacoProposalSample nvdaOpen -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-proposal-375                -MonacoProposalSample nvdaOpen -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-proposal-bottom             -MonacoProposalSample nvdaOpen -MonacoSampleScroll bottom -AppleInterfaceStyle Dark -MonacoWorstData
+worst-proposal-bottom-ax          -MonacoProposalSample nvdaOpen -MonacoSampleScroll bottom -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-proposal-bottom-375         -MonacoProposalSample nvdaOpen -MonacoSampleScroll bottom -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData

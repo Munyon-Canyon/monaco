@@ -1,0 +1,10 @@
+invite-landing-frame          -MonacoInviteLandingSample frame
+invite-landing-signed-in      -MonacoInviteLandingSample signedIn
+invite-landing-no-proposal    -MonacoInviteLandingSample noProposal
+invite-landing-request        -MonacoInviteLandingSample request
+invite-landing-invited        -MonacoInviteLandingSample invited
+invite-landing-month-null     -MonacoInviteLandingSample monthFactsNull
+invite-landing-request-sent   -MonacoInviteLandingSample requestSent
+invite-landing-loading        -MonacoInviteLandingSample loading
+invite-landing-failed         -MonacoInviteLandingSample failed
+f__18-invite-landing                -MonacoInviteLandingSample frame

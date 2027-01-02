@@ -11,7 +11,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/CreateCabalJourney.swift, apps/mob
 
 # Create a cabal
 
-A signed-in member opens the Cabals tab, starts a cabal with a name, an optional cover and three rules, and lands on the new cabal's screen. A friend then finds a new cabal by name and asks to join, and the creator approves them from the Members tab's request row. The rules are [Cabals](../../architecture/cabals.md#rules). The copy is [Start a cabal](../../screens.md#cabals-tab) in `screens.md`; B reaches the cabal through `app.openCabal(named:)`, which falls back to "Find a cabal" behind the "+".
+A signed-in member opens the Cabals tab, starts a cabal with a name, an optional cover and three rules, and lands on the new cabal's screen. A friend then finds a new cabal by name and asks to join, and the creator approves them from the Members tab's request row. The rules are [Cabals](../../architecture/cabals.md#rules). The copy is [Start a cabal](../../screens/cabals-tab.md) in `screens.md`; B reaches the cabal through `app.openCabal(named:)`, which falls back to "Find a cabal" behind the "+".
 
 The old app (`c838bd24`) took the same path: the Cabals tab "+" (`Groups/CabalsTabView.swift`) opened the New cabal sheet, "Start a cabal" pushed `Groups/CreateGroupView.swift` with the name and the rules, and Create pushed `GroupDetailView` with the toast. On staging the "+" pushes the form directly (the sheet is gone) and the form is `CreateCabalRoute`, which draws the UI v3 `CreateGroupView`. Each Expect cell ends with the old-app tap it matches.
 

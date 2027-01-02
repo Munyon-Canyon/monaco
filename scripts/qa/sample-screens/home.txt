@@ -1,0 +1,34 @@
+home-populated                -MonacoHomeSample populated
+home-feed                     -MonacoHomeSample feedSide
+home-plus                     -MonacoHomeSample plus
+home-empty                    -MonacoHomeSample empty
+home-loading                  -MonacoHomeSample loading
+home-nudge-x                  -MonacoHomeSample nudgeX -MonacoFeatureConnectX YES
+home-nudge-x-empty            -MonacoHomeSample nudgeXEmpty -MonacoFeatureConnectX YES
+home-nudge-sheet              -MonacoHomeSample nudgeX -MonacoNudgeSheetOpen -MonacoFeatureConnectX YES
+home-push-pre-prompt          -MonacoHomeSample prePrompt
+home-not-funded                -MonacoHomeSample notFunded
+home-partly-funded            -MonacoHomeSample partlyFunded
+home-stale-stake              -MonacoHomeSample staleStake
+home-settling-stake           -MonacoHomeSample settlingStake
+home-votes                    -MonacoHomeSample votes -MonacoSampleScroll 0.35
+home-f-vote-rule              -MonacoHomeSample fVoteRule -AppleInterfaceStyle Dark -MonacoSampleScroll 0.35
+home-f-ready                  -MonacoHomeSample fReady -AppleInterfaceStyle Dark
+home-f-ready-light            -MonacoHomeSample fReadyLight -AppleInterfaceStyle Light
+home-f-scrolled               -MonacoHomeSample fScrolled -AppleInterfaceStyle Dark -MonacoSampleScroll 0.35
+home-f-unfunded               -MonacoHomeSample fUnfunded -AppleInterfaceStyle Dark
+home-f-first-use              -MonacoHomeSample fFirstUse -AppleInterfaceStyle Dark
+home-f-arriving               -MonacoHomeSample fArriving -AppleInterfaceStyle Dark
+home-f-balance-fails          -MonacoHomeSample fBalanceFails -AppleInterfaceStyle Dark
+f__02-home-dark                     -MonacoHomeSample fReady
+f__02-home-light                    -MonacoHomeSample fReadyLight
+f__02-home-scrolled                 -MonacoHomeSample fScrolled -MonacoSampleScroll 0.7
+f__02-home-empty                    -MonacoHomeSample fFirstUse
+f__3B-home                          -MonacoHomeSample fReady
+f__3B-home-scrolled                  -MonacoHomeSample fScrolled -MonacoSampleScroll 0.7
+worst-home                        -MonacoHomeSample fReady -AppleInterfaceStyle Dark -MonacoWorstData
+worst-home-ax                     -MonacoHomeSample fReady -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-home-375                    -MonacoHomeSample fReady -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-home-scrolled               -MonacoHomeSample fScrolled -MonacoSampleScroll 0.7 -AppleInterfaceStyle Dark -MonacoWorstData
+worst-home-scrolled-ax            -MonacoHomeSample fScrolled -MonacoSampleScroll 0.7 -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-home-scrolled-375           -MonacoHomeSample fScrolled -MonacoSampleScroll 0.7 -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData

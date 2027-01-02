@@ -1,0 +1,6 @@
+account-activity              -accountActivityHarness
+account-activity-ready        -accountActivityHarness ready
+account-activity-pending      -accountActivityHarness pending
+account-activity-empty        -accountActivityHarness empty
+account-activity-loading      -accountActivityHarness loading
+account-activity-error        -accountActivityHarness error

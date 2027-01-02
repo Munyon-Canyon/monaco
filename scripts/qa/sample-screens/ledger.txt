@@ -1,0 +1,8 @@
+f__14-wrap-sheet                    -MonacoLedgerSample week42
+f__14-ledger-story                  -MonacoLedgerSample story
+ledger-week42                 -MonacoLedgerSample week42
+ledger-week42-dark            -MonacoLedgerSample week42 -AppleInterfaceStyle Dark
+ledger-no-best-call           -MonacoLedgerSample noBestCall
+ledger-loss                   -MonacoLedgerSample loss
+ledger-not-ready              -MonacoLedgerSample notReady
+ledger-loading                -MonacoLedgerSample loading

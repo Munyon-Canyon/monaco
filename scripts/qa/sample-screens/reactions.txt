@@ -1,0 +1,8 @@
+reactions-row                 -reactionsHarness row
+reactions-tray-open           -reactionsHarness trayOpen
+reactions-mine               -reactionsHarness mine
+reactions-failed             -reactionsHarness failed
+reactions-picker             -reactionsHarness picker
+reactions-picker-search      -reactionsHarness search
+f__05-reactions                     -reactionsHarness trayOpen
+f__05-emoji-picker                  -reactionsHarness picker

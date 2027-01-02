@@ -1,0 +1,4 @@
+pattern	file	why
+<identifier>-confirm	apps/mobile/Monaco/Features/Settings/SettingsView.swift	the confirm button of a sign-out dialog
+<identifier>-cancel	apps/mobile/Monaco/Features/Settings/SettingsView.swift	the cancel button of a sign-out dialog
+<identifier>-title	apps/mobile/Monaco/Features/Settings/SettingsView.swift	the title of a sign-out dialog

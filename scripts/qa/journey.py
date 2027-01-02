@@ -2157,17 +2157,14 @@ def file_ids(ids, text):
 
 
 def composed_rows():
-    """[(pattern, file)] from ids-composed.tsv, without its header."""
-    composed = QA / "ids-composed.tsv"
-    if not composed.is_file():
-        return []
-    rows = [line.split("\t") for line in composed.read_text().splitlines()
-            if line.strip() and not line.startswith("#")]
-    return [tuple((row + ["", ""])[:2]) for row in rows[1:]]
+    """[(tsv, pattern, file)] from ids-composed/, without the headers."""
+    return [(tsv, *(line.split("\t") + ["", ""])[:2])
+            for tsv in sorted((QA / "ids-composed").glob("*.tsv"))
+            for line in tsv.read_text().splitlines()[1:] if line.strip()]
 
 
 def load_app_ids():
-    """(AppIds, problems): the ids in the app sources and the rows of ids-composed.tsv."""
+    """(AppIds, problems): the ids in the app sources and the rows of ids-composed/."""
     ids, problems, composing, every = AppIds(), [], {}, []
     for source in ID_SOURCES:
         for path in sorted((ROOT / source).rglob("*.swift")):
@@ -2175,18 +2172,19 @@ def load_app_ids():
             every.append(text)
             if file_ids(ids, text):
                 composing[path] = text
-    if (QA / "ids-composed.tsv").is_file():
-        name = os.path.relpath(str(QA / "ids-composed.tsv"), str(ROOT))
-        for pattern, file in composed_rows():
-            path = ROOT / file
-            if path not in composing:
-                problems.append("%s: %r names %s, which has no accessibilityIdentifier( call that builds its argument at run time"
-                                % (name, pattern, file))
-            elif any(part.strip("-") and not any(part.strip("-") in text for text in every)
-                     for part in PLACEHOLDER.split(pattern)):
-                problems.append("%s: %r matches nothing: its fixed text is in no Swift file of the app" % (name, pattern))
-            else:
-                ids.patterns.append((pattern, pattern_regex(pattern)))
+    for tsv, pattern, file in composed_rows():
+        name = os.path.relpath(str(tsv), str(ROOT))
+        path = ROOT / file
+        if path.stem != tsv.stem:
+            problems.append("%s: %r names %s, so its row belongs in %s.tsv" % (name, pattern, file, path.stem))
+        elif path not in composing:
+            problems.append("%s: %r names %s, which has no accessibilityIdentifier( call that builds its argument at run time"
+                            % (name, pattern, file))
+        elif any(part.strip("-") and not any(part.strip("-") in text for text in every)
+                 for part in PLACEHOLDER.split(pattern)):
+            problems.append("%s: %r matches nothing: its fixed text is in no Swift file of the app" % (name, pattern))
+        else:
+            ids.patterns.append((pattern, pattern_regex(pattern)))
     return ids, problems
 
 
@@ -3396,7 +3394,7 @@ def affected(changed, journeys, read=read_working_tree):
         text = read(name)
         if text is not None:
             file_ids(ids, text)
-    for pattern, file in composed_rows():
+    for _, pattern, file in composed_rows():
         if file in sources:
             ids.patterns.append((pattern, pattern_regex(pattern)))
     hit = set(direct)

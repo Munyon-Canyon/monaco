@@ -13,7 +13,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/CabalsPotJourney.swift, apps/mobil
 
 A member opens a cabal with no money in it, reads the steps that start it, and shares it. The treasury figure and the member's share show only once the cabal holds money. The rules are [Cabals](../../architecture/cabals.md).
 
-Old app (`c838bd24`): Cabal -> `PotSectionView.swift` and `PotMixBar.swift`: the pot value and your slice, then "Holdings" with one row per holding (`pot-row-<symbol>`) and a "Cash" row, and a row opens the asset. Spec: `CabalPotSlot`, `CabalSliceSlot` and `CabalHoldingsSlot` in [screens.md](../../screens.md#cabal-screen-cabalroute).
+Old app (`c838bd24`): Cabal -> `PotSectionView.swift` and `PotMixBar.swift`: the pot value and your slice, then "Holdings" with one row per holding (`pot-row-<symbol>`) and a "Cash" row, and a row opens the asset. Spec: `CabalPotSlot`, `CabalSliceSlot` and `CabalHoldingsSlot` in [screens/cabal.md](../../screens/cabal.md).
 
 Frames: `docs/design/v5/screens/03-cabal-treasury.png` and `docs/design/v5/screens/11-share-A.png`.
 

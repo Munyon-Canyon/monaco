@@ -1,0 +1,2 @@
+cabal-leave-member            -MonacoCabalLeaveSample member
+cabal-leave-creator           -MonacoCabalLeaveSample creator
