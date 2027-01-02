@@ -89,10 +89,9 @@ struct ChartSkeletonHeightTests {
         }
         let row = hostedHeight(MonacoChartDateRow(first: " ", last: " "))
 
-        for plot in [CurveScrubChart.defaultHeight, CurveScrubChart.smallHeight] {
-            let chart = hostedHeight(CurveChartHost(height: plot))
-            #expect(abs(chart - (plot + row)) < 0.5, "plot \(plot): chart \(chart), date row \(row)")
-        }
+        let plot = MonacoTheme.Size.chart
+        let chart = hostedHeight(CurveChartHost())
+        #expect(abs(chart - (plot + row)) < 0.5, "plot \(plot): chart \(chart), date row \(row)")
     }
 
     private static func homeHeight(withHistory: Bool) async throws -> CGFloat {

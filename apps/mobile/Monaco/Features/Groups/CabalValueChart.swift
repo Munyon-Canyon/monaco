@@ -77,7 +77,7 @@ struct CabalValueChart: View {
     }
 
     private var chartSkeleton: some View {
-        CurveScrubChartFrame(height: CurveScrubChart.smallHeight) {
+        CurveScrubChartFrame {
             SkeletonBlock(height: nil, radius: MonacoTheme.Radius.cardTight)
         }
         .accessibilityElement(children: .ignore)
@@ -149,10 +149,10 @@ struct CabalValueChart: View {
     @ViewBuilder private func plot(_ curve: ValueCurve?, range: LeaderboardRange) -> some View {
         if let curve {
             CurveScrubChart(
-                curve: curve, plot: .nav, range: range, height: CurveScrubChart.smallHeight, selection: $selection,
+                curve: curve, plot: .nav, range: range, selection: $selection,
                 identifier: "cabal-value-chart")
         } else {
-            CurveScrubChartFrame(height: CurveScrubChart.smallHeight) {
+            CurveScrubChartFrame {
                 QuietChart(message: range.shortHistoryLine)
                     .frame(maxHeight: .infinity)
                     .accessibilityIdentifier("cabal-value-chart-short")

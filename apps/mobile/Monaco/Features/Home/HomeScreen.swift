@@ -4,15 +4,12 @@ import SwiftUI
 struct HomeScreen: View {
     static let sections: [any HomeSection.Type] = [
         HomeFigureSlot.self,
-        HomeTotalPartsSlot.self,
-        HomePendingVotesSlot.self,
         HomeChartSlot.self,
         HomeBalanceSlot.self,
         HomeFirstUseSlot.self,
+        HomePendingVotesSlot.self,
+        HomeStocksSlot.self,
         HomeCabalsSlot.self,
-        HomeLeaderboardSlot.self,
-        HomeEveryonePreviewSlot.self,
-        HomeFeedPreviewSlot.self,
     ]
 
     @Environment(AppEnvironment.self) private var environment
@@ -35,11 +32,10 @@ struct HomeScreen: View {
                 NotMigratedView(screen: "Home")
                     .monacoCanvas()
             } else {
-                HomeSectionStack(sections: sections)
+                SectionStack(context: (), sections: sections, spacing: MonacoTheme.Space.sm)
                     .environment(portfolio)
                     .environment(\.homeReads, reads)
                     .environment(\.homeVoteNeeds, voteNeeds)
-                    .environment(\.homeCashEmphasis, portfolio?.summary?.isFirstUse == true ? .quiet : .prominent)
             }
         }
         .task {
@@ -79,26 +75,5 @@ struct HomeScreen: View {
         let created = PortfolioModel(api: environment.api, hints: environment.hints)
         portfolio = created
         return created
-    }
-}
-
-private struct HomeSectionStack: View {
-    let sections: [any ScreenSection<Void>.Type]
-    @Environment(\.insideMonacoSheet) private var insideSheet
-
-    var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                SectionStackLayout(spacing: MonacoTheme.Space.section) {
-                    ForEach(Array(SectionStack<Void>.live(sections).enumerated()), id: \.offset) { _, section in
-                        AnyView(section.body(for: ()))
-                    }
-                }
-            }
-            .contentMargins(.bottom, MonacoTheme.Space.l, for: .scrollContent)
-            .scrollDismissesKeyboard(.interactively)
-            .environment(\.sectionScrollProxy, proxy)
-            .monacoCanvas(isOn: !insideSheet)
-        }
     }
 }

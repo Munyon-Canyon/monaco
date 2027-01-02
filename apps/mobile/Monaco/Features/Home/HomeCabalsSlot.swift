@@ -32,6 +32,7 @@ private struct HomeCabals: View {
                 }
             }
         }
+        .padding(.top, MonacoTheme.Space.m)
         .homeSlotHidden(!gate.shows { _ in true })
         .sheet(item: $answering) { row in
             CabalInviteAnswerSheet(invite: row.invite) {

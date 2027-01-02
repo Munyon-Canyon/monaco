@@ -50,7 +50,7 @@ private struct HomeTabRoot: View {
                 .scrollTargetLayout()
             }
             .scrollTargetBehavior(.paging)
-            .defaultScrollAnchor(navigator.homeSide == .feed ? .trailing : .leading, for: .initialOffset)
+            .defaultScrollAnchor(navigator.homeSide == .feed ? .topTrailing : .topLeading, for: .initialOffset)
             .scrollPosition(id: Binding(get: { navigator.homeSide }, set: { navigator.homeSide = $0 ?? .portfolio }))
             .scrollIndicators(.hidden)
             .ignoresSafeArea()

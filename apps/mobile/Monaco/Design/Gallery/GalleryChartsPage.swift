@@ -165,7 +165,7 @@ struct GalleryChartsPage: View {
                     GalleryFillVariants()
                     GallerySparklineRow()
                     ForEach(GalleryTrend.allCases, id: \.self) { trend in
-                        GalleryCurveChart(trend: trend, height: CurveScrubChart.smallHeight)
+                        GalleryCurveChart(trend: trend, height: MonacoTheme.Size.chart)
                     }
                     GalleryCase(caption: "Quiet chart") { QuietChart(message: "No investment history") }
                 }

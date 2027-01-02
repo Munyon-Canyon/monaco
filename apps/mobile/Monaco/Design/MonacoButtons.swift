@@ -387,3 +387,16 @@ private struct CircleActionPressStyle: ButtonStyle {
             .modifier(MonacoPressEffect(isPressed: configuration.isPressed))
     }
 }
+
+struct MonacoButtonPair<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let layout =
+            dynamicTypeSize >= .xxLarge
+            ? AnyLayout(VStackLayout(spacing: MonacoTheme.Space.s))
+            : AnyLayout(HStackLayout(spacing: MonacoTheme.Space.s))
+        layout { content }
+    }
+}

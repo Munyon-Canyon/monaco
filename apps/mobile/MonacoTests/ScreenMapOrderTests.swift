@@ -9,9 +9,8 @@ struct ScreenMapOrderTests {
     @Test func homeFollowsTheScreenMap() {
         #expect(
             names(HomeScreen.sections) == [
-                "HomeFigureSlot", "HomeTotalPartsSlot", "HomePendingVotesSlot", "HomeChartSlot", "HomeBalanceSlot",
-                "HomeFirstUseSlot", "HomeCabalsSlot", "HomeLeaderboardSlot", "HomeEveryonePreviewSlot",
-                "HomeFeedPreviewSlot",
+                "HomeFigureSlot", "HomeChartSlot", "HomeBalanceSlot", "HomeFirstUseSlot", "HomePendingVotesSlot",
+                "HomeStocksSlot", "HomeCabalsSlot",
             ])
     }
 

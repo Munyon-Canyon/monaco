@@ -12,6 +12,8 @@ extension MonacoTheme {
         static let segment: CGFloat = 44
         static let tabBar: CGFloat = 62
         static let tabBarMargin: CGFloat = 21
+        static let chart: CGFloat = 176
+        static let hero: CGFloat = 280
         static let label: CGFloat = 28
     }
 

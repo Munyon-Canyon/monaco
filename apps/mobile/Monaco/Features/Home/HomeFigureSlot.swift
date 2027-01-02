@@ -18,13 +18,8 @@ enum HomeFigureMetrics {
 
 struct HomeFigureView: View {
     @Environment(AppEnvironment.self) private var environment
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(PortfolioModel.self) private var portfolio: PortfolioModel?
     @Environment(\.homeReads) private var reads
-
-    private var greeting: String? {
-        HomeFigureCopy.greeting(displayName: environment.sessionStore.profile?.displayName)
-    }
 
     var body: some View {
         Group {
@@ -32,7 +27,7 @@ struct HomeFigureView: View {
                 HomeSharedErrorState()
             } else {
                 switch portfolio?.state ?? .loading {
-                case .idle, .loading: HomeFigureSkeleton(reservesGreeting: greeting != nil)
+                case .idle, .loading: HomeFigureSkeleton()
                 case .failed: failed
                 case .loaded: loaded
                 }
@@ -58,27 +53,28 @@ struct HomeFigureView: View {
         VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
             stale
             if let summary = portfolio?.summary, summary.isFirstUse {
-                figure(summary.cash)
-                Text("All cash")
-                    .font(MonacoTheme.Typo.subhead)
-                    .foregroundStyle(MonacoTheme.secondaryText)
-                    .accessibilityIdentifier("home-portfolio-all-cash")
-            } else if let netWorth = portfolio?.netWorth {
-                if let greeting {
-                    Text(greeting)
-                        .font(.body)
-                        .foregroundStyle(MonacoTheme.secondaryText)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                        .truncationMode(.tail)
-                        .accessibilityIdentifier("home-welcome")
+                if summary.cash > 0 {
+                    NavigationLink(value: AnyAppRoute(BalancesRoute())) { worth(summary.cash) }.buttonStyle(.plain)
                 }
-                figure(netWorth)
+            } else if let netWorth = portfolio?.netWorth {
+                NavigationLink(value: AnyAppRoute(BalancesRoute())) { worth(netWorth) }.buttonStyle(.plain)
                 line(netWorth)
             }
         }
         .padding(.horizontal, MonacoTheme.Space.gutter)
         .padding(.top, MonacoTheme.Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func worth(_ micros: Int64) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(HomeFigureCopy.title)
+                .font(MonacoTheme.Typo.subhead)
+                .foregroundStyle(MonacoTheme.secondaryText)
+            figure(micros)
+        }
+        .contentShape(Rectangle())
+        .accessibilityHint(HomeFigureCopy.sharesHint)
     }
 
     @ViewBuilder private var stale: some View {
@@ -110,19 +106,17 @@ struct HomeFigureView: View {
         if let portfolio, let pnl = portfolio.pnl, let bps = portfolio.returnBps {
             let range = portfolio.shownRange
             let copy = HomeFigureCopy.line(pnlMicros: pnl, returnBps: bps, range: range)
-            HStack(spacing: MonacoTheme.Space.xs) {
-                Text("\(copy.amount) \u{00B7} \(copy.percent)").foregroundStyle(color(copy.direction))
-                Text(copy.words).foregroundStyle(MonacoTheme.secondaryText)
-            }
-            .font(MonacoTheme.Typo.subhead)
-            .contentShape(
-                .accessibility, Rectangle().inset(by: -HomeFigureMetrics.lineReach)
-            )
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(
-                HomeFigureCopy.spoken(netWorthMicros: netWorth, pnlMicros: pnl, returnBps: bps, range: range)
-            )
-            .accessibilityIdentifier("home-portfolio-chip")
+            Text("\(copy.amount) \u{00B7} \(copy.percent)")
+                .font(MonacoTheme.Typo.headline.monospacedDigit())
+                .foregroundStyle(color(copy.direction))
+                .contentShape(
+                    .accessibility, Rectangle().inset(by: -HomeFigureMetrics.lineReach)
+                )
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(
+                    HomeFigureCopy.spoken(netWorthMicros: netWorth, pnlMicros: pnl, returnBps: bps, range: range)
+                )
+                .accessibilityIdentifier("home-portfolio-chip")
         }
     }
 
@@ -136,18 +130,14 @@ struct HomeFigureView: View {
 }
 
 struct HomeFigureSkeleton: View {
-    var reservesGreeting = false
-
     var body: some View {
         VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
-            if reservesGreeting {
-                Text(" ").font(.body)
-                    .skeletonBar(width: HomeFigureMetrics.skeletonLineWidth, radius: MonacoTheme.Radius.chip)
-            }
+            Text(" ").font(MonacoTheme.Typo.subhead)
+                .skeletonBar(width: HomeFigureMetrics.skeletonLineWidth, radius: MonacoTheme.Radius.chip)
             Text(UsdAmountFormatter.format(micros: 0))
                 .moneyFigure(.home)
                 .skeletonBar(width: HomeFigureMetrics.skeletonFigureWidth)
-            Text(" ").font(MonacoTheme.Typo.subhead)
+            Text(" ").font(MonacoTheme.Typo.headline)
                 .skeletonBar(width: HomeFigureMetrics.skeletonLineWidth, radius: MonacoTheme.Radius.chip)
         }
         .padding(.horizontal, MonacoTheme.Space.gutter)

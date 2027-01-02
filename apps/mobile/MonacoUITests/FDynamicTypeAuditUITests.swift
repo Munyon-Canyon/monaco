@@ -280,9 +280,6 @@ extension FDynamicTypeAuditUITests {
     ]
 
     private static let group04: [Screen] = [
-        Screen("f__04b-hold-1-pick", "-MonacoHomeSample fVotePick"),
-        Screen("f__04b-hold-2-holding", "-MonacoHomeSample fVoteHolding"),
-        Screen("f__04b-hold-3-committed", "-MonacoHomeSample fVoteCommitted"),
         Screen("f__04-proposal-dark", "-MonacoProposalSample nvdaOpen"),
         Screen("f__04-proposal-light", "-MonacoProposalSample nvdaOpen"),
         Screen("f__04-proposal-scrolled", "-MonacoProposalSample nvdaOpen -MonacoSampleScroll bottom"),

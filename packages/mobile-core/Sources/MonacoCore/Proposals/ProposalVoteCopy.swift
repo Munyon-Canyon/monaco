@@ -95,6 +95,10 @@ public enum ProposalVoteCopy {
         return ("closes in \(minutes)m", "\(minutes)m")
     }
 
+    public static func timeLeft(until expiresAt: Date, now: Date) -> String {
+        expiresAt > now ? "\(closesIn(expiresAt, now: now).short) left" : closesIn(expiresAt, now: now).short
+    }
+
     public static func cardLine(
         cabalName: String?, tally: ProposalTally, replies: Int?, expiresAt: Date, now: Date
     ) -> VoteCardLine {

@@ -28,7 +28,7 @@ private struct SampleScrollSections: ViewModifier {
         ScrollViewReader { proxy in
             content.task {
                 guard let section = SampleScrollAnchor.section() else { return }
-                await Task.yield()
+                try? await Task.sleep(for: .seconds(1))
                 proxy.scrollTo(section, anchor: .top)
             }
         }

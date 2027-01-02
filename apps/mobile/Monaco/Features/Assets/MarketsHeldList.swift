@@ -42,7 +42,7 @@ struct MarketsHeldList: View {
     }
 }
 
-private struct MarketsHeldRow: View {
+struct MarketsHeldRow: View {
     let row: HeldRowFacts
     let isLast: Bool
     let open: (String) -> Void

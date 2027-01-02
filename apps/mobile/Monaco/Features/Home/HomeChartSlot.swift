@@ -10,10 +10,6 @@ enum HomeChartSlot: HomeSection {
     }
 }
 
-enum HomeChartMetrics {
-    static let height: CGFloat = 120
-}
-
 struct HomeChartView: View {
     @Environment(PortfolioModel.self) private var portfolio: PortfolioModel?
     @Environment(\.homeReads) private var reads
@@ -21,11 +17,11 @@ struct HomeChartView: View {
 
     var body: some View {
         Group {
-            if reads?.plan.showsSharedRow == true || portfolio?.summary == nil
-                || portfolio?.summary?.isFirstUse == true
-            {
+            if reads?.plan.showsSharedRow == true || portfolio?.summary?.isFirstUse == true {
                 EmptyView()
-            } else if let chart = portfolio?.chart {
+            } else if isLoadingPortfolio {
+                skeleton
+            } else if portfolio?.summary != nil, let chart = portfolio?.chart {
                 content(chart)
             }
         }
@@ -37,9 +33,7 @@ struct HomeChartView: View {
         VStack(alignment: .leading, spacing: 0) {
             switch chart.state {
             case .idle, .loading:
-                chartSkeleton
-                MonacoRangeChipsSkeleton(ranges: LeaderboardRange.figurePeriods)
-                    .padding(.horizontal, MonacoTheme.Space.gutter)
+                skeleton
             case .failed:
                 MonacoErrorRow(thing: "the chart", identifier: "home-portfolio-chart-failed") {
                     Task { await chart.load() }
@@ -54,9 +48,21 @@ struct HomeChartView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var chartSkeleton: some View {
-        CurveScrubChartFrame(height: HomeChartMetrics.height, showsDateRange: false) {
-            SkeletonBlock(height: nil, radius: MonacoTheme.Radius.cardTight)
+    private var isLoadingPortfolio: Bool {
+        switch portfolio?.state ?? .loading {
+        case .idle, .loading: true
+        case .loaded, .failed: false
+        }
+    }
+
+    private var skeleton: some View {
+        VStack(spacing: 0) {
+            CurveScrubChartFrame {
+                SkeletonBlock(height: nil, radius: MonacoTheme.Radius.cardTight)
+                    .padding(.horizontal, MonacoTheme.Space.gutter)
+            }
+            MonacoRangeChipsSkeleton(ranges: LeaderboardRange.figurePeriods)
+                .padding(.horizontal, MonacoTheme.Space.gutter)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Loading the chart")
@@ -66,11 +72,11 @@ struct HomeChartView: View {
     @ViewBuilder private func plot(_ curve: ValueCurve?, range: LeaderboardRange) -> some View {
         if let curve {
             CurveScrubChart(
-                curve: curve, plot: .pnl, range: range, height: HomeChartMetrics.height, showsDateRange: false,
+                curve: curve, plot: .pnl, range: range,
                 selection: $selection,
                 identifier: "home-pnl-chart")
         } else {
-            CurveScrubChartFrame(height: HomeChartMetrics.height, showsDateRange: false) {
+            CurveScrubChartFrame {
                 Text(range.shortHistoryLine)
                     .font(MonacoTheme.Typo.caption)
                     .foregroundStyle(MonacoTheme.muted)

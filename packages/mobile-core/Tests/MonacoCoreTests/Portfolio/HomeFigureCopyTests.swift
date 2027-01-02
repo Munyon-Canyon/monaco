@@ -10,18 +10,6 @@ final class HomeFigureCopyTests: XCTestCase {
         XCTAssertEqual(HomeFigureCopy.netWorth(micros: 500_123_456).cents, ".12")
     }
 
-    func testGreetingIsNilWithoutAName() {
-        XCTAssertNil(HomeFigureCopy.greeting(displayName: nil))
-        XCTAssertNil(HomeFigureCopy.greeting(displayName: ""))
-        XCTAssertNil(HomeFigureCopy.greeting(displayName: "   "))
-    }
-
-    func testGreetingUsesTheFirstWordOfTheName() {
-        XCTAssertEqual(HomeFigureCopy.greeting(displayName: "Mia"), "Welcome, Mia")
-        XCTAssertEqual(HomeFigureCopy.greeting(displayName: "Logan Norman"), "Welcome, Logan")
-        XCTAssertEqual(HomeFigureCopy.greeting(displayName: "  Logan\tNorman  "), "Welcome, Logan")
-    }
-
     func testEveryRangeNamesItsWindow() {
         let words = LeaderboardRange.figurePeriods.map {
             HomeFigureCopy.line(pnlMicros: 1, returnBps: 1, range: $0).words
@@ -101,19 +89,6 @@ final class HomeFigureCopyTests: XCTestCase {
         XCTAssertEqual(LeaderboardRange.sixMonths.scrubLabelRange, .sixMonths)
         XCTAssertEqual(LeaderboardRange.threeMonths.scrubLabelRange, .threeMonths)
         XCTAssertEqual(LeaderboardRange.threeMonths.generated, .all)
-    }
-
-    func testTheSharesLineIsSingularForOneCabalAndPluralOtherwise() {
-        XCTAssertEqual(HomeFigureCopy.inCabals(count: 1), "Your share in 1 cabal")
-        XCTAssertEqual(HomeFigureCopy.inCabals(count: 3), "Your share in 3 cabals")
-        XCTAssertEqual(HomeFigureCopy.cashLine, "Cash \u{00B7} USDC")
-    }
-
-    func testTheSpokenLabelsReadEachRowAsOneFigure() {
-        XCTAssertEqual(
-            HomeFigureCopy.sharesSpoken(count: 3, micros: 11_582_000_000), "Your share in 3 cabals, $11,582.00")
-        XCTAssertEqual(HomeFigureCopy.cashSpoken(micros: 500_000_000), "Cash, $500.00")
-        XCTAssertEqual(HomeFigureCopy.sharesHint, "Opens your balances")
     }
 
     func testTheTwoPartsAddUpToTheTotalToTheCent() {

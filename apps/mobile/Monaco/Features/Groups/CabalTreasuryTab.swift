@@ -259,11 +259,11 @@ struct CabalTreasuryCashCard: View {
             Image(systemName: MonacoIcon.info.symbol)
                 .font(MonacoTheme.Typo.subhead)
                 .foregroundStyle(MonacoTheme.tint)
-                .frame(width: HomeCashRowMetrics.infoTarget, height: HomeCashRowMetrics.infoTarget)
+                .frame(width: MonacoButtonMetrics.hitTarget, height: MonacoButtonMetrics.hitTarget)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.vertical, -HomeCashRowMetrics.infoTarget / 4)
+        .padding(.vertical, -MonacoButtonMetrics.hitTarget / 4)
         .padding(.leading, MonacoTheme.Space.xs)
         .accessibilityLabel("About \(cash.apy)")
         .accessibilityIdentifier("cabal-treasury-apy-info")

@@ -328,18 +328,28 @@ private struct ChartTooltip: View {
                 .fill(tint)
                 .frame(width: MonacoLineStyle.endDotRadius * 2, height: MonacoLineStyle.endDotRadius * 2)
                 .position(position)
-            TooltipPillLayout(centerX: position.x, top: plot.minY) {
-                Text(text)
-                    .font(MonacoTheme.Typo.captionStrong)
-                    .foregroundStyle(MonacoTheme.background)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, MonacoTheme.Space.xs)
-                    .padding(.horizontal, MonacoTheme.Space.s)
-                    .background(
-                        RoundedRectangle(cornerRadius: ChartMetrics.tooltipRadius, style: .continuous)
-                            .fill(MonacoTheme.primaryText))
-            }
+            MonacoChartTooltip(text: text, centerX: position.x, top: plot.minY)
+        }
+    }
+}
+
+struct MonacoChartTooltip: View {
+    let text: String
+    let centerX: CGFloat
+    let top: CGFloat
+
+    var body: some View {
+        TooltipPillLayout(centerX: centerX, top: top) {
+            Text(text)
+                .font(MonacoTheme.Typo.captionStrong)
+                .foregroundStyle(MonacoTheme.background)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, MonacoTheme.Space.xs)
+                .padding(.horizontal, MonacoTheme.Space.s)
+                .background(
+                    RoundedRectangle(cornerRadius: ChartMetrics.tooltipRadius, style: .continuous)
+                        .fill(MonacoTheme.primaryText))
         }
     }
 }

@@ -12,7 +12,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/HomeDashboardJourney.swift, apps/m
 
 # The Home dashboard
 
-Home is the first tab a member sees. It shows the wordmark and the bell, their return in the 32 pt figure, one cash row, their cabals as rows and the Leaderboard. A member with no cabal gets a card that lets them start a cabal or join with a link. The slot order and copy are in [Home](../../screens.md#home).
+Home is the first tab a member sees. It shows what they have, a chart, Deposit and Withdraw, votes that wait for them, the stocks their cabals hold and their cabals. A member with no cabal gets a card that lets them start a cabal or join with a link. The slot order and copy are in [Home](../../screens.md#home).
 
 Old app (`c838bd24`): `Home/HomeView.swift`. The net-worth hero with its gain chip, the P&L chart with range chips, the balance row, "Your cabals" with a row per cabal that opens the cabal, the empty state, pending votes, pull to refresh, and the avatar that opens Profile.
 
