@@ -75,6 +75,29 @@ final class FeedModelRefreshTests: XCTestCase {
         XCTAssertEqual(sent, 2)
     }
 
+    func testComingBackToTheFeedKeepsTheOlderPagesAlreadyLoaded() async throws {
+        let items = Self.items(prefix: "post", count: 3)
+        let (model, _, _) = try await observed([
+            .json(.ok, try Self.page([items[1]], next: "c1")),
+            .json(.ok, try Self.page([items[2]])),
+            .json(.ok, try Self.page([items[0], items[1]], next: "c1b")),
+        ])
+        await model.loadMore()
+
+        await model.load()
+
+        XCTAssertEqual(model.items.map(\.id), items.map(\.id))
+    }
+
+    func testASentReplyCountsOnItsOwnPostOnly() async throws {
+        let items = Self.items(prefix: "post", count: 2)
+        let (model, _, _) = try await observed([.json(.ok, try Self.page(items))])
+
+        model.didReply(to: items[1].id)
+
+        XCTAssertEqual(model.items.map(\.replyCount), [items[0].replyCount, items[1].replyCount + 1])
+    }
+
     private func observed(
         _ script: [StubTransport.Reply]
     ) async throws -> (FeedModel, StubTransport, FakeHintStream) {

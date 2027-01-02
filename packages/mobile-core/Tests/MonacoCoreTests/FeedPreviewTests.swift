@@ -25,6 +25,23 @@ final class FeedPreviewTests: XCTestCase {
         XCTAssertEqual(fire.count, 1)
     }
 
+    func testThePollHarnessKeepsAPostedPollAndItsVote() async throws {
+        let model = FeedItemDetailModel.preview(.poll, clock: TestClock())
+        await model.load()
+        let sent = await model.comments.post(
+            CommentDraft(text: ""),
+            attachment: .poll(.init(kind: .poll, question: "Which first?", options: ["Apple", "Tesla"])))
+        XCTAssertTrue(sent)
+        let posted = try XCTUnwrap(model.comments.rows.last)
+
+        let voted = try await PreviewPollVoting().vote(commentID: posted.id, position: 1)
+        XCTAssertEqual(voted.options.map(\.count), [0, 1])
+        XCTAssertEqual(voted.myPosition, 1)
+        let withdrawn = try await PreviewPollVoting().withdraw(commentID: posted.id)
+        XCTAssertEqual(withdrawn.options.map(\.count), [0, 0])
+        XCTAssertNil(withdrawn.myPosition)
+    }
+
     func testThePnlPrivateHarnessHidesEveryPersonsReturn() async {
         let model = FeedModel.preview(.pnlPrivate, clock: TestClock())
         await model.load()
