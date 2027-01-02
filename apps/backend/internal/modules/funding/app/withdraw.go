@@ -201,6 +201,11 @@ func (a App) sendWithdrawal(ctx context.Context, op ledger.Op) error {
 	if sendErr == nil || errs.CodeOf(sendErr) == ledger.LeaseLost {
 		return nil
 	}
+	if isPassing(sendErr) {
+		a.Log.WarnContext(ctx, "withdrawal not sent yet, it is tried again",
+			slog.String("op_id", op.ID.String()), slog.Any("error", sendErr))
+		return nil
+	}
 	isReleased := false
 	err := a.UoW.Do(ctx, func(tx *db.Tx) (err error) {
 		if err := a.Ledger.LockUser(ctx, tx, op.UserID); err != nil {
@@ -209,15 +214,14 @@ func (a App) sendWithdrawal(ctx context.Context, op ledger.Op) error {
 		isReleased, err = a.failWithdrawal(ctx, tx, op, ledger.Signing, errs.CodeOf(sendErr), "")
 		return err
 	})
-	if err != nil {
+	if err != nil || !isReleased {
 		return err
 	}
-	if isReleased {
-		return sendErr
-	}
-	a.Log.WarnContext(ctx, "withdrawal saved but not sent yet",
-		slog.String("op_id", op.ID.String()), slog.Any("error", sendErr))
-	return nil
+	return sendErr
+}
+
+func isPassing(err error) bool {
+	return errs.ClassOf(err) == errs.Internal || errs.CodeOf(err) == errs.Unavailable
 }
 
 func (a App) failWithdrawal(

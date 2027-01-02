@@ -386,3 +386,30 @@ func TestStockDustIsJudgedByThePriceOfAWholeTokenAfterASplit(t *testing.T) {
 	w.settle()
 	w.require("bounces", w.ops("bounce"), "[held Dust bounced]")
 }
+
+func TestAPassingFaultWhileSigningDoesNotFailTheWithdrawal(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	w.deposit(w.ana, 5_000_000)
+	w.chain.SignError = errs.New(errs.Internal, "connection reset")
+	w.require("state", w.withdraw(w.ana, "5", w.outside).State, "signing")
+	w.require("held", w.held(w.ana), 5_000_000)
+	w.lapseLeases()
+	must(t, w.app.ConfirmTransfers(t.Context()))
+	w.require("after another fault", w.ops("withdraw"), "[signing]")
+	w.chain.SignError = nil
+	w.lapseLeases()
+	w.settle()
+	w.require("received", w.chain.Balance(w.outside, usdc), 5_000_000)
+}
+
+func TestAnAddressAnotherPersonUsedStillNeedsTheStepUp(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	ben := w.newPerson()
+	w.deposit(w.ana, 1_000_000)
+	w.deposit(ben, 1_000_000)
+	w.withdraw(w.ana, "1", w.outside)
+	w.settle()
+	w.require("ben's withdrawal", w.redeem(ben, "1", w.outside, uuid.Nil).outcome(), "StepUpRequired")
+}

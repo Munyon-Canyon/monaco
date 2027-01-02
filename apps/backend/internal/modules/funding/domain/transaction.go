@@ -1,6 +1,9 @@
 package domain
 
-import "math/big"
+import (
+	"math/big"
+	"slices"
+)
 
 type TokenChange struct {
 	TokenAccount string
@@ -11,6 +14,7 @@ type TokenChange struct {
 
 type Transaction struct {
 	Signature string
+	Signers   []string
 	Changes   []TokenChange
 }
 
@@ -25,7 +29,6 @@ func (t Transaction) InflowTo(tokenAccount string) (TokenChange, bool) {
 
 func (t Transaction) SenderOf(inflow TokenChange) string {
 	sent := map[string]*big.Int{}
-	sender := ""
 	for _, change := range t.Changes {
 		if change.Mint != inflow.Mint || change.Owner == inflow.Owner || change.Owner == "" {
 			continue
@@ -35,13 +38,15 @@ func (t Transaction) SenderOf(inflow TokenChange) string {
 		}
 		sent[change.Owner].Sub(sent[change.Owner], change.Amount)
 	}
+	sender := ""
 	for owner, amount := range sent {
 		if amount.Sign() <= 0 {
 			continue
 		}
-		if sender == "" || amount.Cmp(sent[sender]) > 0 || (amount.Cmp(sent[sender]) == 0 && owner < sender) {
-			sender = owner
+		if sender != "" || !slices.Contains(t.Signers, owner) {
+			return ""
 		}
+		sender = owner
 	}
 	return sender
 }

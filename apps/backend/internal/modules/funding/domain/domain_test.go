@@ -82,19 +82,31 @@ func TestDustIsJudgedByValueNotByUnits(t *testing.T) {
 	}
 }
 
-func TestTheSenderIsTheOwnerWhoPaidTheMost(t *testing.T) {
+func TestMoneyGoesBackOnlyToTheOnePersonWhoSignedItAway(t *testing.T) {
 	t.Parallel()
 	change := func(owner, mint string, amount int64) domain.TokenChange {
 		return domain.TokenChange{TokenAccount: owner + mint, Owner: owner, Mint: mint, Amount: big.NewInt(amount)}
 	}
 	in := change("pot", "usdc", 100)
-	for want, changes := range map[string][]domain.TokenChange{
-		"ana": {in, change("ana", "usdc", -90), change("ben", "usdc", -10)},
-		"ben": {in, change("ana", "usdc", 5), change("ben", "usdc", -105), change("cy", "stock", -999)},
-		"":    {in, change("pot", "stock", -7)},
+	for name, c := range map[string]struct {
+		want    string
+		signers []string
+		changes []domain.TokenChange
+	}{
+		"one payer": {"ana", []string{"fees", "ana"}, []domain.TokenChange{in, change("ana", "usdc", -100)}},
+		"a payer who also lost another mint": {
+			"ana", []string{"ana"}, []domain.TokenChange{in, change("ana", "usdc", -100), change("ana", "stock", -7)},
+		},
+		"a swap that pays the pot out of a pool": {
+			"", []string{"ana"}, []domain.TokenChange{in, change("pool", "usdc", -100), change("ana", "stock", -7)},
+		},
+		"two payers": {
+			"", []string{"ana", "ben"}, []domain.TokenChange{in, change("ana", "usdc", -90), change("ben", "usdc", -10)},
+		},
+		"nobody paid": {"", []string{"ana"}, []domain.TokenChange{in, change("ana", "usdc", 5)}},
 	} {
-		if got := (domain.Transaction{Changes: changes}).SenderOf(in); got != want {
-			t.Errorf("sender %q, want %q", got, want)
+		if got := (domain.Transaction{Signers: c.signers, Changes: c.changes}).SenderOf(in); got != c.want {
+			t.Errorf("%s: sender %q, want %q", name, got, c.want)
 		}
 	}
 }

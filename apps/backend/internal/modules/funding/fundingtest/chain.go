@@ -83,7 +83,7 @@ func (c *Chain) apply(tx fakeTx) {
 		c.SOL[tx.To] += tx.Amount
 		return
 	}
-	transaction := domain.Transaction{Signature: tx.Signature}
+	transaction := domain.Transaction{Signature: tx.Signature, Signers: []string{tx.From}}
 	for _, side := range []struct {
 		owner  string
 		amount int64

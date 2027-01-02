@@ -925,7 +925,7 @@ components:
       required: [id, status, amount, address, failure]
       properties:
         id: { type: string, format: uuid }
-        status: { type: string, enum: [created, submitted, confirmed, failed, stuck] }
+        status: { type: string, enum: [created, signing, submitted, confirmed, failed, stuck] }
         amount: { $ref: '#/components/schemas/USDC' }
         address: { type: string }
         failure: { type: [string, 'null'] }
