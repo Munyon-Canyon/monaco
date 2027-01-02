@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
@@ -65,7 +66,7 @@ func newWorld(t *testing.T) *world {
 		Now:       func() time.Time { return w.now },
 	})
 	w.boards = app.Boards{
-		UoW: w.uow, Cabals: fakes, Members: fakes, People: fakes, Blocks: fakes, Follows: fakes,
+		UoW: w.uow, Banned: fakes, Cabals: fakes, Members: fakes, People: fakes, Blocks: fakes, Follows: fakes,
 	}
 	must(t, w.uow.QueryRow(t.Context(), `SELECT now()`).Scan(&w.now))
 	w.asset = market.Asset{Mint: stock, Decimals: 8, Multiplier: market.Multiplier{Num: 1, Den: 1}}
@@ -325,13 +326,13 @@ func (sqlFakes) Banned(ctx context.Context, q db.Querier) ([]uuid.UUID, error) {
 	return ids(ctx, q, `SELECT id FROM cabals WHERE banned_at IS NOT NULL`)
 }
 
-func (sqlFakes) Cabals(ctx context.Context, q db.Querier, cabalIDs []uuid.UUID) (map[uuid.UUID]app.CabalCard, error) {
+func (sqlFakes) Cabals(ctx context.Context, q db.Querier, cabalIDs []uuid.UUID) (map[uuid.UUID]cabal.Cabal, error) {
 	rows, err := q.Query(ctx, `SELECT id, name FROM cabals WHERE id = ANY($1)`, cabalIDs)
 	if err != nil {
 		return nil, err
 	}
-	cards := map[uuid.UUID]app.CabalCard{}
-	var card app.CabalCard
+	cards := map[uuid.UUID]cabal.Cabal{}
+	var card cabal.Cabal
 	_, err = pgx.ForEachRow(rows, []any{&card.ID, &card.Name}, func() error {
 		cards[card.ID] = card
 		return nil
@@ -341,11 +342,16 @@ func (sqlFakes) Cabals(ctx context.Context, q db.Querier, cabalIDs []uuid.UUID) 
 
 func (sqlFakes) IsMember(ctx context.Context, q db.Querier, cabalID, userID uuid.UUID) (bool, error) {
 	members, err := sqlFakes{}.Members(ctx, q, cabalID)
-	return slices.Contains(members, userID), err
+	return slices.ContainsFunc(members, func(m cabal.Member) bool { return m.UserID == userID }), err
 }
 
-func (sqlFakes) Members(ctx context.Context, q db.Querier, cabalID uuid.UUID) ([]uuid.UUID, error) {
-	return ids(ctx, q, `SELECT user_id FROM cabal_members WHERE cabal_id = $1 AND status = 'active'`, cabalID)
+func (sqlFakes) Members(ctx context.Context, q db.Querier, cabalID uuid.UUID) ([]cabal.Member, error) {
+	userIDs, err := ids(ctx, q, `SELECT user_id FROM cabal_members WHERE cabal_id = $1 AND status = 'active'`, cabalID)
+	members := make([]cabal.Member, 0, len(userIDs))
+	for _, userID := range userIDs {
+		members = append(members, cabal.Member{UserID: userID})
+	}
+	return members, err
 }
 
 func (sqlFakes) Following(ctx context.Context, q db.Querier, userID uuid.UUID) ([]uuid.UUID, error) {

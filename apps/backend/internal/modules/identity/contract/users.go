@@ -38,6 +38,9 @@ type People interface {
 	Profiles(ctx context.Context, q db.Querier, ids []uuid.UUID) (map[uuid.UUID]Profile, error)
 	ByHandle(ctx context.Context, q db.Querier, handle string) (Profile, error)
 	Standing(ctx context.Context, q db.Querier, id uuid.UUID) (Standing, error)
+}
+
+type Listings interface {
 	Unlisted(ctx context.Context, q db.Querier) ([]uuid.UUID, error)
 }
 
@@ -53,6 +56,7 @@ type PushSwitches interface {
 
 type Users interface {
 	People
+	Listings
 	Admins
 	PushSwitches
 }

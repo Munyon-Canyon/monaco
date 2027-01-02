@@ -19,6 +19,7 @@ import (
 type Deps struct {
 	UoW          *db.UnitOfWork
 	Authenticate func(ctx context.Context, token string) (uuid.UUID, error)
+	Banned       app.BannedCabals
 	Cabals       app.Cabals
 	Members      app.Members
 	People       app.People
@@ -35,7 +36,13 @@ type Module struct {
 func New(d Deps) Module {
 	api := rankinghttp.API{
 		Boards: app.Boards{
-			UoW: d.UoW, Cabals: d.Cabals, Members: d.Members, People: d.People, Blocks: d.Blocks, Follows: d.Follows,
+			UoW:     d.UoW,
+			Banned:  d.Banned,
+			Cabals:  d.Cabals,
+			Members: d.Members,
+			People:  d.People,
+			Blocks:  d.Blocks,
+			Follows: d.Follows,
 		},
 		Authenticate: d.Authenticate,
 		Log:          d.Log,

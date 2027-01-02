@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
@@ -45,20 +46,17 @@ type OpenCabals interface {
 	OpenOrClosedAfter(ctx context.Context, q db.Querier, closedAfter time.Time) ([]uuid.UUID, error)
 }
 
-type CabalCard struct {
-	ID         uuid.UUID
-	Name       string
-	PictureURL string
+type BannedCabals interface {
+	Banned(ctx context.Context, q db.Querier) ([]uuid.UUID, error)
 }
 
 type Cabals interface {
-	Banned(ctx context.Context, q db.Querier) ([]uuid.UUID, error)
-	Cabals(ctx context.Context, q db.Querier, ids []uuid.UUID) (map[uuid.UUID]CabalCard, error)
+	Cabals(ctx context.Context, q db.Querier, ids []uuid.UUID) (map[uuid.UUID]cabal.Cabal, error)
 }
 
 type Members interface {
 	IsMember(ctx context.Context, q db.Querier, cabalID, userID uuid.UUID) (bool, error)
-	Members(ctx context.Context, q db.Querier, cabalID uuid.UUID) ([]uuid.UUID, error)
+	Members(ctx context.Context, q db.Querier, cabalID uuid.UUID) ([]cabal.Member, error)
 }
 
 type People interface {

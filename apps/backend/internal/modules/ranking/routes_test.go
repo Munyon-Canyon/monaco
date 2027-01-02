@@ -11,9 +11,9 @@ import (
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking"
-	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/app"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/testkit"
@@ -33,7 +33,7 @@ func TestFlow43EveryOutcomeIsTheReplyTheFlowNames(t *testing.T) {
 	}
 	mux := http.NewServeMux()
 	for pattern, handler := range ranking.New(ranking.Deps{
-		UoW: db.New(testkit.DB(t)), Authenticate: authenticate, Cabals: stubs{}, Members: stubs{}, People: stubs{},
+		UoW: db.New(testkit.DB(t)), Authenticate: authenticate, Banned: stubs{}, Cabals: stubs{}, Members: stubs{}, People: stubs{},
 		Blocks: stubs{}, Follows: stubs{}, Log: slog.New(slog.DiscardHandler),
 	}).Routes {
 		mux.Handle(pattern, handler)
@@ -94,16 +94,16 @@ func authenticate(_ context.Context, token string) (uuid.UUID, error) {
 
 func (stubs) Banned(context.Context, db.Querier) ([]uuid.UUID, error) { return nil, nil }
 
-func (stubs) Cabals(context.Context, db.Querier, []uuid.UUID) (map[uuid.UUID]app.CabalCard, error) {
-	return map[uuid.UUID]app.CabalCard{}, nil
+func (stubs) Cabals(context.Context, db.Querier, []uuid.UUID) (map[uuid.UUID]cabal.Cabal, error) {
+	return map[uuid.UUID]cabal.Cabal{}, nil
 }
 
 func (stubs) IsMember(_ context.Context, _ db.Querier, _, userID uuid.UUID) (bool, error) {
 	return userID.String() == ana, nil
 }
 
-func (stubs) Members(context.Context, db.Querier, uuid.UUID) ([]uuid.UUID, error) {
-	return []uuid.UUID{uuid.MustParse(ana)}, nil
+func (stubs) Members(context.Context, db.Querier, uuid.UUID) ([]cabal.Member, error) {
+	return []cabal.Member{{UserID: uuid.MustParse(ana)}}, nil
 }
 
 func (stubs) Profiles(context.Context, db.Querier, []uuid.UUID) (map[uuid.UUID]identity.Profile, error) {

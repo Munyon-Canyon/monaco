@@ -5,9 +5,9 @@ import (
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
-	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/domain"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/store"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
@@ -16,6 +16,7 @@ import (
 
 type Boards struct {
 	UoW     *db.UnitOfWork
+	Banned  BannedCabals
 	Cabals  Cabals
 	Members Members
 	People  People
@@ -33,7 +34,7 @@ type Score struct {
 
 type CabalRow struct {
 	Score
-	Cabal CabalCard
+	Cabal cabal.Cabal
 }
 
 type PersonRow struct {
@@ -47,7 +48,7 @@ type Board[Row any] struct {
 }
 
 func (b Boards) ReadCabalBoard(ctx context.Context, page domain.Page) (Board[CabalRow], error) {
-	banned, err := b.Cabals.Banned(ctx, b.UoW)
+	banned, err := b.Banned.Banned(ctx, b.UoW)
 	if err != nil {
 		return Board[CabalRow]{}, errs.Wrap(err, "list banned cabals")
 	}
@@ -102,18 +103,22 @@ func (b Boards) ReadMembersBoard(
 		return Board[PersonRow]{}, errs.Wrap(err, "check membership")
 	}
 	if !isMember {
-		return Board[PersonRow]{}, errs.NewCode(errs.NotFound, contract.CabalNotFound, "no such cabal")
+		return Board[PersonRow]{}, errs.NewCode(errs.NotFound, cabal.CabalNotFound, "no such cabal")
 	}
 	members, err := b.Members.Members(ctx, b.UoW, cabalID)
 	if err != nil {
 		return Board[PersonRow]{}, errs.Wrap(err, "list members")
+	}
+	memberIDs := make([]uuid.UUID, 0, len(members))
+	for _, member := range members {
+		memberIDs = append(memberIDs, member.UserID)
 	}
 	hidden, err := b.hiddenFrom(ctx, viewer)
 	if err != nil {
 		return Board[PersonRow]{}, err
 	}
 	rows, err := store.New(b.UoW).ListMembersBoard(ctx, store.ListMembersBoardParams{
-		Range: store.LeaderboardRange(page.Range), CabalID: cabalID, MemberIds: orEmpty(members),
+		Range: store.LeaderboardRange(page.Range), CabalID: cabalID, MemberIds: memberIDs,
 		HiddenIds: hidden, MaxRows: page.Limit + 1, SkipRows: page.Skip,
 	})
 	if err != nil {
