@@ -60,6 +60,9 @@ func run(ctx context.Context, log *slog.Logger) error {
 	for pattern, handler := range newRanking(uow, people, cabals, log).Routes {
 		mux.Handle(pattern, handler)
 	}
+	for pattern, handler := range governanceRoutes(uow, people, cabals, log) {
+		mux.Handle(pattern, handler)
+	}
 	for pattern, handler := range newTrading(uow, people, cabals, log).Routes {
 		mux.Handle(pattern, handler)
 	}

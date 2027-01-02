@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
+	governance "github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
@@ -33,7 +34,7 @@ type verdict struct {
 }
 
 func (a App) ExecuteTrade(ctx context.Context, tx *db.Tx, event events.Event) error {
-	passed, err := events.Decode[ProposalPassed](event)
+	passed, err := events.Decode[governance.ProposalPassed](event)
 	if err != nil {
 		return err
 	}
@@ -41,7 +42,7 @@ func (a App) ExecuteTrade(ctx context.Context, tx *db.Tx, event events.Event) er
 		return err
 	}
 	proposal, err := a.Proposals.ForExecution(ctx, tx, passed.ProposalID)
-	if err != nil || !proposal.IsPassed {
+	if err != nil || proposal.Status != governance.Passed {
 		return err
 	}
 	if proposal.CabalID != passed.CabalID {
@@ -57,13 +58,13 @@ func (a App) ExecuteTrade(ctx context.Context, tx *db.Tx, event events.Event) er
 	}
 	request := ledger.OpenOp{
 		Kind: ledger.OpSwap, Status: judged.status, RequestKey: "proposal:" + proposal.ID.String(),
-		CabalID: proposal.CabalID, ProposalID: proposal.ID, Side: proposal.Side, Asset: asset.Mint,
+		CabalID: proposal.CabalID, ProposalID: proposal.ID, Side: ledger.Side(proposal.Side), Asset: asset.Mint,
 		Detail: judged.detail,
 	}
-	if proposal.Side == ledger.Buy {
-		request.Amount = proposal.Amount
+	if proposal.Side == governance.Buy {
+		request.Amount = ledger.NewAmount(proposal.Amount)
 	} else {
-		request.Units = proposal.Amount
+		request.Units = ledger.NewAmount(proposal.Amount)
 	}
 	op, opening, err := a.Money.Store.Open(ctx, tx, request)
 	if err != nil || opening == ledger.IsExisting {
@@ -82,7 +83,7 @@ func (a App) resumeWaiting(ctx context.Context, opID uuid.UUID) error {
 		if err != nil {
 			return err
 		}
-		if !proposal.IsPassed {
+		if proposal.Status != governance.Passed {
 			_, err = a.Money.Store.Move(ctx, tx, op.ID, ledger.Waiting, ledger.Failed,
 				domain.SwapDetail{Code: contract.ProposalVoided})
 			return err
@@ -104,7 +105,7 @@ func (a App) resumeWaiting(ctx context.Context, opID uuid.UUID) error {
 }
 
 func (a App) judge(
-	ctx context.Context, tx *db.Tx, proposal Proposal, asset market.Asset, openedAt time.Time,
+	ctx context.Context, tx *db.Tx, proposal governance.Proposal, asset market.Asset, openedAt time.Time,
 ) (verdict, error) {
 	detail := domain.SwapDetail{SlippageBps: proposal.SlippageBps, MaxTradeBps: proposal.MaxTradeBps}
 	isBusy, err := a.isPotBusy(ctx, tx, proposal.CabalID)
@@ -112,7 +113,7 @@ func (a App) judge(
 		return verdict{status: ledger.Waiting, detail: detail}, err
 	}
 	refusal, err := a.refusal(ctx, tx, order{
-		proposal.CabalID, asset, proposal.Side, proposal.Amount, proposal.MaxTradeBps,
+		proposal.CabalID, asset, ledger.Side(proposal.Side), ledger.NewAmount(proposal.Amount), proposal.MaxTradeBps,
 	})
 	switch {
 	case err != nil:

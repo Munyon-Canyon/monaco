@@ -6,9 +6,8 @@ import (
 	"math/big"
 	"time"
 
-	"github.com/google/uuid"
-
 	"github.com/monaco/monaco/apps/backend/internal/modules/cabal"
+	governanceapp "github.com/monaco/monaco/apps/backend/internal/modules/governance/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity"
 	identitycontract "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ledger"
@@ -32,7 +31,7 @@ func newTrading(uow *db.UnitOfWork, people identity.Module, cabals cabal.Module,
 		Money: app.Money{
 			Store: book.Store, Reader: book.Reader, Cycle: book.Cycle, Chain: missing, USDCMint: usdcMint,
 		},
-		Proposals: missing,
+		Proposals: governanceapp.Proposals{},
 		Cabals:    cabals.Cabals,
 		Members:   cabals.Members,
 		Lifecycle: cabals.Lifecycle,
@@ -50,10 +49,6 @@ func newTrading(uow *db.UnitOfWork, people identity.Module, cabals cabal.Module,
 }
 
 type unbuiltTrading struct{}
-
-func (unbuiltTrading) ForExecution(context.Context, *db.Tx, uuid.UUID) (app.Proposal, error) {
-	return app.Proposal{}, notBuilt("governance")
-}
 
 func (unbuiltTrading) ByMint(context.Context, db.Querier, string) (marketcontract.Asset, error) {
 	return marketcontract.Asset{}, notBuilt("the market lookup by mint")

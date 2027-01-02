@@ -15,6 +15,8 @@ import (
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/cabal"
 	cabalcontract "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
+	"github.com/monaco/monaco/apps/backend/internal/modules/governance"
+	governancecontract "github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ledger"
 	ledgercontract "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
@@ -99,7 +101,7 @@ func (w *world) restart() {
 		Money: app.Money{
 			Store: w.book.Store, Reader: w.book.Reader, Cycle: w.book.Cycle, Chain: w.chain, USDCMint: usdc,
 		},
-		Proposals: governance{},
+		Proposals: governance.New(governance.Deps{}).Proposals,
 		Cabals:    w.cabals.Cabals,
 		Members:   w.cabals.Members,
 		Lifecycle: w.cabals.Lifecycle,
@@ -208,7 +210,7 @@ func (w *world) deliver(ctx context.Context, consumer string, payload events.Pay
 }
 
 func (w *world) pass(ctx context.Context, proposalID uuid.UUID) error {
-	return w.deliver(ctx, "trading.engine", app.ProposalPassed{ProposalID: proposalID, CabalID: w.pot})
+	return w.deliver(ctx, "trading.engine", governancecontract.ProposalPassed{ProposalID: proposalID, CabalID: w.pot})
 }
 
 func (w *world) poll(ctx context.Context) error {
@@ -403,21 +405,6 @@ type running struct{}
 func (running) IsOn(context.Context, db.Querier) (bool, error) { return false, nil }
 
 func (running) Set(context.Context, *db.Tx, bool, uuid.UUID) (bool, error) { return false, nil }
-
-type governance struct{}
-
-func (governance) ForExecution(ctx context.Context, tx *db.Tx, id uuid.UUID) (app.Proposal, error) {
-	p := app.Proposal{ID: id}
-	var amount string
-	err := tx.QueryRow(ctx, `SELECT cabal_id, asset_id, side::text, amount::text, slippage_bps, max_trade_bps,
-		status = 'passed' FROM proposals WHERE id = $1`, id).
-		Scan(&p.CabalID, &p.AssetID, &p.Side, &amount, &p.SlippageBps, &p.MaxTradeBps, &p.IsPassed)
-	if err != nil {
-		return p, err
-	}
-	p.Amount, err = ledgercontract.ParseAmount(amount)
-	return p, err
-}
 
 type stocks struct {
 	w          *world

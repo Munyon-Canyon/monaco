@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	governance "github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
 	tradinghttp "github.com/monaco/monaco/apps/backend/internal/modules/trading/http"
@@ -38,7 +39,7 @@ func New(a app.App, authenticate tradinghttp.Authenticate) Module {
 	return Module{
 		Routes: api.Routes(),
 		Consumers: []Consumer{
-			{Name: "trading.engine", EventType: app.ProposalPassed{}.EventType(), Handle: a.ExecuteTrade},
+			{Name: "trading.engine", EventType: governance.ProposalPassed{}.EventType(), Handle: a.ExecuteTrade},
 			{Name: "trading.cashout_sell", EventType: app.CashOutStarted{}.EventType(), Handle: a.SellCashOut},
 		},
 		Pollers: map[string]Poller{

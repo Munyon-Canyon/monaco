@@ -11,21 +11,6 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 )
 
-type Proposal struct {
-	ID          uuid.UUID
-	CabalID     uuid.UUID
-	AssetID     uuid.UUID
-	Side        ledger.Side
-	Amount      ledger.Amount
-	SlippageBps int32
-	MaxTradeBps int32
-	IsPassed    bool
-}
-
-type Proposals interface {
-	ForExecution(ctx context.Context, tx *db.Tx, proposalID uuid.UUID) (Proposal, error)
-}
-
 type Mints interface {
 	ByMint(ctx context.Context, q db.Querier, mint string) (market.Asset, error)
 }
@@ -37,14 +22,6 @@ type TopUps interface {
 type Signer interface {
 	SignSwap(ctx context.Context, pot identity.Wallet, unsignedTx []byte) (ledger.SignedTx, error)
 }
-
-type ProposalPassed struct {
-	ProposalID uuid.UUID `json:"proposal_id"`
-	CabalID    uuid.UUID `json:"cabal_id"`
-}
-
-func (ProposalPassed) EventType() string   { return "proposal.passed" }
-func (ProposalPassed) EventVersion() int32 { return 1 }
 
 type CashOutStarted struct {
 	CashOutID uuid.UUID `json:"cash_out_id"`
