@@ -52,7 +52,7 @@ enum MonacoIcon: String, CaseIterable {
         case .globe: return "globe"
         case .clock: return "clock"
         case .alert: return "exclamationmark.triangle"
-        case .offline: return "wifi.exclamationmark"
+        case .offline: return "wifi.slash"
         case .refresh: return "arrow.clockwise"
         case .lock: return "lock"
         case .mail: return "envelope"

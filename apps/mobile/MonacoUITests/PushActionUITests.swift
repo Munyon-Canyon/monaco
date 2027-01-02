@@ -30,7 +30,7 @@ nonisolated final class PushActionUITests: XCTestCase {
                     + "base-slim, re-slim with except: [\"push\"].")
         }
         banner.press(forDuration: 1.0)
-        let yes = springboard.buttons["Yes"].firstMatch
+        let yes = springboard.buttons["Vote yes"].firstMatch
         XCTAssertTrue(yes.waitForExistence(timeout: 5))
         yes.tap()
 

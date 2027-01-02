@@ -1,6 +1,6 @@
 enum SignInJourneySteps {
     static let id = "auth/sign-in"
-    static let version = 11
+    static let version = 12
 
     static let s1p1 = JourneyStep(
         id: "S1.1",
@@ -52,7 +52,7 @@ enum SignInJourneySteps {
     static let s3p4 = JourneyStep(id: "S3.4", name: "relaunch the app", actor: "A", seconds: 30, copy: [])
     static let s3p5 = JourneyStep(
         id: "S3.5",
-        name: "sign in as in S1 the Profile tab, profile-settings-row, then",
+        name: "sign in as in S1 the Profile tab, profile-settings-row,",
         actor: "A",
         seconds: 30,
         copy: ["Settings", "Sign out of all devices?"]

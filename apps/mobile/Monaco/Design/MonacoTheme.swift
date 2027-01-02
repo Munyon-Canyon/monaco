@@ -266,6 +266,7 @@ enum MonacoTheme {
         static let input = Font.monaco(20, relativeTo: .title3)
         static let code = Font.monaco(28, relativeTo: .title).weight(.semibold)
         static let headline = Font.monaco(17, relativeTo: .body).weight(.semibold)
+        static let menu = Font.monaco(17, relativeTo: .body).weight(.medium)
         static let body = Font.monaco(15, relativeTo: .subheadline)
         static let subhead = Font.monaco(13, relativeTo: .footnote)
         static let caption = Font.monaco(13, relativeTo: .footnote).weight(.medium)

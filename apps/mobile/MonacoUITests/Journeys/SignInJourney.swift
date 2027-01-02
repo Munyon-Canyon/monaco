@@ -238,9 +238,9 @@ enum SignInJourney {
         recorder.step(S.s3p5) {
             app.dismissPushPrePromptIfShown()
             openSettings(app, step: S.s3p5.id)
-            app.scrollIntoReach(row)
+            app.element("settings-privacy").tap()
             XCTAssertTrue(
-                row.waitForExistence(timeout: 15), "\(S.s3p5.id): no 'Sign out of all devices' row in Settings")
+                row.waitForExistence(timeout: 15), "\(S.s3p5.id): no 'Sign out of all devices' row in Privacy")
             row.tap()
             XCTAssertTrue(confirm.waitForExistence(timeout: 5), "\(S.s3p5.id): the row did not ask to confirm")
             XCTAssertTrue(

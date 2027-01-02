@@ -2,7 +2,7 @@ import XCTest
 
 enum ProfileOverviewJourney {
     static let id = "profile/overview"
-    static let version = 17
+    static let version = 18
 
     static let signOutTitle = "Sign out of Monaco?"
     static let signOutMessage =
@@ -141,7 +141,8 @@ enum ProfileOverviewJourney {
             let settings = app.element("profile-settings-row")
             settings.tap()
             XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "S4.1: Settings did not open")
-            app.scrollIntoReach(advanced)
+            app.element("settings-privacy").tap()
+            XCTAssertTrue(advanced.waitForExistence(timeout: 10), "S4.1: no 'Block explorers' row in Privacy")
             XCTAssertTrue(
                 advanced.label.contains("Block explorers"),
                 "S4.1: the row reads '\(advanced.label)', not 'Block explorers'")
@@ -216,8 +217,8 @@ enum ProfileOverviewJourney {
         }
 
         recorder.step("S6.3", "ask to sign out of all devices") {
-            app.scrollIntoReach(everywhere)
-            XCTAssertTrue(everywhere.waitForExistence(timeout: 5), "S6.3: no 'Sign out of all devices' row in Settings")
+            app.element("settings-privacy").tap()
+            XCTAssertTrue(everywhere.waitForExistence(timeout: 5), "S6.3: no 'Sign out of all devices' row in Privacy")
             everywhere.tap()
             XCTAssertTrue(everywhereConfirm.waitForExistence(timeout: 5), "S6.3: the row did not ask to confirm")
             XCTAssertTrue(
@@ -235,7 +236,8 @@ enum ProfileOverviewJourney {
             XCTAssertTrue(
                 everywhereConfirm.waitForNonExistence(timeout: 5), "S6.4: 'Stay signed in' did not close the confirm")
             XCTAssertTrue(
-                app.navigationBars["Settings"].exists, "S6.4: Settings is gone after the confirm closed")
+                app.navigationBars["Privacy"].exists, "S6.4: Privacy is gone after the confirm closed")
+            app.tapBack()
         }
 
         recorder.step("S6.5", "sign out") {
