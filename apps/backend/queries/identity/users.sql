@@ -46,3 +46,7 @@ UPDATE users SET push_off = @kinds::text[]::push_kind[], updated_at = now() WHER
 
 -- name: ListPushOff :many
 SELECT id, push_off::text[] AS push_off FROM users WHERE id = ANY(@ids::uuid[]);
+
+-- name: GetMe :one
+SELECT u.id, u.handle, u.display_name, u.photo_key, w.address
+FROM users u JOIN wallets w ON w.user_id = u.id WHERE u.id = @id AND u.deleted_at IS NULL;

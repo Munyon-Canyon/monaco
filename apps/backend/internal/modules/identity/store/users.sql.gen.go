@@ -25,6 +25,32 @@ func (q *Queries) BanUser(ctx context.Context, id uuid.UUID) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
+const getMe = `-- name: GetMe :one
+SELECT u.id, u.handle, u.display_name, u.photo_key, w.address
+FROM users u JOIN wallets w ON w.user_id = u.id WHERE u.id = $1 AND u.deleted_at IS NULL
+`
+
+type GetMeRow struct {
+	ID          uuid.UUID
+	Handle      pgtype.Text
+	DisplayName string
+	PhotoKey    pgtype.Text
+	Address     string
+}
+
+func (q *Queries) GetMe(ctx context.Context, id uuid.UUID) (GetMeRow, error) {
+	row := q.db.QueryRow(ctx, getMe, id)
+	var i GetMeRow
+	err := row.Scan(
+		&i.ID,
+		&i.Handle,
+		&i.DisplayName,
+		&i.PhotoKey,
+		&i.Address,
+	)
+	return i, err
+}
+
 const getUserByHandle = `-- name: GetUserByHandle :one
 SELECT id, handle, display_name, photo_key, is_admin, banned_at, deleted_at, created_at
 FROM users WHERE handle = $1::text
