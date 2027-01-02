@@ -65,7 +65,7 @@ func newWorld(t *testing.T) *world {
 		now: time.Unix(1_800_000_000, 0),
 	}
 	w.module = cabal.New(cabal.Deps{
-		UoW: w.uow, Sessions: w.people, People: w.people, Admins: w.people, Blocks: w.blocks,
+		UoW: w.uow, Authenticate: w.people.Authenticate, People: w.people, Admins: w.people, Blocks: w.blocks,
 		Wallets: apptest.Wallets{}, PotWallets: w.pots, Treasury: w.treasury, Pictures: w.pictures,
 		GlobalPause: apptest.GlobalPause{}, Log: slog.New(slog.DiscardHandler),
 		Now: func() time.Time { return w.now },

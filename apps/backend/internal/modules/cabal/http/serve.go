@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -11,17 +12,17 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/cabal/app"
-	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/idem"
 )
 
 type API struct {
-	App      app.App
-	Sessions identity.Sessions
-	Idem     *idem.Store
-	Log      *slog.Logger
+	App  app.App
+	Idem *idem.Store
+	Log  *slog.Logger
+
+	Authenticate func(ctx context.Context, token string) (uuid.UUID, error)
 }
 
 type errorResponse struct {
@@ -73,7 +74,7 @@ func (a API) authenticate(r *http.Request) (uuid.UUID, error) {
 	if err != nil {
 		return uuid.Nil, err
 	}
-	return a.Sessions.Authenticate(r.Context(), token)
+	return a.Authenticate(r.Context(), token)
 }
 
 func (a API) run(w http.ResponseWriter, r *http.Request, userID uuid.UUID, run action) {

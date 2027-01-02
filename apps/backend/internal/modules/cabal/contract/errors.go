@@ -15,7 +15,6 @@ const (
 	InviteExpired              errs.Code = "InviteExpired"
 	LeaveHoldsShares           errs.Code = "LeaveHoldsShares"
 	LeaveLastMemberPotNotEmpty errs.Code = "LeaveLastMemberPotNotEmpty"
-	PriceUnavailable           errs.Code = "PriceUnavailable"
 	AlreadyPaused              errs.Code = "AlreadyPaused"
 	NoOpsPause                 errs.Code = "NoOpsPause"
 	JoinCodeUnknown            errs.Code = "JoinCodeUnknown"

@@ -10,6 +10,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/cabal/domain"
 	"github.com/monaco/monaco/apps/backend/internal/modules/cabal/store"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
@@ -43,7 +44,7 @@ func (a App) LeaveCabal(ctx context.Context, cabalID, userID, successorID uuid.U
 func (a App) requireCashedOut(ctx context.Context, tx *db.Tx, member store.GetMemberRow) error {
 	stake, err := a.Treasury.Stake(ctx, tx, member.CabalID, member.UserID)
 	if errs.ClassOf(err) == errs.Unavailable {
-		return errs.WrapCode(err, errs.Unavailable, contract.PriceUnavailable, "value the stake")
+		return errs.WrapCode(err, errs.Unavailable, market.PriceUnavailable, "value the stake")
 	}
 	if err != nil {
 		return errs.Wrap(err, "value the stake")

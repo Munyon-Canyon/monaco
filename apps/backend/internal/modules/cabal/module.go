@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/monaco/monaco/apps/backend/internal/modules/cabal/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	cabalhttp "github.com/monaco/monaco/apps/backend/internal/modules/cabal/http"
@@ -17,7 +19,6 @@ import (
 
 type Deps struct {
 	UoW         *db.UnitOfWork
-	Sessions    identity.Sessions
 	People      identity.People
 	Admins      identity.Admins
 	Blocks      identity.Blocks
@@ -28,6 +29,8 @@ type Deps struct {
 	GlobalPause app.GlobalPause
 	Log         *slog.Logger
 	Now         func() time.Time
+
+	Authenticate func(ctx context.Context, token string) (uuid.UUID, error)
 }
 
 type Module struct {
@@ -45,7 +48,7 @@ func New(d Deps) Module {
 		PotWallets: d.PotWallets, Treasury: d.Treasury, Pictures: d.Pictures, GlobalPause: d.GlobalPause,
 		Guesses: app.NewGuessLimit(d.Now),
 	}
-	api := cabalhttp.API{App: a, Sessions: d.Sessions, Idem: idem.NewStore(d.UoW, d.Now), Log: d.Log}
+	api := cabalhttp.API{App: a, Authenticate: d.Authenticate, Idem: idem.NewStore(d.UoW, d.Now), Log: d.Log}
 	return Module{
 		Routes: api.Routes(),
 		Consumers: map[string]func(ctx context.Context, tx *db.Tx, event events.Event) error{

@@ -23,6 +23,23 @@ func (q *Queries) DeleteDevice(ctx context.Context, token string) (int64, error)
 	return result.RowsAffected(), nil
 }
 
+const deleteOwnDevice = `-- name: DeleteOwnDevice :execrows
+DELETE FROM device_tokens WHERE token = $1 AND user_id = $2
+`
+
+type DeleteOwnDeviceParams struct {
+	Token  string
+	UserID uuid.UUID
+}
+
+func (q *Queries) DeleteOwnDevice(ctx context.Context, arg DeleteOwnDeviceParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOwnDevice, arg.Token, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteUserDevices = `-- name: DeleteUserDevices :execrows
 DELETE FROM device_tokens WHERE user_id = $1
 `
