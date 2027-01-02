@@ -49,6 +49,7 @@ jobs:
             echo "DERIVED_DATA_IMAGE=$work/derived-data-image/DerivedData.sparseimage"
           } >> "$GITHUB_ENV"
           if [[ "${{ inputs.boot }}" != late ]]; then
+            if [[ "${{ inputs.boot }}" == slim ]]; then export SLIM_SIM=1; fi
             nohup scripts/ci/start-ios-sim.sh "$RUNNER_TEMP" > "$RUNNER_TEMP/simctl-boot.log" 2>&1 &
           fi
           nohup bash -c 'while :; do date -u +%T; uptime; ps -Aceo pcpu,comm -r | head -9; sleep 10; done' > "$RUNNER_TEMP/probe.log" 2>&1 &
@@ -163,7 +164,7 @@ jobs:
       - name: Run MonacoTests
         run: |
           if [[ "${{ inputs.boot }}" == late ]]; then scripts/ci/start-ios-sim.sh "$RUNNER_TEMP"; fi
-          scripts/ci/run-monaco-tests.sh
+          MONACO_IOS_SIM_WAIT=900 scripts/ci/run-monaco-tests.sh
 
       - name: Probe
         if: always()
