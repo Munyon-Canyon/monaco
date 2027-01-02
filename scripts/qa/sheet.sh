@@ -29,7 +29,7 @@ primary="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
 out="$primary/.build/sheets/${root##*/}"
 [[ "$expected" != "$out" ]] || { echo "sheet: copy the earlier run first, this run overwrites $out" >&2; exit 2; }
 mkdir -p "$out"
-rm -f "$out"/*.png "$out"/diff/*.png "$out/report.txt" "$out/index.html"
+rm -f "$out"/*.png "$out"/diff/*.png "$out/report.txt" "$out/results.txt" "$out/index.html"
 
 app=.build/DerivedData/Build/Products/Debug-iphonesimulator/Monaco.app
 [[ -d "$app" ]] || { echo "sheet: no app, run scripts/ios-build first" >&2; exit 1; }
@@ -51,10 +51,10 @@ xcrun simctl install "$udid" "$app"
 bundle="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
 xcrun simctl launch --console --terminate-running-process "$udid" "$bundle" -MonacoSheetOnly "$1" \
   -MonacoSheetOut "$out" -MonacoSheetManifest "$root/scripts/qa/sample-screens.txt" > "$out/test.log" 2>&1 || true
-grep '^sheet:' "$out/test.log" || true
-grep -qE '^sheet: [1-9][0-9]* drawn, 0 failed' "$out/test.log" || { echo "sheet: failed, see $out/test.log" >&2; exit 1; }
+cat "$out/results.txt" 2>/dev/null || true
+grep -qsE '^sheet: [1-9][0-9]* drawn, 0 failed' "$out/results.txt" || { echo "sheet: failed, see $out/results.txt and $out/test.log" >&2; exit 1; }
 status=0
-grep 'still moving' "$out/test.log" > "$out/report.txt" || true
+grep 'still moving' "$out/results.txt" > "$out/report.txt" || true
 if [[ -n "$expected" ]]; then "$tool" "$expected" "$out" "$out/diff" | tee -a "$out/report.txt" || status=$?; fi
 {
   echo "<body style='background:#111;color:#eee;font:14px sans-serif'><h1>${root##*/}</h1><pre>$(sed 's/&/\&amp;/g; s/</\&lt;/g' "$out/report.txt")</pre>"
