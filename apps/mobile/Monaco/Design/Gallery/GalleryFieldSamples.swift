@@ -1,4 +1,5 @@
 #if DEBUG
+import MonacoCore
 import SwiftUI
 
 struct GalleryFieldSamples: View {
@@ -9,12 +10,21 @@ struct GalleryFieldSamples: View {
     @State private var thesis = "Mostly semis, nothing before earnings."
     @State private var ready = "123"
     @State private var rejected = "123456"
+    @State private var phone = "5551234567"
+    @State private var country = DialCountry.unitedStates
 
     var body: some View {
         GalleryGroup(title: "Fields") {
             VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
                 search
                 text
+                GalleryCase(caption: "Question page") {
+                    MonacoAskTitle("What\u{2019}s your\nnumber?")
+                }
+                GalleryCase(caption: "Phone number") {
+                    PhoneNumberField(
+                        number: $phone, country: $country, isFocused: false, identifier: "gallery-phone", focus: {})
+                }
                 GalleryCase(caption: "OTP, ready") {
                     OTPCodeField(
                         code: $ready, isFocused: false, identifier: "gallery-otp-ready", focus: {},

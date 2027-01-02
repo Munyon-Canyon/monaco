@@ -19,6 +19,7 @@ struct SessionGateView: View {
     @State private var onboardingCursor = OnboardingCursor.start
     @State private var contactsPromptSeen = true
     @State private var newAccountConfirmed = true
+    @State private var pushStepPending = false
 
     private var debugDetail: String? {
         #if DEBUG
@@ -63,6 +64,7 @@ struct SessionGateView: View {
         .onChange(of: session.profile?.userID, initial: true) { _, userID in
             contactsPromptSeen = userID.map { FirstRunGate.contactsPromptSeen(userID: $0) } ?? true
             newAccountConfirmed = userID.map { FirstRunGate.newAccountConfirmed(userID: $0) } ?? true
+            pushStepPending = userID.map { FirstRunGate.pushStepPending(userID: $0) } ?? false
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
@@ -101,11 +103,17 @@ struct SessionGateView: View {
         }
     }
 
+    private func setPushStepPending(_ isPending: Bool, userID: String) {
+        FirstRunGate.setPushStepPending(isPending, userID: userID)
+        pushStepPending = isPending
+    }
+
     @ViewBuilder
     private func routed(_ profile: SessionProfile) -> some View {
         let destination = FirstRunGate.destination(
             for: profile, onboardingCursor: onboardingCursor, contactsPromptSeen: contactsPromptSeen,
-            connectX: AppFeatures.current.connectX, newAccountConfirmed: newAccountConfirmed)
+            connectX: AppFeatures.current.connectX, newAccountConfirmed: newAccountConfirmed,
+            pushStepPending: pushStepPending)
         let advance = { onboardingCursor = onboardingCursor.advanced(past: destination) }
         switch destination {
         case .session: SessionGateSkeleton()
@@ -116,7 +124,15 @@ struct SessionGateView: View {
                     newAccountConfirmed = true
                 })
             }
-        case .handle: NavigationStack { HandleStepView(onContinue: advance) }
+        case .handle:
+            NavigationStack {
+                HandleStepView(onContinue: {
+                    if HandleInput.stepReason(for: profile) == .firstRun {
+                        setPushStepPending(true, userID: profile.userID)
+                    }
+                    advance()
+                })
+            }
         case .phone: NavigationStack { PhoneStepView(onContinue: advance) }
         case .socials: NavigationStack { SocialsStepView(onContinue: advance) }
         case .findFriends:
@@ -126,6 +142,12 @@ struct SessionGateView: View {
                     contactsPromptSeen = true
                 })
                 .navigationDestination(for: AnyAppRoute.self) { $0.destination() }
+            }
+        case .notifications:
+            NavigationStack {
+                PushStepView(prompt: environment.pushPrePrompt) {
+                    setPushStepPending(false, userID: profile.userID)
+                }
             }
         case .restricted(.banned): RestrictedAccountView()
         case .app(let restricted):

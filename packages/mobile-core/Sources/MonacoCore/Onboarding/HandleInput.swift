@@ -35,13 +35,11 @@ public enum HandleStatus: Equatable, Sendable {
 public enum HandleStepReason: Equatable, Sendable {
     case firstRun
     case revoked
-    case edit
 
-    public var subtext: String {
+    public var subtext: String? {
         switch self {
-        case .firstRun: HandleCopy.firstRunSubtext
+        case .firstRun: nil
         case .revoked: HandleCopy.revokedSubtext
-        case .edit: HandleCopy.editSubtext
         }
     }
 }
@@ -103,11 +101,7 @@ public enum HandleInput {
 }
 
 public enum HandleCopy {
-    public static let firstRunSubtext = "This is how people find you on Monaco."
     public static let revokedSubtext = "Your handle was removed. Pick a new one."
-    public static let editTitle = "Change your handle"
-    public static let editSubtext = "You can change your handle once every 30 days."
-    public static let save = "Save"
     public static let changeConfirm = "Change handle"
     public static let cancel = "Cancel"
     public static let taken = "That handle is taken."
@@ -120,7 +114,6 @@ public enum HandleCopy {
     public static let checkFailed = "Couldn't check that handle."
     public static let tryAgain = "Try again"
     public static let saving = "Saving…"
-    public static let updated = "Handle updated."
 
     public static func changeTitle(to handle: String) -> String {
         "Change your handle to @\(handle)?"
