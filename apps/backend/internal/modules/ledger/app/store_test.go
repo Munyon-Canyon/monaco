@@ -14,6 +14,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract/ledgertest"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
+	"github.com/monaco/monaco/apps/backend/internal/testkit"
 )
 
 func requireCode(t *testing.T, err error, want errs.Code) {
@@ -36,7 +37,7 @@ func (w *world) openWithdrawal() contract.Op {
 
 func TestAReusedKeyNeverAnswersForADifferentRequest(t *testing.T) {
 	t.Parallel()
-	w := newWorld(t, newDatabase(t))
+	w := newWorld(t, db.New(testkit.DB(t)))
 	first := contract.OpenOp{
 		Kind: contract.OpWithdraw, Status: contract.Created, RequestKey: w.key("k"), UserID: w.alice,
 		Asset: usdc, Amount: contract.NewAmount(1_000_000), Destination: "address-1",
@@ -74,7 +75,7 @@ func TestAReusedKeyNeverAnswersForADifferentRequest(t *testing.T) {
 
 func TestWithdrawalsRacingForTheSameCashNeverOverdraw(t *testing.T) {
 	t.Parallel()
-	w := newWorld(t, newDatabase(t))
+	w := newWorld(t, db.New(testkit.DB(t)))
 	must(t, w.deposit(t.Context(), "cash", w.alice, 1_000))
 	amount := contract.NewAmount(400)
 	errsByRunner := race(8, func(i int) error {
@@ -110,13 +111,15 @@ func race(runners int, run func(i int) error) []error {
 
 func TestWorkersRacingOnOneRequestPayOnce(t *testing.T) {
 	t.Parallel()
-	w := newWorld(t, newDatabase(t))
+	w := newWorld(t, db.New(testkit.DB(t)))
 	must(t, w.deposit(t.Context(), "cash", w.alice, 5_000))
+	w.isClockHeld = true
 	for _, err := range race(8, func(int) error { return w.withdraw(t.Context(), "once", w.alice, 1_000) }) {
 		if code := errs.CodeOf(err); err != nil && code != contract.LeaseLost {
 			t.Error(err)
 		}
 	}
+	w.isClockHeld = false
 	must(t, w.withdraw(t.Context(), "once", w.alice, 1_000))
 	if w.chain.landedCount() != 1 {
 		t.Fatalf("%d transfers landed", w.chain.landedCount())
@@ -129,7 +132,7 @@ func TestWorkersRacingOnOneRequestPayOnce(t *testing.T) {
 
 func TestALiveLeaseKeepsOtherSignersOutAndAStolenOneCannotSave(t *testing.T) {
 	t.Parallel()
-	w := newWorld(t, newDatabase(t))
+	w := newWorld(t, db.New(testkit.DB(t)))
 	ctx := t.Context()
 	must(t, w.deposit(ctx, "cash", w.alice, 5_000))
 	op := w.openWithdrawal()
@@ -173,7 +176,7 @@ func TestALiveLeaseKeepsOtherSignersOutAndAStolenOneCannotSave(t *testing.T) {
 
 func TestPostRefusesWhatWouldBreakTheBook(t *testing.T) {
 	t.Parallel()
-	w := newWorld(t, newDatabase(t))
+	w := newWorld(t, db.New(testkit.DB(t)))
 	ctx := t.Context()
 	must(t, w.deposit(ctx, "cash", w.alice, 5_000))
 	op := w.openWithdrawal()
@@ -208,7 +211,7 @@ func TestPostRefusesWhatWouldBreakTheBook(t *testing.T) {
 
 func TestStatusesFollowTheLifecycleOfTheirKind(t *testing.T) {
 	t.Parallel()
-	w := newWorld(t, newDatabase(t))
+	w := newWorld(t, db.New(testkit.DB(t)))
 	ctx := t.Context()
 	must(t, w.deposit(ctx, "cash", w.alice, 5_000))
 	op := w.openWithdrawal()
@@ -244,7 +247,7 @@ func TestStatusesFollowTheLifecycleOfTheirKind(t *testing.T) {
 
 func TestASlowTransferIsNotReplacedBeforeItsExpiryIsProven(t *testing.T) {
 	t.Parallel()
-	w := newWorld(t, newDatabase(t))
+	w := newWorld(t, db.New(testkit.DB(t)))
 	ctx := t.Context()
 	must(t, w.deposit(ctx, "cash", w.alice, 5_000))
 	w.chain.fates = []fate{isDropped}
@@ -294,7 +297,7 @@ func TestASlowTransferIsNotReplacedBeforeItsExpiryIsProven(t *testing.T) {
 
 func TestAnUnreachableChainNeverEndsATransfer(t *testing.T) {
 	t.Parallel()
-	w := newWorld(t, newDatabase(t))
+	w := newWorld(t, db.New(testkit.DB(t)))
 	ctx := t.Context()
 	must(t, w.deposit(ctx, "cash", w.alice, 5_000))
 	w.chain.outage = errs.New(errs.Unavailable, "rpc down")
@@ -317,7 +320,7 @@ func TestAnUnreachableChainNeverEndsATransfer(t *testing.T) {
 
 func TestARejectionWithNoReasonStillReleasesTheMoney(t *testing.T) {
 	t.Parallel()
-	w := newWorld(t, newDatabase(t))
+	w := newWorld(t, db.New(testkit.DB(t)))
 	must(t, w.deposit(t.Context(), "cash", w.alice, 5_000))
 	w.chain.fates = []fate{isRejected}
 	must(t, w.withdraw(t.Context(), "w", w.alice, 1_000))
@@ -328,7 +331,7 @@ func TestARejectionWithNoReasonStillReleasesTheMoney(t *testing.T) {
 
 func TestAnOpWithALiveTransactionCannotBeEndedOrForgotten(t *testing.T) {
 	t.Parallel()
-	w := newWorld(t, newDatabase(t))
+	w := newWorld(t, db.New(testkit.DB(t)))
 	ctx := t.Context()
 	must(t, w.deposit(ctx, "cash", w.alice, 5_000))
 	op := w.openWithdrawal()
@@ -355,7 +358,7 @@ func TestAnOpWithALiveTransactionCannotBeEndedOrForgotten(t *testing.T) {
 
 func TestFindersAnswerWhatTheMoneyModulesAsk(t *testing.T) {
 	t.Parallel()
-	w := newWorld(t, newDatabase(t))
+	w := newWorld(t, db.New(testkit.DB(t)))
 	ctx := t.Context()
 	must(t, w.deposit(ctx, "cash", w.alice, 5_000))
 	must(t, w.fund(ctx, "fund", w.alice, 4_000))
@@ -411,7 +414,7 @@ func TestFindersAnswerWhatTheMoneyModulesAsk(t *testing.T) {
 
 func TestAWalletHasOneLiveTopUp(t *testing.T) {
 	t.Parallel()
-	w := newWorld(t, newDatabase(t))
+	w := newWorld(t, db.New(testkit.DB(t)))
 	ctx := t.Context()
 	save := func(signature string) (id uuid.UUID, err error) {
 		err = w.uow.Do(ctx, func(tx *db.Tx) error {
@@ -446,7 +449,7 @@ func TestAWalletHasOneLiveTopUp(t *testing.T) {
 
 func TestProblemsFindsEveryKindOfDamage(t *testing.T) {
 	t.Parallel()
-	w := newWorld(t, newDatabase(t))
+	w := newWorld(t, db.New(testkit.FreshDB(t)))
 	ctx := t.Context()
 	must(t, w.deposit(ctx, "cash", w.alice, 5_000))
 	must(t, w.fund(ctx, "fund", w.alice, 1_000))
@@ -481,7 +484,7 @@ func TestProblemsFindsEveryKindOfDamage(t *testing.T) {
 
 func TestProblemsFindsADriftedBalance(t *testing.T) {
 	t.Parallel()
-	w := newWorld(t, newDatabase(t))
+	w := newWorld(t, db.New(testkit.DB(t)))
 	must(t, w.deposit(t.Context(), "cash", w.alice, 5_000))
 	_, err := w.uow.Exec(t.Context(), "UPDATE balances SET amount = amount + 1 WHERE account = 'wallet'")
 	must(t, err)

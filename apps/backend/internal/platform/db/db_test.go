@@ -11,6 +11,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db/sqlc"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
+	"github.com/monaco/monaco/apps/backend/internal/testkit"
 )
 
 type paid struct{ Cents int }
@@ -42,7 +43,7 @@ func unpublished(ctx context.Context, t *testing.T, q db.Querier) []sqlc.Event {
 
 func TestAnEventExistsOnlyIfItsTransactionCommitted(t *testing.T) {
 	t.Parallel()
-	uow := newDatabase(t)
+	uow := db.New(testkit.DB(t))
 	refused := errors.New("refused")
 	if err := uow.Do(t.Context(), func(tx *db.Tx) error {
 		emitPaid(t, tx)
@@ -68,7 +69,7 @@ func TestAnEventExistsOnlyIfItsTransactionCommitted(t *testing.T) {
 
 func TestLocksAreTakenCabalFirstAndOnePerClass(t *testing.T) {
 	t.Parallel()
-	uow := newDatabase(t)
+	uow := db.New(testkit.DB(t))
 	cabal, user := uuid.New(), uuid.New()
 	type step struct {
 		class db.LockClass
@@ -100,7 +101,7 @@ func TestLocksAreTakenCabalFirstAndOnePerClass(t *testing.T) {
 
 func TestALockHoldsOthersOutUntilCommit(t *testing.T) {
 	t.Parallel()
-	uow := newDatabase(t)
+	uow := db.New(testkit.DB(t))
 	cabal := uuid.New()
 	entered := make(chan struct{})
 	err := uow.Do(t.Context(), func(tx *db.Tx) error {

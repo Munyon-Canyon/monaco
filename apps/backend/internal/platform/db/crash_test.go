@@ -12,11 +12,12 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db/sqlc"
 	"github.com/monaco/monaco/apps/backend/internal/platform/faultpoint"
+	"github.com/monaco/monaco/apps/backend/internal/testkit"
 )
 
 func TestACrashBeforeCommitLeavesNothingAndStopsTheProcess(t *testing.T) {
 	t.Parallel()
-	uow := newDatabase(t)
+	uow := db.New(testkit.DB(t))
 	ctx, _ := faultpoint.Arm(t.Context(), faultpoint.BeforeCommit, 1)
 	emit := func(tx *db.Tx) error {
 		emitPaid(t, tx)
@@ -34,7 +35,7 @@ func TestACrashBeforeCommitLeavesNothingAndStopsTheProcess(t *testing.T) {
 
 func TestACrashAfterPublishRepublishesTheSameEventID(t *testing.T) {
 	t.Parallel()
-	uow := newDatabase(t)
+	uow := db.New(testkit.DB(t))
 	if err := uow.Do(t.Context(), func(tx *db.Tx) error {
 		emitPaid(t, tx)
 		return nil

@@ -62,6 +62,9 @@ func (w *world) drive(ctx context.Context, opID uuid.UUID, flow contract.Flow) (
 		if op.Status != contract.Submitted && !domain.CanSign(op.Kind, op.Status) {
 			return op, nil
 		}
+		if w.isClockHeld {
+			continue
+		}
 		w.chain.advance(100)
 		w.wait(31 * time.Second)
 		if _, err := w.uow.Exec(
@@ -71,6 +74,9 @@ func (w *world) drive(ctx context.Context, opID uuid.UUID, flow contract.Flow) (
 		); err != nil {
 			return contract.Op{}, err
 		}
+	}
+	if w.isClockHeld {
+		return contract.Op{}, nil
 	}
 	return contract.Op{}, notQuiet()
 }

@@ -9,6 +9,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
+	"github.com/monaco/monaco/apps/backend/internal/platform/db"
+	"github.com/monaco/monaco/apps/backend/internal/testkit"
 )
 
 func must(t *testing.T, err error) {
@@ -20,7 +22,7 @@ func must(t *testing.T, err error) {
 
 func TestFlowMain(t *testing.T) {
 	t.Parallel()
-	w := newWorld(t, newDatabase(t))
+	w := newWorld(t, db.New(testkit.DB(t)))
 	ctx := t.Context()
 	must(t, w.deposit(ctx, "deposit-a", w.alice, 10_000))
 	must(t, w.deposit(ctx, "deposit-b", w.bob, 10_000))

@@ -10,7 +10,9 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
+	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
+	"github.com/monaco/monaco/apps/backend/internal/testkit"
 )
 
 const (
@@ -41,7 +43,7 @@ func runRandomSequences(t *testing.T, attemptFor func(*rand.Rand) attempt) {
 
 func runRandomShard(t *testing.T, shard uint64, attemptFor func(*rand.Rand) attempt) {
 	t.Helper()
-	uow := newDatabase(t)
+	uow := db.New(testkit.DB(t))
 	done, refused := map[string]int{}, 0
 	for sequence := range uint64(sequencesEach) {
 		seed := shard*sequencesEach + sequence

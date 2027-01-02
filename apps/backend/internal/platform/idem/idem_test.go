@@ -12,8 +12,10 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/idem"
+	"github.com/monaco/monaco/apps/backend/internal/testkit"
 )
 
 type server struct {
@@ -29,7 +31,7 @@ type server struct {
 
 func newServer(t *testing.T) *server {
 	t.Helper()
-	uow := newDatabase(t)
+	uow := db.New(testkit.DB(t))
 	var user uuid.UUID
 	var now time.Time
 	err := uow.QueryRow(t.Context(), "INSERT INTO users (privy_user_id) VALUES ('p') RETURNING id, now()").

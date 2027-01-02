@@ -44,6 +44,8 @@ type world struct {
 	unspent   int64
 	isPriced  bool
 	deposited map[string]bool
+
+	isClockHeld bool
 }
 
 func newWorld(t *testing.T, uow *db.UnitOfWork) *world {
@@ -236,4 +238,11 @@ func emit(ctx context.Context, tx *db.Tx, op contract.Op, what string) error {
 	}
 	_, err = tx.Emit(ctx, event)
 	return err
+}
+
+func newName(t *testing.T, q db.Querier) string {
+	t.Helper()
+	var name string
+	must(t, q.QueryRow(t.Context(), "SELECT gen_random_uuid()::text").Scan(&name))
+	return name
 }

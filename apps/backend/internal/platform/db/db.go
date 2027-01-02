@@ -32,8 +32,10 @@ func Open(ctx context.Context, dsn string) (*UnitOfWork, error) {
 		pool.Close()
 		return nil, errs.WrapCode(err, errs.Unavailable, errs.Unavailable, "reach database")
 	}
-	return &UnitOfWork{Querier: pool, pool: pool}, nil
+	return New(pool), nil
 }
+
+func New(pool *pgxpool.Pool) *UnitOfWork { return &UnitOfWork{Querier: pool, pool: pool} }
 
 func (u *UnitOfWork) Close() { u.pool.Close() }
 

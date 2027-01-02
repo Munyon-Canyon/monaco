@@ -12,6 +12,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/faultpoint"
+	"github.com/monaco/monaco/apps/backend/internal/testkit"
 )
 
 func ledgerPoints() []faultpoint.Point {
@@ -83,7 +84,7 @@ func TestEveryCrashPointConvergesToTheUncrashedOutcome(t *testing.T) {
 	for _, c := range crashCases() {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			uow := newDatabase(t)
+			uow := db.New(testkit.DB(t))
 			want := c.prepare(t, uow).finish(c)
 			crashes := map[faultpoint.Point]int{}
 			for _, point := range ledgerPoints() {
