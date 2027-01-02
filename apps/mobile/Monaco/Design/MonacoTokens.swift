@@ -132,7 +132,7 @@ extension MonacoMaterial {
         floor: Color(hex: 0x000000, alpha: 0.35))
     static let carved = MonacoMaterial(
         fill: [],
-        base: Color(hex: 0x0B0906),
+        base: Color(hex: 0x1B1711),
         floor: Color(hex: 0xFFF9EC, alpha: 0.13))
     static let icon = MonacoMaterial(
         fill: [

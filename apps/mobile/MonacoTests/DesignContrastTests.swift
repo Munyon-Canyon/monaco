@@ -134,7 +134,9 @@ private struct Pair {
 }
 
 struct MonacoContrastTests {
-    private static let surfaces: [Color] = [MonacoTheme.canvas, MonacoTheme.surface, MonacoTheme.surfaceSunken]
+    private static let surfaces: [Color] = [
+        MonacoTheme.canvas, MonacoTheme.surface, MonacoTheme.surfaceSunken, MonacoMaterial.carved.base ?? .white,
+    ]
 
     @Test func adaptiveColorsResolveOnTheSwiftUIRendererQueue() async {
         let canvas = MonacoTheme.canvas
