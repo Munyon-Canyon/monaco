@@ -189,8 +189,10 @@ private struct ProposePickStockContent: View {
     }
 
     @ViewBuilder private func browse(_ model: MonacoCore.StocksTabModel) -> some View {
-        rail("Popular", "propose-popular", model.stocks.rows)
-        rail("Big movers today", "propose-movers", model.movers)
+        if !model.all.rows.isEmpty {
+            rail("Popular", "propose-popular", model.stocks.rows)
+            rail("Big movers today", "propose-movers", model.movers)
+        }
         VStack(alignment: .leading, spacing: 0) {
             MonacoSectionHeader("All stocks").padding(.horizontal, MonacoTheme.Space.gutter)
             if !model.all.rows.isEmpty {
