@@ -9,7 +9,6 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/db/sqlc"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
-	"github.com/monaco/monaco/apps/backend/internal/platform/faultpoint"
 )
 
 type Consumer struct {
@@ -40,13 +39,14 @@ func HandlerFirst(
 	return Consumer{Name: name, Events: types, deliver: func(
 		ctx context.Context, uow *db.UnitOfWork, event events.Envelope, attempt int32,
 	) error {
+		_, err := FindDead(ctx, uow, name, event.ID)
+		if errs.CodeOf(err) != errs.NotFound {
+			return err
+		}
 		if err := handle(ctx, event); err != nil {
 			return err
 		}
-		if err := faultpoint.Hit(ctx, faultpoint.AfterPublish); err != nil {
-			return err
-		}
-		_, err := recordDone(ctx, uow, name, event.ID, attempt)
+		_, err = recordDone(ctx, uow, name, event.ID, attempt)
 		return err
 	}}
 }

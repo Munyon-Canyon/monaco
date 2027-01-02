@@ -4,23 +4,14 @@ VALUES (coalesce(sqlc.narg(id)::uuid, gen_random_uuid()), @type, @version, @subj
 ON CONFLICT (id) DO NOTHING
 RETURNING id;
 
--- name: ListUndeliveredEvents :many
-SELECT * FROM events e
-WHERE e.published_at IS NULL AND e.type = ANY(@types::text[]) AND e.id <> ALL(@waiting_ids::uuid[])
-  AND NOT EXISTS (SELECT 1 FROM event_deliveries d WHERE d.consumer = @consumer AND d.event_id = e.id)
-ORDER BY e.occurred_at, e.id LIMIT @max_rows;
+-- name: ListUnpublishedEvents :many
+SELECT sqlc.embed(e), e.xmin::text AS revision FROM events e
+WHERE e.published_at IS NULL ORDER BY e.occurred_at, e.id LIMIT @max_rows;
 
--- name: LockPublishing :exec
-SELECT pg_advisory_xact_lock(hashtextextended('bus.publish', 0));
-
--- name: MarkDeliveredEventsPublished :execrows
-WITH subscriptions AS (SELECT unnest(@consumers::text[]) AS consumer, unnest(@types::text[]) AS type)
+-- name: MarkEventsPublished :execrows
 UPDATE events e SET published_at = now()
-WHERE e.published_at IS NULL AND NOT EXISTS (
-  SELECT 1 FROM subscriptions s
-  WHERE s.type = e.type
-    AND NOT EXISTS (SELECT 1 FROM event_deliveries d WHERE d.consumer = s.consumer AND d.event_id = e.id)
-);
+FROM (SELECT unnest(@ids::uuid[]) AS id, unnest(@revisions::text[]) AS revision) sent
+WHERE e.id = sent.id AND e.xmin::text = sent.revision AND e.published_at IS NULL;
 
 -- name: SweepPublishedEvents :execrows
 DELETE FROM events

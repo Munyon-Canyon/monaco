@@ -48,7 +48,7 @@ Flows with an `ops:` trigger are documented in the owning module's page.
 - **Money.** `RefundFundTransfer` (treasury, TRE3), `ForceResolveSwap` (trading, flow 48). Owned by the money modules.
 - **Market and push.** `BackfillPrices` (flow 50), `SendTestPush` (flow 24).
 - **People.** Dev-user pool: create and delete dev users for agent QA (IDE3, identity). `admin grant <handle>` and `admin revoke <handle>` set `users.is_admin` through `identity/contract.Users.SetAdmin`.
-- **Platform.** `migrate`, `bus apply` (creates the NATS streams and consumers).
+- **Platform.** `migrate`. The worker creates the NATS stream and consumers when it starts.
 
 ## Contract
 
