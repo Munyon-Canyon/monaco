@@ -12,7 +12,7 @@ struct ProposeAmountKeypadTests {
     @Test(.timeLimit(.minutes(1)))
     func theTitleNamesTheTrade() async throws {
         let trades: [(MonacoCore.ProposeTrade?, String)] = [
-            (nil, "Buy Alphabet"), (.sell(Self.holding), "Sell Alphabet"),
+            (nil, "Buy GOOGL"), (.sell(Self.holding), "Sell GOOGL"),
         ]
         for (trade, title) in trades {
             let (window, _) = try Self.window(trade: trade)

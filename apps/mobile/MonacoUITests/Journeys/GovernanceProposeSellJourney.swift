@@ -2,7 +2,7 @@ import XCTest
 
 enum GovernanceProposeSellJourney {
     static let id = "governance/propose-sell"
-    static let version = 9
+    static let version = 10
 
     static func recorder() -> JourneyRecorder {
         JourneyRecorder(journey: id, version: version)
@@ -18,17 +18,16 @@ enum GovernanceProposeSellJourney {
             buy.openCabalAsVoter(app, name, step: "S1.1")
         }
 
-        recorder.step("S1.2", "the chooser offers a sell") {
+        recorder.step("S1.2", "Propose offers Buy and Sell") {
             buy.openChooser(app, step: "S1.2")
             let sell = app.buttons["propose-kind-sell"].firstMatch
             XCTAssertTrue(sell.waitForExistence(timeout: 10), "S1.2: no propose-kind-sell")
-            XCTAssertTrue(sell.isEnabled, "S1.2: the sell row is disabled")
-            XCTAssertFalse(app.staticTexts["No holdings to sell"].exists, "S1.2: the cabal has nothing to sell")
+            XCTAssertTrue(sell.isEnabled, "S1.2: Sell is disabled")
         }
 
         recorder.step("S1.3", "pick Sell") {
             buy.tapLabel(app, "propose-kind-sell", step: "S1.3")
-            buy.expectTitle(app, "Sell a holding", step: "S1.3")
+            XCTAssertFalse(app.staticTexts["No holdings to sell"].exists, "S1.3: the cabal has nothing to sell")
         }
 
         recorder.step("S1.4", "pick AAPL") {
@@ -37,7 +36,7 @@ enum GovernanceProposeSellJourney {
             row.tap()
             XCTAssertTrue(app.element("propose-amount-screen").waitForExistence(timeout: 10), "S1.4: no keypad")
             XCTAssertTrue(app.element("amount-keypad-source").exists, "S1.4: no keypad source")
-            for chip in ["25%", "50%", "All"] {
+            for chip in ["10%", "25%", "50%", "All"] {
                 XCTAssertTrue(
                     app.element("amount-keypad-preset-\(chip)").waitForExistence(timeout: 10), "S1.4: no \(chip) chip")
             }
@@ -55,24 +54,15 @@ enum GovernanceProposeSellJourney {
                 predicate: NSPredicate(format: "isEnabled == true"), object: review)
             guard XCTWaiter().wait(for: [enabled], timeout: 15) == .completed else {
                 let line = app.element("amount-keypad-line").label
-                XCTFail("S1.5: Review proposal never enabled; the line reads \(line)")
+                XCTFail("S1.5: Next never enabled; the line reads \(line)")
                 return
             }
             tapID(app, "amount-keypad-action", step: "S1.5")
-            buy.expectTitle(sheet: app, step: "S1.5")
-            let header = app.element("propose-review-header")
-            XCTAssertTrue(
-                JoinJourney.waitForLabel(header, containing: "Sell at the market price", timeout: 10),
-                "S1.5: the asset row does not read Sell at the market price: \(header.label)")
-            buy.expectCabalRow(app, cabal: name, cash: nil, step: "S1.5")
-            XCTAssertFalse(
-                buy.labelled(app, containing: " cash · ").exists, "S1.5: a sell shows a cash part on the cabal row")
-            buy.expectFacts(app, toPass: nil, step: "S1.5")
-            XCTAssertFalse(app.element(buy.oldGridID).exists, "S1.5: the old grid is still on the sheet")
+            buy.expectReview(app, cabal: name, title: "Sell AAPL", step: "S1.5")
         }
 
         recorder.step("S1.6", "send to the cabal") {
-            tapID(app, "propose-review-send", step: "S1.6")
+            buy.slide(app, step: "S1.6")
             buy.expectLabel(app, "Proposal sent", step: "S1.6")
         }
     }

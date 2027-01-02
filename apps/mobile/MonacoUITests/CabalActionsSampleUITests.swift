@@ -46,20 +46,16 @@ nonisolated final class CabalActionsSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testProposeOpensTheActionSheetAndCancelClosesIt() {
+    func testProposeOpensTheStockPickerAndCloseReturns() {
         let app = launch(role: "voter")
         let propose = element(app, "cabal-action-propose")
         XCTAssertTrue(propose.waitForExistence(timeout: 15), "a voter sees the action row")
         propose.tap()
-        let sheet = element(app, "propose-chooser-sheet")
-        XCTAssertTrue(sheet.waitForExistence(timeout: 10), "Propose opens the action sheet")
-        XCTAssertFalse(element(app, "propose-chooser").exists, "Propose does not push the full-screen chooser")
-        XCTAssertTrue(element(app, "propose-kind-buy").exists, "the sheet offers Buy stock")
-        screenshot(app, "cabal-actions-propose-sheet")
-        element(app, "propose-chooser-cancel").tap()
-        let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: sheet)
-        XCTAssertEqual(XCTWaiter().wait(for: [closed], timeout: 10), .completed, "Cancel closes the sheet")
-        XCTAssertTrue(element(app, "cabal-action-propose").exists, "the cabal screen is still showing")
+        XCTAssertTrue(element(app, "propose-pick-stock").waitForExistence(timeout: 10), "Propose opens the picker")
+        XCTAssertTrue(element(app, "propose-kind-buy").exists, "the picker offers Buy")
+        screenshot(app, "cabal-actions-propose")
+        element(app, "propose-close").tap()
+        XCTAssertTrue(propose.waitForExistence(timeout: 10), "Close returns to the cabal")
     }
 
     @MainActor

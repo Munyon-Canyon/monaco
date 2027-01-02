@@ -112,6 +112,16 @@ public final class StocksTabModel {
         async let moving: Void = loadMovers()
         _ = await (listed, watched, known, moving)
     }
+    public func loadPicker() async {
+        async let listed: Void = load()
+        async let popular: Void = loadPopular()
+        async let moving: Void = loadMovers()
+        _ = await (listed, popular, moving)
+    }
+    private func loadPopular() async {
+        guard let page = try? await page(.stocks, cursor: nil) else { return }
+        stocks = .init(rows: page.assets, phase: .loaded)
+    }
     public func show(_ next: Browse) async {
         browse = next
         guard !isSearching else { return }
