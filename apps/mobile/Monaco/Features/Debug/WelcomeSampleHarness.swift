@@ -199,13 +199,13 @@ final class SampleSignIn: PrivyAuthService {
     private func pretendToSend(to destination: String) async {
         guard flow.beginSend() else { return }
         lastSignOutReason = nil
-        try? await Task.sleep(for: .milliseconds(600))
+        await SampleDelay.sleep(for: .milliseconds(600))
         flow.sendSucceeded(destination: destination)
     }
 
     private func turnDownCode() async {
         guard flow.beginVerify() else { return }
-        try? await Task.sleep(for: .milliseconds(600))
+        await SampleDelay.sleep(for: .milliseconds(600))
         flow.verifyFailed(message: OTPCode.rejectedMessage)
     }
 

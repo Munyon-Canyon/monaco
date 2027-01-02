@@ -62,7 +62,7 @@ private struct FeedPostHarnessScreen: View {
     private func act() async {
         guard acts else { return }
         await model.load()
-        try? await Task.sleep(for: .milliseconds(500))
+        await SampleDelay.sleep(for: .milliseconds(500))
         switch mode {
         case .replying:
             if let row = model.comments.rows.first { model.comments.presentReplySheet(.comment(row)) }

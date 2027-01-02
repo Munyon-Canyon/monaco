@@ -240,7 +240,7 @@ struct WithdrawSampleHarness: View {
         model.setAmountText(amountText)
         model.load()
         guard submits else { return }
-        try? await Task.sleep(for: .milliseconds(600))
+        await SampleDelay.sleep(for: .milliseconds(600))
         await model.submit()
     }
 }

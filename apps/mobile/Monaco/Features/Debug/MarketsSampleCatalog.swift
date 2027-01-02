@@ -48,6 +48,12 @@ enum MarketsSampleCatalog {
     @MainActor private static var installed = false
 
     @MainActor
+    static func uninstall() {
+        installed = false
+        WatchlistModels.shared = WatchlistModels(store: UserDefaultsWatchlistStore())
+    }
+
+    @MainActor
     static func install(watched symbols: [String]) {
         guard !installed else { return }
         installed = true
