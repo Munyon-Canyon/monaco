@@ -91,6 +91,18 @@ No flow in `packages/flows` has module `platform`. Flow 27 (dead letters, owned 
 - The harness (`testkit/crash`) runs a flow with one point armed, drops every in-memory object, rebuilds the module on the same database and fake chain, runs its pollers and consumers until quiet, then asserts: the flow's final state is one of its listed outcomes, the ledger `Replay` and `Invariants` pass, and the fake chain saw no signature twice.
 - Crash tests run in the full suite on each push to `mvp`, not in the one-module PR job (`ci-fast.md`).
 
+## Tests and the database
+
+**Call `testkit.DB(t)` for an empty database with the full schema. Use `testkit.FreshDB(t)` only when the test needs its own copy.**
+
+- `DB` takes a database from a pool that the test process reuses. After the test, it deletes every row, restarts sequences and refreshes the leaderboard.
+- `DB` connects as `testkit_app`, a role that cannot change the schema or switch triggers off. The append-only ledger rules therefore hold in tests.
+- `FreshDB` clones the template, connects as the owner, and drops the clone afterwards. Use it for a test that changes the schema or needs exact sequence values.
+- Call `t.Parallel()` before `DB`. A paused test that already holds a database makes the pool grow.
+- Close rows and transactions before the test ends. A connection still in use after 5 seconds fails the test.
+- Set `MONACO_TEST_DATABASE_URL` to a Postgres 16 superuser. The default is `postgres:postgres@localhost:54323/postgres`. Set `max_connections` to 500 or more when many packages run at once.
+- A process that needs more databases than `GOMAXPROCS` prints a warning and never fails for it. `go test` hides the output of passing packages, so read the warning with `-v` or `-json`.
+
 ## Custom lint (PLA3)
 
 **One `nogo`-style analyzer binary runs in the PR job. Each analyzer exists because a reviewer kept catching the same thing.**
