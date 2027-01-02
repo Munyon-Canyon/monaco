@@ -58,9 +58,18 @@ enum GovernanceVoteJourney {
             "\(step): the toast \(undo ? "has no" : "offers") Undo")
     }
 
-    static func expectTally(_ app: XCUIApplication, yes: String, no: String, step: String) {
-        expectLabel(app, "proposal-vote-yes", yes, step: step)
-        expectLabel(app, "proposal-vote-no", no, step: step)
+    static func expectNoCounts(_ app: XCUIApplication, prefix: String, suffix: String = "", step: String) {
+        for (side, label) in [("yes", "Yes"), ("no", "No")] {
+            let button = app.element("\(prefix)-vote-\(side)\(suffix)")
+            XCTAssertTrue(button.waitForExistence(timeout: checkTimeout), "\(step): \(prefix)-vote-\(side) is missing")
+            XCTAssertEqual(button.label, label, "\(step): \(prefix)-vote-\(side) shows a count before a vote")
+        }
+    }
+
+    static func skipVotedSheet(_ app: XCUIApplication, title: String, step: String) {
+        expectLabel(app, "voted-sheet-title", title, step: step)
+        XCTAssertFalse(app.element("monaco-toast-banner").exists, "\(step): the toast shows over the voted sheet")
+        app.element("voted-sheet-skip").tap()
     }
 
     static func openHome(_ app: XCUIApplication, step: String) {
@@ -105,8 +114,7 @@ enum GovernanceVoteJourney {
             XCTAssertTrue(
                 app.element("home-vote-no-\(proposalID)").exists,
                 "\(S.s1p1.id): home-vote-no-\(proposalID) does not show")
-            expectLabel(app, "home-vote-yes-\(proposalID)", S.s1p1.copy[1], step: S.s1p1.id)
-            expectLabel(app, "home-vote-no-\(proposalID)", S.s1p1.copy[1], step: S.s1p1.id)
+            expectNoCounts(app, prefix: "home", suffix: "-\(proposalID)", step: S.s1p1.id)
             XCTAssertFalse(
                 app.element("home-vote-yes-\(proposalID)").isSelected, "\(S.s1p1.id): Yes is highlighted before a pick")
         }
@@ -114,10 +122,8 @@ enum GovernanceVoteJourney {
         recorder.step(S.s1p2) {
             openProposalFromHome(app, proposalID, step: S.s1p2.id)
             XCTAssertTrue(
-                waitForText(app, S.s1p2.filled(4, ["QA.run": run]), timeout: checkTimeout),
+                waitForText(app, S.s1p2.filled(1, ["QA.run": run]), timeout: checkTimeout),
                 "\(S.s1p2.id): the thesis does not read QA vote \(run)")
-            XCTAssertTrue(
-                app.element("proposal-crest-line").exists, "\(S.s1p2.id): the asker line shows no proposal-crest-line")
             let facts = app.element("proposal-facts")
             XCTAssertTrue(
                 JourneyDiagnostics.wait(for: facts, in: app, timeout: checkTimeout),
@@ -125,7 +131,7 @@ enum GovernanceVoteJourney {
             expectLabel(app, "proposal-facts", S.s1p2.copy[0], step: S.s1p2.id)
             expectLabel(app, "proposal-vote-status", S.s1p2.copy[2], step: S.s1p2.id)
             expectLabel(app, "proposal-vote-status", S.s1p2.copy[3], step: S.s1p2.id)
-            expectTally(app, yes: S.s1p2.copy[4], no: S.s1p2.copy[5], step: S.s1p2.id)
+            expectNoCounts(app, prefix: "proposal", step: S.s1p2.id)
             XCTAssertTrue(
                 JourneyDiagnostics.wait(for: app.buttons["proposal-remind"], in: app, timeout: checkTimeout),
                 "\(S.s1p2.id): no \"Remind me at close\"")
@@ -136,15 +142,16 @@ enum GovernanceVoteJourney {
             XCTAssertFalse(
                 app.element("monaco-toast-banner").waitForExistence(timeout: 2),
                 "\(S.s1p3.id): a short tap toasted a vote")
-            expectTally(app, yes: S.s1p3.copy[0], no: S.s1p3.copy[1], step: S.s1p3.id)
+            XCTAssertFalse(app.element("voted-sheet").exists, "\(S.s1p3.id): a short tap opened the voted sheet")
+            XCTAssertTrue(app.element("proposal-vote-yes").exists, "\(S.s1p3.id): the vote buttons are gone")
         }
 
         recorder.step(S.s1p4) {
             app.pickAndHold("yes")
-            expectLabel(app, "proposal-vote-yes", S.s1p4.copy[0], step: S.s1p4.id)
-            expectLabel(app, "proposal-vote-status", S.s1p4.copy[1], step: S.s1p4.id)
-            expectLabel(app, "proposal-vote-status", S.s1p4.copy[2], step: S.s1p4.id)
-            expectToast(app, S.s1p4.copy[3], undo: true, step: S.s1p4.id)
+            skipVotedSheet(app, title: S.s1p4.copy[0], step: S.s1p4.id)
+            expectToast(app, S.s1p4.copy[2], undo: true, step: S.s1p4.id)
+            expectLabel(app, "proposal-voted", S.s1p4.copy[4], step: S.s1p4.id)
+            expectLabel(app, "proposal-vote-status", S.s1p4.copy[5], step: S.s1p4.id)
             XCTAssertFalse(app.buttons["proposal-remind"].exists, "\(S.s1p4.id): \"Remind me at close\" still shows")
             XCTAssertFalse(
                 app.element("push-pre-prompt").exists, "\(S.s1p4.id): the permission sheet shows while the toast does")
@@ -152,7 +159,7 @@ enum GovernanceVoteJourney {
                 app.element("monaco-toast-banner").waitForNonExistence(timeout: 12),
                 "\(S.s1p4.id): the toast did not close")
             XCTAssertTrue(
-                waitForText(app, S.s1p4.copy[5], timeout: S.s1p4.seconds),
+                waitForText(app, S.s1p4.copy[6], timeout: S.s1p4.seconds),
                 "\(S.s1p4.id): no \"Hear how votes end?\" within \(Int(S.s1p4.seconds)) s of the toast closing")
             XCTAssertTrue(
                 app.answerVotePermissionSheet(turnOn: false), "\(S.s1p4.id): Not now did not dismiss the sheet")
@@ -163,15 +170,16 @@ enum GovernanceVoteJourney {
                 JourneyDiagnostics.wait(for: app.buttons["proposal-change-vote"], in: app, timeout: S.s1p5.seconds),
                 "\(S.s1p5.id): no \"Change\" on the open ballot")
             app.changeVote(to: "no")
-            expectTally(app, yes: S.s1p5.copy[1], no: S.s1p5.copy[2], step: S.s1p5.id)
-            expectToast(app, S.s1p5.copy[3], undo: false, step: S.s1p5.id)
+            expectLabel(app, "proposal-voted", S.s1p5.copy[0], step: S.s1p5.id)
+            expectToast(app, S.s1p5.copy[1], undo: false, step: S.s1p5.id)
+            XCTAssertFalse(app.element("voted-sheet").exists, "\(S.s1p5.id): a changed vote opened the voted sheet")
             XCTAssertTrue(
                 JourneyDiagnostics.wait(for: app.buttons["proposal-change-vote"], in: app, timeout: S.s1p5.seconds),
                 "\(S.s1p5.id): no \"Change\" after the change")
             app.waitForToastGone()
             app.changeVote(to: "yes")
-            expectTally(app, yes: S.s1p5.copy[5], no: S.s1p5.copy[6], step: S.s1p5.id)
-            expectToast(app, S.s1p5.copy[7], undo: false, step: S.s1p5.id)
+            expectLabel(app, "proposal-voted", S.s1p5.copy[2], step: S.s1p5.id)
+            expectToast(app, S.s1p5.copy[3], undo: false, step: S.s1p5.id)
             XCTAssertFalse(app.element("push-pre-prompt").exists, "\(S.s1p5.id): the permission sheet showed again")
         }
     }
@@ -187,28 +195,26 @@ enum GovernanceVoteJourney {
                 "\(S.s1p6.id): cabal-open-proposal-open-\(proposalID) did not show within \(Int(screenTimeout)) s")
             open.tap()
             waitForProposalScreen(app, step: S.s1p6.id)
-            expectTally(app, yes: S.s1p6.copy[0], no: S.s1p6.copy[1], step: S.s1p6.id)
-            XCTAssertTrue(
-                waitForText(app, S.s1p6.copy[2], timeout: S.s1p6.seconds),
-                "\(S.s1p6.id): the status line shows no 1 of 3 voted")
-            XCTAssertTrue(
-                waitForText(app, S.s1p6.copy[3], timeout: S.s1p6.seconds),
-                "\(S.s1p6.id): the status line lost \"closes in\"")
+            expectLabel(app, "proposal-vote-status", S.s1p6.copy[0], step: S.s1p6.id)
+            expectLabel(app, "proposal-vote-status", S.s1p6.copy[1], step: S.s1p6.id)
+            expectNoCounts(app, prefix: "proposal", step: S.s1p6.id)
             XCTAssertFalse(app.element("proposal-votes-see-all").exists, "\(S.s1p6.id): a votes list shows")
         }
 
         recorder.step(S.s1p7) {
             app.pickAndHold("no")
-            expectLabel(app, "proposal-vote-no", S.s1p7.copy[0], step: S.s1p7.id)
-            expectToast(app, S.s1p7.copy[1], undo: true, step: S.s1p7.id)
+            skipVotedSheet(app, title: S.s1p7.copy[0], step: S.s1p7.id)
+            expectToast(app, S.s1p7.copy[3], undo: true, step: S.s1p7.id)
+            expectLabel(app, "proposal-voted", S.s1p7.copy[2], step: S.s1p7.id)
             XCTAssertTrue(app.tapToastAction(timeout: S.s1p7.seconds), "\(S.s1p7.id): the toast has no Undo")
-            expectTally(app, yes: S.s1p7.copy[3], no: S.s1p7.copy[4], step: S.s1p7.id)
             XCTAssertTrue(
                 waitForLabel(app.element("monaco-toast-banner"), S.s1p7.copy[5], timeout: S.s1p7.seconds),
                 "\(S.s1p7.id): the toast does not read \"Vote undone.\"")
             XCTAssertTrue(
                 JourneyDiagnostics.wait(for: app.element("proposal-vote-yes"), in: app, timeout: S.s1p7.seconds),
                 "\(S.s1p7.id): the ballot is not idle again")
+            expectLabel(app, "proposal-vote-status", S.s1p7.copy[6], step: S.s1p7.id)
+            expectNoCounts(app, prefix: "proposal", step: S.s1p7.id)
             XCTAssertFalse(app.buttons["proposal-change-vote"].exists, "\(S.s1p7.id): \"Change\" shows after Undo")
             XCTAssertFalse(app.element("push-pre-prompt").exists, "\(S.s1p7.id): the permission sheet showed again")
         }
@@ -224,6 +230,7 @@ enum GovernanceVoteJourney {
                 waitForText(app.element("proposal-result"), S.s1p8.copy[1], timeout: S.s1p8.seconds),
                 "\(S.s1p8.id): the result card does not say \"\(S.s1p8.copy[1])\"")
             expectLabel(app, "proposal-result-tally", S.s1p8.copy[2], step: S.s1p8.id)
+            XCTAssertFalse(app.element("voted-sheet").exists, "\(S.s1p8.id): a settling vote opened the voted sheet")
             XCTAssertFalse(
                 app.element("proposal-vote-yes").exists, "\(S.s1p8.id): the vote buttons show on a closed proposal")
             XCTAssertFalse(
@@ -277,7 +284,8 @@ extension GovernanceVoteJourney {
 
         recorder.step(S.s2p3) {
             app.pickAndHold("yes")
-            expectToast(app, S.s2p3.copy[0], undo: true, step: S.s2p3.id)
+            skipVotedSheet(app, title: S.s2p3.copy[0], step: S.s2p3.id)
+            expectToast(app, S.s2p3.copy[2], undo: true, step: S.s2p3.id)
             XCTAssertTrue(
                 JourneyDiagnostics.wait(for: app.buttons["proposal-change-vote"], in: app, timeout: S.s2p3.seconds),
                 "\(S.s2p3.id): no \"Change\" on the card")

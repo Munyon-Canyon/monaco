@@ -73,8 +73,6 @@ struct ProposalScreen: View {
         VStack(spacing: 0) {
             if let summary = model.summary, isOpen(model) {
                 ProposalVoteSection(model: model, summary: summary, comments: comments, castVote: $castVote)
-                    .padding(.top, MonacoTheme.Space.xl)
-                    .background { MonacoDockFade(height: MonacoTheme.Space.xl) }
             }
             if let comments {
                 CommentComposerBar(
@@ -82,6 +80,8 @@ struct ProposalScreen: View {
                     showsBar: model.summary != nil && (!isOpen(model) || comments.canCommentFailed))
             }
         }
+        .padding(.top, model.summary == nil ? 0 : MonacoTheme.Space.xl)
+        .background { if model.summary != nil { MonacoDockFade(height: MonacoTheme.Space.xl) } }
     }
 
     private func preparedComments() -> CommentsModel {
