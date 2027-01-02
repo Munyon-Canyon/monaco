@@ -1,0 +1,146 @@
+version: "2"
+run:
+  timeout: 5m
+  relative-path-mode: gomod
+  build-tags: [faultpoints]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+linters:
+  default: none
+  enable:
+    - asasalint
+    - bodyclose
+    - containedctx
+    - contextcheck
+    - copyloopvar
+    - depguard
+    - durationcheck
+    - err113
+    - errcheck
+    - errname
+    - errorlint
+    - exhaustive
+    - exptostd
+    - fatcontext
+    - forbidigo
+    - funlen
+    - gochecknoglobals
+    - gochecknoinits
+    - gocognit
+    - gocritic
+    - gosec
+    - govet
+    - ineffassign
+    - interfacebloat
+    - intrange
+    - ireturn
+    - makezero
+    - musttag
+    - nestif
+    - nilerr
+    - nilnil
+    - noctx
+    - paralleltest
+    - perfsprint
+    - prealloc
+    - predeclared
+    - reassign
+    - revive
+    - rowserrcheck
+    - sloglint
+    - spancheck
+    - sqlclosecheck
+    - staticcheck
+    - testifylint
+    - thelper
+    - tparallel
+    - unconvert
+    - unparam
+    - unused
+    - usestdlibvars
+    - usetesting
+    - wrapcheck
+  settings:
+    funlen: { lines: 70, statements: 40 }
+    gocognit: { min-complexity: 15 }
+    nestif: { min-complexity: 4 }
+    interfacebloat: { max: 5 }
+    sloglint: { attr-only: true, context: all, static-msg: true, no-global: all }
+    reassign: { patterns: [".*"] }
+    ireturn:
+      allow:
+        - anon
+        - error
+        - empty
+        - stdlib
+        - generic
+        - 'github\.com/monaco/monaco/apps/backend/internal/modules/\w+/contract\.'
+    wrapcheck:
+      ignore-package-globs: ["github.com/monaco/monaco/apps/backend/internal/*"]
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: '^(fmt\.Print.*|print|println|log\..*)$'
+          msg: use slog
+        - pattern: '^context\.(Background|TODO)$'
+          msg: only cmd and tests create root contexts
+        - pattern: '^time\.(Now|Since|Until|After|Sleep)$'
+          msg: use platform/clock
+        - pattern: '^os\.(Getenv|LookupEnv)$'
+          msg: read config through platform/config
+        - pattern: '^float(32|64)$'
+          msg: money is integer base units (platform/money)
+        - pattern: '^errors\.New$'
+          msg: use platform/errs, every error carries a code
+        - pattern: '^uuid\.New(String|V7)?$'
+          msg: ids come from the database
+        - pattern: '^(pgxpool\.New|pgx\.Connect|sql\.Open|nats\.Connect)$'
+          msg: platform/db, platform/bus and testkit own connections
+        - pattern: '^(pgx\.Tx|pgx\.Conn|pgxpool\.Pool|pgxpool\.Conn|pgxpool\.Tx)\.(Begin|BeginTx|Commit)$'
+          msg: open transactions through platform/db UnitOfWork
+        - pattern: '^pgx\.(BeginFunc|BeginTxFunc)$'
+          msg: open transactions through platform/db UnitOfWork
+    depguard:
+      rules:
+        contract:
+          files: ["**/internal/modules/*/contract/*.go", "!$test"]
+          deny:
+            - { pkg: "github.com/monaco/monaco/apps/backend/internal/modules", desc: "contract imports only platform" }
+        domain:
+          files: ["**/internal/modules/*/domain/**"]
+          deny:
+            - { pkg: "github.com/jackc/pgx", desc: "domain does no I/O" }
+            - { pkg: "github.com/nats-io", desc: "domain does no I/O" }
+            - { pkg: "net/http", desc: "domain does no I/O" }
+        app:
+          files: ["**/internal/modules/*/app/**"]
+          deny:
+            - { pkg: "net/http", desc: "HTTP belongs in the module's http package" }
+        shared:
+          files: ["**/internal/platform/**", "**/internal/testkit/**"]
+          deny:
+            - { pkg: "github.com/monaco/monaco/apps/backend/internal/modules", desc: "platform and testkit import no module" }
+  exclusions:
+    generated: strict
+    presets: [comments]
+    rules:
+      - path: _test\.go$
+        linters: [funlen, err113, wrapcheck]
+      - path: _test\.go$
+        linters: [forbidigo]
+        text: only cmd and tests create root contexts
+      - path: ^(cmd|internal/testkit|internal/platform/(db|bus|clock|config|errs|lint|observability))/
+        linters: [forbidigo]
+      - path-except: ^internal/(modules|platform/money)/
+        linters: [forbidigo]
+        text: money is integer base units
+      - path: ^internal/platform/
+        linters: [forbidigo]
+        text: ids come from the database
+formatters:
+  enable: [gofumpt, gci, golines]
+  settings:
+    gci: { sections: [standard, default, localmodule] }
+    golines: { max-len: 120 }
