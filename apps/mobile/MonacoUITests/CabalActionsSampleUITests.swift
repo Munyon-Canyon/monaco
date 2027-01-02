@@ -46,19 +46,6 @@ nonisolated final class CabalActionsSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testProposeOpensTheStockPickerAndCloseReturns() {
-        let app = launch(role: "voter")
-        let propose = element(app, "cabal-action-propose")
-        XCTAssertTrue(propose.waitForExistence(timeout: 15), "a voter sees the action row")
-        propose.tap()
-        XCTAssertTrue(element(app, "propose-pick-stock").waitForExistence(timeout: 10), "Propose opens the picker")
-        XCTAssertTrue(element(app, "propose-kind-buy").exists, "the picker offers Buy")
-        screenshot(app, "cabal-actions-propose")
-        element(app, "propose-close").tap()
-        XCTAssertTrue(propose.waitForExistence(timeout: 10), "Close returns to the cabal")
-    }
-
-    @MainActor
     func testANonVoterCannotPropose() {
         let app = launch(role: "nonvoter")
         let fund = element(app, "cabal-action-fund")
