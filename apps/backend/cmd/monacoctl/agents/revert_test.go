@@ -698,10 +698,12 @@ func TestWatch_doesNotRevertAMobileOnlyLandingForABackendJob(t *testing.T) {
 	l := newLanding(t, func(x *Landing) { x.Reran = false })
 	l.sh.first(shellRule{prefix: "git diff --name-only", out: "apps/mobile/Monaco/A.swift\ndocs/design/f/notes.md\n"})
 	l.run("failure",
-		Job{Name: "staging / E2E (e2e 1 of 3)", Conclusion: "failure"},
-		Job{Name: "staging / Backend tests (short 3 of 8)", Conclusion: "failure"},
-		Job{Name: "staging / Lint (golangci-lint)", Conclusion: "failure"},
-		Job{Name: "staging / Lint (nogo, comments, OpenAPI, migrations, vuln)", Conclusion: "failure"},
+		Job{Name: "staging / E2E (1 of 2)", Conclusion: "failure"},
+		Job{Name: "staging / Backend tests (3 of 4)", Conclusion: "failure"},
+		Job{
+			Name:       "staging / Backend checks (vet, lint, generated files, OpenAPI, migrations, vuln)",
+			Conclusion: "failure",
+		},
 	)
 	code, stdout, stderr := l.f.agents(t, "watch", "--once")
 	if code != 0 || stderr != "" || !strings.Contains(stdout, "which #1 #2 cannot affect; not reverting\n") {
@@ -718,7 +720,7 @@ func TestWatch_doesNotRevertAMobileOnlyLandingForABackendJob(t *testing.T) {
 func TestWatch_stillRevertsAMobileOnlyLandingForTheIOSJob(t *testing.T) {
 	t.Parallel()
 	for _, job := range []string{
-		"staging / ios / iOS app build", "staging / mobile-core / Swift (mobile-core, Linux)", "staging / Journeys",
+		"staging / ios / iOS app build", "staging / mobile-core / Swift (mobile-core, Linux)", "staging / Mobile checks (journeys, design tokens, legacy growth, SwiftLint)",
 		"staging / scripts / Go tests (scripts 1 of 2)",
 	} {
 		l := newLanding(t, nil)
@@ -729,7 +731,7 @@ func TestWatch_stillRevertsAMobileOnlyLandingForTheIOSJob(t *testing.T) {
 			},
 		)
 		l.run("failure", Job{Name: job, Conclusion: "failure"},
-			Job{Name: "staging / E2E (e2e 2 of 3)", Conclusion: "failure"})
+			Job{Name: "staging / E2E (2 of 2)", Conclusion: "failure"})
 		_, stdout, _ := l.f.agents(t, "watch", "--once")
 		want := "reverted #1 #2 with #99: staging run https://gh/run/77 failed on " + job + "\n"
 		if !strings.Contains(stdout, want) {
@@ -742,11 +744,11 @@ func TestWatch_aMobileAndBackendLandingKeepsBackendJobsRelated(t *testing.T) {
 	t.Parallel()
 	l := newLanding(t, nil)
 	l.sh.first(shellRule{prefix: "git diff --name-only", out: "apps/mobile/Monaco/A.swift\napps/backend/a.go\n"})
-	l.run("failure", Job{Name: "staging / E2E (e2e 1 of 3)", Conclusion: "failure"})
+	l.run("failure", Job{Name: "staging / E2E (1 of 2)", Conclusion: "failure"})
 	_, stdout, _ := l.f.agents(t, "watch", "--once")
 	if !strings.Contains(
 		stdout,
-		"reverted #1 #2 with #99: staging run https://gh/run/77 failed on staging / E2E (e2e 1 of 3)\n",
+		"reverted #1 #2 with #99: staging run https://gh/run/77 failed on staging / E2E (1 of 2)\n",
 	) {
 		t.Fatalf("%q", stdout)
 	}
@@ -927,7 +929,7 @@ func TestWatch_aLaterGreenRunNotContainingTheLandingDoesNot(t *testing.T) {
 
 func TestWatch_judgesAlreadyRedByTheFailingFlowsAndTests(t *testing.T) {
 	t.Parallel()
-	const e2e = "staging / E2E (e2e 1 of 3)"
+	const e2e = "staging / E2E (1 of 2)"
 	for _, tc := range []struct {
 		name, before, after string
 		related             bool
@@ -995,7 +997,7 @@ func TestWatch_judgesAlreadyRedByTheFailingFlowsAndTests(t *testing.T) {
 
 func TestWatch_doesNotBlameALandingForFailuresThatAppearedAcrossOtherLandings(t *testing.T) {
 	t.Parallel()
-	const e2e = "staging / E2E (e2e 1 of 3)"
+	const e2e = "staging / E2E (1 of 2)"
 	for name, tc := range map[string]struct {
 		between string
 		reruns  bool
@@ -1032,7 +1034,7 @@ func TestWatch_doesNotBlameALandingForFailuresThatAppearedAcrossOtherLandings(t 
 
 func TestWatch_keepsTheJobNameRuleWhenAJobLogCannotBeRead(t *testing.T) {
 	t.Parallel()
-	const e2e = "staging / E2E (e2e 1 of 3)"
+	const e2e = "staging / E2E (1 of 2)"
 	for _, unreadable := range []string{"700", "770"} {
 		t.Run("job "+unreadable, func(t *testing.T) {
 			t.Parallel()

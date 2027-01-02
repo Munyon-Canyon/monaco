@@ -24,7 +24,9 @@ func TestCIPathFilter_jobsFollowTheWorkflow(t *testing.T) {
 		files []string
 		jobs  []string
 	}{
-		{"backend-only", []string{"apps/backend/internal/platform/db/db.go"}, []string{"lint", "ready", "backend"}},
+		{"backend-only", []string{"apps/backend/internal/platform/db/db.go"}, []string{"backend-checks", "backend"}},
+		{"display-name-fixture", []string{"apps/backend/internal/modules/identity/domain/testdata/display_names.json"}, []string{"backend-checks", "backend", "mobile-core"}},
+		{"backend-module-only", []string{"apps/backend/internal/modules/social/app/chat.go"}, []string{"backend-checks", "backend"}},
 		{"mobile-core-only", []string{"packages/mobile-core/Sources/Foo.swift"}, []string{"mobile-core", "ios"}},
 		{"app-only", []string{"apps/mobile/App.swift"}, []string{"mobile-core", "ios"}},
 		{"systemping-only", []string{"apps/mobile/Monaco/Features/SystemPing/SystemPingView.swift"}, []string{"mobile-core", "ios"}},
@@ -37,14 +39,14 @@ func TestCIPathFilter_jobsFollowTheWorkflow(t *testing.T) {
 		{"journey-script-only", []string{"scripts/qa/journey.py"}, []string{"scripts"}},
 		{"sample-screens-text-only", []string{"scripts/qa/sample-screens.txt"}, nil},
 		{"record-clip-script-only", []string{"scripts/demo/record-clip.sh"}, []string{"scripts"}},
-		{"openapi-only", []string{"apps/backend/api/openapi.yaml"}, []string{"lint", "ready", "backend", "mobile-core"}},
+		{"openapi-only", []string{"apps/backend/api/openapi.yaml"}, []string{"backend-checks", "backend", "mobile-core"}},
 		{"xcode-version-only", []string{".xcode-version"}, []string{"mobile-core", "ios"}},
 		{"mobile-core-script-only", []string{"scripts/mobile-core-test.sh"}, []string{"mobile-core"}},
-		{"flows-only", []string{"packages/flows/app/00.tsv"}, []string{"lint", "ready", "backend", "mobile-core"}},
-		{"flows-sources", []string{"packages/flows/Sources/MonacoFlows/A.gen.swift"}, []string{"lint", "ready", "backend", "mobile-core", "ios"}},
+		{"flows-only", []string{"packages/flows/app/00.tsv"}, []string{"backend-checks", "backend", "mobile-core"}},
+		{"flows-sources", []string{"packages/flows/Sources/MonacoFlows/A.gen.swift"}, []string{"backend-checks", "backend", "mobile-core", "ios"}},
 		{"ci-only", []string{".github/workflows/ci.yml"}, []string{"scripts", "actionlint"}},
 		{"render-only", []string{"render.yaml"}, nil},
-		{"monaco-config-only", []string{".monaco/agents.toml"}, []string{"lint", "ready", "backend"}},
+		{"monaco-config-only", []string{".monaco/agents.toml"}, []string{"backend-checks", "backend"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -135,8 +137,8 @@ func TestCIPathFilter_scriptsSkipADeletionNoScriptsTestCanCite(t *testing.T) {
 			{"modified", "apps/mobile/Monaco/RepoRulesAllowlist.txt"},
 		}, []string{"mobile-core", "ios"}},
 		{"web-delete", []change{{"deleted", "apps/web/src/old.ts"}}, []string{"web"}},
-		{"backend-delete", []change{{"deleted", "apps/backend/internal/platform/db/uow.go"}}, []string{"lint", "ready", "backend", "scripts"}},
-		{"flows-delete", []change{{"deleted", "packages/flows/backend/00.tsv"}}, []string{"lint", "ready", "backend", "mobile-core", "scripts"}},
+		{"backend-delete", []change{{"deleted", "apps/backend/internal/platform/db/uow.go"}}, []string{"backend-checks", "backend", "scripts"}},
+		{"flows-delete", []change{{"deleted", "packages/flows/backend/00.tsv"}}, []string{"backend-checks", "backend", "mobile-core", "scripts"}},
 		{"skill-delete", []change{{"deleted", ".claude/skills/commit/SKILL.md"}}, []string{"scripts"}},
 		{"mobile-delete-with-docs-delete", []change{
 			{"deleted", "apps/mobile/Monaco/A.swift"},
@@ -221,7 +223,7 @@ func jobsFor(filters map[string][]filterRule, changes []change) []string {
 	}
 	var jobs []string
 	if hit["backend"] {
-		jobs = append(jobs, "lint", "ready", "backend")
+		jobs = append(jobs, "backend-checks", "backend")
 	}
 	if hit["mobile-core"] {
 		jobs = append(jobs, "mobile-core")

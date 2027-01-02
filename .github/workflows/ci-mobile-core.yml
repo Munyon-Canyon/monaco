@@ -15,10 +15,6 @@ on:
         description: Run the feature generator probe. The staging run always does.
         type: boolean
         default: false
-      stage:
-        description: The caller's stage. On staging the base checks diff against the tested commit's parent.
-        type: string
-        default: ''
   workflow_dispatch:
     inputs:
       save-cache:
@@ -42,7 +38,7 @@ jobs:
     timeout-minutes: 20
     container: mirror.gcr.io/library/swift:6.3-noble
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install the pinned xcsift
         run: |
@@ -52,7 +48,7 @@ jobs:
 
       - name: Restore .build
         id: build
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: packages/mobile-core/.build
           key: swiftpm-linux-6.3-${{ hashFiles('packages/mobile-core/Package.resolved') }}-${{ github.sha }}
@@ -119,7 +115,7 @@ jobs:
 
       - name: Upload the test log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: mobile-core-linux-log
           path: ${{ runner.temp }}/mobile-core.log
@@ -128,85 +124,7 @@ jobs:
 
       - name: Save .build
         if: inputs.save-cache
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: packages/mobile-core/.build
           key: ${{ steps.build.outputs.cache-primary-key }}
-
-  # The swift container has no python3, so the growth check runs on its own runner. Against the
-  # merge base with trunk, so a stacked PR is judged for the whole stack.
-  legacy-growth:
-    name: Legacy growth (mobile)
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: ${{ inputs.stage == 'staging' && 2 || 0 }}
-
-      - name: Check the generated design tokens
-        run: python3 scripts/design/tokens.py --check
-
-      - name: Test the growth check
-        run: python3 scripts/test_check_legacy_growth.py
-
-      # Labels are read live: `gh run rerun` replays the original payload, which lacks a label
-      # added after it.
-      - name: Resolve the base and labels
-        env:
-          PUSH_SHA: ${{ inputs.stage == 'staging' && github.sha || '' }}
-          FEATURE_BRANCH: ${{ vars.FEATURE_BRANCH || 'main' }}
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          base="$(scripts/ci/fetch-base.sh)"
-          labels='[]'
-          if [[ -n "$PR_NUMBER" ]]; then
-            labels="$(gh pr view "$PR_NUMBER" --json labels -q '[.labels[].name]')"
-          fi
-          {
-            echo "BASE_SHA=${base}"
-            echo "HEAD_SHA=$(git rev-parse HEAD)"
-            echo "PR_LABELS=${labels}"
-          } >> "$GITHUB_ENV"
-
-      - name: Check legacy growth
-        run: python3 scripts/check-legacy-growth.py
-
-  # No swiftlint container: the ratchet needs git for the base blobs, so it runs the pinned image
-  # through Docker on the runner.
-  swiftlint:
-    name: SwiftLint ratchet
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: ${{ inputs.stage == 'staging' && 2 || 0 }}
-
-      - name: Resolve the base and labels
-        env:
-          PUSH_SHA: ${{ inputs.stage == 'staging' && github.sha || '' }}
-          FEATURE_BRANCH: ${{ vars.FEATURE_BRANCH || 'main' }}
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          base="$(scripts/ci/fetch-base.sh)"
-          echo "swiftlint base: ${base}"
-          labels='[]'
-          if [[ -n "$PR_NUMBER" ]]; then
-            labels="$(gh pr view "$PR_NUMBER" --json labels -q '[.labels[].name]')"
-          fi
-          {
-            echo "BASE_SHA=${base}"
-            echo "PR_LABELS=${labels}"
-          } >> "$GITHUB_ENV"
-
-      - name: Run the ratchet
-        run: scripts/swiftlint-ratchet.sh --base "$BASE_SHA"

@@ -187,7 +187,7 @@ short_pass() {
   # -p 4: at the default -p 8, eight test binaries each run their parallel tests at once and starve each
   # other; packages that take 3 s alone went over the 10 s package budget.
   if [[ "${#pkgs[@]}" -gt 0 ]]; then
-    go test -json -tags faultpoints -race -shuffle=on -short -p 4 -coverpkg=./... -coverprofile="$cover" "$@" "${pkgs[@]}" |
+    go test -json -tags faultpoints -shuffle=on -short -skip '^TestAllocs' -p 4 -coverpkg=./... -coverprofile="$cover" "$@" "${pkgs[@]}" |
       tee -a "$json" | jq -rj --unbuffered "$summary" || status=1
   fi
   if [[ "$status" -ne 0 ]]; then
@@ -208,11 +208,12 @@ rest_pass() {
     if in_affected ./internal/platform/faultpoint/; then
       ran=1
       files+=("$json")
-      go test -json -race -short -coverpkg=./internal/platform/faultpoint/ -coverprofile="$out/rest-faultpoint.cover" "$@" \
+      go test -json -short -skip '^TestAllocs' -coverpkg=./internal/platform/faultpoint/ -coverprofile="$out/rest-faultpoint.cover" "$@" \
         ./internal/platform/faultpoint/ | tee "$json" | jq -rj --unbuffered "$summary" || status=1
     fi
 
-    # -race makes sync.Pool drop items at random, so allocation baselines run in a second pass without it.
+    # Coverage counters and parallel tests skew allocation counts, so the baselines run alone here and every other
+    # pass skips them. The race detector runs only in the nightly, scripts/ci/nightly-backend.sh.
     while IFS= read -r dir; do
       if in_affected "$dir"; then
         allocs+=("$dir")
@@ -242,7 +243,7 @@ rest_pass() {
   files+=("$json_full")
   : >"$json_full"
   if [[ "${#pkgs[@]}" -gt 0 ]]; then
-    go test -json -race -coverpkg=./... -coverprofile="$cover_full" "$@" "${pkgs[@]}" |
+    go test -json -skip '^TestAllocs' -coverpkg=./... -coverprofile="$cover_full" "$@" "${pkgs[@]}" |
       tee -a "$json_full" | jq -rj --unbuffered "$summary" || status=1
   fi
   if [[ "$status" -ne 0 ]]; then

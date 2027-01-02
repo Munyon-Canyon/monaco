@@ -433,7 +433,7 @@ func unrelatedJob(name string) bool {
 func backendJob(name string) bool {
 	name = strings.TrimPrefix(name, "staging / ")
 	return slices.ContainsFunc([]string{
-		"Backend tests", "E2E", "Lint (golangci-lint)", "Lint (nogo, comments, OpenAPI, migrations, vuln)",
+		"Backend tests", "Backend checks", "E2E",
 	}, func(prefix string) bool {
 		return len(name) >= len(prefix) && strings.EqualFold(name[:len(prefix)], prefix)
 	})

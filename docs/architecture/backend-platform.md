@@ -165,7 +165,7 @@ Hard rules:
 4. Every channel is bounded. Unbuffered or explicit size; no "big enough" 10000 buffers.
 5. Backpressure over dropping. Drop only for live SSE hints, and count drops in a metric.
 6. Shared mutable state goes behind one goroutine or a mutex in the same struct, never both. Prefer ownership over locks.
-7. `go test -race` in CI, always.
+7. `go test -race` in the nightly, and nowhere else.
 8. JetStream `MaxAckPending` is the cross-process concurrency bound. In-process pools must not exceed it.
 
 `platform/concurrency` exports exactly three generic helpers, each ~40 lines and fully tested:
@@ -437,7 +437,7 @@ Also in CI:
 | OpenAPI lint and breaking changes | `vacuum lint`, `oasdiff breaking` against `main` |
 | No comments | `monacoctl lint comments` (see [No comments](#no-comments)) |
 | Changelog touched | fail if `apps/backend/**` changed and `CHANGELOG.md` didn't, unless PR has `no-changelog` label |
-| Race + leaks | `go test -race`, `goleak` |
+| Race + leaks | `go test -race` in the nightly, `goleak` |
 | Coverage and mutation | see [Testing](#testing) CI gates |
 
 ## Testing

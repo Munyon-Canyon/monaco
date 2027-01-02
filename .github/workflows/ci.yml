@@ -15,7 +15,13 @@ on:
   # The draft's own pull_request run still runs stage 2 too, since Graphite reads the check from it (#2868).
   push:
     branches: ['gtmq_**']
+  # Runs stage 1 on a branch with no PR, to time a change to CI itself. docs/architecture/ci.md#triggers
   workflow_dispatch:
+    inputs:
+      base:
+        description: The commit to diff from, as a PR would. Empty runs every job.
+        type: string
+        default: ''
 
 # A run whose ci job skips gets its own group, so a draft-time event GitHub delivers late can't cancel the
 # real run that ready_for_review started (#5261).
@@ -39,3 +45,4 @@ jobs:
     uses: ./.github/workflows/ci-jobs.yml
     with:
       stage: ${{ startsWith(github.head_ref || github.ref_name, 'gtmq_') && 'queue' || 'pr' }}
+      base: ${{ inputs.base || '' }}
