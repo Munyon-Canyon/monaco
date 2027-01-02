@@ -157,6 +157,30 @@ func (q *Queries) ListPushOff(ctx context.Context, ids []uuid.UUID) ([]ListPushO
 	return items, nil
 }
 
+const listUnlistedUsers = `-- name: ListUnlistedUsers :many
+SELECT id FROM users WHERE banned_at IS NOT NULL OR deleted_at IS NOT NULL
+`
+
+func (q *Queries) ListUnlistedUsers(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listUnlistedUsers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUsers = `-- name: ListUsers :many
 SELECT id, handle, display_name, photo_key, is_admin, banned_at, deleted_at, created_at
 FROM users WHERE id = ANY($1::uuid[])

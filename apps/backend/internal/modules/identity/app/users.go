@@ -51,6 +51,11 @@ func (u Users) Standing(ctx context.Context, q db.Querier, id uuid.UUID) (contra
 	return profile.Standing, nil
 }
 
+func (Users) Unlisted(ctx context.Context, q db.Querier) ([]uuid.UUID, error) {
+	ids, err := store.New(q).ListUnlistedUsers(ctx)
+	return ids, errs.Wrap(err, "list banned and deleted users")
+}
+
 func (Users) IsAdmin(ctx context.Context, q db.Querier, id uuid.UUID) (bool, error) {
 	rows, err := store.New(q).ListUsers(ctx, []uuid.UUID{id})
 	return len(rows) == 1 && rows[0].IsAdmin, errs.Wrap(err, "read admin flag")

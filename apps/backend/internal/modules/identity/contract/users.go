@@ -40,6 +40,10 @@ type People interface {
 	Standing(ctx context.Context, q db.Querier, id uuid.UUID) (Standing, error)
 }
 
+type Listings interface {
+	Unlisted(ctx context.Context, q db.Querier) ([]uuid.UUID, error)
+}
+
 type Admins interface {
 	IsAdmin(ctx context.Context, q db.Querier, id uuid.UUID) (bool, error)
 	SetAdmin(ctx context.Context, tx *db.Tx, id uuid.UUID, isAdmin bool) error
@@ -52,6 +56,7 @@ type PushSwitches interface {
 
 type Users interface {
 	People
+	Listings
 	Admins
 	PushSwitches
 }
