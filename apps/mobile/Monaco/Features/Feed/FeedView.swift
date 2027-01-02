@@ -8,20 +8,23 @@ struct FeedView: View {
     @State private var people: FeedPeopleModel?
     private let makeModel: @MainActor (AppEnvironment) -> FeedModel
     private let makePeople: @MainActor (AppEnvironment) -> FeedPeopleModel
+    private let isOffline: Bool
 
     init(
         makeModel: @escaping @MainActor (AppEnvironment) -> FeedModel = FeedView.liveModel,
-        makePeople: @escaping @MainActor (AppEnvironment) -> FeedPeopleModel = { FeedPeopleModel(api: $0.api) }
+        makePeople: @escaping @MainActor (AppEnvironment) -> FeedPeopleModel = { FeedPeopleModel(api: $0.api) },
+        isOffline: Bool = false
     ) {
         self.makeModel = makeModel
         self.makePeople = makePeople
+        self.isOffline = isOffline
     }
 
     var body: some View {
         ZStack {
             MonacoTheme.canvas.ignoresSafeArea()
             if let model, let people {
-                FeedScreen(model: model, people: people)
+                FeedScreen(model: model, people: people, network: NetworkPathModel(forcedOffline: isOffline))
             } else {
                 FeedSkeleton()
                     .frame(maxHeight: .infinity, alignment: .top)
@@ -110,6 +113,7 @@ private struct FeedReply: Identifiable {
 private struct FeedScreen: View {
     let model: FeedModel
     let people: FeedPeopleModel
+    @State var network: NetworkPathModel
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(ToastCenter.self) private var toasts
@@ -128,6 +132,7 @@ private struct FeedScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if !showsOnlyPeople { filter }
+                if !network.isOnline, !model.items.isEmpty { offlineRow }
                 content
             }
             .padding(.bottom, MonacoTheme.Space.m)
@@ -166,10 +171,27 @@ private struct FeedScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: .monacoBlocksChanged)) { _ in
             Task { await model.refresh() }
         }
+        .onAppear { network.start() }
+        .onDisappear { network.stop() }
+        .onChange(of: network.isOnline) { _, isOnline in
+            if isOnline { Task { await model.load() } }
+        }
         .onChange(of: model.failureTick) { _, _ in
             guard let error = model.lastError else { return }
             toasts.show(error)
         }
+    }
+
+    private var offlineRow: some View {
+        MonacoOfflineRow(loadedAt: model.loadedAt) {
+            guard network.isOnline else {
+                toasts.current = MonacoToast(message: OfflineCopy.stillOffline)
+                return
+            }
+            Task { await model.load() }
+        }
+        .padding(.horizontal, MonacoTheme.Space.gutter)
+        .padding(.vertical, MonacoTheme.Space.s)
     }
 
     private var showsOnlyPeople: Bool { model.isQuietWeek && model.items.isEmpty }
@@ -448,7 +470,8 @@ private struct FeedHarnessScreen: View {
         FeedSampleTabFrame {
             NavigationStack(path: $path) {
                 FeedView(
-                    makeModel: { _ in .preview(mode, clock: ContinuousClock()) }, makePeople: { _ in .preview() }
+                    makeModel: { _ in .preview(mode, clock: ContinuousClock()) }, makePeople: { _ in .preview() },
+                    isOffline: mode == .offline
                 )
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     Color.clear.frame(height: MonacoTheme.Size.tabBar + MonacoTheme.Space.s)

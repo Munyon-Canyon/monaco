@@ -16,6 +16,7 @@ extension FeedModel {
         case loadMoreFailed
         case pnlPrivate
         case loading
+        case offline
     }
 
     public static func preview(_ mode: PreviewMode, clock: any Clock<Duration>) -> FeedModel {
@@ -23,7 +24,8 @@ extension FeedModel {
             api: previewClient(FeedPreviewTransport(mode: mode)),
             viewerID: mode == .followsNobody ? "01890a5d-ac96-774b-bcce-b302099a8058" : nil,
             hints: FeedPreviewHints(),
-            clock: clock)
+            clock: clock,
+            now: { Date(timeIntervalSinceNow: mode == .offline ? -20 * 60 : 0) })
     }
 
 }

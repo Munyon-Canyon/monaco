@@ -480,7 +480,7 @@ The Feed is a side of the Home tab. Two chips sit on top, "For you" (`feed-scope
 
 **Follow a few people** (`FeedPeople`). Shows when Following has no follows, and when For you has had nothing new for a week. Up to four people: this month's leaders with their return, and contacts who are on Monaco, each with Follow, then "Invite friends" (`feed-invite`). With a quiet For you it is followed by "From everyone" ("See all" picks Everyone) and "Earlier". With no posts at all the chips are hidden and the filter menu sits beside the title. Words come from `FeedPostFacts` and the people from `FeedPeopleModel`.
 
-States. Loading is a skeleton of posts under the live chips. A filter with nothing in it: "Nothing here yet" / "Change the filter to see more." Error: "Couldn’t load this view" with "Try again". A page that fails to load under posts shows "Older updates couldn’t load. The items above are still here." with "Retry older updates", and no toast. The end of the list reads "You’re caught up".
+States. Loading is a skeleton of posts under the live chips. A filter with nothing in it: "Nothing here yet" / "Change the filter to see more." Error: "Couldn’t load this view" with "Try again". A page that fails to load under posts shows "Older updates couldn’t load. The items above are still here." with "Retry older updates", and no toast. The end of the list reads "You’re caught up". Offline with posts on screen: the offline row ("You’re offline", "Showing 20 minutes ago", "Try again") sits under the chips, and the feed reloads when the connection returns.
 
 **Not in the API.** Writing a post, polls in the feed, reposts, and a reply count, repost or share on a single reply. The layouts draw them; the app leaves them out.
 

@@ -22,6 +22,7 @@ public final class FeedModel {
     public private(set) var failureTick = 0
     public private(set) var lastError: APIError?
     public private(set) var loadMoreFailed = false
+    public private(set) var loadedAt: Date?
     public private(set) var fromEveryone: [Components.Schemas.FeedItem] = []
     private var fromEveryoneLoaded = false
     private var viewerFollowsNobody = false
@@ -93,6 +94,7 @@ public final class FeedModel {
         let pager = pager
         await pager.loadFirst()
         loadMoreFailed = false
+        noteLoaded(pager)
         noteFailure(of: pager)
         await checkFollows(after: pager)
         await syncFromEveryone(refreshing: false)
@@ -102,6 +104,7 @@ public final class FeedModel {
         let pager = pager
         await pager.refreshFirstPage()
         if !pager.phase.isFailed { loadMoreFailed = false }
+        noteLoaded(pager)
         noteFailure(of: pager)
         await checkFollows(after: pager)
         await syncFromEveryone(refreshing: true)
@@ -206,6 +209,7 @@ public final class FeedModel {
         await candidate.loadFirst()
         guard query == next else { return }
         pager = candidate
+        noteLoaded(candidate)
         noteFailure(of: candidate)
         await checkFollows(after: candidate)
         await syncFromEveryone(refreshing: false)
@@ -237,6 +241,14 @@ public final class FeedModel {
             try await client.getUser(path: .init(id: viewerID)).ok.body.json
         }
         viewerFollowsNobody = profile?.followingCount == 0
+    }
+
+    private func noteLoaded(_ pager: CursorPager<Components.Schemas.FeedItem>) {
+        guard pager === self.pager else { return }
+        switch pager.phase {
+        case .idle, .exhausted: loadedAt = now()
+        case .loadingFirst, .loadingMore, .failed: break
+        }
     }
 
     private func noteFailure(of pager: CursorPager<Components.Schemas.FeedItem>, raisesToast: Bool = true) {

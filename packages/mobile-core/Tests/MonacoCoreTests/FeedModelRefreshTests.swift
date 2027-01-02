@@ -3,6 +3,7 @@ import MonacoAPI
 import MonacoCore
 import MonacoTestClock
 import MonacoTestSupport
+import Synchronization
 import XCTest
 
 @MainActor
@@ -87,6 +88,24 @@ final class FeedModelRefreshTests: XCTestCase {
         await model.load()
 
         XCTAssertEqual(model.items.map(\.id), items.map(\.id))
+    }
+
+    func testAFailedRefreshKeepsTheTimeOfTheLastGoodRead() async throws {
+        let first = Date(timeIntervalSince1970: 1_000)
+        let clock = Mutex(first)
+        let transport = StubTransport(scripted: [
+            .json(.ok, try Self.page(samples)), .failure(URLError(.notConnectedToInternet)),
+        ])
+        let model = FeedModel(
+            api: APIClient(serverURL: testServerURL, tokens: StubTokenProvider(token: "token-1"), transport: transport),
+            viewerID: nil, hints: FakeHintStream(), clock: TestClock(), now: { clock.withLock { $0 } })
+        await model.load()
+        clock.withLock { $0 = first.addingTimeInterval(600) }
+
+        await model.refresh()
+
+        XCTAssertEqual(model.loadedAt, first)
+        XCTAssertEqual(model.items.count, samples.count)
     }
 
     func testASentReplyCountsOnItsOwnPostOnly() async throws {

@@ -637,6 +637,7 @@ feed-follows-nobody           -feedHarness followsNobody
 feed-load-more-failed         -feedHarness loadMoreFailed -MonacoSampleScroll bottom
 feed-pnl-private              -feedHarness pnlPrivate
 feed-loading                  -feedHarness loading
+feed-offline                  -feedHarness offline
 feed-items-large-text         -feedHarness items -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
 feed-post-ready               -feedPostHarness ready
 feed-post-empty               -feedPostHarness empty
