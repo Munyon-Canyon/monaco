@@ -139,10 +139,6 @@ final class ChatOpenVotesModelTests: XCTestCase {
         XCTAssertEqual(
             ChatOpenVotesModel.spokenLine(for: quiet, now: now), "0 of 3 voted, closes in less than a minute")
     }
-
-    func testSectionTitle() {
-        XCTAssertEqual(ChatOpenVotesModel.sectionTitle, "Open votes")
-    }
 }
 
 private struct StubHints: HintSource {

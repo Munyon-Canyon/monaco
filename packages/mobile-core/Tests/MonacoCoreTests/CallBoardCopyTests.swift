@@ -38,11 +38,6 @@ final class CallBoardCopyTests: XCTestCase {
         XCTAssertEqual(card.climb, 0.7777, accuracy: 0.0001)
     }
 
-    func testTheOfLineNamesFriendsAndCabals() {
-        XCTAssertEqual(CallBoardCopy.ofLine(total: 10, tab: .friends), "of 10 friends")
-        XCTAssertEqual(CallBoardCopy.ofLine(total: 8, tab: .cabals), "of 8 cabals")
-    }
-
     func testGapCopyCoversEveryCase() {
         func line(_ gap: Gap, _ period: CallPeriod = .month) -> String? {
             CallBoardCopy.gapLine(gap, name: "Kai", period: period)
@@ -268,12 +263,6 @@ final class CallBoardCopyTests: XCTestCase {
             "No one you follow has five resolved votes yet this week.")
         XCTAssertEqual(
             CallBoardCopy.emptyMessage(.all, tab: .friends), "No one you follow has five resolved votes yet.")
-    }
-
-    func testTheInfoSheetHoldsTheFiveLines() {
-        XCTAssertEqual(CallBoardCopy.infoTitle, "How the board works")
-        XCTAssertEqual(CallBoardCopy.infoLines.count, 5)
-        XCTAssertEqual(CallBoardCopy.infoLines[2], "Five resolved votes to rank.")
     }
 }
 

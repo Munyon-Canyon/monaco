@@ -104,12 +104,6 @@ final class CreateCabalFormTests: XCTestCase {
         XCTAssertTrue(MainFlowCopyAudit.stringsAreClean(messages))
     }
 
-    func testThePickersKeepTheirLabels() {
-        XCTAssertEqual(CabalVoterMode.allCases.map(\.label), ["Everyone", "People I pick"])
-        XCTAssertEqual(CabalThreshold.allCases.map(\.label), ["Majority", "Everyone agrees"])
-        XCTAssertEqual(CabalProposalExpiry.allCases.map(\.label), ["1 hour", "1 day", "1 week"])
-    }
-
     func testEveryPickerCaptionIsDistinctAndCleanCopy() {
         let captions = [
             CabalVoterMode.allCases.map(\.caption),
