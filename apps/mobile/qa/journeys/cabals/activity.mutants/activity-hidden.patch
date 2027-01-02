@@ -5,15 +5,14 @@ The Treasury history has no Activity section. S1.2 and S2.2 wait for an activity
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
 diff --git a/apps/mobile/Monaco/Features/Groups/CabalTreasuryHistoryView.swift b/apps/mobile/Monaco/Features/Groups/CabalTreasuryHistoryView.swift
-index d45313623..e4705d125 100644
 --- a/apps/mobile/Monaco/Features/Groups/CabalTreasuryHistoryView.swift
 +++ b/apps/mobile/Monaco/Features/Groups/CabalTreasuryHistoryView.swift
-@@ -24,7 +24,7 @@ struct CabalTreasuryHistoryView: View {
-                     }
+@@ -22,7 +22,7 @@
                  }
-                 .accessibilityElement(children: .contain)
--                .accessibilityIdentifier("cabal-activity")
-+                .accessibilityIdentifier("cabal-activities")
              }
+             .accessibilityElement(children: .contain)
+-            .accessibilityIdentifier("cabal-activity")
++            .accessibilityIdentifier("cabal-activities")
              .padding(.vertical, MonacoTheme.Space.m)
          }
+         .refreshable { await model?.refresh() }

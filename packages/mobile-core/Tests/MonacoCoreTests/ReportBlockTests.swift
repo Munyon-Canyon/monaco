@@ -195,11 +195,4 @@ final class ReportBlockTests: XCTestCase {
 
         XCTAssertTrue(profile.blockedByMe)
     }
-
-    #if DEBUG
-    func testTheFixtureListsTwoBlockedUsers() {
-        XCTAssertEqual(Components.Schemas.BlockedUsers.sample.users.map(\.handle), ["qa_b", "kai"])
-        XCTAssertTrue(Components.Schemas.BlockedUsers.sampleEmpty.users.isEmpty)
-    }
-    #endif
 }

@@ -7,7 +7,7 @@ final class ResendCooldownTests: XCTestCase {
         let cooldown = ResendCooldown(clock: TestClock())
 
         XCTAssertTrue(cooldown.canResend)
-        XCTAssertEqual(cooldown.label, "Send a new code")
+        XCTAssertEqual(cooldown.label, "Resend code")
     }
 
     func testTheResendWaitsThirtySecondsAfterASend() {
@@ -16,15 +16,15 @@ final class ResendCooldownTests: XCTestCase {
 
         cooldown.restart()
         XCTAssertFalse(cooldown.canResend)
-        XCTAssertEqual(cooldown.label, "Send a new code in 30s")
+        XCTAssertEqual(cooldown.label, "Resend in 30s")
 
         clock.advance(by: .seconds(29))
         XCTAssertFalse(cooldown.canResend)
-        XCTAssertEqual(cooldown.label, "Send a new code in 1s")
+        XCTAssertEqual(cooldown.label, "Resend in 1s")
 
         clock.advance(by: .seconds(1))
         XCTAssertTrue(cooldown.canResend)
-        XCTAssertEqual(cooldown.label, "Send a new code")
+        XCTAssertEqual(cooldown.label, "Resend code")
     }
 
     func testAPartSecondLeftRoundsUp() {
@@ -45,7 +45,7 @@ final class ResendCooldownTests: XCTestCase {
 
         cooldown.restart()
 
-        XCTAssertEqual(cooldown.label, "Send a new code in 30s")
+        XCTAssertEqual(cooldown.label, "Resend in 30s")
         clock.advance(by: .seconds(29))
         XCTAssertFalse(cooldown.canResend)
         clock.advance(by: .seconds(1))

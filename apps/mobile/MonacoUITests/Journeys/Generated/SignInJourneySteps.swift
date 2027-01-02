@@ -1,10 +1,10 @@
 enum SignInJourneySteps {
     static let id = "auth/sign-in"
-    static let version = 11
+    static let version = 12
 
     static let s1p1 = JourneyStep(
         id: "S1.1",
-        name: "tap Text message in the Sign-in method control",
+        name: "tap welcome-log-in on the Welcome screen, then",
         actor: "A",
         seconds: 5,
         copy: []
@@ -14,7 +14,7 @@ enum SignInJourneySteps {
         name: "type smsPhoneField, then smsSendCodeButton",
         actor: "A",
         seconds: 15,
-        copy: ["Send code"]
+        copy: ["Continue"]
     )
     static let s1p3 = JourneyStep(id: "S1.3", name: "type smsCodeField", actor: "A", seconds: 20, copy: [])
     static let s1p4 = JourneyStep(

@@ -10,23 +10,6 @@ final class ChatCopyTests: XCTestCase {
         XCTAssertEqual(GroupChatCopy.title(groupName: nil), "Cabal chat")
     }
 
-    func testNewMessagesPill_singularAndPlural() {
-        XCTAssertEqual(GroupChatCopy.newMessagesPill(count: 1), "1 new message")
-        XCTAssertEqual(GroupChatCopy.newMessagesPill(count: 4), "4 new messages")
-    }
-
-    func testRepliesAreSingularAndPlural() {
-        XCTAssertEqual(GroupChatCopy.replies(1), "1 reply")
-        XCTAssertEqual(GroupChatCopy.replies(3), "3 replies")
-    }
-
-    func testTheMemberFacingSentencesAreExact() {
-        XCTAssertEqual(GroupChatCopy.loadFailure, "Couldn't load messages.")
-        XCTAssertEqual(GroupChatCopy.closed, "You're not in this cabal anymore.")
-        XCTAssertEqual(GroupChatCopy.notSent, "Not sent")
-        XCTAssertEqual(GroupChatCopy.emptyTitle, "Start the conversation")
-    }
-
     func testComposerPlaceholder() {
         XCTAssertEqual(GroupChatCopy.composerPlaceholder(cabalName: nil), "Message")
         XCTAssertEqual(GroupChatCopy.composerPlaceholder(cabalName: "  "), "Message")

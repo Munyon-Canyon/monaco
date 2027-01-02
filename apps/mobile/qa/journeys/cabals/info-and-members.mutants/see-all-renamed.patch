@@ -1,0 +1,18 @@
+journey: cabals/info-and-members
+expect-fail: S1
+
+The link under the members reads "Show all 2". S1.3 expects "View all 2", so S1 must fail.
+scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
+
+diff --git a/packages/mobile-core/Sources/MonacoCore/Cabals/CabalMemberCopy.swift b/packages/mobile-core/Sources/MonacoCore/Cabals/CabalMemberCopy.swift
+--- a/packages/mobile-core/Sources/MonacoCore/Cabals/CabalMemberCopy.swift
++++ b/packages/mobile-core/Sources/MonacoCore/Cabals/CabalMemberCopy.swift
+@@ -55,7 +55,7 @@
+         return "Asked to join \u{00B7} \(via)'s link \u{00B7} \(age)"
+     }
+ 
+-    public static func seeAll(_ count: Int32) -> String { "View all \(count)" }
++    public static func seeAll(_ count: Int32) -> String { "Show all \(count)" }
+ 
+     public static func joinedToast(name: String, cabal: String) -> String { "\(name) joined \(cabal)." }
+ 

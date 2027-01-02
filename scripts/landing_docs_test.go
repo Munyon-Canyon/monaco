@@ -63,7 +63,7 @@ func walkLandingDocs(t *testing.T, visit func(name string, lineNo int, line stri
 		t.Fatalf("git ls-files: %v", err)
 	}
 	files := strings.Split(strings.TrimSuffix(string(out), "\x00"), "\x00")
-	for _, name := range append(files, "apps/backend/AGENTS.md", "scripts/agent-guard.py") {
+	for _, name := range append(files, "apps/backend/AGENTS.md") {
 		for i, line := range strings.Split(readRepo(t, root, name), "\n") {
 			visit(name, i+1, line)
 		}

@@ -55,9 +55,6 @@ nonisolated final class FDynamicTypeAuditUITests: XCTestCase {
         AllowedIssue(
             screen: "f__08-review-sheet-preipo", element: "48 'Propose buy'",
             reason: proposeBuyBackdropReason),
-        AllowedIssue(
-            screen: "f__13-leaderboard-C-unranked", element: "'This week Oct 19 – 25'",
-            reason: "the period line wraps to two lines at AX5 and draws whole in the screenshot (#7398)"),
     ]
 
     private static let offscreenReason =
@@ -159,8 +156,8 @@ nonisolated final class FDynamicTypeAuditUITests: XCTestCase {
             Self.group05, Self.group06, Self.group07, Self.group08, Self.group09, Self.group10, Self.group11,
             Self.group18, Self.group13, Self.group16,
         ].flatMap { $0 }
-        XCTAssertEqual(all.count, 96)
-        XCTAssertEqual(Set(all.map(\.name)).count, 96)
+        XCTAssertEqual(all.count, 89)
+        XCTAssertEqual(Set(all.map(\.name)).count, 89)
     }
 
     @MainActor
@@ -306,6 +303,8 @@ extension FDynamicTypeAuditUITests {
 
     private static let group03: [Screen] = [
         Screen("f__03-cabals-tab", "-MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fReady"),
+        Screen("leaderboard-people", "-MonacoLeaderboardSample people"),
+        Screen("leaderboard-cabals", "-MonacoLeaderboardSample cabals"),
         Screen("f__03-cabals-tab-menu", "-MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fMenu"),
         Screen("f__03-cabal-treasury", "-MonacoGroupDetailSample fTreasury"),
         Screen("f__03-cabal-treasury-light", "-MonacoGroupDetailSample fTreasuryLight"),
@@ -322,7 +321,6 @@ extension FDynamicTypeAuditUITests {
     private static let group15: [Screen] = [
         Screen("f__15-first-fund", "-MonacoMoneyFlowSample firstFund"),
         Screen("f__15-passed", "-MonacoProposalSample nvdaPassedMoment"),
-        Screen("f__15-leaderboard-moment", "-MonacoLeaderboardSample leadChange"),
     ]
 
     private static let group19: [Screen] = [
@@ -400,13 +398,7 @@ extension FDynamicTypeAuditUITests {
         Screen("f__18-invite-landing", "-MonacoInviteLandingSample frame")
     ]
 
-    private static let group13: [Screen] = [
-        Screen("f__13-leaderboard-C-people", "-MonacoLeaderboardSample peopleMonth"),
-        Screen("f__13-leaderboard-C", "-MonacoLeaderboardSample friendsMonth"),
-        Screen("f__13-leaderboard-C-scrolled", "-MonacoLeaderboardSample friendsMonth -MonacoSampleScroll 1"),
-        Screen("f__13-leaderboard-C-cabals", "-MonacoLeaderboardSample cabalsMonth"),
-        Screen("f__13-leaderboard-C-unranked", "-MonacoLeaderboardSample peopleWeekUnranked"),
-    ]
+    private static let group13: [Screen] = []
 
     private static let group16: [Screen] = [
         Screen("f__16-catch-up", "-MonacoCatchUpSample six"),

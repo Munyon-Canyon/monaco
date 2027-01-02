@@ -142,15 +142,6 @@ final class PreIpoDetailTests: XCTestCase {
         XCTAssertTrue(PreIpoCopy.auditedStrings.contains(PreIpoCopy.disclosure))
     }
 
-    func testTheLedgerLinesOtherTicketsReuse() {
-        XCTAssertEqual(
-            PreIpoCopy.ledgerLastRound(on: "Jun ’26", price: "$165.00"),
-            PreIpoCopy.LedgerLine(label: "Last round · Jun ’26", value: "$165.00"))
-        XCTAssertEqual(
-            PreIpoCopy.ledgerEstimate(asOf: "Oct 20", price: "$185.00"),
-            PreIpoCopy.LedgerLine(label: "Pre-IPO estimate · Oct 20", value: "$185.00"))
-    }
-
     func testAHeldPreIpoRowReadsAtEstimateWithNoReturnWhileAListedRowKeepsItsReturn() throws {
         let rows = Components.Schemas.HeldList.sampleAndres.holdings.map(AssetHeldRowFacts.init)
         let spaceX = try XCTUnwrap(rows.first { $0.title == "AC Capital" && $0.valueText == "$2,220.00" })

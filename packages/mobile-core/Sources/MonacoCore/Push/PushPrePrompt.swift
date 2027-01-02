@@ -25,10 +25,13 @@ public final class PushPrePrompt {
 
     public func noteCabalJoined() async {}
 
+    public func isUnasked() async -> Bool {
+        PushPrePromptPolicy.shouldShow(
+            status: await authorization.status(), alreadyShown: defaults.bool(forKey: Self.shownKey))
+    }
+
     public func noteFirstVote(sample: PushSample) async {
-        let status = await authorization.status()
-        let alreadyShown = defaults.bool(forKey: Self.shownKey)
-        guard PushPrePromptPolicy.shouldShow(status: status, alreadyShown: alreadyShown) else { return }
+        guard await isUnasked() else { return }
         self.sample = sample
         isPresented = true
     }

@@ -13,9 +13,11 @@ public struct E164PhoneNumber: Equatable, Sendable {
         value = "+" + national
     }
 
+    public var isNorthAmerican: Bool { value.hasPrefix("+1") && value.count == 12 }
+
     public var displayValue: String {
+        guard isNorthAmerican else { return value }
         let digits = value.dropFirst()
-        guard digits.hasPrefix("1"), digits.count == 11 else { return value }
         let national = Array(digits.dropFirst())
         let area = String(national[0..<3])
         let prefix = String(national[3..<6])

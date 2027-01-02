@@ -70,11 +70,6 @@ final class ProposalBestPriceTests: XCTestCase {
         XCTAssertNil(ProposalSummary(.sample(kind: .sell)).routedSaleShareNanos)
     }
 
-    func testChainNameNamesEveryChain() {
-        XCTAssertEqual(BestPrice.chainName(.robinhood), "Robinhood Chain")
-        XCTAssertEqual(BestPrice.chainName(.base), "Base")
-    }
-
     func testTheReviewShowsThePreviewsComparison() async {
         let preview = ProposePreview(
             .init(

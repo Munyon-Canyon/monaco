@@ -1,19 +1,18 @@
 journey: home/dashboard
 expect-fail: S2
 
-Home's first-use card titles itself "Start your first cabal". S2.1 reads "There is no place like Monaco.", so it must fail.
+Home's first-use title reads "Start your first cabal". S2.1 reads "Trade with your friends.", so it must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
 diff --git a/apps/mobile/Monaco/Features/Home/HomeFirstUseSlot.swift b/apps/mobile/Monaco/Features/Home/HomeFirstUseSlot.swift
-index e887c3122..7494aae1f 100644
 --- a/apps/mobile/Monaco/Features/Home/HomeFirstUseSlot.swift
 +++ b/apps/mobile/Monaco/Features/Home/HomeFirstUseSlot.swift
-@@ -67,7 +67,7 @@ private struct HomeFirstUse: View {
-                 face(.harper)
-             }
+@@ -35,7 +35,7 @@
+             .overlay { Image("cover-07").resizable().scaledToFill() }
+             .clipShape(RoundedRectangle(cornerRadius: MonacoTheme.Radius.card, style: .continuous))
              .accessibilityHidden(true)
--            Text("There is no place like Monaco.")
-+            Text("Start your first cabal")
-                 .font(MonacoTheme.Typo.title2)
-                 .foregroundStyle(MonacoTheme.ink)
-                 .multilineTextAlignment(.center)
+-        Text("Trade with\nyour friends.")
++        Text("Start your first cabal")
+             .moneyFigure(.home)
+             .foregroundStyle(MonacoTheme.ink)
+             .multilineTextAlignment(.center)

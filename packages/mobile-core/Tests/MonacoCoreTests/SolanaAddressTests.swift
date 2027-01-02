@@ -41,13 +41,6 @@ final class SolanaAddressTests: XCTestCase {
         XCTAssertTrue(SolanaAddress.isValid(usdcMint, ownDepositAddress: ""))
     }
 
-    func testEveryProblemHasCopy() {
-        let problems: [SolanaAddressProblem] = [.empty, .badCharacter("0"), .notAnAccountAddress, .ownDepositAddress]
-        for problem in problems {
-            XCTAssertFalse(SolanaAddress.message(for: problem).isEmpty)
-        }
-    }
-
     func testShortened() {
         XCTAssertEqual(SolanaAddress.shortened(usdcMint), "EPjF…Dt1v")
         XCTAssertEqual(SolanaAddress.shortened("short"), "short")

@@ -39,6 +39,8 @@ enum FAuditScreens {
         ("f__02-home-empty", "-MonacoHomeSample fFirstUse"),
         ("f__12-toast", "-MonacoParitySample toast-settled"),
         ("f__03-cabals-tab", "-MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fReady"),
+        ("leaderboard-people", "-MonacoLeaderboardSample people"),
+        ("leaderboard-cabals", "-MonacoLeaderboardSample cabals"),
         ("f__03-cabals-tab-menu", "-MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fMenu"),
         ("f__03-cabal-treasury", "-MonacoGroupDetailSample fTreasury"),
         ("f__03-cabal-treasury-light", "-MonacoGroupDetailSample fTreasuryLight"),
@@ -112,12 +114,6 @@ enum FAuditScreens {
         ("f__11-share-card-vote", "-MonacoShareSample screenVote"),
         ("f__11-share-sticker", "-MonacoShareSample screenSticker"),
         ("f__11-share-sticker-on", "-MonacoShareSample stickerOn"),
-        ("f__13-leaderboard-C-people", "-MonacoLeaderboardSample peopleMonth"),
-        ("f__13-leaderboard-C", "-MonacoLeaderboardSample friendsMonth"),
-        ("f__13-leaderboard-C-scrolled", "-MonacoLeaderboardSample friendsMonth -MonacoSampleScroll 1"),
-        ("f__13-leaderboard-C-cabals", "-MonacoLeaderboardSample cabalsMonth"),
-        ("f__13-leaderboard-C-unranked", "-MonacoLeaderboardSample peopleWeekUnranked"),
-        ("f__15-leaderboard-moment", "-MonacoLeaderboardSample leadChange"),
         ("f__14-wrap-sheet", "-MonacoLedgerSample week42"),
         ("f__14-ledger-story", "-MonacoLedgerSample story"),
         ("f__16-catch-up", "-MonacoCatchUpSample six"),
@@ -144,16 +140,16 @@ nonisolated final class FAccessibilityAuditUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheListHoldsTheNinetyFiveScreens() async {
-        XCTAssertEqual(FAuditScreens.all.count, 95)
-        XCTAssertEqual(Set(FAuditScreens.all.map(\.id)).count, 95)
+    func testTheListHoldsTheEightyEightScreens() async {
+        XCTAssertEqual(FAuditScreens.all.count, 88)
+        XCTAssertEqual(Set(FAuditScreens.all.map(\.id)).count, 88)
     }
 
     @MainActor
     func testReduceMotionScreensDraw() async throws {
         for id in [
             "f__02-home-dark", "f__04-vote-holding", "f__09-fund-cabal-settled", "f__12-toast",
-            "f__15-leaderboard-moment",
+            "leaderboard-people",
         ] {
             let app = try launch(id, extra: ["-UIAccessibilityReduceMotionEnabled", "YES"])
             let first = app.descendants(matching: .any).matching(NSPredicate(format: "label != ''")).firstMatch
