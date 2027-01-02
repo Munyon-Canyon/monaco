@@ -29,7 +29,7 @@ func TestAHeldStockIsFoundByMintAfterItIsDelisted(t *testing.T) {
 	w.xstocks.tokens = []app.Token{token("AAPLx", "apple")}
 	w.must(w.sync(t.Context()))
 	tesla.Tradability = contract.Untradable
-	got, err := w.module.Assets.ByMint(t.Context(), w.uow, []string{"apple", "tesla", "unknown"})
+	got, err := w.module.Catalog.ByMint(t.Context(), w.uow, []string{"apple", "tesla", "unknown"})
 	w.must(err)
 	if want := map[string]contract.Asset{"apple": apple, "tesla": tesla}; !maps.Equal(got, want) {
 		t.Fatalf("found %+v, want %+v", got, want)

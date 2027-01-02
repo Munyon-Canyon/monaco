@@ -31,6 +31,7 @@ type Module struct {
 	Pollers        map[string]Poller
 	BackfillPrices func(ctx context.Context, symbol string) error
 	Assets         contract.Assets
+	Catalog        contract.Catalog
 	Prices         contract.Prices
 	History        contract.History
 }
@@ -43,6 +44,6 @@ func New(d Deps) Module {
 			"market.catalog": {Every: time.Hour, Run: a.SyncCatalog},
 		},
 		BackfillPrices: a.BackfillPrices,
-		Assets:         app.Assets{}, Prices: app.Prices{}, History: app.History{Now: d.Now},
+		Assets:         app.Assets{}, Catalog: app.Assets{}, Prices: app.Prices{}, History: app.History{Now: d.Now},
 	}
 }
