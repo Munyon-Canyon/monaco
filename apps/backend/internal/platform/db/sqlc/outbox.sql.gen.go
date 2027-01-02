@@ -14,7 +14,11 @@ import (
 )
 
 const deleteDeadDelivery = `-- name: DeleteDeadDelivery :execrows
-DELETE FROM event_deliveries WHERE consumer = $1 AND event_id = $2 AND status = 'dead'
+WITH redriven AS (
+  DELETE FROM event_deliveries d
+  WHERE d.consumer = $1 AND d.event_id = $2 AND d.status = 'dead' RETURNING d.event_id
+)
+UPDATE events SET published_at = now() FROM redriven WHERE events.id = redriven.event_id
 `
 
 type DeleteDeadDeliveryParams struct {

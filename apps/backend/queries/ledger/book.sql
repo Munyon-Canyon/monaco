@@ -22,9 +22,12 @@ ORDER BY e.owner_kind, e.owner_id, e.account, e.asset
 ON CONFLICT DO NOTHING;
 
 -- name: ApplyEntriesToBalances :execrows
+WITH claimed AS (
+  UPDATE ledger_txns t SET applied = true WHERE t.id = @txn_id AND NOT t.applied RETURNING t.id
+)
 UPDATE balances b SET amount = b.amount + e.amount, updated_at = now()
-FROM ledger_entries e
-WHERE e.txn_id = @txn_id AND b.owner_kind = e.owner_kind AND b.owner_id = e.owner_id
+FROM claimed JOIN ledger_entries e ON e.txn_id = claimed.id
+WHERE b.owner_kind = e.owner_kind AND b.owner_id = e.owner_id
   AND b.account = e.account AND b.asset = e.asset;
 
 -- name: GetBalance :one

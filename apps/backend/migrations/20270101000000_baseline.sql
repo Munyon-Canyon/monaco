@@ -521,7 +521,9 @@ CREATE TABLE chain_txs (
   CONSTRAINT chain_txs_landed_shape CHECK (
     num_nonnulls(landed_slot, deltas) = CASE status WHEN 'landed' THEN 2 ELSE 0 END
   ),
-  CONSTRAINT chain_txs_failed_shape CHECK ((status = 'failed') = (error IS NOT NULL))
+  CONSTRAINT chain_txs_failed_shape CHECK (
+    CASE status WHEN 'failed' THEN error IS NOT NULL WHEN 'expired' THEN true ELSE error IS NULL END
+  )
 );
 
 CREATE INDEX chain_txs_op_idx ON chain_txs (op_id, created_at DESC);
@@ -535,13 +537,26 @@ CREATE INDEX chain_txs_topup_idx ON chain_txs (destination, created_at DESC) WHE
 
 CREATE TABLE ledger_txns (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  op_id uuid NOT NULL REFERENCES money_ops (id),
+  op_id uuid NOT NULL,
   kind ledger_txn_kind NOT NULL,
+  op_kind op_kind NOT NULL GENERATED ALWAYS AS (
+    CASE
+      WHEN kind = 'deposit' THEN 'deposit'::op_kind
+      WHEN kind IN ('withdraw_hold', 'withdraw_land', 'withdraw_release') THEN 'withdraw'::op_kind
+      WHEN kind IN ('fund_hold', 'fund_release', 'fund_land', 'fund_mint') THEN 'fund'::op_kind
+      WHEN kind = 'refund_land' THEN 'refund'::op_kind
+      WHEN kind IN ('bounce_detect', 'bounce_land') THEN 'bounce'::op_kind
+      WHEN kind IN ('cash_out_start', 'cash_out_pay') THEN 'cash_out'::op_kind
+      WHEN kind IN ('cash_out_sell', 'cash_out_return', 'swap_reserve', 'swap_fill', 'swap_release') THEN 'swap'::op_kind
+    END
+  ) STORED,
   cabal_id uuid REFERENCES cabals (id),
   cabal_seq bigint CHECK (cabal_seq > 0),
+  applied boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (op_id, kind),
   UNIQUE (cabal_id, cabal_seq),
+  CONSTRAINT ledger_txns_op_fkey FOREIGN KEY (op_id, op_kind) REFERENCES money_ops (id, kind),
   CONSTRAINT ledger_txns_seq_on_cabals CHECK ((cabal_id IS NULL) = (cabal_seq IS NULL)),
   CONSTRAINT ledger_txns_pot_kinds_have_cabal CHECK (
     cabal_id IS NOT NULL
@@ -583,7 +598,9 @@ CREATE TABLE balances (
   cabal_id uuid GENERATED ALWAYS AS (CASE owner_kind WHEN 'cabal' THEN owner_id END) STORED REFERENCES cabals (id),
   updated_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (owner_kind, owner_id, account, asset),
-  CONSTRAINT balances_no_overdraft CHECK (amount >= 0 OR account IN ('external', 'issued'))
+  CONSTRAINT balances_no_overdraft CHECK (
+    CASE account WHEN 'external' THEN true WHEN 'issued' THEN amount <= 0 ELSE amount >= 0 END
+  )
 );
 
 CREATE INDEX balances_holders_idx ON balances (asset) WHERE account = 'shares' AND amount > 0;
@@ -594,31 +611,65 @@ BEGIN
 END
 $$;
 
-CREATE TRIGGER ledger_txns_append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON ledger_txns
+CREATE TRIGGER ledger_txns_append_only BEFORE DELETE OR TRUNCATE ON ledger_txns
   FOR EACH STATEMENT EXECUTE FUNCTION ledger_refuse_change();
 
 CREATE TRIGGER ledger_entries_append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON ledger_entries
   FOR EACH STATEMENT EXECUTE FUNCTION ledger_refuse_change();
 
-CREATE FUNCTION ledger_check_balanced() RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE
-  checked uuid := CASE TG_TABLE_NAME WHEN 'ledger_txns' THEN to_jsonb(NEW) ->> 'id' ELSE to_jsonb(NEW) ->> 'txn_id' END;
+CREATE FUNCTION ledger_allow_only_apply() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM ledger_entries WHERE txn_id = checked) THEN
-    RAISE EXCEPTION 'ledger transaction % has no entries', checked USING ERRCODE = 'check_violation';
+  -- op_kind is generated from kind, and a BEFORE trigger sees it as NULL in NEW.
+  IF OLD.applied OR NOT NEW.applied
+    OR to_jsonb(OLD) - '{applied,op_kind}'::text[] <> to_jsonb(NEW) - '{applied,op_kind}'::text[]
+  THEN
+    RAISE EXCEPTION 'ledger_txns is append-only' USING ERRCODE = 'integrity_constraint_violation';
   END IF;
-  IF EXISTS (SELECT 1 FROM ledger_entries WHERE txn_id = checked GROUP BY asset HAVING sum(amount) <> 0) THEN
-    RAISE EXCEPTION 'ledger transaction % does not balance', checked USING ERRCODE = 'check_violation';
+  IF EXISTS (
+    SELECT 1 FROM ledger_entries e
+    WHERE e.txn_id = NEW.id AND NOT EXISTS (
+      SELECT 1 FROM balances b
+      WHERE b.owner_kind = e.owner_kind AND b.owner_id = e.owner_id AND b.account = e.account AND b.asset = e.asset
+    )
+  ) THEN
+    RAISE EXCEPTION 'ledger transaction % has an entry with no balances row', NEW.id USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER ledger_txns_apply_once BEFORE UPDATE ON ledger_txns
+  FOR EACH ROW EXECUTE FUNCTION ledger_allow_only_apply();
+
+CREATE FUNCTION ledger_refuse_late_entry() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM ledger_txns t WHERE t.id = NEW.txn_id AND t.applied) THEN
+    RAISE EXCEPTION 'ledger transaction % is closed', NEW.txn_id USING ERRCODE = 'integrity_constraint_violation';
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER ledger_entries_open_txn BEFORE INSERT ON ledger_entries
+  FOR EACH ROW EXECUTE FUNCTION ledger_refuse_late_entry();
+
+CREATE FUNCTION ledger_check_complete() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM ledger_entries e WHERE e.txn_id = NEW.id) THEN
+    RAISE EXCEPTION 'ledger transaction % has no entries', NEW.id USING ERRCODE = 'check_violation';
+  END IF;
+  IF EXISTS (SELECT 1 FROM ledger_entries e WHERE e.txn_id = NEW.id GROUP BY e.asset HAVING sum(e.amount) <> 0) THEN
+    RAISE EXCEPTION 'ledger transaction % does not balance', NEW.id USING ERRCODE = 'check_violation';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM ledger_txns t WHERE t.id = NEW.id AND t.applied) THEN
+    RAISE EXCEPTION 'ledger transaction % was not applied to balances', NEW.id USING ERRCODE = 'check_violation';
   END IF;
   RETURN NULL;
 END
 $$;
 
-CREATE CONSTRAINT TRIGGER ledger_txns_balanced AFTER INSERT ON ledger_txns
-  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION ledger_check_balanced();
-
-CREATE CONSTRAINT TRIGGER ledger_entries_balanced AFTER INSERT ON ledger_entries
-  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION ledger_check_balanced();
+CREATE CONSTRAINT TRIGGER ledger_txns_complete AFTER INSERT ON ledger_txns
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION ledger_check_complete();
 
 -- notify
 
@@ -649,7 +700,7 @@ CREATE TABLE events (
   payload jsonb NOT NULL,
   actor_kind actor_kind NOT NULL,
   actor_id uuid,
-  occurred_at timestamptz NOT NULL DEFAULT now(),
+  occurred_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   published_at timestamptz,
   CONSTRAINT events_actor_shape CHECK ((actor_kind = 'system') = (actor_id IS NULL))
 );
