@@ -7,10 +7,23 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const delistAllAssets = `-- name: DelistAllAssets :execrows
+UPDATE assets SET issuer_tradable = false, updated_at = now() WHERE issuer_tradable
+`
+
+func (q *Queries) DelistAllAssets(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, delistAllAssets)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
 
 const getAsset = `-- name: GetAsset :one
 SELECT id, symbol, mint, decimals, display_name, logo_url, ui_multiplier_num, ui_multiplier_den, ui_multiplier_next_num, ui_multiplier_next_den, ui_multiplier_next_at, issuer_tradable, tradable_override, popular_rank, verified_at, enabled, volume_24h_micros, volume_as_of, created_at, updated_at FROM assets WHERE id = $1
@@ -18,38 +31,6 @@ SELECT id, symbol, mint, decimals, display_name, logo_url, ui_multiplier_num, ui
 
 func (q *Queries) GetAsset(ctx context.Context, id uuid.UUID) (Asset, error) {
 	row := q.db.QueryRow(ctx, getAsset, id)
-	var i Asset
-	err := row.Scan(
-		&i.ID,
-		&i.Symbol,
-		&i.Mint,
-		&i.Decimals,
-		&i.DisplayName,
-		&i.LogoUrl,
-		&i.UiMultiplierNum,
-		&i.UiMultiplierDen,
-		&i.UiMultiplierNextNum,
-		&i.UiMultiplierNextDen,
-		&i.UiMultiplierNextAt,
-		&i.IssuerTradable,
-		&i.TradableOverride,
-		&i.PopularRank,
-		&i.VerifiedAt,
-		&i.Enabled,
-		&i.Volume24hMicros,
-		&i.VolumeAsOf,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
-const getAssetByMint = `-- name: GetAssetByMint :one
-SELECT id, symbol, mint, decimals, display_name, logo_url, ui_multiplier_num, ui_multiplier_den, ui_multiplier_next_num, ui_multiplier_next_den, ui_multiplier_next_at, issuer_tradable, tradable_override, popular_rank, verified_at, enabled, volume_24h_micros, volume_as_of, created_at, updated_at FROM assets WHERE mint = $1
-`
-
-func (q *Queries) GetAssetByMint(ctx context.Context, mint string) (Asset, error) {
-	row := q.db.QueryRow(ctx, getAssetByMint, mint)
 	var i Asset
 	err := row.Scan(
 		&i.ID,
@@ -153,27 +134,17 @@ func (q *Queries) ListEnabledAssets(ctx context.Context) ([]Asset, error) {
 	return items, nil
 }
 
-const markUnlistedAssets = `-- name: MarkUnlistedAssets :execrows
-UPDATE assets SET issuer_tradable = false, updated_at = now()
-WHERE issuer_tradable AND NOT mint = ANY($1::text[])
-`
-
-func (q *Queries) MarkUnlistedAssets(ctx context.Context, listedMints []string) (int64, error) {
-	result, err := q.db.Exec(ctx, markUnlistedAssets, listedMints)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
-const upsertAsset = `-- name: UpsertAsset :one
+const upsertAssets = `-- name: UpsertAssets :execrows
 INSERT INTO assets (
   symbol, mint, decimals, display_name, logo_url, ui_multiplier_num, ui_multiplier_den, ui_multiplier_next_num,
   ui_multiplier_next_den, ui_multiplier_next_at, issuer_tradable, volume_24h_micros, volume_as_of
-) VALUES (
-  $1, $2, $3, $4, $5, $6, $7, $8,
-  $9, $10, $11, $12, $13
 )
+SELECT
+  unnest($1::text[]), unnest($2::text[]), unnest($3::smallint[]), unnest($4::text[]),
+  nullif(unnest($5::text[]), ''), unnest($6::bigint[]), unnest($7::bigint[]),
+  nullif(unnest($8::bigint[]), 0), nullif(unnest($9::bigint[]), 0),
+  nullif(unnest($10::timestamptz[]), '0001-01-01 00:00:00+00'::timestamptz), unnest($11::boolean[]),
+  unnest($12::numeric[]), nullif(unnest($13::timestamptz[]), '0001-01-01 00:00:00+00'::timestamptz)
 ON CONFLICT (mint) DO UPDATE
 SET
   symbol = excluded.symbol, display_name = excluded.display_name, logo_url = excluded.logo_url,
@@ -181,42 +152,42 @@ SET
   ui_multiplier_next_num = excluded.ui_multiplier_next_num, ui_multiplier_next_den = excluded.ui_multiplier_next_den,
   ui_multiplier_next_at = excluded.ui_multiplier_next_at, issuer_tradable = excluded.issuer_tradable,
   volume_24h_micros = excluded.volume_24h_micros, volume_as_of = excluded.volume_as_of, updated_at = now()
-RETURNING id
 `
 
-type UpsertAssetParams struct {
-	Symbol              string
-	Mint                string
-	Decimals            int16
-	DisplayName         string
-	LogoUrl             pgtype.Text
-	UiMultiplierNum     int64
-	UiMultiplierDen     int64
-	UiMultiplierNextNum pgtype.Int8
-	UiMultiplierNextDen pgtype.Int8
-	UiMultiplierNextAt  pgtype.Timestamptz
-	IssuerTradable      bool
-	Volume24hMicros     pgtype.Numeric
-	VolumeAsOf          pgtype.Timestamptz
+type UpsertAssetsParams struct {
+	Symbols            []string
+	Mints              []string
+	Decimals           []int16
+	DisplayNames       []string
+	LogoUrls           []string
+	MultiplierNums     []int64
+	MultiplierDens     []int64
+	NextMultiplierNums []int64
+	NextMultiplierDens []int64
+	NextMultiplierAts  []time.Time
+	IssuerTradable     []bool
+	Volumes24hMicros   []pgtype.Numeric
+	VolumesAsOf        []time.Time
 }
 
-func (q *Queries) UpsertAsset(ctx context.Context, arg UpsertAssetParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, upsertAsset,
-		arg.Symbol,
-		arg.Mint,
+func (q *Queries) UpsertAssets(ctx context.Context, arg UpsertAssetsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, upsertAssets,
+		arg.Symbols,
+		arg.Mints,
 		arg.Decimals,
-		arg.DisplayName,
-		arg.LogoUrl,
-		arg.UiMultiplierNum,
-		arg.UiMultiplierDen,
-		arg.UiMultiplierNextNum,
-		arg.UiMultiplierNextDen,
-		arg.UiMultiplierNextAt,
+		arg.DisplayNames,
+		arg.LogoUrls,
+		arg.MultiplierNums,
+		arg.MultiplierDens,
+		arg.NextMultiplierNums,
+		arg.NextMultiplierDens,
+		arg.NextMultiplierAts,
 		arg.IssuerTradable,
-		arg.Volume24hMicros,
-		arg.VolumeAsOf,
+		arg.Volumes24hMicros,
+		arg.VolumesAsOf,
 	)
-	var id uuid.UUID
-	err := row.Scan(&id)
-	return id, err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
