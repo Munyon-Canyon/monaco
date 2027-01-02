@@ -55,7 +55,10 @@ Answered 2026-12-31 on the Monaco MVP rebuild page. "default" = my recommendatio
 - **PLA3** Keep custom lint analyzers and faultpoints? -> Keep
 
 - **DB1** How far to collapse the schema? -> 24 tables (see db-collapse.md "Target: 24 tables"); 47-table list is the fallback
-- **CI1** Backend-only PR time budget? -> under 1 min: one job, warm caches, template DB, affected packages only; race/E2E/crash points hourly; a PR job over 60 s fails a timing check
+- **CI1** Backend-only PR time budget? -> under 1 min: one job, warm caches, template DB, changed module only; race/E2E/crash points in the full run. Slowness raises an alert and never fails a PR (owner, 2027-01-01). Broken tests, lint and build still fail it.
+- **CI2** What does a PR test? -> Only the module it changed. Shared code (platform, testkit, events, errs) runs its own tests plus one main flow per module. A red full run stops merges (owner, 2027-01-01).
+- **CI3** When does the full run start? -> On each push to `mvp`, one at a time, newer pushes replacing waiting ones, in place of hourly (owner, 2027-01-01).
+- **CI4** Branch rules on `mvp`? -> On: no deletion, no force push, PR required. The required check is added once the PR job runs green (owner, 2027-01-01).
 - **SCOPE1** Feed and follows? -> KEEP (owner, 2027-01-01). Flows 20 and 21b back in. Reply polls (21d) are cut (owner said yes to cutting them, 2027-01-01). Contact matching stays cut (needs link phone / Link X). Friends board: KEEP (filter on the leaderboard view).
 - **PROC1** No-comments rule? -> KEEP (owner, 2027-01-01). Carry over `agent-guard-go-comments.sh` and the SwiftLint `no_comments` rule.
 - **DB2** Merge user_blocks into mutes? -> No, separate.
