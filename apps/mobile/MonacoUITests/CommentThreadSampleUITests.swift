@@ -69,16 +69,16 @@ nonisolated final class CommentThreadSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testTappingAndresChipTogglesYourHeartAndShowsThreeOutlined() {
+    func testTappingAndresHeartLikesItAndCountsThree() {
         let app = launch("logan")
-        let chip = element(app, "reaction-chip-comment-aapl-andres-2764-FE0F")
-        XCTAssertTrue(chip.waitForExistence(timeout: 15), "Andres's ❤️ chip is drawn")
-        XCTAssertTrue(chip.label.contains("2 reactions"), "the chip starts at 2")
-        XCTAssertFalse(chip.label.contains("yours"), "the heart is not yet yours")
+        let chip = element(app, "like-comment-aapl-andres")
+        XCTAssertTrue(chip.waitForExistence(timeout: 15), "Andres's heart is drawn")
+        XCTAssertTrue(chip.label.contains("2 likes"), "the heart starts at 2")
+        XCTAssertFalse(chip.isSelected, "the heart is not yet yours")
 
         chip.tap()
 
-        let after = NSPredicate(format: "label CONTAINS '3 reactions' AND label CONTAINS 'yours'")
+        let after = NSPredicate(format: "label CONTAINS '3 likes' AND isSelected == true")
         expectation(for: after, evaluatedWith: chip)
         waitForExpectations(timeout: 10)
         screenshot(app, "logan-reacted")
@@ -89,7 +89,7 @@ nonisolated final class CommentThreadSampleUITests: XCTestCase {
         let app = launch("logan")
         XCTAssertTrue(element(app, "comment-row-aapl-christelle").waitForExistence(timeout: 15), "Christelle's row")
         XCTAssertTrue(element(app, "reaction-chip-comment-aapl-christelle-1F602").exists, "the 😂 chip")
-        XCTAssertTrue(element(app, "reaction-chip-comment-aapl-christelle-2764-FE0F").exists, "the ❤️ chip")
+        XCTAssertTrue(element(app, "like-comment-aapl-christelle").exists, "the heart")
         XCTAssertTrue(element(app, "comment-reply-aapl-christelle").exists, "Reply sits in the row")
         XCTAssertFalse(element(app, "reaction-add-comment-aapl-christelle").exists, "no + chip on a reply")
         let reply = element(app, "comment-reply-aapl-christelle")
@@ -118,7 +118,7 @@ nonisolated final class CommentThreadSampleUITests: XCTestCase {
         let app = launch("failed")
         XCTAssertTrue(element(app, "comment-row-tsla-monaco").waitForExistence(timeout: 15), "Monaco's reply")
         XCTAssertFalse(element(app, "comment-reply-tsla-monaco").exists, "no Reply on Monaco's row")
-        XCTAssertTrue(element(app, "reaction-chip-comment-tsla-logan-2764-FE0F").exists, "Logan's ❤️ chip")
+        XCTAssertTrue(element(app, "like-comment-tsla-logan").exists, "Logan's heart")
         screenshot(app, "failed")
     }
 }

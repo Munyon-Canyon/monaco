@@ -62,11 +62,12 @@ struct ComposerMenu: View {
                     .accessibilityIdentifier("composer-menu-\(item.id)")
                 }
             } label: {
-                Image(monaco: .plusCircle)
-                    .font(MonacoTheme.Typo.section)
-                    .foregroundStyle(MonacoTheme.brand)
-                    .frame(width: CommentRowMetrics.replyTarget, height: CommentRowMetrics.replyTarget)
-                    .contentShape(Rectangle())
+                Image(monaco: .plus)
+                    .font(MonacoTheme.Typo.headline)
+                    .foregroundStyle(MonacoTheme.primaryText)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .frame(width: CommentRowMetrics.composerHeight, height: CommentRowMetrics.composerHeight)
+                    .monacoMaterial(.glass, in: Circle())
             }
             .sheet(isPresented: $quoting) {
                 if let thesis = quotable, let model {

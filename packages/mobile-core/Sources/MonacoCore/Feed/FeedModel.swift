@@ -26,7 +26,6 @@ public final class FeedModel {
     private var fromEveryoneLoaded = false
     private var viewerFollowsNobody = false
     private var checkingFollows = false
-    @ObservationIgnored private var voteCards: [String: HomeVoteCardModel] = [:]
 
     private let api: APIClient
     private let mutes: FeedMuteService
@@ -54,27 +53,6 @@ public final class FeedModel {
     }
 
     public var items: [Components.Schemas.FeedItem] { pager.items }
-
-    public func voteCard(for item: Components.Schemas.FeedItem) -> HomeVoteCardModel? {
-        guard FeedVoteCard.isVotable(item) else { return nil }
-        return syncVoteCard(for: item)
-    }
-
-    private func syncVoteCards() {
-        for item in pager.items where FeedVoteCard.isVotable(item) { _ = syncVoteCard(for: item) }
-    }
-
-    private func syncVoteCard(for item: Components.Schemas.FeedItem) -> HomeVoteCardModel? {
-        guard let row = FeedVoteCard.row(for: item) else { return nil }
-        if let card = voteCards[row.id] {
-            if card.row != row { card.update(row) }
-            return card
-        }
-        let card = HomeVoteCardModel(
-            api: api, hints: hints, row: row, now: now, myBallot: FeedVoteCard.ballot(of: item), showsReplies: false)
-        voteCards[row.id] = card
-        return card
-    }
 
     public var isLoadingMore: Bool { pager.phase == .loadingMore }
 
@@ -116,7 +94,6 @@ public final class FeedModel {
         await pager.loadFirst()
         loadMoreFailed = false
         noteFailure(of: pager)
-        syncVoteCards()
         await checkFollows(after: pager)
         await syncFromEveryone(refreshing: false)
     }
@@ -126,7 +103,6 @@ public final class FeedModel {
         await pager.refreshFirstPage()
         if !pager.phase.isFailed { loadMoreFailed = false }
         noteFailure(of: pager)
-        syncVoteCards()
         await checkFollows(after: pager)
         await syncFromEveryone(refreshing: true)
     }
@@ -137,7 +113,6 @@ public final class FeedModel {
         await pager.loadMore()
         noteFailure(of: pager, raisesToast: false)
         guard pager === self.pager else { return }
-        syncVoteCards()
         switch pager.phase {
         case .idle, .exhausted: loadMoreFailed = false
         case .failed: if !before.isFailed { loadMoreFailed = true }
@@ -173,6 +148,7 @@ public final class FeedModel {
             return nil
         }
         pager.remove { FeedMuteMatcher.removes(option.target, $0) }
+        fromEveryone.removeAll { FeedMuteMatcher.removes(option.target, $0) }
         if pager.items.isEmpty, pager.phase == .idle { await reload() }
         return FeedMuteReceipt(target: option.target, message: option.toast)
     }
@@ -193,16 +169,24 @@ public final class FeedModel {
 
     public func react(_ emoji: String, on item: Components.Schemas.FeedItem) async {
         let pager = pager
-        let current = pager.items.first { $0.id == item.id }?.reactions ?? item.reactions
+        let current = (pager.items + fromEveryone).first { $0.id == item.id }?.reactions ?? item.reactions
         let updated = await reactions.toggle(emoji, on: .feedItem(item.id), current: current)
-        pager.update(id: item.id) {
+        update(item.id, in: pager) {
             $0.reactions = updated
             $0.reactionCount = updated.reduce(0) { $0 + $1.count }
         }
     }
 
     public func didReply(to itemID: String) {
-        pager.update(id: itemID) { $0.replyCount += 1 }
+        update(itemID, in: pager) { $0.replyCount += 1 }
+    }
+
+    private func update(
+        _ id: String, in pager: CursorPager<Components.Schemas.FeedItem>,
+        _ change: (inout Components.Schemas.FeedItem) -> Void
+    ) {
+        pager.update(id: id, change)
+        if let index = fromEveryone.firstIndex(where: { $0.id == id }) { change(&fromEveryone[index]) }
     }
 
     private func fail(_ error: APIError) {
@@ -223,7 +207,6 @@ public final class FeedModel {
         guard query == next else { return }
         pager = candidate
         noteFailure(of: candidate)
-        syncVoteCards()
         await checkFollows(after: candidate)
         await syncFromEveryone(refreshing: false)
     }

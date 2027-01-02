@@ -2,11 +2,9 @@ import XCTest
 
 enum FeedBrowseJourney {
     static let id = "feed/browse"
-    static let version = 9
-    static let filterOptions = [
-        "feed-scope-Your cabals and friends", "feed-scope-Your cabals", "feed-scope-Friends", "feed-scope-Everyone",
-        "feed-muted-link",
-    ]
+    static let version = 10
+    static let chips = ["feed-scope-For you", "feed-scope-Following"]
+    static let filterOptions = ["feed-scope-Your cabals", "feed-scope-Everyone", "feed-muted-link"]
 
     static func recorder() -> JourneyRecorder {
         JourneyRecorder(journey: id, version: version)
@@ -56,13 +54,14 @@ enum FeedBrowseJourney {
     static func scopeAndDefault(_ app: XCUIApplication, run: String, recorder: JourneyRecorder) {
         recorder.step("S1.1", "open the Feed tab") {
             openFeed(app, step: "S1.1")
+            for chip in chips {
+                XCTAssertTrue(app.element(chip).waitForExistence(timeout: 15), "S1.1: no \(chip)")
+            }
+            XCTAssertTrue(app.element(chips[0]).isSelected, "S1.1: For you is not chosen by default")
             openFilter(app)
             for option in filterOptions {
                 XCTAssertTrue(menuItem(app, option).waitForExistence(timeout: 5), "S1.1: no \(option) in the menu")
             }
-            XCTAssertTrue(
-                menuItem(app, "feed-scope-Your cabals and friends").isSelected,
-                "S1.1: Your cabals and friends is not checked by default")
             closeFilter(app)
         }
 
@@ -90,7 +89,7 @@ enum FeedBrowseJourney {
     static func following(_ app: XCUIApplication, run: String, recorder: JourneyRecorder) {
         recorder.step("S2.1", "Following hides people A does not follow") {
             openFeed(app, step: "S2.1")
-            choose(app, "feed-scope-Friends")
+            app.element("feed-scope-Following").tap()
             XCTAssertFalse(
                 text(app, containing: "started \(joinedCabal(run: run))").waitForExistence(timeout: 5),
                 "S2.1: Following shows a cabal started by someone A does not follow"
@@ -99,18 +98,18 @@ enum FeedBrowseJourney {
 
         recorder.step("S2.2", "Following with no follows says how to fix it") {
             XCTAssertTrue(
-                app.staticTexts["Follow people to see what they do."].firstMatch.waitForExistence(timeout: 10),
-                "S2.2: no 'Follow people to see what they do.' within 10 s"
+                app.staticTexts["Follow a few people"].firstMatch.waitForExistence(timeout: 10),
+                "S2.2: no 'Follow a few people' within 10 s"
             )
             XCTAssertEqual(
-                app.element("feed-find-friends").label, "Find friends", "S2.2: no 'Find friends' under the message")
+                app.element("feed-invite").label, "Invite friends", "S2.2: no 'Invite friends' under the people")
         }
     }
 
     static func cellTaps(_ app: XCUIApplication, run: String, recorder: JourneyRecorder) {
         recorder.step("S3.1", "a cabal cell opens its post") {
             openFeed(app, step: "S3.1")
-            choose(app, "feed-scope-Your cabals and friends")
+            app.element("feed-scope-For you").tap()
             let cell = text(app, containing: "started \(joinedCabal(run: run))")
             XCTAssertTrue(cell.waitForExistence(timeout: 15), "S3.1: no 'started \(joinedCabal(run: run))' cell")
             cell.tap()
@@ -123,8 +122,11 @@ enum FeedBrowseJourney {
         recorder.step("S3.2", "a proposal cell opens the proposal") {
             app.navigationBars.buttons.element(boundBy: 0).tap()
             let open = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "identifier BEGINSWITH 'feed-vote-open-'")).firstMatch
-            XCTAssertTrue(open.waitForExistence(timeout: 15), "S3.2: no proposal card within 15 s")
+                .matching(
+                    NSPredicate(
+                        format: "identifier BEGINSWITH 'feed-cell-' AND label CONTAINS %@", thesis(run: run))
+                ).firstMatch
+            XCTAssertTrue(open.waitForExistence(timeout: 15), "S3.2: no proposal post within 15 s")
             open.tap()
             XCTAssertTrue(
                 app.element("proposal-vote-yes").waitForExistence(timeout: 15),
@@ -142,7 +144,10 @@ enum FeedBrowseJourney {
             let cell = text(app, containing: "started \(joinedCabal(run: run))")
             XCTAssertTrue(cell.waitForExistence(timeout: 15), "S3.3: no 'started \(joinedCabal(run: run))' cell")
             cell.press(forDuration: 1)
-            let hide = app.buttons["Hide this post"].firstMatch
+            let mute = app.element("feed-action-mute")
+            XCTAssertTrue(mute.waitForExistence(timeout: 5), "S3.3: no 'Hide or mute' action")
+            mute.tap()
+            let hide = app.confirmDialogButton("Hide this post")
             XCTAssertTrue(hide.waitForExistence(timeout: 5), "S3.3: no 'Hide this post' action")
             hide.tap()
             XCTAssertFalse(cell.waitForExistence(timeout: 5), "S3.3: the hidden cell is still there")

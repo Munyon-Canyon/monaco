@@ -28,6 +28,12 @@ extension FeedModel {
 
 }
 
+extension FeedPeopleModel {
+    public static func preview() -> FeedPeopleModel {
+        FeedPeopleModel(api: FeedModel.previewClient(FeedPreviewTransport(mode: .items)))
+    }
+}
+
 extension FeedItemDetailModel {
     public enum PreviewMode: String, Sendable {
         case ready
@@ -45,7 +51,8 @@ extension FeedItemDetailModel {
 
     public static func preview(_ mode: PreviewMode, clock: any Clock<Duration>) -> FeedItemDetailModel {
         FeedItemDetailModel(
-            itemID: previewItemID, api: FeedModel.previewClient(FeedPostPreviewTransport(mode: mode)),
+            itemID: previewItemID, viewerID: "viewer",
+            api: FeedModel.previewClient(FeedPostPreviewTransport(mode: mode)),
             hints: FeedPreviewHints(), clock: clock)
     }
 }
@@ -64,15 +71,8 @@ enum FeedPreviewFixtures {
     static let newCabalID = "00000000-0000-7000-8000-0000000fc003"
 
     static let items: [Components.Schemas.FeedItem] = reacted([
-        item(
-            1, kind: "proposal", cabal: "Big Ballers", actor: 1, symbol: "NVDAx",
-            title: "Mia proposed buying $400.00 of NVIDIA in Big Ballers", detail: "Voting open",
-            body: "A small position alongside our existing holdings. "
-                + "I want us to discuss concentration before adding more.",
-            comments: 8, minutes: 12, likes: 12, returnBps: 820, canVote: true,
-            figures: .init(
-                action: "buy", usdcMicros: 400_000_000, assetName: "NVIDIA", shareOfPotBps: 200,
-                vote: (yes: 4, no: 1, voters: 8, needed: 5, endsInHours: 4))),
+        priyasProposal,
+        kaisSale,
         Components.Schemas.FeedItem.results[0],
         Components.Schemas.FeedItem.results[1],
         item(
@@ -92,6 +92,57 @@ enum FeedPreviewFixtures {
         votedProposal,
         outsiderProposal,
     ])
+
+    static let priyasProposal: Components.Schemas.FeedItem = {
+        var item = Self.item(
+            1, kind: "proposal", cabal: "AC Capital", actor: 3, symbol: "NVDAx",
+            title: "Priya proposed buying $400.00 of NVIDIA in AC Capital", detail: "Voting open",
+            body: "Earnings next week. I want more before, and we can add on a dip.",
+            comments: 6, minutes: 120, likes: 18, returnBps: 820, canVote: true,
+            figures: .init(
+                action: "buy", usdcMicros: 400_000_000, assetName: "NVIDIA", shareOfPotBps: 200,
+                vote: (yes: 4, no: 1, voters: 8, needed: 5, endsInHours: 4.1)))
+        item.reactions = [.init(emoji: "\u{2764}\u{FE0F}", count: 18, mine: true)]
+        item.reactionCount = 18
+        return item
+    }()
+
+    static let kaisSale = derivedResult(
+        number: 23, from: Components.Schemas.FeedItem.results[1], minutesAgo: 60 * 5
+    ) { item in
+        item.actorId = String(format: "00000000-0000-7000-8000-0000000fb%03d", 8)
+        item.actorName = "Kai"
+        item.title = "Kai's sale of $480 of AAPL in Tech Titans passed 3–1"
+        item.body = "Taking the win before earnings."
+        item.returnBps = 620
+        item.replyCount = 4
+        item.reactions = [.init(emoji: "\u{2764}\u{FE0F}", count: 31, mine: false)]
+        item.reactionCount = 31
+        let start = Date(timeIntervalSinceNow: -22 * 86_400)
+        let climb: [Int64] = [
+            440, 443, 441, 446, 444, 447, 445, 449, 451, 450, 448, 452, 458, 456, 460, 459, 463, 461, 462, 464, 463,
+            466, 465, 469, 467, 471, 470, 474, 473, 480,
+        ]
+        item.chart = Chart(
+            points: climb.enumerated().map { index, price in
+                .init(at: start.addingTimeInterval(TimeInterval(index * 64_055)), priceMicros: price * 1_000_000)
+            },
+            markers: [
+                .init(at: start, side: .buy, priceMicros: 440_000_000),
+                .init(at: start.addingTimeInterval(21.5 * 86_400), side: .sell, priceMicros: 480_000_000),
+            ])
+    }
+
+    static let leaders: [Components.Schemas.LeaderboardRow] = [("Mia", 2_100), ("Leo", 1_840), ("Rex", 1_590)]
+        .enumerated().map { index, leader in
+            .sample(
+                rank: Int32(index + 1), id: String(format: "00000000-0000-7000-8000-0000000fb%03d", 20 + index),
+                name: leader.0, returnBps: leader.1)
+        }
+
+    static let contact = Components.Schemas.ContactMatch(
+        userId: "00000000-0000-7000-8000-0000000fb008", handle: "kai", displayName: "Kai", photoUrl: nil,
+        followedByMe: false)
 
     static let votedProposal = item(
         30, kind: "proposal", cabal: "Tech Titans", actor: 2, symbol: "AAPLx",
@@ -206,7 +257,7 @@ enum FeedPreviewFixtures {
     }()
 
     static func earlierItems() -> [Components.Schemas.FeedItem] {
-        [items[7], olderItems[0]].enumerated().map { index, item in
+        [items[8], olderItems[0]].enumerated().map { index, item in
             var item = item
             item.createdAt = Date(timeIntervalSinceNow: -TimeInterval(8 + index) * 24 * 60 * 60)
             item.updatedAt = item.createdAt
@@ -224,35 +275,6 @@ enum FeedPreviewFixtures {
             return item
         }
     }
-
-    static let postItem: Components.Schemas.FeedItem = {
-        var item = items[0]
-        item.title = "Proposed a buy"
-        return item
-    }()
-
-    static let loganSale: Components.Schemas.FeedItem = {
-        var item = Components.Schemas.FeedItem.results.first { $0.title.hasPrefix("Logan's sale") } ?? postItem
-        item.reactions = [.init(emoji: "💰", count: 4, mine: false), .init(emoji: "🙌", count: 2, mine: false)]
-        item.reactionCount = 6
-        return item
-    }()
-
-    static let loganThreads: [Components.Schemas.CommentThread] =
-        Components.Schemas.CommentThread.loganAAPLThread.filter { $0.comment.id != "aapl-jordan" }
-
-    static let threads: [Components.Schemas.CommentThread] = [
-        .init(
-            comment: .sample(
-                "c1", author: "Mia", body: "What would our NVIDIA allocation be after this?", minutesAgo: 12
-            ).returning(820),
-            replies: [
-                .sample(
-                    "c2", author: "Alex", parent: "c1", body: "Let’s review the current allocation before deciding.",
-                    minutesAgo: 8
-                ).returning(nil, isPrivate: true)
-            ])
-    ]
 
     private static let actorNames = ["Mia", "Leo", "Priya", "Sam", "Jordan", "Logan", "Nora"]
 
@@ -304,13 +326,35 @@ enum FeedPreviewFixtures {
     }
 }
 
-extension Components.Schemas.Comment {
-    fileprivate func returning(_ bps: Int64?, isPrivate: Bool = false) -> Self {
-        var comment = self
-        comment.author.return1mBps = bps
-        comment.author.returnPrivate = isPrivate
-        return comment
-    }
+extension FeedPreviewFixtures {
+    static let postItem = kaisSale
+
+    static let loganSale: Components.Schemas.FeedItem = {
+        var item = Components.Schemas.FeedItem.results.first { $0.title.hasPrefix("Logan's sale") } ?? postItem
+        item.reactions = [.init(emoji: "💰", count: 4, mine: false), .init(emoji: "🙌", count: 2, mine: false)]
+        item.reactionCount = 6
+        return item
+    }()
+
+    static let loganThreads: [Components.Schemas.CommentThread] =
+        Components.Schemas.CommentThread.loganAAPLThread.filter { $0.comment.id != "aapl-jordan" }
+
+    static let threads: [Components.Schemas.CommentThread] = [
+        .init(
+            comment: .sample(
+                "c1", author: "Nora", body: "You always sell the week before it runs.", minutesAgo: 245,
+                reactions: [.init(emoji: "\u{2764}\u{FE0F}", count: 14, mine: false)]),
+            replies: [
+                .sample(
+                    "c2", author: "Kai", parent: "c1", body: "And I always sleep fine.", minutesAgo: 240,
+                    reactions: [.init(emoji: "\u{2764}\u{FE0F}", count: 22, mine: false)])
+            ]),
+        .init(
+            comment: .sample(
+                "c3", author: "Sam", body: "Same. Out at $180.", minutesAgo: 185,
+                reactions: [.init(emoji: "\u{2764}\u{FE0F}", count: 5, mine: false)]),
+            replies: []),
+    ]
 }
 
 private actor FeedPreviewPager {
@@ -336,6 +380,24 @@ private struct FeedPreviewTransport: ClientTransport {
         self.mode = mode
     }
 
+    private static func peopleReply(
+        _ request: HTTPRequest, operationID: String
+    ) throws -> (HTTPResponse, HTTPBody?)? {
+        switch operationID {
+        case "getUser": return try Self.reply(Self.profile)
+        case "getPeopleLeaderboard":
+            var page = Components.Schemas.LeaderboardPage.samplePeople(range: ._1m, count: 0)
+            page.rows = request.path?.contains("filter=friends") == true ? [] : FeedPreviewFixtures.leaders
+            return try Self.reply(page)
+        case "getMeContactsMatches":
+            return try Self.reply(
+                Components.Schemas.ContactMatchPage(items: [FeedPreviewFixtures.contact], nextCursor: nil))
+        case "postUserFollow": return try Self.reply(Components.Schemas.FollowState(following: true))
+        case "deleteUserFollow": return try Self.reply(Components.Schemas.FollowState(following: false))
+        default: return nil
+        }
+    }
+
     func send(
         _ request: HTTPRequest,
         body: HTTPBody?,
@@ -344,7 +406,7 @@ private struct FeedPreviewTransport: ClientTransport {
     ) async throws -> (HTTPResponse, HTTPBody?) {
         if mode == .failed { throw URLError(.notConnectedToInternet) }
         if mode == .loading { try await Task.sleep(for: .seconds(3600)) }
-        if operationID == "getUser" { return try Self.reply(Self.profile) }
+        if let reply = try Self.peopleReply(request, operationID: operationID) { return reply }
         if operationID == "putFeedLike" || operationID == "deleteFeedLike" {
             return (HTTPResponse(status: .noContent), nil)
         }
@@ -376,7 +438,7 @@ private struct FeedPreviewTransport: ClientTransport {
         return try Self.reply(Components.Schemas.FeedPage(items: items, nextCursor: more))
     }
 
-    private static let profile = Components.Schemas.PublicProfile(
+    fileprivate static let profile = Components.Schemas.PublicProfile(
         id: "01890a5d-ac96-774b-bcce-b302099a8058", handle: "maya", displayName: "Maya Angelou",
         photoUrl: nil, bio: nil, createdAt: Date(timeIntervalSince1970: 1_759_233_600), cabalCount: 0,
         followerCount: 0, followingCount: 0, followedByMe: false, blockedByMe: false,
@@ -417,6 +479,9 @@ private struct FeedPostPreviewTransport: ClientTransport {
                 ? PollPreviewStore.shared.threads
                 : mode == .empty ? [] : mode.isLogan ? FeedPreviewFixtures.loganThreads : FeedPreviewFixtures.threads
             return try FeedPreviewTransport.reply(Components.Schemas.CommentPage(items: threads, nextCursor: nil))
+        case "getUser": return try FeedPreviewTransport.reply(FeedPreviewTransport.profile)
+        case "postUserFollow": return try FeedPreviewTransport.reply(Components.Schemas.FollowState(following: true))
+        case "deleteUserFollow": return try FeedPreviewTransport.reply(Components.Schemas.FollowState(following: false))
         case "postFeedComment":
             if mode == .sending { try await Task.sleep(for: .seconds(3600)) }
             if mode == .failed { throw URLError(.notConnectedToInternet) }

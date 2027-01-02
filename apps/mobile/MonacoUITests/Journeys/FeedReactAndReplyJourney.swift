@@ -2,7 +2,7 @@ import XCTest
 
 enum FeedReactAndReplyJourney {
     static let id = "feed/react-and-reply"
-    static let version = 4
+    static let version = 5
 
     static func recorder() -> JourneyRecorder {
         JourneyRecorder(journey: id, version: version)
@@ -38,12 +38,6 @@ enum FeedReactAndReplyJourney {
         element.waitForNonExistence(timeout: timeout)
     }
 
-    static func waitForRepliesHeader(_ app: XCUIApplication, count: Int, timeout: TimeInterval) -> Bool {
-        let title = app.staticTexts["Replies"]
-        let number = app.staticTexts.matching(NSPredicate(format: "label == %@", "\(count)")).firstMatch
-        return title.waitForExistence(timeout: timeout) && number.waitForExistence(timeout: timeout)
-    }
-
     static func chooseEveryone(_ app: XCUIApplication) {
         app.element("feed-filter").tap()
         let everyone = app.buttons
@@ -57,10 +51,10 @@ enum FeedReactAndReplyJourney {
     }
 
     static func addReaction(_ app: XCUIApplication, to key: String, search: String, hex: String, step: String) {
-        let row = app.element("reaction-row-\(key)")
-        app.scrollIntoReach(row)
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "\(step): no reaction row on \(key)")
-        row.press(forDuration: 1.0)
+        let post = app.element("feed-cell-\(key.dropFirst("feed-".count))")
+        app.scrollIntoReach(post)
+        XCTAssertTrue(post.waitForExistence(timeout: 10), "\(step): no post for \(key)")
+        post.press(forDuration: 1.0)
         XCTAssertTrue(
             app.element("reaction-tray-1F44D").waitForExistence(timeout: 5),
             "\(step): the long press did not open the quick tray within 5 s")
@@ -106,7 +100,7 @@ enum FeedReactAndReplyJourney {
             let cell = app.element("feed-cell-\(item)")
             app.scrollIntoReach(cell)
             XCTAssertTrue(cell.waitForExistence(timeout: 15), "S1.1: no sale card within 15 s")
-            XCTAssertTrue(app.element("reaction-row-\(key)").exists, "S1.1: no reaction row on the card")
+            XCTAssertTrue(app.element("like-\(key)").exists, "S1.1: no heart on the post")
             XCTAssertEqual(count(app, prefix: "reaction-add"), 0, "S1.1: a + chip is back on the card")
             XCTAssertEqual(
                 count(app, prefix: "reaction-chip-\(key)-"), 0, "S1.1: a reaction chip shows before any reaction")
@@ -158,11 +152,13 @@ enum FeedReactAndReplyJourney {
             cell.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
             XCTAssertTrue(app.element("feed-item-detail").waitForExistence(timeout: 15), "S2.1: no post page")
             XCTAssertTrue(app.navigationBars["Post"].waitForExistence(timeout: 5), "S2.1: the title is not 'Post'")
-            XCTAssertTrue(app.element("reaction-row-feed-\(item)").exists, "S2.1: no reaction row on the post")
+            XCTAssertTrue(app.element("like-feed-\(item)").exists, "S2.1: no heart on the post")
             XCTAssertTrue(
                 app.element("reaction-chip-feed-\(item)-1F525").exists, "S2.1: no 🔥 chip on the post")
             XCTAssertEqual(count(app, prefix: "reaction-add"), 0, "S2.1: a + chip on the post")
-            XCTAssertTrue(waitForRepliesHeader(app, count: 2, timeout: 10), "S2.1: no 'Replies 2'")
+            XCTAssertTrue(
+                waitForLabel(app.element("feed-reply-\(item)"), containing: "2", timeout: 10),
+                "S2.1: the reply control does not read 2")
             XCTAssertTrue(row(app, reading: root(run: run)).waitForExistence(timeout: 10), "S2.1: no root reply")
             XCTAssertTrue(row(app, reading: reply(run: run)).waitForExistence(timeout: 10), "S2.1: no reply by A")
         }
@@ -171,7 +167,8 @@ enum FeedReactAndReplyJourney {
             let field = app.element("comment-composer-field")
             app.scrollIntoReach(field)
             XCTAssertTrue(field.waitForExistence(timeout: 10), "S2.2: no docked composer")
-            XCTAssertEqual(field.placeholderValue, "Say something", "S2.2: the composer placeholder is not the spec's")
+            XCTAssertEqual(
+                field.placeholderValue, "Reply to QA", "S2.2: the composer placeholder does not name the author")
             XCTAssertTrue(app.element("comment-composer-gif").exists, "S2.2: no GIF control in the composer")
             let last = row(app, reading: reply(run: run))
             XCTAssertLessThanOrEqual(
@@ -250,9 +247,6 @@ extension FeedReactAndReplyJourney {
             XCTAssertTrue(
                 waitGone(row(app, reading: reply(run: run)), timeout: 10), "S2.6: the reply stayed within 10 s"
             )
-            XCTAssertTrue(
-                waitForRepliesHeader(app, count: 2, timeout: 10), "S2.6: the header is not 'Replies 2'"
-            )
         }
     }
 
@@ -264,12 +258,13 @@ extension FeedReactAndReplyJourney {
             app.scrollIntoReach(cell)
             XCTAssertTrue(cell.waitForExistence(timeout: 15), "S4.1: no sale card within 15 s")
             cell.press(forDuration: 1.0)
-            XCTAssertTrue(app.element("feed-report").waitForExistence(timeout: 10), "S4.1: no Report in the card menu")
-            XCTAssertTrue(app.element("feed-block").exists, "S4.1: no Block in the card menu")
+            XCTAssertTrue(
+                app.element("feed-action-report").waitForExistence(timeout: 10), "S4.1: no Report in the card menu")
+            XCTAssertTrue(app.element("feed-action-block").exists, "S4.1: no Block in the card menu")
         }
 
         recorder.step("S4.2", "report the post as spam") {
-            app.element("feed-report").tap()
+            app.element("feed-action-report").tap()
             XCTAssertTrue(app.element("report-title").waitForExistence(timeout: 5), "S4.2: no report sheet")
             app.element("report-reason-spam").tap()
             XCTAssertEqual(
@@ -289,10 +284,6 @@ extension FeedReactAndReplyJourney {
                 .matching(NSPredicate(format: "identifier == %@", "feed-cell-\(item)")).firstMatch
             app.scrollIntoReach(cell)
             XCTAssertTrue(cell.waitForExistence(timeout: 15), "S3.1: no public proposal card within 15 s")
-            for gone in ["feed-vote-yes-", "feed-vote-no-"] {
-                XCTAssertFalse(app.element(gone + proposal).exists, "S3.1: \(gone)\(proposal) shows for a non-member")
-                XCTAssertFalse(app.element(gone + item).exists, "S3.1: \(gone)\(item) shows for a non-member")
-            }
             cell.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
             let card = app.element("proposal-vote-readonly")
             XCTAssertTrue(card.waitForExistence(timeout: 15), "S3.1: no read-only vote card")
@@ -328,65 +319,31 @@ extension FeedReactAndReplyJourney {
     static func voteFromFeed(
         _ app: XCUIApplication, item: String, proposal: String, run: String, recorder: JourneyRecorder
     ) {
-        let subhead = app.element("feed-vote-subhead-\(proposal)")
+        let cell = app.element("feed-cell-\(item)")
 
-        recorder.step("S5.1", "read the shared vote card on the Feed") {
+        recorder.step("S5.1", "read the open trade on the Feed") {
             app.popToRoot()
             FeedBrowseJourney.openFeed(app, step: "S5.1")
-            let cell = app.element("feed-cell-\(item)")
             app.scrollIntoReach(cell)
-            XCTAssertTrue(cell.waitForExistence(timeout: 15), "S5.1: no vote card within 15 s")
-            let headline = app.element("feed-vote-headline-\(proposal)")
-            XCTAssertTrue(headline.waitForExistence(timeout: 10), "S5.1: no vote headline")
-            XCTAssertTrue(
-                waitForLabel(headline, containing: "Buy", timeout: 5), "S5.1: the headline does not read Buy")
-            XCTAssertTrue(
-                waitForLabel(headline, containing: "TSLA", timeout: 5), "S5.1: the headline does not name TSLA")
-            XCTAssertTrue(
-                waitForLabel(headline, containing: "$5", timeout: 5), "S5.1: the headline does not read $5")
-            XCTAssertTrue(subhead.waitForExistence(timeout: 5), "S5.1: no vote subhead")
-            XCTAssertTrue(
-                waitForLabel(subhead, containing: "0 of 2 voted", timeout: 5),
-                "S5.1: the subhead does not read '0 of 2 voted'; it reads '\(subhead.label)'")
-            XCTAssertTrue(subhead.label.contains("QA feed \(run)"), "S5.1: the subhead does not name the cabal")
-            XCTAssertFalse(subhead.label.contains("replies"), "S5.1: the subhead counts replies")
-            XCTAssertFalse(subhead.label.contains("closes in"), "S5.1: the subhead reads 'closes in'")
-            XCTAssertTrue(app.element("feed-vote-yes-\(proposal)").exists, "S5.1: no Yes capsule")
-            XCTAssertTrue(app.element("feed-vote-no-\(proposal)").exists, "S5.1: no No capsule")
+            XCTAssertTrue(cell.waitForExistence(timeout: 15), "S5.1: no trade post within 15 s")
+            for text in ["Buy", "$5", "left to vote", "QA feed \(run)"] {
+                XCTAssertTrue(
+                    waitForLabel(cell, containing: text, timeout: 5),
+                    "S5.1: the post does not read '\(text)'; it reads '\(cell.label)'")
+            }
+            XCTAssertFalse(cell.label.contains("voted"), "S5.1: the post gives away votes before A has voted")
         }
 
-        recorder.step("S5.2", "vote Yes from the Feed card") {
-            feedVoteCardPickAndHold(app, proposal: proposal, choice: "yes", step: "S5.2")
-            XCTAssertEqual(app.toastText(timeout: 10), "Voted Yes. 1st of 2.", "S5.2: no 'Voted Yes. 1st of 2.' toast")
-            XCTAssertTrue(app.element("monaco-toast-action").exists, "S5.2: no Undo on the toast")
+        recorder.step("S5.2", "open the trade and vote Yes") {
+            cell.tap()
             XCTAssertTrue(
-                waitForLabel(subhead, containing: "1 of 2 voted", timeout: 10),
-                "S5.2: the subhead does not read '1 of 2 voted'")
-            app.dismissPushPrePromptIfShown()
-        }
-
-        recorder.step("S5.3", "the vote survives a refresh and the card body opens the proposal") {
-            app.waitForToastGone()
-            app.element("feed-root").swipeDown()
-            XCTAssertTrue(subhead.waitForExistence(timeout: 15), "S5.3: no vote subhead after the refresh")
-            XCTAssertTrue(
-                waitForLabel(subhead, containing: "1 of 2 voted", timeout: 15),
-                "S5.3: the subhead does not read '1 of 2 voted' after the refresh")
-            app.element("feed-vote-open-\(proposal)").tap()
+                app.element("proposal-vote-yes").waitForExistence(timeout: 15), "S5.2: the post did not open the vote")
+            app.pickAndHold("yes")
+            GovernanceVoteJourney.skipVotedSheet(app, title: "You voted yes", step: "S5.2")
             XCTAssertTrue(
                 app.element("proposal-change-vote").waitForExistence(timeout: 15),
-                "S5.3: the proposal page does not show proposal-change-vote within 15 s")
+                "S5.2: the vote did not land within 15 s")
+            app.dismissPushPrePromptIfShown()
         }
-    }
-
-    static func feedVoteCardPickAndHold(
-        _ app: XCUIApplication, proposal: String, choice: String, timeout: TimeInterval = 10, step: String
-    ) {
-        let button = app.element("feed-vote-\(choice)-\(proposal)")
-        XCTAssertTrue(
-            JourneyDiagnostics.wait(for: button, in: app, timeout: timeout, step: step),
-            "feed-vote-\(choice)-\(proposal) did not show within \(Int(timeout)) s")
-        button.tap()
-        app.holdToCommit(button)
     }
 }

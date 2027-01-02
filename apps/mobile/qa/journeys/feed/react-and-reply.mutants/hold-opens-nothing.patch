@@ -1,0 +1,18 @@
+journey: feed/react-and-reply
+expect-fail: S1
+
+Holding a post lifts nothing. S1.2 waits for reaction-tray-1F44D, so it must fail.
+scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
+
+diff --git a/apps/mobile/Monaco/Features/Comments/PeekOverlay.swift b/apps/mobile/Monaco/Features/Comments/PeekOverlay.swift
+index d4bb7c8aa..04e6f5421 100644
+--- a/apps/mobile/Monaco/Features/Comments/PeekOverlay.swift
++++ b/apps/mobile/Monaco/Features/Comments/PeekOverlay.swift
+@@ -132,7 +132,6 @@ private struct PeekOnHold: ViewModifier {
+             .highPriorityGesture(
+                 LongPressGesture().onEnded { _ in
+                     Haptics.tap()
+-                    onPeek(box.frame)
+                 }, including: isEnabled ? .all : .subviews)
+     }
+ }

@@ -62,6 +62,16 @@ final class FeedPreviewTests: XCTestCase {
         await model.select(.following)
         XCTAssertEqual(model.phase, .followsNobody)
     }
+
+    func testTheSuggestedPeopleAreTheOnesTheFrameDraws() async {
+        let people = FeedPeopleModel.preview()
+        await people.load()
+        XCTAssertEqual(people.people?.map(\.name), ["Mia", "Leo", "Rex", "Kai"])
+        await people.toggle(people.people?.first?.id ?? "")
+        XCTAssertEqual(people.people?.first?.followedByMe, true)
+        await people.toggle(people.people?.first?.id ?? "")
+        XCTAssertEqual(people.people?.first?.followedByMe, false)
+    }
 }
 
 @MainActor
@@ -69,8 +79,10 @@ final class FeedItemDetailPreviewTests: XCTestCase {
     func testTheReadyHarnessLoadsThePostAndItsDiscussion() async {
         let model = FeedItemDetailModel.preview(.ready, clock: TestClock())
         await model.load()
-        XCTAssertEqual(model.item?.title, "Proposed a buy")
-        XCTAssertEqual(model.comments.rows.map(\.id), ["c1", "c2"])
+        XCTAssertEqual(model.item?.title, "Kai's sale of $480 of AAPL in Tech Titans passed 3–1")
+        XCTAssertEqual(model.comments.rows.map(\.id), ["c1", "c2", "c3"])
+        XCTAssertEqual(model.comments.placeholder, "Reply to Kai")
+        XCTAssertEqual(model.author?.phase, .loaded)
         XCTAssertTrue(model.comments.canComment)
     }
 

@@ -5,17 +5,23 @@ import SwiftUI
 struct FeedView: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var model: FeedModel?
+    @State private var people: FeedPeopleModel?
     private let makeModel: @MainActor (AppEnvironment) -> FeedModel
+    private let makePeople: @MainActor (AppEnvironment) -> FeedPeopleModel
 
-    init(makeModel: @escaping @MainActor (AppEnvironment) -> FeedModel = FeedView.liveModel) {
+    init(
+        makeModel: @escaping @MainActor (AppEnvironment) -> FeedModel = FeedView.liveModel,
+        makePeople: @escaping @MainActor (AppEnvironment) -> FeedPeopleModel = { FeedPeopleModel(api: $0.api) }
+    ) {
         self.makeModel = makeModel
+        self.makePeople = makePeople
     }
 
     var body: some View {
         ZStack {
             MonacoTheme.canvas.ignoresSafeArea()
-            if let model {
-                FeedScreen(model: model)
+            if let model, let people {
+                FeedScreen(model: model, people: people)
             } else {
                 FeedSkeleton()
                     .frame(maxHeight: .infinity, alignment: .top)
@@ -36,6 +42,7 @@ struct FeedView: View {
     private func preparedModel() -> FeedModel {
         if let model { return model }
         let created = makeModel(environment)
+        people = makePeople(environment)
         model = created
         return created
     }
@@ -63,48 +70,99 @@ struct FeedSkeleton: View {
 
 private struct FeedSkeletonRow: View {
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .top, spacing: FeedPostMetrics.gap) {
-                SkeletonBlock(
-                    width: FeedPostMetrics.lead, height: FeedPostMetrics.lead,
-                    radius: FeedPostMetrics.lead / 2)
-                VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-                    SkeletonFraction(0.5) { SkeletonBar() }
-                    SkeletonFraction(0.8) { SkeletonBar() }
-                    SkeletonBlock(height: FeedScreenMetrics.attachmentHeight, radius: MonacoTheme.Radius.field)
-                }
+        HStack(alignment: .top, spacing: FeedPostMetrics.gap) {
+            SkeletonBlock(
+                width: FeedPostMetrics.lead, height: FeedPostMetrics.lead, radius: FeedPostMetrics.lead / 2)
+            VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
+                SkeletonFraction(0.5) { SkeletonBar() }
+                SkeletonFraction(0.8) { SkeletonBar() }
+                SkeletonBlock(height: FeedScreenMetrics.boxHeight, radius: MonacoTheme.Radius.box)
             }
-            .padding(.horizontal, MonacoTheme.Space.gutter)
-            .padding(.vertical, MonacoTheme.Space.sm)
-            MonacoRule(color: MonacoTheme.hairline)
-                .padding(.leading, FeedPostMetrics.textColumn)
         }
+        .modifier(FeedRowFrame())
     }
+}
+
+private struct FeedRowFrame: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(.top, FeedScreenMetrics.rowTop)
+            .padding(.bottom, FeedScreenMetrics.rowBottom)
+            .overlay(alignment: .bottom) { MonacoRule(color: MonacoTheme.hairline) }
+            .padding(.horizontal, MonacoTheme.Space.gutter)
+    }
+}
+
+private struct FeedPeek: Identifiable {
+    let item: Components.Schemas.FeedItem
+    let frame: CGRect
+
+    var id: String { item.id }
+}
+
+private struct FeedReply: Identifiable {
+    let item: Components.Schemas.FeedItem
+    let comments: CommentsModel
+
+    var id: String { item.id }
 }
 
 private struct FeedScreen: View {
     let model: FeedModel
+    let people: FeedPeopleModel
 
+    @Environment(AppEnvironment.self) private var environment
     @Environment(ToastCenter.self) private var toasts
     @State private var readingID: Components.Schemas.FeedItem.ID?
     @State private var showsMuted = false
     @State private var reporting: ReportTarget?
     @State private var blocking: BlockTarget?
+    @State private var replying: FeedReply?
+    @State private var peeking: FeedPeek?
+    @State private var picking: Components.Schemas.FeedItem?
+    @State private var muting: Components.Schemas.FeedItem?
+    @State private var isSharing = false
+    @State private var afterPeek: (() -> Void)?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                filter
+                if !showsOnlyPeople { filter }
                 content
             }
             .padding(.bottom, MonacoTheme.Space.m)
         }
         .scrollPosition(id: $readingID, anchor: .top)
-        .refreshable { await model.refresh() }
+        .refreshable {
+            async let suggestions: Void? = model.isQuietWeek || model.phase == .followsNobody ? people.refresh() : nil
+            await model.refresh()
+            _ = await suggestions
+        }
         .monacoCanvas()
+        .environment(\.canvasHasOrbs, false)
         .navigationDestination(isPresented: $showsMuted) { FeedMutesView() }
         .reportSheet($reporting)
         .blockConfirmation($blocking)
+        .sheet(item: $replying) { reply in
+            ReplySheet(model: reply.comments, target: .post(reply.item))
+                .onChange(of: reply.comments.lastPostedID) { _, id in
+                    if id != nil { replying = nil }
+                }
+        }
+        .sheet(item: $picking) { item in
+            EmojiPickerSheet(onPick: { emoji in Task { await model.react(emoji, on: item) } })
+        }
+        .fullScreenCover(item: $peeking, onDismiss: runAfterPeek) { peek in
+            overlay(peek).presentationBackground(.clear)
+        }
+        .confirmationDialog(
+            "Hide or mute", isPresented: Binding(get: { muting != nil }, set: { if !$0 { muting = nil } }),
+            presenting: muting
+        ) { item in
+            ForEach(model.muteOptions(for: item)) { option in
+                Button(option.menuTitle) { mute(option) }
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .monacoBlocksChanged)) { _ in
             Task { await model.refresh() }
         }
@@ -114,33 +172,47 @@ private struct FeedScreen: View {
         }
     }
 
+    private var showsOnlyPeople: Bool { model.isQuietWeek && model.items.isEmpty }
+
     private var filter: some View {
+        HStack(spacing: 0) {
+            MonacoChipBar(
+                items: FeedScope.chips, selected: model.query.scope, title: \.title, identifierPrefix: "feed-scope",
+                select: select)
+            filterMenu
+                .padding(.trailing, MonacoTheme.Space.s)
+        }
+    }
+
+    private var filterMenu: some View {
         Menu {
-            Picker("From", selection: scope) {
+            Picker("From", selection: Binding(get: { model.query.scope }, set: select)) {
                 ForEach(FeedScope.menu, id: \.self) { scope in
                     Text(scope.title).tag(scope).accessibilityIdentifier("feed-scope-\(scope.title)")
                 }
             }
             .pickerStyle(.inline)
-            .accessibilityIdentifier("feed-scope")
-            Section {
-                Button("Muted") { showsMuted = true }
-                    .accessibilityIdentifier("feed-muted-link")
-            }
+            Button("Muted") { showsMuted = true }
+                .accessibilityIdentifier("feed-muted-link")
         } label: {
             HStack(spacing: MonacoTheme.Space.xs) {
-                Text(model.query.scope.title)
-                Image(systemName: "chevron.down").accessibilityHidden(true)
+                if FeedScope.menu.contains(model.query.scope) { Text(model.query.scope.title) }
+                Image(monaco: .filter)
             }
             .font(MonacoTheme.Typo.subheadStrong)
             .foregroundStyle(MonacoTheme.secondaryText)
-            .frame(minHeight: MonacoButtonMetrics.hitTarget)
+            .fixedSize()
+            .frame(minWidth: MonacoButtonMetrics.hitTarget, minHeight: MonacoButtonMetrics.hitTarget)
             .contentShape(Rectangle())
         }
-        .padding(.horizontal, MonacoTheme.Space.gutter)
         .accessibilityLabel("Filter feed")
         .accessibilityValue(model.query.scope.title)
         .accessibilityIdentifier("feed-filter")
+    }
+
+    private func select(_ scope: FeedScope) {
+        readingID = nil
+        Task { await model.select(scope) }
     }
 
     private var isFiltered: Bool {
@@ -156,16 +228,6 @@ private struct FeedScreen: View {
         }
     }
 
-    private var scope: Binding<FeedScope> {
-        Binding(
-            get: { model.query.scope },
-            set: { next in
-                readingID = nil
-                Task { await model.select(next) }
-            }
-        )
-    }
-
     @ViewBuilder private var content: some View {
         if model.isQuietWeek {
             quietWeek
@@ -179,18 +241,13 @@ private struct FeedScreen: View {
         case .loading:
             FeedSkeleton()
         case .empty:
-            emptyState
+            EmptyState(
+                title: "Nothing here yet", message: "Change the filter to see more.",
+                systemImage: MonacoIcon.filter.symbol
+            )
+            .accessibilityIdentifier("feed-empty")
         case .followsNobody:
-            VStack(spacing: 0) {
-                EmptyState(title: "Follow people to see what they do.", systemImage: MonacoIcon.profile.symbol)
-                NavigationLink("Find friends", value: AnyAppRoute(FriendsRoute()))
-                    .buttonStyle(.monacoSecondary)
-                    .padding(.horizontal, MonacoTheme.Space.gutter)
-                    .accessibilityIdentifier("feed-find-friends")
-            }
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("feed-follow-nobody")
+            FeedPeople(model: people)
         case .failed:
             EmptyState(
                 title: "Couldn’t load this view",
@@ -203,40 +260,30 @@ private struct FeedScreen: View {
         }
     }
 
-    private var emptyState: some View {
-        EmptyState(
-            title: "Nothing here yet", message: "Change the filter to see more.",
-            systemImage: MonacoIcon.filter.symbol
-        )
-        .accessibilityIdentifier("feed-empty")
-    }
-
     private var quietWeek: some View {
-        VStack(spacing: 0) {
-            FeedQuietWeek { scope.wrappedValue = .everyone }
-            LazyVStack(spacing: 0) {
-                ForEach(model.fromEveryone) { item in
-                    row(item, now: Date(), style: .outside)
+        VStack(alignment: .leading, spacing: 0) {
+            FeedPeople(model: people)
+                .overlay(alignment: .topTrailing) {
+                    if showsOnlyPeople { filterMenu.padding(.trailing, MonacoTheme.Space.s) }
+                }
+            if !model.fromEveryone.isEmpty {
+                MonacoSectionHeader(
+                    "From everyone", trailing: "See all", actionIdentifier: "feed-see-all",
+                    action: { select(.everyone) }
+                )
+                .padding(.horizontal, MonacoTheme.Space.gutter)
+                .padding(.top, MonacoTheme.Space.m)
+                LazyVStack(spacing: 0) {
+                    ForEach(model.fromEveryone) { row($0, now: Date()) }
                 }
             }
             if !model.items.isEmpty {
                 MonacoSectionHeader("Earlier")
                     .padding(.horizontal, MonacoTheme.Space.gutter)
+                    .padding(.top, MonacoTheme.Space.m)
                     .accessibilityIdentifier("feed-earlier")
                 timeline
             }
-        }
-    }
-
-    private func row(_ item: Components.Schemas.FeedItem, now: Date, style: FeedPostStyle) -> some View {
-        VStack(spacing: 0) {
-            FeedPost(
-                item: item, now: now, style: style,
-                voteCard: style == .standard ? model.voteCard(for: item) : nil
-            ) { PostReactionsSlot(item: item, model: model) }
-            .padding(.horizontal, MonacoTheme.Space.gutter)
-            MonacoRule(color: MonacoTheme.hairline)
-                .padding(.leading, FeedPostMetrics.textColumn)
         }
     }
 
@@ -246,13 +293,7 @@ private struct FeedScreen: View {
         return VStack(spacing: 0) {
             LazyVStack(spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                    row(item, now: now, style: .standard)
-                        .contextMenu {
-                            ForEach(model.muteOptions(for: item)) { option in
-                                Button(option.menuTitle) { mute(option) }
-                            }
-                            moderation(item)
-                        }
+                    row(item, now: now)
                         .onAppear {
                             guard index >= items.count - 5, !model.loadMoreFailed else { return }
                             Task { await model.loadMore() }
@@ -265,23 +306,19 @@ private struct FeedScreen: View {
         }
     }
 
-    @ViewBuilder private func moderation(_ item: Components.Schemas.FeedItem) -> some View {
-        if let report = model.reportTarget(for: item) {
-            Button {
-                reporting = ReportTarget(kind: report.kind, targetID: report.targetID)
-            } label: {
-                Label("Report", systemImage: "exclamationmark.bubble")
-            }
-            .accessibilityIdentifier("feed-report")
+    private func row(_ item: Components.Schemas.FeedItem, now: Date) -> some View {
+        FeedPost(item: item, now: now, actions: menu(for: item) + [pickReaction(for: item)]) {
+            PostReactionsSlot(item: item, model: model) { reply(to: item) }
+                .padding(.top, MonacoTheme.Space.xs)
         }
-        if let person = model.blockTarget(for: item) {
-            Button(role: .destructive) {
-                blocking = BlockTarget(userID: person.userID, name: person.name)
-            } label: {
-                Label("Block", systemImage: "nosign")
-            }
-            .accessibilityIdentifier("feed-block")
+        .modifier(FeedRowFrame())
+        .peekOnHold { frame in
+            withoutAnimation { peeking = FeedPeek(item: item, frame: frame) }
         }
+    }
+
+    private func pickReaction(for item: Components.Schemas.FeedItem) -> PeekAction {
+        PeekAction(id: "feed-action-react", title: "React", icon: .heart) { picking = item }
     }
 
     @ViewBuilder private var footer: some View {
@@ -304,9 +341,91 @@ private struct FeedScreen: View {
     }
 }
 
+extension FeedScreen {
+    private func reply(to item: Components.Schemas.FeedItem) {
+        switch ReplyControlAction.action(for: item) {
+        case .openProposal(let proposalID, let focus):
+            environment.navigator.open(ProposalRoute(proposalID: proposalID, focus: focus), in: .home)
+        case .presentSheet:
+            let comments = CommentsModel.forPost(
+                item: item, api: environment.api, hints: environment.hints, clock: ContinuousClock(),
+                onPosted: { [model] in model.didReply(to: item.id) })
+            comments.presentReplySheet(.post(item))
+            replying = FeedReply(item: item, comments: comments)
+        case .openPost(let itemID):
+            environment.navigator.open(FeedItemRoute(itemID: itemID), in: .home)
+        }
+    }
+
+    private func share(_ item: Components.Schemas.FeedItem) {
+        guard !isSharing else { return }
+        isSharing = true
+        Task {
+            defer { isSharing = false }
+            let links = InviteLinkModel(api: environment.api, hints: environment.hints)
+            await links.load()
+            SystemShare.present(FeedShareContent.payload(for: item, links: links.links))
+        }
+    }
+
+    private func menu(for item: Components.Schemas.FeedItem) -> [PeekAction] {
+        let isLiked = model.reactions(for: item).contains { $0.emoji == QuickReactions.like && $0.mine }
+        var actions: [PeekAction] = [
+            PeekAction(id: "feed-action-like", title: isLiked ? "Unlike" : "Like", icon: .heart, isOn: isLiked) {
+                Task { await model.react(QuickReactions.like, on: item) }
+            },
+            PeekAction(id: "feed-action-reply", title: "Reply", icon: .reply) { reply(to: item) },
+            PeekAction(id: "feed-action-share", title: "Share", icon: .share) { share(item) },
+            PeekAction(id: "feed-action-mute", title: "Hide or mute", icon: .hide) { muting = item },
+        ]
+        if let report = model.reportTarget(for: item) {
+            actions.append(
+                PeekAction(id: "feed-action-report", title: "Report", icon: .report, isDestructive: true) {
+                    reporting = ReportTarget(kind: report.kind, targetID: report.targetID)
+                })
+        }
+        if let person = model.blockTarget(for: item) {
+            actions.append(
+                PeekAction(id: "feed-action-block", title: "Block \(person.name)", icon: .block, isDestructive: true) {
+                    blocking = BlockTarget(userID: person.userID, name: person.name)
+                })
+        }
+        return actions
+    }
+
+    private func overlay(_ peek: FeedPeek) -> some View {
+        let item = peek.item
+        return PeekOverlay(
+            target: .feedItem(item.id), frame: peek.frame, identifier: "feed-actions-\(item.id)",
+            actions: menu(for: item).map { action in
+                PeekAction(
+                    id: action.id, title: action.title, icon: action.icon, isOn: action.isOn,
+                    isDestructive: action.isDestructive
+                ) { afterPeek = action.perform }
+            },
+            onReact: { emoji in afterPeek = { Task { await model.react(emoji, on: item) } } },
+            onOpenPicker: { afterPeek = { picking = item } },
+            onDismiss: { withoutAnimation { peeking = nil } },
+            lifted: {
+                FeedPost(item: item, now: Date(), isLifted: true, opensPost: false) { EmptyView() }
+                    .padding(.horizontal, FeedScreenMetrics.rowTop)
+                    .padding(.vertical, MonacoTheme.Space.m)
+            }
+        )
+    }
+
+    private func runAfterPeek() {
+        let work = afterPeek
+        afterPeek = nil
+        work?()
+    }
+}
+
 enum FeedScreenMetrics {
     static let footerHeight: CGFloat = 48
-    static let attachmentHeight: CGFloat = 64
+    static let boxHeight: CGFloat = 66
+    static let rowTop: CGFloat = 14
+    static let rowBottom: CGFloat = 18
     static let skeletonRows = 4
 }
 
@@ -328,8 +447,10 @@ private struct FeedHarnessScreen: View {
     var body: some View {
         FeedSampleTabFrame {
             NavigationStack(path: $path) {
-                FeedView(makeModel: { _ in .preview(mode, clock: ContinuousClock()) })
-                    .navigationDestination(for: AnyAppRoute.self) { $0.destination() }
+                FeedView(
+                    makeModel: { _ in .preview(mode, clock: ContinuousClock()) }, makePeople: { _ in .preview() }
+                )
+                .navigationDestination(for: AnyAppRoute.self) { $0.destination() }
             }
             .defaultScrollAnchor(SampleScrollAnchor.requested(by: SampleScrollAnchor.flag))
         }

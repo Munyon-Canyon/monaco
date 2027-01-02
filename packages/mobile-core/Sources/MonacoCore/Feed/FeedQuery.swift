@@ -17,13 +17,14 @@ public enum FeedScope: CaseIterable, Hashable, Sendable {
     case everyone
     case others
 
-    public static let menu: [FeedScope] = [.network, .mine, .following, .everyone]
+    public static let chips: [FeedScope] = [.network, .following]
+    public static let menu: [FeedScope] = [.mine, .everyone]
 
     public var title: String {
         switch self {
-        case .network: "Your cabals and friends"
+        case .network: "For you"
         case .mine: "Your cabals"
-        case .following: "Friends"
+        case .following: "Following"
         case .everyone: "Everyone"
         case .others: "Other cabals"
         }

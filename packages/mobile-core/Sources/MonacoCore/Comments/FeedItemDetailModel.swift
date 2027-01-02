@@ -12,9 +12,11 @@ public final class FeedItemDetailModel {
     public let comments: CommentsModel
     public private(set) var item: Components.Schemas.FeedItem?
     public private(set) var itemError: APIError?
+    public private(set) var author: UserProfileModel?
     public private(set) var anchorMissingTick = 0
 
     private let api: APIClient
+    private let viewerID: String?
     private let hints: any HintSource
     private let threadID = ThreadItemID()
     @ObservationIgnored private var anchorSettled = false
@@ -23,11 +25,12 @@ public final class FeedItemDetailModel {
     }
 
     public init(
-        itemID: String, anchorCommentID: String? = nil, api: APIClient, hints: any HintSource,
+        itemID: String, anchorCommentID: String? = nil, viewerID: String? = nil, api: APIClient, hints: any HintSource,
         clock: any Clock<Duration>
     ) {
         self.itemID = itemID
         self.anchorCommentID = anchorCommentID
+        self.viewerID = viewerID
         self.api = api
         self.hints = hints
         comments = CommentsModel(
@@ -37,14 +40,18 @@ public final class FeedItemDetailModel {
 
     public func load() async {
         await loadItem()
+        async let author: Void = loadAuthor()
         await comments.load()
         await settleAnchor()
+        await author
     }
 
     public func refresh() async {
         async let header: Void = loadItem()
+        async let author: Void? = author?.refresh()
         await comments.refresh()
         await header
+        _ = await author
     }
 
     public func observe() async {
@@ -80,6 +87,13 @@ public final class FeedItemDetailModel {
         comments.jump(to: row.asQuote)
     }
 
+    private func loadAuthor() async {
+        guard let viewerID, let actorID = item?.actorId, actorID != viewerID else { return }
+        let author = author ?? UserProfileModel(userID: actorID, api: api)
+        self.author = author
+        await author.refresh()
+    }
+
     private func loadItem() async {
         do {
             let detail = try await api.read { [itemID] client in
@@ -87,6 +101,9 @@ public final class FeedItemDetailModel {
             }
             item = detail.item
             itemError = nil
+            if let name = detail.item.actorName?.split(whereSeparator: \.isWhitespace).first {
+                comments.placeholder = CommentsCopy.replyTitle(String(name))
+            }
             await threadID.set(detail.item.threadItemId)
         } catch {
             if !Task.isCancelled, item == nil { itemError = APIError(error) }

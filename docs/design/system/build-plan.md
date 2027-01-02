@@ -28,14 +28,14 @@ Finish, look at and commit each step before the next. [handoff.md](handoff.md) s
 |---|---|---|---|
 | 1 | Lighter carved boxes | | Done |
 | 2 | Tab bar with the green plus | `fan` | Done. The plus opens the propose flow |
-| 3 | Home | `homefeed` `homefeed2` `newuser` | Done. Posts in the feed still have the old look |
+| 3 | Home | `homefeed` `homefeed2` `newuser` | Done |
 | 4 | A cabal | `portfolio` `chatcards` `cabalabout` `members` `cabalmenu` `invite` `rules` `empty3` | Done |
 | 5 | The proposal | `prop3` `voteword` `passed2` `notpassed` | Done on `logan/feat/layouts-proposal` |
 | 6 | Propose a trade | `pstock` `pamount2` `why` | To do |
 | 7 | Cabals, leaderboard, joining | `cabalscov` `leaders` `addcabal` `join` `joinlook` `newcabal` | To do |
 | 8 | Markets and a stock | `mk3` `results` `nomatch` `stock4` `stockabout` | To do |
 | 9 | Profiles | `profx` `person3` `followers` `race` | To do |
-| 10 | Feed and posts | `homefeed2` `thread` `compose` `peek` `nofeed` | To do |
+| 10 | Feed and posts | `homefeed2` `thread` `compose` `peek` `nofeed` | Done, except `compose`: the API cannot create a feed post |
 | 11 | Money | `deposit` `fund` `cashout` `withdraw` `history` `receipt` `moneyfail` | To do |
 | 12 | Sign-up | `welcome` `phone` `code` `name` `askpush` | To do |
 | 13 | Notifications, settings, loading, offline | `notifs` `lock` `notifset` `settings2` `loading` `offline` | To do |

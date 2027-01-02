@@ -6,25 +6,20 @@ nonisolated final class FeedSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testFollowingNobodyAsksToFollowAndFindFriendsOpensFriends() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-feedHarness", "followsNobody"]
-        app.launch()
-
-        XCTAssertTrue(
-            app.staticTexts["Quiet week"].waitForExistence(timeout: 15), "Your cabals and friends is a quiet week")
-        app.buttons["feed-filter"].tap()
-        FeedBrowseJourney.menuItem(app, "feed-scope-Friends").tap()
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
-        XCTAssertTrue(
-            app.staticTexts["Follow people to see what they do."].waitForExistence(timeout: 10),
-            "Following asks a viewer who follows nobody to follow people")
+    func testFollowingNobodyOffersPeopleToFollowAndInvite() {
+        let app = launch("-feedHarness", "followsNobody")
+        let title = app.staticTexts["Follow a few people"]
+        XCTAssertTrue(title.waitForExistence(timeout: 15), "no people to follow")
+        let follow = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'feed-follow-'")).firstMatch
+        XCTAssertTrue(follow.waitForExistence(timeout: 10), "no Follow on a person")
+        let before = follow.label
+        follow.tap()
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", before), object: follow)
+        XCTAssertEqual(XCTWaiter().wait(for: [changed], timeout: 5), .completed, "Follow did not change")
         screenshot(app, "feed-follows-nobody")
 
-        app.buttons["feed-find-friends"].tap()
-        let friends = app.navigationBars["Find friends"]
-        XCTAssertTrue(friends.waitForExistence(timeout: 10), "Find friends opens Friends")
-        screenshot(app, "feed-find-friends")
+        app.element("feed-invite").tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 10), "Invite friends opened nothing")
     }
 
     @MainActor
@@ -37,23 +32,18 @@ nonisolated final class FeedSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testFilterMenuListsTheFourScopesAndMarksTheChosenOne() {
+    func testTheChipsAndTheMenuPickWhoseTradesShow() {
         let app = launch("-feedHarness", "items")
-        let filter = app.buttons["feed-filter"]
-        XCTAssertTrue(filter.waitForExistence(timeout: 15), "the filter round is missing")
-        filter.tap()
-        let network = FeedBrowseJourney.menuItem(app, "feed-scope-Your cabals and friends")
-        XCTAssertTrue(network.waitForExistence(timeout: 5), "the menu did not open: \(app.debugDescription)")
-        XCTAssertTrue(network.isSelected, "Your cabals and friends is not checked by default")
+        let forYou = app.element("feed-scope-For you")
+        XCTAssertTrue(forYou.waitForExistence(timeout: 15), "no For you chip")
+        XCTAssertTrue(forYou.isSelected, "For you is not chosen by default")
+        app.element("feed-scope-Following").tap()
+        XCTAssertTrue(app.element("feed-scope-Following").isSelected, "Following did not take")
+        app.buttons["feed-filter"].tap()
         for option in FeedBrowseJourney.filterOptions {
-            XCTAssertTrue(FeedBrowseJourney.menuItem(app, option).exists, "no \(option) in the menu")
+            XCTAssertTrue(
+                FeedBrowseJourney.menuItem(app, option).waitForExistence(timeout: 5), "no \(option) in the menu")
         }
-        FeedBrowseJourney.menuItem(app, "feed-scope-Everyone").tap()
-        filter.tap()
-        XCTAssertTrue(
-            FeedBrowseJourney.menuItem(app, "feed-scope-Everyone").waitForExistence(timeout: 5)
-                && FeedBrowseJourney.menuItem(app, "feed-scope-Everyone").isSelected,
-            "Everyone did not check")
         FeedBrowseJourney.menuItem(app, "feed-muted-link").tap()
         XCTAssertTrue(app.navigationBars["Muted"].waitForExistence(timeout: 5), "Muted did not open")
     }
@@ -135,24 +125,6 @@ nonisolated final class FeedSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testALongPressOnAPostsReactionRowOpensTheTrayNotThePostMenu() {
-        let app = launch("-feedHarness", "items")
-        XCTAssertTrue(app.buttons["feed-filter"].waitForExistence(timeout: 15), "the feed did not load")
-        let row = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "reaction-row-feed-")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "no reaction row on a feed post")
-        row.press(forDuration: 0.6)
-        let tray = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "reaction-tray-")).firstMatch
-        XCTAssertTrue(
-            tray.waitForExistence(timeout: 5),
-            "the long press did not open the reaction tray: \(app.debugDescription)")
-        XCTAssertFalse(app.buttons["feed-report"].exists, "the post menu opened over the tray")
-        XCTAssertFalse(app.buttons["feed-block"].exists, "the post menu opened over the tray")
-        screenshot(app, "feed-reaction-row-long-press")
-    }
-
-    @MainActor
     func testAShortTapOnAReactionChipStillTogglesIt() {
         let app = launch("-feedHarness", "items")
         XCTAssertTrue(app.buttons["feed-filter"].waitForExistence(timeout: 15), "the feed did not load")
@@ -172,19 +144,20 @@ nonisolated final class FeedSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testALongPressOnThePostBodyStillOpensThePostMenu() {
+    func testHoldingAPostLiftsItWithReactionsAndActions() {
         let app = launch("-feedHarness", "items")
-        XCTAssertTrue(app.buttons["feed-filter"].waitForExistence(timeout: 15), "the feed did not load")
         let body = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", "feed-cell-")).firstMatch
-        XCTAssertTrue(body.waitForExistence(timeout: 10), "no post body on the feed")
+        XCTAssertTrue(body.waitForExistence(timeout: 15), "no post on the feed")
         body.press(forDuration: 1.0)
-        let menuItem = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier IN %@", ["feed-report", "feed-block"])).firstMatch
+        XCTAssertTrue(app.element("reaction-tray-1F44D").waitForExistence(timeout: 5), "no reactions over the post")
+        for action in ["like", "reply", "share", "mute"] {
+            XCTAssertTrue(app.element("feed-action-\(action)").exists, "no \(action) in the menu")
+        }
+        screenshot(app, "feed-post-held")
+        app.element("feed-action-mute").tap()
         XCTAssertTrue(
-            menuItem.waitForExistence(timeout: 5),
-            "the long press did not open the post menu: \(app.debugDescription)")
-        screenshot(app, "feed-post-body-long-press")
+            app.confirmDialogButton("Hide this post").waitForExistence(timeout: 5), "Hide or mute opened nothing")
     }
 
     @MainActor

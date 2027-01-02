@@ -155,6 +155,7 @@ struct ComposerTooLong: View {
 struct ComposerField: View {
     let model: CommentsModel
     var focused: FocusState<Bool>.Binding
+    var prompt: String?
     var onGif: (() -> Void)?
 
     private var text: Binding<String> {
@@ -162,12 +163,11 @@ struct ComposerField: View {
     }
 
     var body: some View {
-        let shape = FieldShape(cornerRadius: MonacoTheme.Radius.compact)
         HStack(alignment: .bottom, spacing: 0) {
             TextField(
                 "",
                 text: text,
-                prompt: Text(model.placeholder).foregroundStyle(MonacoTheme.secondaryText),
+                prompt: Text(prompt ?? model.placeholder).foregroundStyle(MonacoTheme.secondaryText),
                 axis: .vertical
             )
             .font(MonacoTheme.Typo.body)
@@ -177,7 +177,7 @@ struct ComposerField: View {
             .focused(focused)
             .padding(.leading, MonacoTheme.Space.m)
             .padding(.vertical, MonacoTheme.Space.sm)
-            .frame(minHeight: CommentRowMetrics.replyTarget)
+            .frame(minHeight: CommentRowMetrics.composerHeight)
             .contentShape(Rectangle())
             .accessibilityLabel(CommentsCopy.sendAccessibility(model.replySheet))
             .accessibilityIdentifier("comment-composer-field")
@@ -185,8 +185,9 @@ struct ComposerField: View {
             if let onGif { ComposerGifButton(action: onGif) }
         }
         .padding(.trailing, onGif == nil ? MonacoTheme.Space.m : MonacoTheme.Space.sm)
-        .frame(minHeight: CommentRowMetrics.replyTarget)
-        .background(shape.fill(MonacoTheme.surfaceSunken))
+        .frame(minHeight: CommentRowMetrics.composerHeight)
+        .monacoCarved(
+            in: RoundedRectangle(cornerRadius: CommentRowMetrics.composerHeight / 2, style: .continuous))
     }
 }
 
@@ -204,11 +205,11 @@ private struct ComposerGifButton: View {
                     RoundedRectangle(cornerRadius: MonacoTheme.Radius.pill, style: .continuous)
                         .strokeBorder(MonacoTheme.secondaryText, lineWidth: 1)
                 )
-                .frame(minWidth: CommentRowMetrics.replyTarget, minHeight: CommentRowMetrics.replyTarget)
+                .frame(minWidth: CommentRowMetrics.replyTarget, minHeight: CommentRowMetrics.composerHeight)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .frame(minWidth: CommentRowMetrics.replyTarget, minHeight: CommentRowMetrics.replyTarget)
+        .frame(minWidth: CommentRowMetrics.replyTarget, minHeight: CommentRowMetrics.composerHeight)
         .contentShape(Rectangle())
         .accessibilityLabel(CommentsCopy.gifAccessibility)
         .accessibilityIdentifier("comment-composer-gif")
@@ -242,49 +243,5 @@ struct ComposerSendButton: View {
         .disabled(!canPost)
         .accessibilityLabel(CommentsCopy.sendAccessibility(model.replySheet))
         .accessibilityIdentifier("comment-composer-send")
-    }
-}
-
-struct ComposerSendDisc: View {
-    let isLive: Bool
-    let isSending: Bool
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(isLive ? MonacoTheme.action : MonacoTheme.surfaceSunken)
-            if isSending {
-                ProgressView()
-                    .tint(MonacoTheme.onAction)
-            } else {
-                Image(monaco: .up)
-                    .font(MonacoTheme.Typo.subheadStrong)
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .foregroundStyle(isLive ? MonacoTheme.onAction : MonacoTheme.muted)
-            }
-        }
-        .frame(width: CommentRowMetrics.replyTarget, height: CommentRowMetrics.replyTarget)
-        .animation(.easeOut(duration: 0.15), value: isLive)
-    }
-}
-
-struct DockedComposerPlacement<Bar: View>: ViewModifier {
-    @ViewBuilder let bar: () -> Bar
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if #available(iOS 26, *) {
-            content
-                .safeAreaBar(edge: .bottom, spacing: 0) { bar() }
-                .scrollEdgeEffectStyle(.soft, for: .bottom)
-        } else {
-            content.safeAreaInset(edge: .bottom, spacing: 0) { bar() }
-        }
-    }
-}
-
-extension View {
-    func dockedComposer<Bar: View>(@ViewBuilder _ bar: @escaping () -> Bar) -> some View {
-        modifier(DockedComposerPlacement(bar: bar))
     }
 }
