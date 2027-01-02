@@ -1,7 +1,7 @@
 ---
 id: cabals/create-cabal
 title: Create a cabal
-version: 16
+version: 17
 milestone: M10
 requires: [auth/sign-in]
 actors: [A, B]
