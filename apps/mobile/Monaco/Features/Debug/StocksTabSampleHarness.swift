@@ -6,10 +6,13 @@ import SwiftUI
 enum StocksTabSampleScenario: String, CaseIterable {
     case ready
     case watchlistEmpty
+    case watchlist, preIpo
     case noResults
     case search
     case loading
-    case stale
+    case results
+    case resultsPeople
+    case resultsCabals
     case failed
     case empty
     case paused
@@ -22,41 +25,54 @@ enum StocksTabSampleScenario: String, CaseIterable {
     var script: SampleAPIScript {
         var script = SampleAPIScript(catalog: MarketsSampleCatalog.marketsAssets)
         switch self {
-        case .ready, .watchlistEmpty, .noResults, .stale: break
+        case .ready, .watchlistEmpty, .watchlist, .preIpo: break
+        case .results, .resultsPeople, .resultsCabals: script.showResults()
         case .held: script.held = .sampleAndres
         case .search: script = SampleAPIScript(catalog: MarketsSampleCatalog.searchAssets)
         case .loading: script.mode = .hang
         case .failed: script.mode = .assetsUnavailable
         case .empty: script.mode = .empty
         case .paused: script = SampleAPIScript(includesPausedStock: true)
-        case .movers, .listMovers: script = SampleAPIScript(catalog: MoversSample.catalog)
+        case .noResults, .movers, .listMovers: script = SampleAPIScript(catalog: MoversSample.catalog)
         }
         return script
     }
 
     var watched: [String] {
         switch self {
-        case .ready, .stale, .movers: MarketsSampleCatalog.marketsWatched
-        case .watchlistEmpty, .noResults, .search, .loading, .failed, .empty, .paused, .held, .listMovers: []
+        case .ready, .movers, .watchlist: MarketsSampleCatalog.marketsWatched
+        default: []
         }
     }
 
     var query: String {
         switch self {
-        case .noResults: "zzzz"
+        case .noResults: "spacex"
+        case .results, .resultsPeople, .resultsCabals: "NVDA"
         case .search: "micro"
         default: ""
         }
     }
 
-    var browse: MonacoCore.StocksTabModel.Browse { self == .held ? .held : .all }
+    var browse: MonacoCore.StocksTabModel.Browse {
+        switch self {
+        case .held: .held
+        case .watchlist, .watchlistEmpty: .watchlist
+        case .preIpo: .preIpo
+        default: .all
+        }
+    }
 
     var routes: [any AppRoute] {
         self == .listMovers ? [MarketsListRoute(order: .movers)] : []
     }
 
-    var hints: any HintConnecting {
-        self == .stale ? SampleTickHints(after: .seconds(2)) : SampleSilentHints()
+    var searchTab: MarketsSearchTab {
+        switch self {
+        case .resultsPeople: .people
+        case .resultsCabals: .cabals
+        default: .top
+        }
     }
 }
 
@@ -87,25 +103,27 @@ enum MoversSample {
     }
 }
 
-nonisolated struct SampleTickHints: HintConnecting {
-    let after: Duration
-
-    func hints(matching filter: HintFilter) -> AsyncStream<Hint> {
-        let hint = Hint.changed(.global, what: "prices_updated", id: "sample")
-        return AsyncStream { continuation in
-            let tick = Task {
-                try? await Task.sleep(for: after)
-                if filter.matches(hint) {
-                    SampleAPIProtocol.failAssetReads()
-                    continuation.yield(hint)
-                }
-            }
-            continuation.onTermination = { _ in tick.cancel() }
-        }
+extension SampleAPIScript {
+    fileprivate mutating func showResults() {
+        foundPeople = [
+            .init(
+                userId: "01890a5d-ac96-774b-bcce-b302099a8101", handle: "priya", displayName: "Priya", photoUrl: nil,
+                followedByMe: false),
+            .init(
+                userId: "01890a5d-ac96-774b-bcce-b302099a8102", handle: "nora.v", displayName: "Nora", photoUrl: nil,
+                followedByMe: false),
+        ]
+        foundCabals = [
+            .init(
+                id: "01890a5d-ac96-774b-bcce-b302099a8059", name: "AC Capital", pictureUrl: nil, memberCount: 8,
+                joinMode: "request", isMember: true, myAccessRequestStatus: nil)
+        ]
+        foundPosts = [
+            .samplePost(
+                60, by: "Priya", in: "AC Capital", hoursAgo: 2, replies: 6,
+                body: "Earnings next week. I want more before, and we can add on a dip.")
+        ]
     }
-
-    func start() async {}
-    func stop() async {}
 }
 
 final class StocksTabSampleHarnessEntry: SampleHarnessEntry {
@@ -118,7 +136,8 @@ final class StocksTabSampleHarnessEntry: SampleHarnessEntry {
             MarketsSampleCatalog.install(watched: scenario.watched)
             StocksTab.sampleQuery = scenario.query
             StocksTabView.sampleBrowse = scenario.browse
-            return AnyView(SampleAppFrame(auth: auth, tab: .stocks, routes: scenario.routes, hints: scenario.hints))
+            MarketsSearchTab.initial = scenario.searchTab
+            return AnyView(SampleAppFrame(auth: auth, tab: .stocks, routes: scenario.routes))
         }
     }
 }

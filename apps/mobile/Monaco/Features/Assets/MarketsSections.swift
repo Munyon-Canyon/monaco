@@ -4,17 +4,15 @@ import SwiftUI
 struct MarketsWatchlistSection: View {
     let model: MonacoCore.StocksTabModel
     let rows: [WatchlistQuotes.Row]
-    var showsSeeAll = true
     let open: (MarketAsset) -> Void
     let openSymbol: (String) -> Void
-    let seeAll: () -> Void
     let manage: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             MonacoSectionHeader(
-                "Watchlist", count: model.watchlistCount, trailing: showsSeeAll && !rows.isEmpty ? "See all" : nil,
-                actionIdentifier: "markets-watchlist-see-all", action: seeAll
+                "Watchlist", count: model.watchlistCount, trailing: rows.isEmpty ? nil : "Edit",
+                actionIdentifier: "markets-watchlist-manage", action: manage
             )
             .secondaryCount()
             .padding(.horizontal, MonacoTheme.Space.gutter)
@@ -73,51 +71,50 @@ private struct MarketsWatchlistRow: View {
 struct MarketsStocksSection: View {
     let rows: [MarketAsset]
     let open: (MarketAsset) -> Void
-    let seeAll: () -> Void
+    let onLastAppear: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MonacoSectionHeader(
-                "Stocks", trailing: "See all", actionIdentifier: "markets-stocks-see-all", action: seeAll
-            )
-            .padding(.horizontal, MonacoTheme.Space.gutter)
+            MonacoSectionHeader("All stocks").padding(.horizontal, MonacoTheme.Space.gutter)
             LazyVStack(spacing: 0) {
                 ForEach(rows) { asset in
-                    MarketsWatchRow(
-                        asset: asset, subline: asset.ticker, isLast: asset.id == rows.last?.id,
-                        identifier: "markets-stocks-row-\(asset.symbol)", open: open
-                    )
+                    row(asset, isLast: asset.id == rows.last?.id)
+                        .onAppear { if asset.id == rows.last?.id { onLastAppear() } }
                 }
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("markets-stocks")
     }
+
+    @ViewBuilder private func row(_ asset: MarketAsset, isLast: Bool) -> some View {
+        let identifier = "markets-stocks-row-\(asset.symbol)"
+        if asset.kind == .preIpo {
+            MarketsPreIpoRow(asset: asset, isLast: isLast, identifier: identifier, open: open)
+        } else {
+            MarketsWatchRow(asset: asset, subline: asset.ticker, isLast: isLast, identifier: identifier, open: open)
+        }
+    }
 }
 
 struct MarketsPreIpoSection: View {
     let rows: [MarketAsset]
-    var showsSeeAll = true
     let open: (MarketAsset) -> Void
-    let seeAll: () -> Void
     let info: () -> Void
-    var onLastAppear: (() -> Void)?
+    let onLastAppear: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MonacoSectionHeader(
-                MarketsInfoCopy.preIpoTitle, trailing: showsSeeAll ? "See all" : nil,
-                actionIdentifier: "markets-preipo-see-all", action: seeAll
-            )
-            .info(identifier: "markets-preipo-info", action: info)
-            .padding(.horizontal, MonacoTheme.Space.gutter)
+            MonacoSectionHeader(MarketsInfoCopy.preIpoTitle)
+                .info(identifier: "markets-preipo-info", action: info)
+                .padding(.horizontal, MonacoTheme.Space.gutter)
             LazyVStack(spacing: 0) {
                 ForEach(rows) { asset in
                     MarketsPreIpoRow(
                         asset: asset, isLast: asset.id == rows.last?.id,
                         identifier: "markets-preipo-row-\(asset.symbol)", open: open
                     )
-                    .onAppear { if asset.id == rows.last?.id { onLastAppear?() } }
+                    .onAppear { if asset.id == rows.last?.id { onLastAppear() } }
                 }
             }
             if let footer = PreIpoRowCopy.footer(asOfDates: rows.compactMap { $0.estimate?.asOf }) {
@@ -177,12 +174,19 @@ struct MarketsWatchlistEmpty: View {
 }
 
 struct MarketsLoading: View {
+    private static let tileHeight: CGFloat = 146
+
     var body: some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
-            SkeletonTitle()
-            SkeletonFraction(0.4) { SkeletonBar() }
-            SkeletonCardBlock()
-            MonacoRowSkeleton(rows: 4, markShape: .circle, hasTrailing: false)
+        VStack(alignment: .leading, spacing: MonacoTheme.Space.section) {
+            ForEach(0..<2, id: \.self) { _ in
+                SkeletonFraction(0.4) { SkeletonBar() }.padding(.top, MonacoTheme.Space.s)
+                HStack(spacing: MonacoTheme.Space.s) {
+                    ForEach(0..<3, id: \.self) { _ in
+                        SkeletonBlock(height: Self.tileHeight, radius: MonacoTheme.Radius.card)
+                    }
+                }
+            }
+            MonacoRowSkeleton(rows: 4, markShape: .squircle(size: MarketsRowMetrics.logo))
                 .monacoBleed()
         }
         .padding(.horizontal, MonacoTheme.Space.gutter)

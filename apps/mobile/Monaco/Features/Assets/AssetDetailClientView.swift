@@ -12,6 +12,11 @@ struct AssetDetailClientView: View {
     @State private var scrubbedIndex: Int?
     @State private var priceTick: MonacoPriceTick?
     @State private var showsStatsInfo = false
+    @State private var discussion: AssetDiscussionModel?
+    @State private var pane = AssetDetailPane.initial
+    @State private var isTitleFolded = false
+
+    private static let foldOffset: CGFloat = 56
 
     init(symbol: String, seed: AssetSeed? = nil, model: AssetDetailClientModel? = nil) {
         self.symbol = symbol
@@ -30,10 +35,22 @@ struct AssetDetailClientView: View {
                 if let facts = model?.detail?.marketStats { AssetMarketStatsInfo(facts: facts) }
             }
             .task {
+                let discussion =
+                    discussion
+                    ?? AssetDiscussionModel(
+                        api: environment.api, symbol: symbol, hints: environment.hints)
+                self.discussion = discussion
+                async let posted: Void? = seed?.kind == .preIpo ? nil : discussion.load()
                 await start()
+                _ = await posted
+                async let watched: Void = discussion.observe()
                 await model?.observe()
+                await watched
             }
-            .onScreenVisibilityChange { visible in model?.setVisible(visible) }
+            .onScreenVisibilityChange { visible in
+                model?.setVisible(visible)
+                discussion?.setVisible(visible)
+            }
             .onChange(of: model?.detail?.priceMicros) { oldPrice, newPrice in
                 guard let oldPrice, let newPrice, oldPrice != newPrice else { return }
                 priceTick = .init(sequence: (priceTick?.sequence ?? 0) + 1, isUp: newPrice > oldPrice)
@@ -100,29 +117,43 @@ struct AssetDetailClientView: View {
 
     private func loaded(_ detail: AssetDetailPresentation, model: AssetDetailClientModel) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.section) {
+            LazyVStack(alignment: .leading, spacing: MonacoTheme.Space.sm, pinnedViews: .sectionHeaders) {
                 AssetDetailHeader(
                     detail: detail, model: model,
-                    scrub: AssetScrubHeader(chart: model.chart, barIndex: scrubbedIndex), priceTick: priceTick
+                    scrub: AssetScrubHeader(chart: model.chart, index: scrubbedIndex), priceTick: priceTick
                 )
                 .id("header")
-                AssetDetailChartSection(detail: detail, model: model, scrubbedIndex: $scrubbedIndex)
-                    .id("chart")
-                AssetDetailActions(detail: detail, canSell: !model.heldRows.isEmpty, propose: propose)
-                    .id("actions")
-                if AssetAbout.isShown(kind: detail.kind) { AssetAbout(detail: detail).id("about") }
-                AssetInYourCabals(
-                    held: model.heldRows, proposals: model.openProposals,
-                    openCabal: { environment.navigator.open(CabalRoute(id: $0), in: tab) },
-                    openProposal: { environment.navigator.open(ProposalRoute(proposalID: $0), in: tab) }
+                AssetDetailChartSection(
+                    model: model, traders: discussion?.traders ?? [], scrubbedIndex: $scrubbedIndex
                 )
-                .id("cabals")
-                if let stats = model.stats {
-                    AssetMarketStats(stats: stats) { showsStatsInfo = true }
-                        .id("stats")
+                .id("chart")
+                Section {
+                    switch pane {
+                    case .discussion:
+                        if let discussion { AssetDiscussion(model: discussion) }
+                    case .about: about(detail, model: model)
+                    }
+                } header: {
+                    MonacoUnderlineTabs(
+                        AssetDetailPane.allCases, selection: $pane, identifier: { "asset-tab-\($0.rawValue)" },
+                        label: \.title
+                    )
+                    .monacoUnderlineTabsPinned()
                 }
             }
+            .padding(.top, MonacoTheme.Space.s)
             .padding(.bottom, MonacoTheme.Space.l)
+        }
+        .onScrollGeometryChange(for: Bool.self) {
+            $0.contentOffset.y + $0.contentInsets.top > Self.foldOffset
+        } action: { _, folded in
+            isTitleFolded = folded
+        }
+        .dockedComposer {
+            AssetDetailActions(detail: detail, canSell: !model.heldRows.isEmpty, propose: propose)
+                .padding(.top, MonacoTheme.Space.l)
+                .padding(.bottom, MonacoTheme.Space.s)
+                .background { MonacoDockFade(height: MonacoTheme.Space.l) }
         }
         .sampleScrollSections()
         .monacoCanvas()
@@ -132,7 +163,31 @@ struct AssetDetailClientView: View {
         .accessibilityIdentifier("asset-detail-root")
     }
 
+    private func about(_ detail: AssetDetailPresentation, model: AssetDetailClientModel) -> some View {
+        VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
+            AssetAbout(detail: detail, day: model.day) { showsStatsInfo = true }
+            AssetInYourCabals(
+                held: model.heldRows, proposals: model.openProposals,
+                openCabal: { environment.navigator.open(CabalRoute(id: $0), in: tab) },
+                openProposal: { environment.navigator.open(ProposalRoute(proposalID: $0), in: tab) })
+        }
+    }
+
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        if let detail = model?.detail, detail.kind != .preIpo {
+            ToolbarItem(placement: .principal) {
+                ViewThatFits(in: .horizontal) {
+                    Text(barTitle(detail.name, detail))
+                    Text(barTitle(detail.ticker, detail))
+                }
+                .font(MonacoTheme.Typo.headline.monospacedDigit())
+                .foregroundStyle(MonacoTheme.primaryText)
+                .lineLimit(1)
+                .opacity(isTitleFolded ? 1 : 0)
+                .accessibilityHidden(!isTitleFolded)
+                .accessibilityIdentifier("asset-detail-bar-title")
+            }
+        }
         if model?.detail != nil {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 let isWatched = environment.watchlist.isWatched(symbol)
@@ -150,6 +205,11 @@ struct AssetDetailClientView: View {
                 .accessibilityIdentifier("asset-share")
             }
         }
+    }
+
+    private func barTitle(_ name: String, _ detail: AssetDetailPresentation) -> String {
+        [name, detail.priceMicros.map { UsdAmountFormatter.format(micros: $0) }]
+            .compactMap { $0 }.joined(separator: " · ")
     }
 
     private func toggleWatch() {
@@ -185,6 +245,18 @@ struct AssetDetailClientView: View {
     }
 }
 
+enum AssetDetailPane: String, CaseIterable {
+    case discussion, about
+
+    var title: String { rawValue.capitalized }
+
+    #if DEBUG
+    @MainActor static var initial = AssetDetailPane.discussion
+    #else
+    static let initial = AssetDetailPane.discussion
+    #endif
+}
+
 struct AssetScrubHeader: Equatable {
     let price: String
     let basisPoints: Int64?
@@ -201,21 +273,7 @@ struct AssetScrubHeader: Equatable {
         basisPoints = Self.basisPoints(from: chart.baselineUsdcMicros, to: point.priceUsdcMicros)
         caption = ChartScrubLabel.caption(
             for: Date(timeIntervalSince1970: TimeInterval(point.timestamp)),
-            range: chart.range, locale: locale, timeZone: timeZone)
-    }
-
-    init?(
-        chart: AssetChartSeries?,
-        barIndex: Int?,
-        locale: Locale = .autoupdatingCurrent,
-        timeZone: TimeZone = .autoupdatingCurrent
-    ) {
-        guard let chart, let barIndex, let point = chart.barPoint(at: barIndex) else { return nil }
-        price = UsdAmountFormatter.format(micros: point.priceUsdcMicros)
-        basisPoints = Self.basisPoints(from: chart.baselineUsdcMicros, to: point.priceUsdcMicros)
-        caption = ChartScrubLabel.caption(
-            for: point.date, range: chart.range, intervalSeconds: chart.intervalSeconds,
-            locale: locale, timeZone: timeZone)
+            range: chart.range, intervalSeconds: chart.intervalSeconds, locale: locale, timeZone: timeZone)
     }
 
     private static func basisPoints(from first: Int64?, to value: Int64) -> Int64? {

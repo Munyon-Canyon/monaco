@@ -14,14 +14,39 @@ public struct AssetStatCell: Equatable, Sendable {
     public var spokenValue: String { isAvailable ? value : "not available" }
 }
 
+public struct AssetPriceRange: Equatable, Sendable {
+    public let lowMicros: Int64
+    public let highMicros: Int64
+    public let positionBasisPoints: Int64
+
+    public init?(lowMicros: Int64?, highMicros: Int64?, priceMicros: Int64?) {
+        guard let lowMicros, let highMicros, let priceMicros else { return nil }
+        guard lowMicros > 0, highMicros > lowMicros else { return nil }
+        self.lowMicros = lowMicros
+        self.highMicros = highMicros
+        let held = min(max(priceMicros, lowMicros), highMicros)
+        positionBasisPoints = (held - lowMicros) * 10_000 / (highMicros - lowMicros)
+    }
+
+    public var lowText: String { UsdAmountFormatter.format(micros: lowMicros) }
+    public var highText: String { UsdAmountFormatter.format(micros: highMicros) }
+}
+
+public struct AssetDayFacts: Equatable, Sendable {
+    public let lowMicros: Int64?
+    public let highMicros: Int64?
+    public let lastCloseMicros: Int64?
+
+    public init(_ chart: AssetChartSeries) {
+        lowMicros = chart.points.map { $0.hasCandle ? min($0.lowUsdcMicros, $0.priceUsdcMicros) : $0.priceUsdcMicros }
+            .min()
+        highMicros = chart.points.map { max($0.highUsdcMicros, $0.priceUsdcMicros) }.max()
+        lastCloseMicros = chart.previousCloseUsdcMicros
+    }
+}
+
 public struct AssetStats: Equatable, Sendable {
     public static let dash = "—"
-    public static let marketCapLabel = "Market cap"
-    public static let volumeLabel = "Volume today"
-    public static let openLabel = "Open"
-    public static let yearLowLabel = "52-week low"
-    public static let yearHighLabel = "52-week high"
-    public static let heldByLabel = "Held by"
 
     public let marketCapMicros: String?
     public let volume24hMicros: Int64?
@@ -42,27 +67,23 @@ public struct AssetStats: Equatable, Sendable {
         self.heldByCabals = heldByCabals
     }
 
-    public var topRow: [AssetStatCell] {
+    public func today(lastCloseMicros: Int64?) -> [AssetStatCell] {
         [
-            cell(Self.marketCapLabel, marketCapMicros.flatMap(Self.abbreviated)),
-            cell(Self.volumeLabel, volume24hMicros.map { UsdAmountFormatter.compact(micros: $0) }),
-            cell(Self.openLabel, openMicros.map { UsdAmountFormatter.format(micros: $0) }),
-        ]
+            Self.cell("Opened at", openMicros.map { UsdAmountFormatter.format(micros: $0) }),
+            Self.cell("Last close", lastCloseMicros.map { UsdAmountFormatter.format(micros: $0) }),
+            Self.cell("Traded today", volume24hMicros.map { UsdAmountFormatter.compact(micros: $0) }),
+        ].compactMap { $0 }
     }
 
-    public var bottomRow: [AssetStatCell] {
+    public var size: [AssetStatCell] {
         [
-            cell(Self.yearLowLabel, yearLowMicros.map { UsdAmountFormatter.format(micros: $0) }),
-            cell(Self.yearHighLabel, yearHighMicros.map { UsdAmountFormatter.format(micros: $0) }),
-            cell(Self.heldByLabel, heldByCabals.flatMap(Self.heldBy)),
-        ]
+            Self.cell("Market cap", marketCapMicros.flatMap(Self.abbreviated)),
+            Self.cell("Held by", heldByCabals.flatMap(Self.heldBy)),
+        ].compactMap { $0 }
     }
 
-    public var cells: [AssetStatCell] { topRow + bottomRow }
-
-    private func cell(_ label: String, _ value: String?) -> AssetStatCell {
-        guard let value else { return AssetStatCell(label: label, value: Self.dash, isAvailable: false) }
-        return AssetStatCell(label: label, value: value)
+    private static func cell(_ label: String, _ value: String?) -> AssetStatCell? {
+        value.map { AssetStatCell(label: label, value: $0) }
     }
 
     private static func heldBy(_ count: Int) -> String? {
@@ -116,10 +137,11 @@ public struct AssetTodayMove: Equatable, Sendable {
     }
 
     public var percentText: String {
-        PercentFormatter.format(basisPoints: basisPoints < 0 ? -basisPoints : basisPoints, signed: false)
+        PercentFormatter.format(
+            basisPoints: basisPoints < 0 ? -basisPoints : basisPoints, signed: false, fractionDigits: 1)
     }
 
-    public var line: String { "\(dollarsText) · \(percentText) today" }
+    public var line: String { "\(dollarsText) · \(percentText)" }
 
     public func speech(priceMicros: Int64?) -> String {
         guard let priceMicros else { return "" }

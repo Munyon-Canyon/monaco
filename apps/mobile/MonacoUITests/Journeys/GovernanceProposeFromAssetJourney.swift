@@ -2,7 +2,7 @@ import XCTest
 
 enum GovernanceProposeFromAssetJourney {
     static let id = "governance/propose-from-asset"
-    static let version = 10
+    static let version = 11
 
     static func recorder() -> JourneyRecorder {
         JourneyRecorder(journey: id, version: version)
@@ -28,9 +28,9 @@ enum GovernanceProposeFromAssetJourney {
             row.tap()
             XCTAssertTrue(app.element("asset-detail-root").waitForExistence(timeout: 15), "S1.1: no asset screen")
             let propose = app.buttons["asset-detail-propose-buy"]
-            XCTAssertTrue(propose.waitForExistence(timeout: 15), "S1.1: no Propose buy")
+            XCTAssertTrue(propose.waitForExistence(timeout: 15), "S1.1: no Buy")
             app.scrollIntoReach(propose)
-            XCTAssertEqual(propose.label, "Propose buy", "S1.1: the asset CTA")
+            XCTAssertEqual(propose.label, "Buy", "S1.1: the asset CTA")
         }
 
         recorder.step("S1.2", "pick a cabal") {
