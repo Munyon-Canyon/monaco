@@ -5,10 +5,10 @@ Every chip picks Everyone, so Following changes nothing. S2.1 expects no post fr
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
 diff --git a/apps/mobile/Monaco/Features/Feed/FeedView.swift b/apps/mobile/Monaco/Features/Feed/FeedView.swift
-index d556cce26..6c23b0b13 100644
+index f475c11cb..39b6939db 100644
 --- a/apps/mobile/Monaco/Features/Feed/FeedView.swift
 +++ b/apps/mobile/Monaco/Features/Feed/FeedView.swift
-@@ -202,7 +202,7 @@ private struct FeedScreen: View {
+@@ -212,7 +212,7 @@ private struct FeedScreen: View {
  
      private func select(_ scope: FeedScope) {
          readingID = nil

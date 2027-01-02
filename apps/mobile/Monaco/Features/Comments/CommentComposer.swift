@@ -245,3 +245,45 @@ struct ComposerSendButton: View {
         .accessibilityIdentifier("comment-composer-send")
     }
 }
+
+struct ComposerSendDisc: View {
+    let isLive: Bool
+    let isSending: Bool
+
+    private static let restingOpacity = 0.6
+
+    var body: some View {
+        MonacoDome(size: CommentRowMetrics.composerHeight, isGo: true) {
+            if isSending {
+                ProgressView().tint(MonacoTheme.onAction)
+            } else {
+                Image(monaco: .up)
+                    .font(MonacoTheme.Typo.headline)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            }
+        }
+        .opacity(isLive ? 1 : Self.restingOpacity)
+        .animation(.easeOut(duration: 0.15), value: isLive)
+    }
+}
+
+struct DockedComposerPlacement<Bar: View>: ViewModifier {
+    @ViewBuilder let bar: () -> Bar
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content
+                .safeAreaBar(edge: .bottom, spacing: 0) { bar() }
+                .scrollEdgeEffectStyle(.soft, for: .bottom)
+        } else {
+            content.safeAreaInset(edge: .bottom, spacing: 0) { bar() }
+        }
+    }
+}
+
+extension View {
+    func dockedComposer<Bar: View>(@ViewBuilder _ bar: @escaping () -> Bar) -> some View {
+        modifier(DockedComposerPlacement(bar: bar))
+    }
+}
