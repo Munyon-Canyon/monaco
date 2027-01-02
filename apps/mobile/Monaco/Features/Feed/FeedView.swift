@@ -453,6 +453,7 @@ private struct FeedHarnessScreen: View {
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     Color.clear.frame(height: MonacoTheme.Size.tabBar + MonacoTheme.Space.s)
                 }
+                .modifier(HomeTopBar(side: .constant(.feed)))
                 .navigationDestination(for: AnyAppRoute.self) { $0.destination() }
             }
             .defaultScrollAnchor(SampleScrollAnchor.requested(by: SampleScrollAnchor.flag))
