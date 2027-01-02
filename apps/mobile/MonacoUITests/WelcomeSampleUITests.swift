@@ -32,10 +32,14 @@ nonisolated final class WelcomeSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testSignedOutShowsLoginWithTheReasonAndNoCrash() throws {
+    func testSignedOutShowsWelcomeWithTheReasonAndOpensThePhonePage() throws {
         let app = launch("signedOut")
-        assertDrawn(app, element(app, "smsPhoneField"), "the phone field")
+        assertDrawn(app, element(app, "welcome-sign-up"), "the Sign up button")
         XCTAssertTrue(element(app, "signOutReasonNotice").exists, "the reason the session ended")
+        element(app, "welcome-sign-up").tap()
+        assertDrawn(app, element(app, "smsPhoneField"), "the phone field")
+        element(app, "login-back").tap()
+        assertDrawn(app, element(app, "welcome-log-in"), "the Log in button after Back")
     }
 
     @MainActor

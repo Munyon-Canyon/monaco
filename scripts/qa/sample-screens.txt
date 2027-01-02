@@ -342,7 +342,8 @@ handle-revoked                -MonacoHandleSample revoked
 handle-checking               -MonacoHandleSample checking
 handle-check-failed           -MonacoHandleSample checkFailed
 handle-saving                 -MonacoHandleSample saving
-handle-edit-locked            -MonacoHandleSample editLocked
+handle-available              -MonacoHandleSample available
+handle-taken                  -MonacoHandleSample taken
 
 cabal-picture                 -MonacoGroupDetailSample picture
 cabal-no-picture              -MonacoGroupDetailSample noPicture
@@ -398,6 +399,7 @@ watchlist-ready-large-text    -MonacoWatchlistSample ready -UIPreferredContentSi
 # Screens around the cabal screen: start and join.
 group-nav-start               -MonacoGroupNavSample start
 
+login-welcome                 -MonacoWelcomeSample welcome
 login-signed-out              -MonacoWelcomeSample signedOut
 login-phone                   -MonacoWelcomeSample signInPhone
 login-email                   -MonacoWelcomeSample signInEmail
@@ -409,6 +411,11 @@ login-email-code              -MonacoWelcomeSample emailCode
 login-code-rejected           -MonacoWelcomeSample codeRejected
 login-verifying               -MonacoWelcomeSample verifying
 login-verify-offline          -MonacoWelcomeSample verifyOffline
+login-invite-paste            -MonacoWelcomeSample invitePaste
+first-run-new-account         -MonacoWelcomeSample newAccount
+first-run-phone               -MonacoWelcomeSample addPhone
+first-run-x                   -MonacoWelcomeSample connectX
+first-run-notifications       -MonacoWelcomeSample notifications
 gate-restoring                -MonacoWelcomeSample restoring
 gate-restore-failed           -MonacoWelcomeSample restoreFailed
 gate-loading                  -MonacoWelcomeSample gateLoading
