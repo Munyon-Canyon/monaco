@@ -30,7 +30,7 @@ func TestSelectRules(t *testing.T) {
 	} {
 		tree[file] = &fstest.MapFile{}
 	}
-	flows := []string{"./internal/modules/cabal ^TestFlowMain$", "./internal/modules/ledger ^TestFlowMain$"}
+	flows := []string{"./internal/modules/cabal/... ^TestFlowMain$", "./internal/modules/ledger/... ^TestFlowMain$"}
 	everything := []string{"./..."}
 
 	tests := map[string]struct {
@@ -75,7 +75,7 @@ func TestSelectRules(t *testing.T) {
 			[]string{"apps/backend/internal/platform/errs/errs.go", modules + "cabal/module.go"},
 			[]string{
 				"./internal/modules/cabal/...",
-				"./internal/modules/ledger ^TestFlowMain$",
+				"./internal/modules/ledger/... ^TestFlowMain$",
 				"./internal/platform/errs",
 			},
 		},
@@ -110,7 +110,7 @@ func TestPlantedBreaksInTheRealTree(t *testing.T) {
 	flows := make([]string, 0, len(roots)+1)
 	for _, root := range roots {
 		module := filepath.Base(filepath.Dir(root))
-		flows = append(flows, "./internal/modules/"+module+" ^TestFlowMain$")
+		flows = append(flows, "./internal/modules/"+module+"/... ^TestFlowMain$")
 		for _, file := range []string{"module.go", "app/app.go", "contract/contract.go", "store/store.go"} {
 			assertSelects(
 				t,
