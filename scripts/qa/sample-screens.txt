@@ -643,6 +643,8 @@ settings-error                -settingsHarness on error
 settings-sign-out             -settingsHarness on signOut
 settings-sign-out-everywhere  -settingsHarness on signOutEverywhere
 settings-categories           -settingsHarness on categories
+settings-categories-off       -settingsHarness categories
+settings-privacy              -settingsHarness on privacy
 cash-out-slice                -cashOutHarness slice
 cash-out-deposit              -cashOutHarness deposit
 cash-out-none                 -cashOutHarness none
@@ -930,6 +932,7 @@ f__16-catch-up-empty                -MonacoCatchUpSample caughtUp
 f__16-catch-up-empty-scrolled       -MonacoCatchUpSample caughtUp -MonacoSampleScroll bottom
 catch-up-six                  -MonacoCatchUpSample six
 catch-up-six-dark             -MonacoCatchUpSample six -AppleInterfaceStyle Dark
+catch-up-offline              -MonacoCatchUpSample offline
 catch-up-loading              -MonacoCatchUpSample loading
 catch-up-error                -MonacoCatchUpSample error
 catch-up-legacy-unread        -activityFeedHarness unread

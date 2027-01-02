@@ -50,7 +50,7 @@ A=[("Foundations",(("Colour","Motion","Haptics"),("Type","Icons"),("Rules","Spac
 ("Pieces",(("Rows","Section header","Fact and stat","Allocation bar","Text and links"),("Chart","Mini chart","Loading, empty, error"),("People, cabals and badges","Face stack","Live labels","Chat bubbles","Chat extras"))),
 ("Navigation",(("Top bars",),("Menu, then pop-up",),("Are you sure?",))),
 ("Gestures",(("Pull to refresh",),("Swipe a row",),())),
-("Overlays",(("Sheet and toast",),("Toasts",),("Notice",)))]
+("Overlays",(("Sheet and toast",),("Toasts",),("Notice",),("Offline row",),("Menu rows",)))]
 B=[("Voting",(("Proposal card",),("Vote result",),("When you can’t",))),
 ("Cabal",(("Chat",),("Leaderboard",),("Stats",))),
 ("Cabal page",(("Cabal page",),)),

@@ -1,7 +1,7 @@
 import MonacoAPI
 import Observation
 
-public enum NotificationCategory: Sendable, Equatable {
+public enum NotificationCategory: CaseIterable, Sendable, Equatable {
     case decisionRequests, repliesAndMentions
 }
 
@@ -44,6 +44,7 @@ public struct NotificationChoices: Sendable, Equatable {
 public final class NotificationPreferencesModel {
     public private(set) var choices: NotificationChoices?
     public private(set) var isSaving = false
+    public private(set) var didFail = false
 
     private let api: APIClient
     private let submission = IdempotentSubmission()
@@ -60,8 +61,9 @@ public final class NotificationPreferencesModel {
             let loaded = try await api.read { try await $0.getNotificationPreferences().ok.body.json }
             guard !isSaving else { return }
             choices = NotificationChoices(loaded)
+            didFail = false
         } catch {
-            return
+            didFail = choices == nil
         }
     }
 

@@ -91,12 +91,12 @@ Profile ┬─ Followers / Following ──▶ FollowListRoute
         ├─ View as others ──▶ UserProfileRoute (your own)
         ├─ Withdraw ────────▶ WithdrawRoute
         └─ Settings round ──▶ SettingsRoute ─┬─ Edit profile ──▶ EditProfileRoute
-                                             ├─ Notifications
-                                             ├─ Activity ──▶ AccountActivityRoute
+                                             ├─ Notifications ──▶ NotificationSettingsRoute
+                                             ├─ Privacy ──▶ PrivacySettingsRoute ─▶ DeleteAccountRoute
+                                             ├─ Cash ──▶ BalancesRoute
                                              ├─ Withdraw ──▶ WithdrawRoute
-                                             ├─ Blocked people
-                                             ├─ Advanced
-                                             ├─ Delete account ──▶ DeleteAccountRoute
+                                             ├─ History ──▶ AccountActivityRoute
+                                             ├─ Find friends, Invite friends, Get help
                                              └─ Sign out
 ```
 
@@ -159,21 +159,24 @@ Opens from the Home money strip (the "Net worth" and "Cash" metrics). A pushed s
 
 States. Cash only (the portfolio has no rows): "In cabals" reads "$0.00" and an info notice "No funds are allocated to a cabal yet." replaces the cabal rows. Loading: a skeleton labelled "Loading your money". Either read failed with nothing cached: "Couldn’t load this view" with "Try again", which reloads both reads. A refresh that fails over cached figures keeps them and raises the error toast. Harness: `-balancesHarness <ready|cashOnly|loading|error>`.
 
-## Catch up (`ActivityFeedRoute`)
+## Notifications (`ActivityFeedRoute`)
 
+Drawing: `notifs` and `offline` in [layouts.html](design/layouts/layouts.html).
 
-F frames: [16-catch-up-empty-scrolled](design/f/screens/16-catch-up-empty-scrolled.png), [16-catch-up-empty](design/f/screens/16-catch-up-empty.png), [16-catch-up-open-scrolled](design/f/screens/16-catch-up-open-scrolled.png), [16-catch-up-open](design/f/screens/16-catch-up-open.png), [16-catch-up](design/f/screens/16-catch-up.png), [19-notifications](design/f/screens/19-notifications.png).
+Opens from the Home toolbar bell. A pushed screen titled "Notifications", with Back and a gear that opens `SettingsRoute`. `CatchUpModel` (`MonacoNotify`, flow 34) reads `getMyCatchUp(since: startOfLocalDay)` once and reloads on the `catch_up_changed` hint while visible.
 
-Opens from the Home toolbar bell. A pushed screen with the large title "Catch up" and the sub-line "6 to catch up · what you can still change comes first". `CatchUpModel` (`MonacoNotify`, flow 34) reads `getMyCatchUp(since: startOfLocalDay)` once and reloads on the `catch_up_changed` hint while visible.
+One list, newest first, under "Today", "This week" and "Earlier". Each row is one sentence with the name in bold and the time at the end.
 
-| Section | Rows |
-| --- | --- |
-| Waiting on you | The asset logo with the cabal crest, "Buy NVDA · $400", "AC Capital · 5 of 8 voted · ends in 4h", a tally "✓ 4 · ✕ 1" and a "Vote" button that opens the hold sheet |
-| Replies and mentions | The person's photo with the crest, "Christelle mentioned you" or "Mia replied to you", "<Cabal> · <proposal or post>", a quote line with a bold author ("You" for your own), the time over a green unread dot. A tap opens the proposal or the feed item |
-| Invites | The inviter's photo with the cabal's crest, "Sam invited you to Quant Kids", "5 members · holds OpenAI" and a "Join" button that joins and toasts "You're in Quant Kids." |
-| Results | The asset logo with the crest, "Buy META passed 4–1", "Degens · you voted Yes · filled", the time. A tap opens the proposal |
+| Row | Left | Sentence | Right |
+| --- | --- | --- | --- |
+| A vote waiting | Who proposed it | "Mia wants to buy NVDA." | "Vote", which opens the hold sheet |
+| Reply or mention | The person | "Mia replied: “…”", "Christelle mentioned you: “…”" | Nothing |
+| Invite | The person | "Sam invited you to Quant Kids." | "Join", which joins and toasts "You're in Quant Kids." |
+| Result | The cabal's crest | "Degens bought META.", "Tech Titans voted no on TSLA.", "Degens voted yes on META, but it didn't go through." | The stock's logo |
 
-States. Loading: five row skeletons labelled "Loading Catch up". Failed: "Couldn’t load this view" with "Try again". Harness: `-MonacoCatchUpSample <six|loading|error>`; `-activityFeedHarness <x>` stays as an alias until #6589. Read, clear, keep, the swipe, the caught-up state and the "One by one" card view are #6566 and #6571.
+A tap opens the proposal, chat or feed item. A swipe to the right clears a row, which moves it under "Cleared today" with no actions. "One by one" on the first header opens the card view.
+
+States. Loading: five row skeletons labelled "Loading notifications". Failed: "Couldn’t load this view" with "Try again". Caught up. Offline with rows on screen: the offline row ("You’re offline", "Showing 20 minutes ago", "Try again") sits above them. Harness: `-MonacoCatchUpSample <six|offline|loading|error|caughtUp|firstUse|deck>`; `-activityFeedHarness <x>` stays as an alias until #6589.
 
 ## The Ledger (`LedgerSheet`, `FullLedgerRoute`)
 
@@ -590,7 +593,11 @@ Pull to refresh, like Home. Title "Profile" with a glass round "Settings" (`gear
 
 **Permission sheet** (`PushPrePromptSheet`, #6554). A half-height sheet over the app that appears once, right after the first committed vote and its toast, while notifications are undecided. The title "Hear how votes end?", the line "You get the result when a vote closes. That's it.", a sample push card (the cabal's crest with a Monaco app badge, for example "Buy NVDA passed, 5 to 1" / "Mia called it.", "now"), the primary "Turn on notifications" (`push-pre-prompt-turn-on`), and the text buttons "Deliver quietly" (`push-pre-prompt-quietly`, iOS provisional authorization, no system alert, pushes land in Notification Center) and "Not now" (`push-pre-prompt-not-now`; swipe-down counts as Not now). Joining a cabal no longer asks. The Debug harness scenario is `-MonacoProposalSample permissionSheet`.
 
-**Settings** (`SettingsRoute`, #2139, #5571). Title "Settings". Section "Notifications": one row (On or Off; while permission is undecided a tap asks for it, otherwise it opens iOS notification settings, #2143), then two switches, "Decision requests" (`settings-category-decisions`) and "Replies and mentions" (`settings-category-replies`), each with its switch (`<id>-switch`). They read `GET /v1/me/notification-preferences` and stay disabled until it answers. A tap shows the new value at once and saves both with `PUT /v1/me/notification-preferences`; a failed save puts the switch back and shows an error toast. Section "Account": "Edit profile", "Account activity" (`AccountActivityRoute`), "Withdraw" (`WithdrawRoute`), "Blocked people", "Block explorers", "Contact support" (`settings-contact-support`, opens a mail to support@monacolabs.xyz and shows the address, App Store 1.2) and "Sign out" with a confirm card in place ("Sign out of Monaco?" / "You can sign back in with your existing account. This does not withdraw funds or leave your cabals." with "Sign out" and "Stay signed in"). In its own group, a destructive "Delete account" (`DeleteAccountRoute`, #695). Blocked people lists who the viewer blocks (`GET /v1/me/blocks`): avatar, name and "@handle", and "No one blocked" / "People you block show up here." when empty. Footer: app version. States: ready, saving (info notice), error ("Couldn't load this view").
+**Settings** (`SettingsRoute`, #2139, #5571). Drawing: `settings2`. Title "Settings". Your photo, name and "@handle" open Edit profile (`settings-edit-profile`). Then three boxes of rows: "Notifications" (On or Off) and "Privacy"; "Cash" (your cash, opens `BalancesRoute`), "Withdraw" (`WithdrawRoute`) and "History" (`AccountActivityRoute`); "Find friends", "Invite friends", "Get help" (`settings-contact-support`, opens a mail to support@monacolabs.xyz, App Store 1.2) and "Sign out" with a confirm card in place ("Sign out of Monaco?" / "You can sign back in with your existing account. This does not withdraw funds or leave your cabals." with "Sign out" and "Stay signed in"). Footer: app version. States: ready, saving (info notice), error ("Couldn't load this view").
+
+**Notification settings** (`NotificationSettingsRoute`). Drawing: `notifset`. Large title "Notifications". While notifications are off, a row "Notifications are off" with "Turn on" (`settings-notifications-turn-on`), which asks iOS when permission is undecided and opens iOS notification settings otherwise (#2143). While they are on, "Open iPhone Settings". Then two switches, "Votes and trades" (`settings-category-decisions`) and "Replies and mentions" (`settings-category-replies`), each with its switch (`<id>-switch`). They read `GET /v1/me/notification-preferences`. A tap shows the new value at once and saves both with `PUT /v1/me/notification-preferences`; a failed save puts the switch back and shows an error toast. A failed load offers "Try again". The drawing's separate switches for votes closing and money need an API change.
+
+**Privacy** (`PrivacySettingsRoute`). Not drawn. The analytics switch, "View as others", "Blocked people", "Block explorers", "Sign out of all devices" with its confirm card, and a destructive "Delete account" (`DeleteAccountRoute`, #695). Blocked people lists who the viewer blocks (`GET /v1/me/blocks`): avatar, name and "@handle", and "No one blocked" / "People you block show up here." when empty.
 
 **Find friends** (`FriendsRoute`, #663, #2142, #5571). A search box ("Search people by name or handle"), a Discover / Following segmented control (not shown in the first-run contacts step), and person rows (avatar, name, "@handle", chevron). Discover shows search results with a Follow toggle each, or the contacts matches or explainer. Following lists the people the viewer follows, each with a "Following" badge. An info notice reads "Search is explicit. Monaco never follows anyone for you." States: loading skeleton rows; "No people found" with "Clear search"; "You're not following anyone yet"; error with "Try again".
 

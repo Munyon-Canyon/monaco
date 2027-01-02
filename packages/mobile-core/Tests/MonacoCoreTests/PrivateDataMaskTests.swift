@@ -9,6 +9,7 @@ final class PrivateDataMaskTests: XCTestCase {
         "apps/mobile/Monaco/Design/MonacoFigure.swift": 2,
         "apps/mobile/Monaco/Design/MonacoBoardRow.swift": 1,
         "apps/mobile/Monaco/Design/MonacoList.swift": 1,
+        "apps/mobile/Monaco/Design/MonacoMenuRow.swift": 1,
         "apps/mobile/Monaco/Design/MonacoMoney.swift": 5,
         "apps/mobile/Monaco/Design/MonacoTextField.swift": 2,
         "apps/mobile/Monaco/Design/MonacoWalletAddressText.swift": 1,
@@ -56,6 +57,7 @@ final class PrivateDataMaskTests: XCTestCase {
         "apps/mobile/Monaco/Features/Settings/BlockedPeopleRoute.swift": 1,
         "apps/mobile/Monaco/Features/Settings/DeleteAccountView.swift": 1,
         "apps/mobile/Monaco/Features/Settings/ReceiptView.swift": 1,
+        "apps/mobile/Monaco/Features/Settings/SettingsView.swift": 2,
         "apps/mobile/Monaco/Features/Settings/WithdrawScreen.swift": 1,
     ]
 

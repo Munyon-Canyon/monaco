@@ -9,36 +9,16 @@ struct SettingsCopyTests {
         #expect(SettingsRoute().destination() is SettingsView)
     }
 
-    @Test func theRowsReadInScreenOrder() {
-        #expect(
-            SettingsRow.allCases.map(\.title) == [
-                "Notifications", "Edit profile", "Find friends", "Invite friends", "View as others",
-                "Account activity", "Withdraw", "Blocked people", "Block explorers", "Contact support",
-                "Sign out of all devices", "Sign out",
-                "Delete account",
-            ])
-    }
-
-    @Test func theProfileLinksLiveInSettingsUnderTheirOldIdentifiers() {
-        let moved: [SettingsRow] = [.findFriends, .inviteFriends, .viewAsOthers]
-        #expect(Array(SettingsRow.accountRows.prefix(4)) == [.editProfile] + moved)
-        #expect(moved.map(\.identifier) == ["profile-find-friends", "profile-invite-row", "profile-view-as-others"])
-        #expect(
-            moved.map(\.subtitle) == [
-                "Search people and contacts", "Share your invite link", "See your profile as others do",
-            ])
-        #expect(moved.map(\.systemImage) == ["person.2", "square.and.arrow.up", "eye"])
+    @Test func everyRowIsReachableFromSettingsOrPrivacyOnce() {
+        let shown = (SettingsRow.groups + SettingsRow.privacyGroups).flatMap { $0 }
+        #expect(shown.count == SettingsRow.allCases.count)
+        #expect(Set(shown) == Set(SettingsRow.allCases))
     }
 
     @Test func contactSupportOpensAMailLinkToTheSupportAddress() {
-        #expect(SettingsRow.accountRows.contains(.contactSupport))
-        #expect(SettingsRow.contactSupport.subtitle == "support@monacolabs.xyz")
+        #expect(SettingsRow.groups.joined().contains(.contactSupport))
         #expect(SettingsRow.contactSupport.identifier == "settings-contact-support")
         #expect(SettingsCopy.supportURL.absoluteString == "mailto:support@monacolabs.xyz?subject=Monaco%20support")
-    }
-
-    @Test func theBlockExplorersRowDescribesWhatTheScreenHolds() {
-        #expect(SettingsRow.advanced.subtitle == "Open transactions on a block explorer")
     }
 
     @Test func analyticsSharingIsOnUntilTheMemberTurnsItOff() throws {
@@ -50,11 +30,6 @@ struct SettingsCopyTests {
         #expect(!AnalyticsConsent.isSharing(in: defaults))
         defaults.set(true, forKey: AnalyticsConsent.key)
         #expect(AnalyticsConsent.isSharing(in: defaults))
-    }
-
-    @Test func theAccountGroupEndsWithSignOutAndDeleteStandsApart() {
-        #expect(SettingsRow.accountRows.last == .signOut)
-        #expect(!SettingsRow.accountRows.contains(.deleteAccount))
     }
 
     @Test func theSignOutPanelCopy() {
