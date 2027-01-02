@@ -1,7 +1,6 @@
 import Foundation
 import Testing
 
-/// App rules that read source text only, kept here so every PR runs them on Linux without building the app.
 struct AppRepoRulesTests {
     static let taskOnEmptyViewOwners: [String: Int] = [:]
 

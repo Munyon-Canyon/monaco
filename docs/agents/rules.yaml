@@ -924,7 +924,7 @@ rules:
     note: "source: operator-memory (trades-buy-amount-at-execution-price)"
   - id: M01
     title: "Mobile build"
-    text: "`monacoctl agents check` is stage 0. On darwin, an app or mobile-core change also runs the `xcode` row: build for testing, with no tests and no simulator; MonacoTests run in the hourly staging `ios` job. `just build mobile` compiles the app."
+    text: "`monacoctl agents check` is stage 0. On darwin, an app or mobile-core change also runs the `xcode` row: build for testing, with no tests and no simulator; MonacoTests run after the merge, in `ios-after-merge.yml`. `just build mobile` compiles the app."
     audience: all
     surface: [mobile-agents-md]
     enforced_by: prose

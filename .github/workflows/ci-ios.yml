@@ -5,7 +5,7 @@ on:
   workflow_call:
     inputs:
       save-cache:
-        description: Save the Swift package and build caches. PRs restore and never save.
+        description: Save the Swift package and build caches. Only runs on staging do.
         type: boolean
         default: false
   workflow_dispatch:
@@ -24,7 +24,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Select Xcode
         run: scripts/ci/select-xcode.sh
@@ -49,12 +49,12 @@ jobs:
       # swift-openapi-generator output, mobile-core and the app. Extracting the same files from a tar
       # took 229 s on a macos-26 runner (tens of thousands of small files); the image is one file,
       # extracted in seconds and mounted at the DerivedData path xcodebuild always uses, so xcodebuild
-      # resolves packages offline and builds incrementally. Each staging save gets its own key; PRs
-      # restore the newest entry for the same Xcode and Package.resolved files, and ios-after-merge.yml's prune
+      # resolves packages offline and builds incrementally. Each staging save gets its own key; a later run
+      # restores the newest entry for the same Xcode and Package.resolved files, and ios-after-merge.yml's prune
       # job keeps only the newest.
       - name: Restore DerivedData
         id: cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ${{ env.DERIVED_DATA_IMAGE }}
           key: xcode-ios-dd-${{ hashFiles('.xcode-version') }}-${{ hashFiles('apps/mobile/Monaco.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'packages/mobile-core/Package.resolved') }}-${{ github.sha }}
@@ -233,14 +233,14 @@ jobs:
 
       - name: Save DerivedData
         if: inputs.save-cache && steps.cache.outputs.cache-hit != 'true' && steps.unmount.outputs.unmounted == 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ${{ env.DERIVED_DATA_IMAGE }}
           key: xcode-ios-dd-${{ hashFiles('.xcode-version') }}-${{ hashFiles('apps/mobile/Monaco.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'packages/mobile-core/Package.resolved') }}-${{ github.sha }}
 
       - name: Upload test results
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: MonacoTests-xcresult
           path: ${{ runner.temp }}/MonacoTests.xcresult

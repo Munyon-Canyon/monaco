@@ -89,6 +89,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
+      contents: read
       statuses: write
       issues: write
     env:
@@ -113,8 +114,13 @@ jobs:
             -f state="$state" -f description="$text" -f target_url="$RUN_URL" --jq '"\(.context) \(.state): \(.description)"'
 
       - name: Open, update or close the issue
-        if: github.ref == 'refs/heads/staging'
+        if: always() && github.ref == 'refs/heads/staging'
         run: |
+          # A rerun of an old run says nothing about the tip.
+          if [[ "$GITHUB_RUN_ATTEMPT" -gt 1 && "$(gh api "repos/$GITHUB_REPOSITORY/commits/staging" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            echo "staging has moved past $GITHUB_SHA, so the issue stays as it is"
+            exit 0
+          fi
           number="$(gh issue list --label ios-after-merge --state open --limit 1 --json number --jq '.[0].number // empty')"
           if [[ "$RESULT" == success ]]; then
             if [[ -n "$number" ]]; then
@@ -124,7 +130,8 @@ jobs:
           fi
           body="$(printf '%s on %s.\n\nRun: %s\n\nFix a failure forward in a new PR. With no verdict, the hourly run tries again. This issue closes itself on the next pass.' "$TEXT" "$GITHUB_SHA" "$RUN_URL")"
           if [[ -n "$number" ]]; then
-            gh issue edit "$number" --body "$body"
+            # A run with no verdict must not hide the failure the issue names.
+            if [[ "$RESULT" == failure ]]; then gh issue edit "$number" --body "$body"; fi
           else
             gh label create ios-after-merge --force --description "The iOS check on staging is not passing" --color B60205
             gh issue create --title "The iOS check on staging is not passing" --label ios-after-merge --body "$body"

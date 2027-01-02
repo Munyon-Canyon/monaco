@@ -121,7 +121,7 @@ Stage 2 never reuses a result. Graphite tests each queued stack once, on a tempo
 `ios-after-merge.yml` builds the app and runs `MonacoTests` on every push to `staging`. No ruleset names it, so it never blocks a merge. Fix a red check forward in a new PR.
 
 - **Newest push wins.** One run is active and one waits. A newer push replaces the waiting run and never cancels the active one, so an older commit can have no verdict.
-- **Where a failure shows.** The run posts an `ios-after-merge` status on the commit it tested: `success`, `failure`, or `error` when there is no verdict. A failure or an error also opens one issue labelled `ios-after-merge`, or updates the open one. The next pass closes it.
+- **Where a failure shows.** The run posts an `ios-after-merge` status on the commit it tested: `success`, `failure`, or `error` when there is no verdict. A failure or an error also opens one issue labelled `ios-after-merge`. A new failure updates the open issue, and an error leaves it alone. The next pass closes it. A rerun of an old run changes the issue only if `staging` has not moved.
 - **No Mac runner.** GitHub cancels the job after about 15 minutes when it finds no runner. The run then tries once more. It does not retry a timeout or a manual cancel.
 - **Backstop.** An hourly schedule tests the tip again when it has neither a pass nor a failure.
 - **Before a large change lands,** run it on the branch: `gh workflow run ios-after-merge.yml --ref <branch>`. It posts the status and leaves the issue alone.

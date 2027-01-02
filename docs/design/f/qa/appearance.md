@@ -223,7 +223,7 @@ The share card (`11-share-*`, `14-wrap-sheet`) is drawn dark on purpose and does
 
 None.
 
-Computed from MonacoTheme's hex values by the WCAG formula, the same as `WCAGContrast`, and asserted by `DesignContrastTests` (the F tally and underline pairs were added in #7059). MonacoTests are not run locally (operator rule); the hourly staging indicator runs them.
+Computed from MonacoTheme's hex values by the WCAG formula, the same as `WCAGContrast`, and asserted by `DesignContrastTests` (the F tally and underline pairs were added in #7059). MonacoTests are not run locally (operator rule); `ios-after-merge.yml` runs them.
 
 ## Exempt by the contract
 
