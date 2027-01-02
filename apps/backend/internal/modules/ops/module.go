@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ops/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ops/contract"
 	opshttp "github.com/monaco/monaco/apps/backend/internal/modules/ops/http"
@@ -19,8 +20,7 @@ import (
 type Deps struct {
 	UoW          *db.UnitOfWork
 	Authenticate func(ctx context.Context, token string) (uuid.UUID, error)
-	Users        app.Operators
-	DeadLetters  app.DeadLetters
+	Users        identity.Users
 	PostHog      app.PostHog
 	Log          *slog.Logger
 	Now          func() time.Time
@@ -48,9 +48,9 @@ type Module struct {
 }
 
 func New(d Deps) Module {
-	a := app.App{UoW: d.UoW, Users: d.Users, DeadLetters: d.DeadLetters, PostHog: d.PostHog}
+	a := app.App{UoW: d.UoW, Users: d.Users, PostHog: d.PostHog}
 	api := opshttp.API{App: a, Authenticate: d.Authenticate, Idem: idem.NewStore(d.UoW, d.Now), Log: d.Log}
-	watch := &app.DeadLetterWatch{UoW: d.UoW, DeadLetters: d.DeadLetters, Log: d.Log}
+	watch := &app.DeadLetterWatch{UoW: d.UoW, Log: d.Log}
 	return Module{
 		Routes: api.Routes(),
 		Consumers: []Consumer{

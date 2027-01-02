@@ -5,33 +5,35 @@ package governance_test
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
-	"github.com/monaco/monaco/apps/backend/internal/platform/db"
-	"github.com/monaco/monaco/apps/backend/internal/platform/db/sqlc"
+	"github.com/monaco/monaco/apps/backend/internal/platform/bus"
+	"github.com/monaco/monaco/apps/backend/internal/platform/events"
 	"github.com/monaco/monaco/apps/backend/internal/platform/faultpoint"
 )
 
 func (w *world) relay(ctx context.Context, publish func(id uuid.UUID)) error {
-	return w.uow.Do(ctx, func(tx *db.Tx) error {
-		pending, err := sqlc.New(tx).ListUnpublishedEvents(ctx, 100)
-		if err != nil {
-			return err
-		}
-		for _, event := range pending {
-			publish(event.ID)
-			if err := faultpoint.Hit(ctx, faultpoint.AfterPublish); err != nil {
-				return err
-			}
-			if err := sqlc.New(tx).MarkEventPublished(ctx, event.ID); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
+	jobs, err := bus.Bus{
+		UoW: w.uow,
+		Log: slog.New(slog.DiscardHandler),
+		Now: func() time.Time { return w.now },
+	}.Jobs(
+		[]bus.Consumer{
+			bus.HandlerFirst("test", func(_ context.Context, event events.Envelope) error {
+				publish(event.ID)
+				return nil
+			}, "proposal.created", "vote.cast", "proposal.passed", "proposal.withdrawn", "proposal.voided", "admin.action"),
+		},
+	)
+	if err != nil {
+		return err
+	}
+	return jobs[0].Run(ctx)
 }
 
 func TestACrashAfterPublishResendsTheSameEvents(t *testing.T) {

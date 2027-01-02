@@ -11,6 +11,8 @@ import (
 	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	governance "github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
+	trading "github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
@@ -23,7 +25,8 @@ type App struct {
 	Cabals    cabal.Cabals
 	Members   cabal.Members
 	Proposals governance.Proposals
-	Trades    Trades
+	Trades    trading.Trades
+	Catalog   market.Catalog
 	Realtime  Realtime
 	Reports   ReportGauge
 	Limits    *Limits

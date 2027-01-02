@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -25,14 +26,23 @@ func (h Hints) OnSnapshotWritten(ctx context.Context, envelope events.Envelope) 
 		return err
 	}
 	hint := Hint{Type: "leaderboard.refresh", At: snapshot.At}
-	if err := h.Publisher.Publish(ctx, "leaderboard", hint); err != nil {
-		return errs.Wrap(err, "publish the leaderboard hint")
+	messageID := envelope.ID.String()
+	if err := h.publish(ctx, "leaderboard", messageID, hint); err != nil {
+		return err
 	}
 	for _, cabalID := range snapshot.CabalIDs {
 		hint.CabalID = &cabalID
-		if err := h.Publisher.Publish(ctx, "cabal:"+cabalID.String(), hint); err != nil {
-			return errs.Wrap(err, "publish a cabal hint")
+		if err := h.publish(ctx, "cabal:"+cabalID.String(), messageID, hint); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+func (h Hints) publish(ctx context.Context, channel, messageID string, hint Hint) error {
+	body, err := json.Marshal(hint)
+	if err != nil {
+		return errs.Wrap(err, "encode hint")
+	}
+	return errs.Wrap(h.Publisher.Publish(ctx, channel, messageID, body), "publish a hint to "+channel)
 }

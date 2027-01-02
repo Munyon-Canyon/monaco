@@ -3,8 +3,10 @@ package treasury
 import (
 	"context"
 	"net/http"
+	"time"
 
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	treasuryhttp "github.com/monaco/monaco/apps/backend/internal/modules/treasury/http"
@@ -33,6 +35,13 @@ type Module struct {
 
 func NewBalances(locks ledger.Locks, reader ledger.BalanceReader, usdc string) contract.Balances {
 	return app.Balances{Locks: locks, Reader: reader, USDC: usdc}
+}
+
+func NewPots(
+	store ledger.Store, reader ledger.Reader, catalog market.Catalog, prices market.Prices, usdc string,
+	now func() time.Time,
+) contract.Pots {
+	return app.App{Store: store, Reader: reader, Catalog: catalog, Prices: prices, USDC: usdc, Now: now}
 }
 
 func New(d Deps) Module {

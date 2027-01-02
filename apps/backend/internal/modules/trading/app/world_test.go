@@ -107,7 +107,7 @@ func (w *world) restart() {
 		Lifecycle: w.cabals.Lifecycle,
 		Assets:    w.market,
 		Prices:    w.market,
-		Mints:     w.market,
+		Catalog:   w.market,
 		TopUps:    w.chain,
 		Signer:    w.chain,
 		Jupiter:   w.jupiter,
@@ -425,13 +425,19 @@ func (s *stocks) Asset(_ context.Context, _ db.Querier, id uuid.UUID) (market.As
 	return asset, nil
 }
 
-func (s *stocks) ByMint(ctx context.Context, q db.Querier, mint string) (market.Asset, error) {
+func (s *stocks) ByMint(ctx context.Context, q db.Querier, mints []string) (map[string]market.Asset, error) {
+	assets := map[string]market.Asset{}
 	for id, known := range s.ids {
-		if known == mint {
-			return s.Asset(ctx, q, id)
+		if !slices.Contains(mints, known) {
+			continue
 		}
+		asset, err := s.Asset(ctx, q, id)
+		if err != nil {
+			return nil, err
+		}
+		assets[known] = asset
 	}
-	return market.Asset{}, errs.NewCode(errs.NotFound, market.AssetNotFound, "no asset has mint "+mint)
+	return assets, nil
 }
 
 func (*stocks) BySymbol(context.Context, db.Querier, string) (market.Asset, error) {

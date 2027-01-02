@@ -3,16 +3,19 @@ package app
 import (
 	"context"
 	"log/slog"
+	"maps"
 	"math/big"
 	"slices"
 	"time"
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/store"
+	treasury "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
@@ -25,21 +28,23 @@ const (
 
 type Valuation struct {
 	UoW     *db.UnitOfWork
-	Cabals  OpenCabals
-	Pots    Pots
-	Ledger  Ledger
-	Assets  Assets
+	Cabals  cabal.Census
+	Pots    treasury.Pots
+	Ledger  ledger.BalanceReader
+	Catalog market.Catalog
 	Prices  market.Prices
-	History History
+	History market.History
+	USDC    string
 	Log     *slog.Logger
 	Now     func() time.Time
 }
 
 type potReading struct {
-	Pot
-	cabalID    uuid.UUID
-	cabalSeq   int64
-	heldShares ledger.Amount
+	cabalID     uuid.UUID
+	cabalSeq    int64
+	units       map[string]ledger.Amount
+	totalShares ledger.Amount
+	heldShares  ledger.Amount
 }
 
 func (v Valuation) RunValuation(ctx context.Context) error {
@@ -78,7 +83,7 @@ func (v Valuation) readPots(ctx context.Context, closedAfter time.Time) (pots []
 		if err != nil {
 			return nil, 0, err
 		}
-		if pot.heldShares.Cmp(pot.TotalShares) != 0 {
+		if pot.heldShares.Cmp(pot.totalShares) != 0 {
 			broken++
 			v.Log.ErrorContext(
 				ctx,
@@ -89,7 +94,7 @@ func (v Valuation) readPots(ctx context.Context, closedAfter time.Time) (pots []
 					"member_shares",
 					pot.heldShares.String(),
 				),
-				slog.String("total_shares", pot.TotalShares.String()),
+				slog.String("total_shares", pot.totalShares.String()),
 			)
 			continue
 		}
@@ -99,16 +104,22 @@ func (v Valuation) readPots(ctx context.Context, closedAfter time.Time) (pots []
 }
 
 func (v Valuation) readPot(ctx context.Context, cabalID uuid.UUID) (potReading, error) {
-	reading := potReading{cabalID: cabalID}
+	reading := potReading{cabalID: cabalID, units: map[string]ledger.Amount{}}
 	err := v.UoW.Do(ctx, func(tx *db.Tx) error {
-		if err := v.Ledger.LockCabal(ctx, tx, cabalID); err != nil {
+		if err := v.Pots.LockCabal(ctx, tx, cabalID); err != nil {
 			return errs.Wrap(err, "lock the pot")
 		}
-		var err error
-		if reading.Pot, err = v.Pots.Snapshot(ctx, tx, cabalID); err != nil {
+		pot, err := v.Pots.Snapshot(ctx, tx, cabalID)
+		if err != nil {
 			return errs.Wrap(err, "read the pot")
 		}
-		reading.Holdings = slices.DeleteFunc(reading.Holdings, func(h Holding) bool { return h.Units.IsZero() })
+		reading.totalShares = ledger.AmountFromBig(pot.TotalShares)
+		for _, held := range []map[string]*big.Int{pot.Treasury, pot.Venue} {
+			for mint, units := range held {
+				reading.units[mint] = reading.units[mint].Add(ledger.AmountFromBig(units))
+			}
+		}
+		maps.DeleteFunc(reading.units, func(_ string, units ledger.Amount) bool { return units.IsZero() })
 		if reading.cabalSeq, err = v.Ledger.CabalSeq(ctx, tx, cabalID); err != nil {
 			return errs.Wrap(err, "read the pot's sequence")
 		}
@@ -122,7 +133,7 @@ func (v Valuation) readPot(ctx context.Context, cabalID uuid.UUID) (potReading, 
 }
 
 func (v Valuation) value(ctx context.Context, now time.Time, pots []potReading) ([]market.CabalPoint, error) {
-	assets, err := v.Assets.ByMint(ctx, v.UoW, mintsOf(pots))
+	assets, err := v.Catalog.ByMint(ctx, v.UoW, v.stocksOf(pots))
 	if err != nil {
 		return nil, errs.Wrap(err, "read the held assets")
 	}
@@ -136,35 +147,35 @@ func (v Valuation) value(ctx context.Context, now time.Time, pots []potReading) 
 	}
 	points := make([]market.CabalPoint, 0, len(pots))
 	for _, pot := range pots {
-		value := pot.Cash
-		for _, holding := range pot.Holdings {
-			asset := assets[holding.Mint]
+		value := pot.units[v.USDC]
+		for _, mint := range v.stocksOf([]potReading{pot}) {
+			asset := assets[mint]
 			price, isPriced := prices[asset.ID]
 			if !isPriced || !isUsable(price, asset, now) {
-				return nil, errs.NewCode(errs.Unavailable, contract.PricesStale, "no fresh price for "+holding.Mint)
+				return nil, errs.NewCode(errs.Unavailable, contract.PricesStale, "no fresh price for "+mint)
 			}
-			worth, err := worthOf(holding.Units, price, asset, now)
+			worth, err := worthOf(pot.units[mint], price, asset, now)
 			if err != nil {
 				return nil, err
 			}
 			value = value.Add(worth)
 		}
 		points = append(points, market.CabalPoint{
-			CabalID: pot.cabalID, PotMicros: value.Big(), TotalShares: pot.TotalShares.Big(), CabalSeq: pot.cabalSeq,
+			CabalID: pot.cabalID, PotMicros: value.Big(), TotalShares: pot.totalShares.Big(), CabalSeq: pot.cabalSeq,
 		})
 	}
 	return points, nil
 }
 
-func mintsOf(pots []potReading) []string {
-	var mints []string
+func (v Valuation) stocksOf(pots []potReading) []string {
+	stocks := map[string]bool{}
 	for _, pot := range pots {
-		for _, holding := range pot.Holdings {
-			mints = append(mints, holding.Mint)
+		for mint := range pot.units {
+			stocks[mint] = true
 		}
 	}
-	slices.Sort(mints)
-	return slices.Compact(mints)
+	delete(stocks, v.USDC)
+	return slices.Sorted(maps.Keys(stocks))
 }
 
 func isUsable(price market.Price, asset market.Asset, now time.Time) bool {

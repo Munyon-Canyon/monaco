@@ -10,22 +10,13 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/cabal/store"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
+	ops "github.com/monaco/monaco/apps/backend/internal/modules/ops/contract"
+	treasury "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
 )
-
-type Stake struct {
-	MemberMicros  int64
-	PotMicros     int64
-	IsMoneyMoving bool
-}
-
-type Treasury interface {
-	LockUser(ctx context.Context, tx *db.Tx, userID uuid.UUID) error
-	Stake(ctx context.Context, tx *db.Tx, cabalID, userID uuid.UUID) (Stake, error)
-}
 
 type PotWallets interface {
 	FindOrCreatePotWallet(ctx context.Context, key string) (auth.Wallet, error)
@@ -36,11 +27,6 @@ type PictureStore interface {
 	URL(key string) string
 }
 
-type GlobalPause interface {
-	IsOn(ctx context.Context, q db.Querier) (bool, error)
-	Set(ctx context.Context, tx *db.Tx, isOn bool, adminID uuid.UUID) (isChanged bool, err error)
-}
-
 type App struct {
 	UoW         *db.UnitOfWork
 	People      identity.People
@@ -48,14 +34,15 @@ type App struct {
 	Blocks      identity.Blocks
 	Wallets     identity.Wallets
 	PotWallets  PotWallets
-	Treasury    Treasury
+	Balances    treasury.Balances
+	Pots        treasury.Pots
 	Pictures    PictureStore
-	GlobalPause GlobalPause
+	GlobalPause ops.GlobalPause
 	Guesses     *GuessLimit
 }
 
 func (a App) lockActivePerson(ctx context.Context, tx *db.Tx, userID uuid.UUID) error {
-	if err := a.Treasury.LockUser(ctx, tx, userID); err != nil {
+	if err := a.Balances.LockUser(ctx, tx, userID); err != nil {
 		return errs.Wrap(err, "lock user")
 	}
 	return a.requireActive(ctx, tx, userID)

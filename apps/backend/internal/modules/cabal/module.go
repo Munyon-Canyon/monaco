@@ -12,6 +12,8 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	cabalhttp "github.com/monaco/monaco/apps/backend/internal/modules/cabal/http"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
+	ops "github.com/monaco/monaco/apps/backend/internal/modules/ops/contract"
+	treasury "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
 	"github.com/monaco/monaco/apps/backend/internal/platform/idem"
@@ -24,9 +26,10 @@ type Deps struct {
 	Blocks      identity.Blocks
 	Wallets     identity.Wallets
 	PotWallets  app.PotWallets
-	Treasury    app.Treasury
+	Balances    treasury.Balances
+	Pots        treasury.Pots
 	Pictures    app.PictureStore
-	GlobalPause app.GlobalPause
+	GlobalPause ops.GlobalPause
 	Log         *slog.Logger
 	Now         func() time.Time
 
@@ -38,6 +41,7 @@ type Module struct {
 	Consumers map[string]func(ctx context.Context, tx *db.Tx, event events.Event) error
 	Pollers   map[string]func(ctx context.Context) error
 	Cabals    contract.Cabals
+	Census    contract.Census
 	Lifecycle contract.Lifecycle
 	Members   contract.Members
 }
@@ -45,7 +49,7 @@ type Module struct {
 func New(d Deps) Module {
 	a := app.App{
 		UoW: d.UoW, People: d.People, Admins: d.Admins, Blocks: d.Blocks, Wallets: d.Wallets,
-		PotWallets: d.PotWallets, Treasury: d.Treasury, Pictures: d.Pictures, GlobalPause: d.GlobalPause,
+		PotWallets: d.PotWallets, Balances: d.Balances, Pots: d.Pots, Pictures: d.Pictures, GlobalPause: d.GlobalPause,
 		Guesses: app.NewGuessLimit(d.Now),
 	}
 	api := cabalhttp.API{App: a, Authenticate: d.Authenticate, Idem: idem.NewStore(d.UoW, d.Now), Log: d.Log}
@@ -56,6 +60,6 @@ func New(d Deps) Module {
 			"cabal.standing.status":  a.OnUserStatusChanged,
 		},
 		Pollers: map[string]func(ctx context.Context) error{"cabal.invite_expiry": a.ExpireInvites},
-		Cabals:  a.Reader(), Lifecycle: app.Lifecycle{}, Members: app.Members{},
+		Cabals:  a.Reader(), Census: a.Reader(), Lifecycle: app.Lifecycle{}, Members: app.Members{},
 	}
 }

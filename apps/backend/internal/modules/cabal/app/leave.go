@@ -21,7 +21,7 @@ func (a App) LeaveCabal(ctx context.Context, cabalID, userID, successorID uuid.U
 		if err := tx.Lock(ctx, db.CabalLock, cabalID); err != nil {
 			return err
 		}
-		if err := a.Treasury.LockUser(ctx, tx, userID); err != nil {
+		if err := a.Balances.LockUser(ctx, tx, userID); err != nil {
 			return errs.Wrap(err, "lock user")
 		}
 		if _, err := lockCabal(ctx, tx, cabalID); err != nil && errs.CodeOf(err) != contract.CabalNotFound {
@@ -42,21 +42,26 @@ func (a App) LeaveCabal(ctx context.Context, cabalID, userID, successorID uuid.U
 }
 
 func (a App) requireCashedOut(ctx context.Context, tx *db.Tx, member store.GetMemberRow) error {
-	stake, err := a.Treasury.Stake(ctx, tx, member.CabalID, member.UserID)
-	if errs.ClassOf(err) == errs.Unavailable {
-		return errs.WrapCode(err, errs.Unavailable, market.PriceUnavailable, "value the stake")
-	}
+	holding, err := a.Balances.Holding(ctx, tx, member.UserID)
 	if err != nil {
-		return errs.Wrap(err, "value the stake")
+		return errs.Wrap(err, "read the person's shares")
 	}
-	if stake.IsMoneyMoving || domain.IsWorthHolding(stake.MemberMicros) {
+	pot, err := a.Pots.Snapshot(ctx, tx, member.CabalID)
+	if err != nil {
+		return errs.Wrap(err, "value the pot")
+	}
+	if !pot.IsPriced {
+		return errs.NewCode(errs.Unavailable, market.PriceUnavailable, "a stock in the pot has no fresh price")
+	}
+	stake := domain.StakeValue(holding.Shares[member.CabalID], pot.TotalShares, pot.Value)
+	if holding.IsMoneyMoving || domain.IsWorthHolding(stake) {
 		return errs.NewCode(errs.Conflict, contract.LeaveHoldsShares, "the person holds shares or money is moving")
 	}
 	count, err := store.New(tx).CountActiveMembers(ctx, member.CabalID)
 	if err != nil {
 		return errs.Wrap(err, "count members")
 	}
-	if count == 1 && domain.IsWorthHolding(stake.PotMicros) {
+	if count == 1 && domain.IsWorthHolding(pot.Value) {
 		return errs.NewCode(errs.Conflict, contract.LeaveLastMemberPotNotEmpty, "the pot still holds value")
 	}
 	return nil

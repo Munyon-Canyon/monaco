@@ -3,14 +3,15 @@ package apptest
 import (
 	"context"
 	"io"
+	"math/big"
 	"strconv"
 	"sync"
 	"testing"
 
 	"github.com/google/uuid"
 
-	"github.com/monaco/monaco/apps/backend/internal/modules/cabal/app"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
+	treasury "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
@@ -156,22 +157,43 @@ func (p *PotWallets) Count() int {
 }
 
 type Treasury struct {
-	Held     app.Stake
-	IsPriced bool
+	Member        *big.Int
+	Pot           *big.Int
+	IsMoneyMoving bool
+	IsPriced      bool
 }
 
 func (*Treasury) LockUser(ctx context.Context, tx *db.Tx, userID uuid.UUID) error {
 	return tx.Lock(ctx, db.UserLock, userID)
 }
 
-func (t *Treasury) Stake(_ context.Context, tx *db.Tx, cabalID, userID uuid.UUID) (app.Stake, error) {
-	if !tx.Holds(db.CabalLock, cabalID) || !tx.Holds(db.UserLock, userID) {
-		return app.Stake{}, errs.New(errs.Internal, "a fund can land after the stake is read")
+func (*Treasury) LockCabal(ctx context.Context, tx *db.Tx, cabalID uuid.UUID) error {
+	return tx.Lock(ctx, db.CabalLock, cabalID)
+}
+
+func (t *Treasury) Holding(ctx context.Context, tx *db.Tx, userID uuid.UUID) (treasury.Holding, error) {
+	if !tx.Holds(db.UserLock, userID) {
+		return treasury.Holding{}, errs.New(errs.Internal, "a fund can land after the shares are read")
 	}
-	if !t.IsPriced {
-		return app.Stake{}, errs.New(errs.Unavailable, "no fresh price")
+	var cabalIDs []uuid.UUID
+	err := tx.QueryRow(ctx, `SELECT coalesce(array_agg(cabal_id), '{}') FROM cabal_members WHERE user_id = $1`,
+		userID).Scan(&cabalIDs)
+	shares := map[uuid.UUID]*big.Int{}
+	for _, cabalID := range cabalIDs {
+		shares[cabalID] = t.Member
 	}
-	return t.Held, nil
+	return treasury.Holding{Shares: shares, IsMoneyMoving: t.IsMoneyMoving}, errs.Wrap(err, "list cabals")
+}
+
+func (t *Treasury) Snapshot(_ context.Context, tx *db.Tx, cabalID uuid.UUID) (treasury.PotSnapshot, error) {
+	if !tx.Holds(db.CabalLock, cabalID) {
+		return treasury.PotSnapshot{}, errs.New(errs.Internal, "a fund can land after the pot is read")
+	}
+	pot := t.Pot
+	if pot == nil {
+		pot = new(big.Int)
+	}
+	return treasury.PotSnapshot{TotalShares: pot, Value: pot, IsPriced: t.IsPriced}, nil
 }
 
 type Pictures struct {

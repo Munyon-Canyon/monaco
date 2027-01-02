@@ -33,7 +33,7 @@ func TestFlow43EveryOutcomeIsTheReplyTheFlowNames(t *testing.T) {
 	}
 	mux := http.NewServeMux()
 	for pattern, handler := range ranking.New(ranking.Deps{
-		UoW: db.New(testkit.DB(t)), Authenticate: authenticate, Banned: stubs{}, Cabals: stubs{}, Members: stubs{}, People: stubs{},
+		UoW: db.New(testkit.DB(t)), Authenticate: authenticate, Census: stubs{}, Cabals: stubs{}, Members: stubs{}, People: stubs{},
 		Blocks: stubs{}, Follows: stubs{}, Log: slog.New(slog.DiscardHandler),
 	}).Routes {
 		mux.Handle(pattern, handler)
@@ -82,7 +82,21 @@ func TestFlow43EveryOutcomeIsTheReplyTheFlowNames(t *testing.T) {
 	}
 }
 
-type stubs struct{}
+type (
+	cabalCensus  = cabal.Census
+	cabalReader  = cabal.Cabals
+	memberReader = cabal.Members
+	peopleReader = identity.Users
+	blockReader  = identity.Blocks
+)
+
+type stubs struct {
+	cabalCensus
+	cabalReader
+	memberReader
+	peopleReader
+	blockReader
+}
 
 func authenticate(_ context.Context, token string) (uuid.UUID, error) {
 	id, err := uuid.Parse(token)

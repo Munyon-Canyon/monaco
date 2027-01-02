@@ -125,7 +125,6 @@ func (w *world) restart() {
 			Lifecycle: cabals{
 				w: w,
 			},
-			WindDowns: cabals{w: w},
 			Catalog:   w,
 			Prices:    w,
 			Transfers: w.chain,

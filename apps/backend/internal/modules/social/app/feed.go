@@ -11,6 +11,7 @@ import (
 	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/domain"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/store"
+	trading "github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 )
 
@@ -45,7 +46,7 @@ type feedParts struct {
 	people    map[uuid.UUID]*person
 	cabals    map[uuid.UUID]cabal.Cabal
 	proposals map[uuid.UUID]ProposalCard
-	trades    map[uuid.UUID]TradeCard
+	trades    map[uuid.UUID]trading.Card
 	reactions map[uuid.UUID][]Reaction
 	replies   map[uuid.UUID]int64
 }
@@ -161,7 +162,9 @@ func (p feedParts) post(row store.FeedItem) Post {
 		post.Proposal = &card
 	}
 	if card, isFound := p.trades[row.RefID]; isFound {
-		post.Trade = &card
+		post.Trade = &TradeCard{
+			Side: string(card.Side), AmountIn: card.Spent.String(), AmountOut: card.Received.String(),
+		}
 	}
 	if row.Kind == store.FeedItemKindPriceMove {
 		post.PriceMove = row.Payload

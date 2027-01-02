@@ -12,17 +12,10 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
 )
 
-type Operators interface {
-	identity.Admins
-	identity.AdminCensus
-	ByHandle(ctx context.Context, q db.Querier, handle string) (identity.Profile, error)
-}
-
 type App struct {
-	UoW         *db.UnitOfWork
-	Users       Operators
-	DeadLetters DeadLetters
-	PostHog     PostHog
+	UoW     *db.UnitOfWork
+	Users   identity.Users
+	PostHog PostHog
 }
 
 func (a App) authorize(ctx context.Context, q db.Querier, adminID uuid.UUID, rawReason string) (string, error) {

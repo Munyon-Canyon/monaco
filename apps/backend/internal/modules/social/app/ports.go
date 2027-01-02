@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 
 	"github.com/google/uuid"
-
-	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 )
 
 type ProposalCard struct {
@@ -23,10 +21,6 @@ type TradeCard struct {
 	Side      string `json:"side"`
 	AmountIn  string `json:"amount_in"`
 	AmountOut string `json:"amount_out"`
-}
-
-type Trades interface {
-	Cards(ctx context.Context, q db.Querier, swapIDs []uuid.UUID) (map[uuid.UUID]TradeCard, error)
 }
 
 type Realtime interface {

@@ -15,6 +15,8 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
+	trading "github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
+	treasury "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
 	"github.com/monaco/monaco/apps/backend/internal/testkit"
@@ -23,12 +25,14 @@ import (
 type (
 	cabalReader  = cabal.Cabals
 	memberReader = cabal.Members
+	peopleReader = identity.Users
 )
 
 type neighbours struct {
 	market.Assets
 	cabalReader
 	memberReader
+	peopleReader
 
 	voters []uuid.UUID
 	now    time.Time
@@ -64,8 +68,8 @@ func (n neighbours) Latest(_ context.Context, _ db.Querier, ids []uuid.UUID) (ma
 	return map[uuid.UUID]market.Price{ids[0]: {MicrosPerShare: big.NewInt(1_000_000), At: n.now}}, nil
 }
 
-func (n neighbours) Quote(context.Context, uuid.UUID, contract.Side, int64) (app.Quote, error) {
-	return app.Quote{OutAmount: 500, At: n.now}, nil
+func (n neighbours) Quote(context.Context, string, trading.Side, *big.Int) (trading.Quote, error) {
+	return trading.Quote{OutAmount: big.NewInt(500), At: n.now}, nil
 }
 
 func (neighbours) HasLiveSwapFor(context.Context, *db.Tx, uuid.UUID) (bool, error) { return false, nil }
@@ -74,8 +78,10 @@ func (neighbours) LockCabal(ctx context.Context, tx *db.Tx, id uuid.UUID) error 
 	return tx.Lock(ctx, db.CabalLock, id)
 }
 
-func (neighbours) Snapshot(context.Context, *db.Tx, uuid.UUID) (app.Pot, error) {
-	return app.Pot{CashMicros: 1_000_000, ValueMicros: 1_000_000}, nil
+func (neighbours) Snapshot(context.Context, *db.Tx, uuid.UUID) (treasury.PotSnapshot, error) {
+	return treasury.PotSnapshot{
+		Treasury: map[string]*big.Int{"usdc": big.NewInt(1_000_000)}, Value: big.NewInt(1_000_000), IsPriced: true,
+	}, nil
 }
 
 func must(t *testing.T, err error) {
@@ -103,7 +109,7 @@ func TestFlowMain(t *testing.T) {
 		VALUES ('NVDAx', 'mint', 8, 'NVIDIA', true)`)
 	n := neighbours{voters: []uuid.UUID{ana, ben}, now: time.Unix(1_800_000_000, 0)}
 	a := app.App{
-		UoW: uow, Users: n, Cabals: n, Members: n, Assets: n, Prices: n, Quotes: n, Swaps: n, Pots: n,
+		UoW: uow, Users: n, Cabals: n, Members: n, Assets: n, Prices: n, Quotes: n, Swaps: n, Pots: n, USDC: "usdc",
 		Now: func() time.Time { return n.now },
 	}
 	proposal, err := a.ProposeTrade(ctx, app.Draft{

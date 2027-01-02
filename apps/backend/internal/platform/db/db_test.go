@@ -34,7 +34,9 @@ func emitPaid(t *testing.T, tx *db.Tx) uuid.UUID {
 
 func unpublished(ctx context.Context, t *testing.T, q db.Querier) []sqlc.Event {
 	t.Helper()
-	rows, err := sqlc.New(q).ListUnpublishedEvents(ctx, 10)
+	rows, err := sqlc.New(q).ListUndeliveredEvents(ctx, sqlc.ListUndeliveredEventsParams{
+		Consumer: "test", Types: []string{paid{}.EventType()}, WaitingIds: []uuid.UUID{}, MaxRows: 10,
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,4 +128,25 @@ func TestALockHoldsOthersOutUntilCommit(t *testing.T) {
 		t.Fatal(err)
 	}
 	<-entered
+}
+
+func TestOneWorkerLeadsUntilItsConnectionCloses(t *testing.T) {
+	t.Parallel()
+	uow := db.New(testkit.DB(t))
+	first, isLeader, err := uow.TryLead(t.Context(), "worker")
+	if err != nil || !isLeader {
+		t.Fatalf("nobody leads and the first is refused: %v", err)
+	}
+	if _, isLeader, err := uow.TryLead(t.Context(), "worker"); err != nil || isLeader {
+		t.Fatalf("two workers lead: %v", err)
+	}
+	first.Release(t.Context())
+	if first.Check(t.Context()) == nil {
+		t.Fatal("a closed connection still claims the lead")
+	}
+	second, isLeader, err := uow.TryLead(t.Context(), "worker")
+	if err != nil || !isLeader {
+		t.Fatalf("the lead was not passed on: %v", err)
+	}
+	second.Release(t.Context())
 }

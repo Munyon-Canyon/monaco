@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"log/slog"
 	"math/big"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
 
 	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
+	funding "github.com/monaco/monaco/apps/backend/internal/modules/funding/contract"
 	governance "github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
@@ -41,8 +43,8 @@ type App struct {
 	Lifecycle cabal.Lifecycle
 	Assets    market.Assets
 	Prices    market.Prices
-	Mints     Mints
-	TopUps    TopUps
+	Catalog   market.Catalog
+	TopUps    funding.TopUps
 	Signer    Signer
 	Jupiter   jupiter.SwapAPI
 	Wallets   identity.Wallets
@@ -56,8 +58,31 @@ type Swap struct {
 	Status ledger.OpStatus
 }
 
-func (a App) HasLiveSwap(ctx context.Context, tx *db.Tx, cabalID uuid.UUID) (bool, error) {
-	return a.Money.Reader.HasLiveTrade(ctx, tx, cabalID)
+func (a App) HasLiveSwapFor(ctx context.Context, tx *db.Tx, proposalID uuid.UUID) (bool, error) {
+	latest, isFound, err := a.Money.Reader.LatestSwapOf(ctx, tx, proposalID)
+	live := []ledger.OpStatus{ledger.Created, ledger.Signing, ledger.Submitted, ledger.Stuck}
+	return isFound && slices.Contains(live, latest.Status), err
+}
+
+func (a App) Cards(ctx context.Context, q db.Querier, swapIDs []uuid.UUID) (map[uuid.UUID]contract.Card, error) {
+	cards := make(map[uuid.UUID]contract.Card, len(swapIDs))
+	for _, id := range swapIDs {
+		op, err := a.Money.Reader.Op(ctx, q, id)
+		if err != nil {
+			return nil, err
+		}
+		input, output := a.mints(op.Side, op.Asset)
+		spent, err := a.Money.Reader.OpBalance(ctx, q, id, ledger.External, input)
+		if err != nil {
+			return nil, err
+		}
+		received, err := a.Money.Reader.OpBalance(ctx, q, id, ledger.External, output)
+		if err != nil {
+			return nil, err
+		}
+		cards[id] = contract.Card{Side: contract.Side(op.Side), Spent: spent.Big(), Received: received.Neg().Big()}
+	}
+	return cards, nil
 }
 
 func (a App) Quote(

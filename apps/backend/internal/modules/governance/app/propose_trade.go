@@ -14,6 +14,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/domain"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/store"
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
+	trading "github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
@@ -44,17 +45,24 @@ func (a App) ProposeTrade(ctx context.Context, draft Draft) (contract.Proposal, 
 	if err != nil || isRepeat {
 		return earlier, err
 	}
-	value, err := a.markValue(ctx, draft)
+	asset, err := a.tradableAsset(ctx, draft.AssetID)
 	if err != nil {
 		return contract.Proposal{}, err
 	}
-	quote, err := a.Quotes.Quote(ctx, draft.AssetID, draft.Side, draft.Amount)
+	value, err := a.markValue(ctx, draft, asset)
 	if err != nil {
 		return contract.Proposal{}, err
+	}
+	quote, err := a.Quotes.Quote(ctx, asset.Mint, trading.Side(draft.Side), big.NewInt(draft.Amount))
+	if err != nil {
+		return contract.Proposal{}, err
+	}
+	if quote.OutAmount.Sign() <= 0 || !quote.OutAmount.IsInt64() {
+		return contract.Proposal{}, errs.NewCode(errs.Conflict, trading.NoRoute, "the trade would buy nothing")
 	}
 	var proposal contract.Proposal
 	err = a.UoW.Do(ctx, func(tx *db.Tx) error {
-		proposal, err = a.openProposal(ctx, tx, draft, value, quote)
+		proposal, err = a.openProposal(ctx, tx, draft, asset.Mint, value, quote)
 		return err
 	})
 	return proposal, err
@@ -74,20 +82,24 @@ func findByRequest(ctx context.Context, q db.Querier, draft Draft) (contract.Pro
 	return proposal, err == nil, err
 }
 
-func (a App) markValue(ctx context.Context, draft Draft) (*big.Int, error) {
-	asset, err := a.Assets.Asset(ctx, a.UoW, draft.AssetID)
+func (a App) tradableAsset(ctx context.Context, id uuid.UUID) (market.Asset, error) {
+	asset, err := a.Assets.Asset(ctx, a.UoW, id)
 	if err != nil {
-		return nil, err
+		return market.Asset{}, err
 	}
 	switch asset.Tradability {
 	case market.Tradable:
+		return asset, nil
 	case market.Paused:
-		return nil, errs.NewCode(errs.Conflict, market.AssetPaused, "trading in the asset is paused")
+		return market.Asset{}, errs.NewCode(errs.Conflict, market.AssetPaused, "trading in the asset is paused")
 	case market.Untradable:
-		return nil, errs.NewCode(errs.Conflict, market.AssetUntradable, "the asset is not tradable")
+		return market.Asset{}, errs.NewCode(errs.Conflict, market.AssetUntradable, "the asset is not tradable")
 	default:
-		return nil, errs.New(errs.Internal, "unknown tradability "+string(asset.Tradability))
+		return market.Asset{}, errs.New(errs.Internal, "unknown tradability "+string(asset.Tradability))
 	}
+}
+
+func (a App) markValue(ctx context.Context, draft Draft, asset market.Asset) (*big.Int, error) {
 	prices, err := a.Prices.Latest(ctx, a.UoW, []uuid.UUID{draft.AssetID})
 	if err != nil {
 		return nil, err
@@ -107,14 +119,14 @@ func (a App) markValue(ctx context.Context, draft Draft) (*big.Int, error) {
 }
 
 func (a App) openProposal(
-	ctx context.Context, tx *db.Tx, draft Draft, value *big.Int, quote Quote,
+	ctx context.Context, tx *db.Tx, draft Draft, mint string, value *big.Int, quote trading.Quote,
 ) (contract.Proposal, error) {
 	group, err := a.Cabals.Cabal(ctx, tx, draft.CabalID)
 	if err != nil {
 		return contract.Proposal{}, err
 	}
 	rules := group.Rules
-	if err := a.checkPot(ctx, tx, draft, value, rules.MaxTradeBps); err != nil {
+	if err := a.checkPot(ctx, tx, draft, mint, value, rules.MaxTradeBps); err != nil {
 		return contract.Proposal{}, err
 	}
 	voters, err := a.Members.VoterSet(ctx, tx, draft.CabalID)
@@ -125,7 +137,7 @@ func (a App) openProposal(
 	row, err := store.New(tx).InsertProposal(ctx, store.InsertProposalParams{
 		ProposerID: draft.ProposerID, RequestKey: draft.RequestKey, CabalID: draft.CabalID,
 		Side: store.TradeSide(draft.Side), AssetID: draft.AssetID, Amount: numeric(draft.Amount),
-		QuoteOutAmount: numeric(quote.OutAmount), QuotedAt: quote.At,
+		QuoteOutAmount: numeric(quote.OutAmount.Int64()), QuotedAt: quote.At,
 		ThresholdVotes: domain.ThresholdVotes(voterCount, rules.Threshold == cabal.Unanimous), VoterCount: voterCount,
 		SlippageBps: rules.SlippageBps, MaxTradeBps: rules.MaxTradeBps,
 		ExpirySeconds: rules.ProposalExpirySeconds,
@@ -147,18 +159,27 @@ func (a App) openProposal(
 	return startVote(ctx, tx, proposal, voters)
 }
 
-func (a App) checkPot(ctx context.Context, tx *db.Tx, draft Draft, value *big.Int, maxTradeBps int32) error {
+func (a App) checkPot(
+	ctx context.Context, tx *db.Tx, draft Draft, mint string, value *big.Int, maxTradeBps int32,
+) error {
 	pot, err := a.Pots.Snapshot(ctx, tx, draft.CabalID)
 	if err != nil {
 		return err
 	}
-	available := pot.CashMicros
+	if !pot.IsPriced {
+		return errs.NewCode(errs.Unavailable, market.PriceUnavailable, "a stock in the pot has no fresh price")
+	}
+	input := a.USDC
 	if draft.Side == contract.Sell {
-		available = pot.Units[draft.AssetID]
+		input = mint
+	}
+	available := pot.Treasury[input]
+	if available == nil {
+		available = new(big.Int)
 	}
 	return domain.Trade{
 		Side: draft.Side, Amount: draft.Amount, Available: available, ValueMicros: value,
-		PotMicros: pot.ValueMicros, MaxTradeBps: maxTradeBps,
+		PotMicros: pot.Value, MaxTradeBps: maxTradeBps,
 	}.Check()
 }
 

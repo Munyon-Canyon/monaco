@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -229,15 +228,6 @@ func (a App) viewComments(
 		comments = append(comments, comment)
 	}
 	return comments, nil
-}
-
-func (a App) encodeComment(ctx context.Context, q db.Querier, row store.Comment) (json.RawMessage, error) {
-	comments, err := a.viewComments(ctx, q, uuid.Nil, []store.Comment{row})
-	if err != nil {
-		return nil, err
-	}
-	body, err := json.Marshal(comments[0])
-	return body, errs.Wrap(err, "encode message")
 }
 
 func cut[T any](rows []T, limit int32, cursor func(T) domain.Cursor) (page []T, next *string) {

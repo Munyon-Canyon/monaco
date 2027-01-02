@@ -51,7 +51,7 @@ func TestAProposalMovedBeforeItWasCreatedStillGetsItsProposer(t *testing.T) {
 	w := newWorld(t)
 	ana, asset, proposal := w.newUser("ana"), w.newAsset(), w.newID()
 	cabal := w.newCabal(ana)
-	trade := map[string]any{"op_id": w.newID(), "cabal_id": cabal, "proposal_id": proposal, "asset_id": asset}
+	trade := map[string]any{"swap_id": w.newID(), "cabal_id": cabal, "proposal_id": proposal, "asset": "mint"}
 	requireCode(t, w.deliver(w.event("trade.confirmed", trade)), errs.Unavailable)
 	w.happen("vote.cast", map[string]any{"proposal_id": proposal, "cabal_id": cabal})
 	w.requireFeed(ana, "")
@@ -78,7 +78,8 @@ func TestEachOutcomeIsToldOnceInTheProposalThread(t *testing.T) {
 	cabal := w.newCabal(ana)
 	proposal, postID := w.propose(cabal, ana)
 	moved := map[string]any{"proposal_id": proposal, "cabal_id": cabal}
-	trade := map[string]any{"op_id": w.newID(), "cabal_id": cabal, "proposal_id": proposal, "asset_id": w.newAsset()}
+	trade := map[string]any{"swap_id": w.newID(), "cabal_id": cabal, "proposal_id": proposal, "asset": "mint"}
+	w.newAsset()
 	w.deliverTwice("proposal.failed", moved)
 	w.deliverTwice("proposal.expired", moved)
 	w.deliverTwice("trade.failed", trade)
@@ -99,10 +100,10 @@ func TestASaleForACashOutIsNotPostedToEveryone(t *testing.T) {
 	w := newWorld(t)
 	ana := w.newUser("ana")
 	sale := map[string]any{
-		"op_id":     w.newID(),
+		"swap_id":   w.newID(),
 		"cabal_id":  w.newCabal(ana),
 		"parent_id": w.newID(),
-		"asset_id":  w.newAsset(),
+		"asset":     "mint",
 	}
 	w.happen("trade.confirmed", sale)
 	w.happen("trade.failed", sale)
@@ -171,7 +172,8 @@ func TestALiveMessageGoesOnlyToItsCabalAndADeletedOneIsNotSent(t *testing.T) {
 		t.Fatalf("published %d times", len(w.ably.published))
 	}
 	got := w.ably.published[0]
-	if got.channel != "cabal:"+cabal.String() || got.id != message.String() || got.body["body"] != "gm" {
+	if got.channel != "cabal:"+cabal.String() || got.id != message.String() || len(got.body) != 1 ||
+		got.body["message_id"] != message.String() {
 		t.Fatalf("published %+v", got)
 	}
 	w.mustCall(ana, fmt.Sprintf("DELETE /v1/cabals/%s/messages/%s", cabal, message), "")

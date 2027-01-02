@@ -52,10 +52,10 @@ func TestFlow09ProposeTradeEndsInEveryListedOutcome(t *testing.T) {
 			return w.propose("ana")
 		},
 		"PotExceeded": func(w *world) reply {
-			return w.proposeWith("ana", w.order("buy", w.pot.CashMicros+1), w.newKey())
+			return w.proposeWith("ana", w.order("buy", 600*dollar+1), w.newKey())
 		},
 		"CabalSharesShort": func(w *world) reply {
-			return w.proposeWith("ana", w.order("sell", w.pot.Units[w.asset]+1), w.newKey())
+			return w.proposeWith("ana", w.order("sell", 200_000_001), w.newKey())
 		},
 		"OverTradeCap": func(w *world) reply {
 			return w.proposeWith("ana", w.order("buy", 500*dollar+1), w.newKey())

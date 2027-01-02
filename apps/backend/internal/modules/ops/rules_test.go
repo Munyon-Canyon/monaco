@@ -57,20 +57,6 @@ func TestOfManyOperatorsClosingOneDeadLetterExactlyOneWins(t *testing.T) {
 	}
 }
 
-func TestARedriveTheBusRefusesLeavesTheLetterDeadAndNoAudit(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	id := w.kill()
-	w.bus.IsDown = true
-	if got := w.order("admin", "redrive", id.String(), "fixed"); got.Status != http.StatusServiceUnavailable {
-		t.Fatalf("replied %d %s", got.Status, got.Code)
-	}
-	w.requireStatus(id, "dead")
-	if actions := w.actions(); len(actions) != 0 {
-		t.Fatalf("recorded %+v", actions)
-	}
-}
-
 func TestThePollerReportsEachDeathOnceAndASecondDeathAgain(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)

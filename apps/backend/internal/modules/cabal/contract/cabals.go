@@ -2,6 +2,7 @@ package contract
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -60,6 +61,11 @@ type Cabals interface {
 	Cabals(ctx context.Context, q db.Querier, ids []uuid.UUID) (map[uuid.UUID]Cabal, error)
 	IsPaused(ctx context.Context, q db.Querier, id uuid.UUID) (bool, error)
 	WindingDown(ctx context.Context, q db.Querier) ([]uuid.UUID, error)
+}
+
+type Census interface {
+	Banned(ctx context.Context, q db.Querier) ([]uuid.UUID, error)
+	OpenOrClosedAfter(ctx context.Context, q db.Querier, closedAfter time.Time) ([]uuid.UUID, error)
 }
 
 type Lifecycle interface {

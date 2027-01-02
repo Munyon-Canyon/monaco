@@ -34,7 +34,7 @@ func (a App) SweepCashOuts(ctx context.Context) error {
 }
 
 func (a App) SweepWindDowns(ctx context.Context) error {
-	cabals, err := a.WindDowns.WindingDown(ctx, a.UoW)
+	cabals, err := a.Cabals.WindingDown(ctx, a.UoW)
 	problems := make([]error, 0, 1+len(cabals))
 	problems = append(problems, err)
 	for _, cabalID := range cabals {

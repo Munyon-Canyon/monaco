@@ -42,8 +42,8 @@ func TestTheTradeCapIsExactAndDoesNotOverflow(t *testing.T) {
 	t.Parallel()
 	const huge = int64(1) << 62
 	trade := domain.Trade{
-		Side: contract.Buy, Amount: huge / 4, Available: huge, ValueMicros: big.NewInt(huge / 4),
-		PotMicros: huge, MaxTradeBps: 2500,
+		Side: contract.Buy, Amount: huge / 4, Available: big.NewInt(huge), ValueMicros: big.NewInt(huge / 4),
+		PotMicros: big.NewInt(huge), MaxTradeBps: 2500,
 	}
 	if err := trade.Check(); err != nil {
 		t.Fatalf("a trade at the cap is refused: %v", err)

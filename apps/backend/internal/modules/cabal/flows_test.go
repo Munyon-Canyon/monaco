@@ -1,11 +1,10 @@
 package cabal_test
 
 import (
+	"math/big"
 	"testing"
 
 	"github.com/google/uuid"
-
-	"github.com/monaco/monaco/apps/backend/internal/modules/cabal/app"
 )
 
 const noCabal = "00000000-0000-4000-8000-00000000dead"
@@ -97,15 +96,15 @@ func leaveRoute(made reply) string { return "DELETE /v1/cabals/" + made.ID.Strin
 
 func TestFlow04LeaveCabalEndsInEveryListedOutcome(t *testing.T) {
 	t.Parallel()
-	leaveWith := func(stake app.Stake) func(w *world) reply {
+	leaveWith := func(member, pot int64) func(w *world) reply {
 		return func(w *world) reply {
 			made := w.create("open")
-			w.treasury.Held = stake
+			w.treasury.Member, w.treasury.Pot = big.NewInt(member), big.NewInt(pot)
 			return w.call("ana", leaveRoute(made), "")
 		}
 	}
 	testOutcomes(t, "04", map[string]func(w *world) reply{
-		"ok": leaveWith(app.Stake{MemberMicros: 9_999, PotMicros: 9_999}),
+		"ok": leaveWith(9_999, 9_999),
 		"InvalidInput": func(w *world) reply {
 			made := w.create("open")
 			w.join("ben", made)
@@ -116,8 +115,8 @@ func TestFlow04LeaveCabalEndsInEveryListedOutcome(t *testing.T) {
 			w.signUp("ben")
 			return w.call("ben", leaveRoute(w.create("open")), "")
 		},
-		"LeaveHoldsShares":           leaveWith(app.Stake{MemberMicros: 10_000, PotMicros: 10_000}),
-		"LeaveLastMemberPotNotEmpty": leaveWith(app.Stake{PotMicros: 10_000}),
+		"LeaveHoldsShares":           leaveWith(10_000, 10_000),
+		"LeaveLastMemberPotNotEmpty": leaveWith(0, 10_000),
 		"PriceUnavailable": func(w *world) reply {
 			w.treasury.IsPriced = false
 			return w.call("ana", leaveRoute(w.create("open")), "")

@@ -14,6 +14,7 @@ import (
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/store"
+	trading "github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
@@ -28,13 +29,6 @@ type Consumer struct {
 type proposalMoved struct {
 	ProposalID uuid.UUID `json:"proposal_id"`
 	CabalID    uuid.UUID `json:"cabal_id"`
-}
-
-type tradeSettled struct {
-	OpID       uuid.UUID `json:"op_id"`
-	CabalID    uuid.UUID `json:"cabal_id"`
-	ProposalID uuid.UUID `json:"proposal_id"`
-	AssetID    uuid.UUID `json:"asset_id"`
 }
 
 func (a App) Consumers() []Consumer {
@@ -130,7 +124,7 @@ func (a App) proposalPost(ctx context.Context, tx *db.Tx, e proposalMoved) (stor
 	}, e.ProposalID, e.CabalID)
 }
 
-func (a App) postTrade(ctx context.Context, tx *db.Tx, _ events.Envelope, e tradeSettled) error {
+func (a App) postTrade(ctx context.Context, tx *db.Tx, _ events.Envelope, e trading.Trade) error {
 	if e.ProposalID == uuid.Nil {
 		return nil
 	}
@@ -141,14 +135,19 @@ func (a App) postTrade(ctx context.Context, tx *db.Tx, _ events.Envelope, e trad
 	if !proposal.ActorID.Valid {
 		return errs.New(errs.Unavailable, "proposal.created has not arrived, so the trade has no proposer yet")
 	}
+	assets, err := a.Catalog.ByMint(ctx, tx, []string{e.Asset})
+	if err != nil {
+		return errs.Wrap(err, "find the traded asset")
+	}
+	assetID := assets[e.Asset].ID
 	_, err = a.post(ctx, tx, store.UpsertFeedItemParams{
-		Kind: store.FeedItemKindTrade, RefKind: store.FeedRefKindSwap, RefID: e.OpID,
-		CabalID: orNull(e.CabalID), ActorID: proposal.ActorID, AssetID: orNull(e.AssetID),
-	}, e.OpID, e.CabalID, e.AssetID)
+		Kind: store.FeedItemKindTrade, RefKind: store.FeedRefKindSwap, RefID: e.SwapID,
+		CabalID: orNull(e.CabalID), ActorID: proposal.ActorID, AssetID: orNull(assetID),
+	}, e.SwapID, e.CabalID, assetID)
 	return err
 }
 
-func (a App) bumpTradedProposal(ctx context.Context, tx *db.Tx, event events.Envelope, e tradeSettled) error {
+func (a App) bumpTradedProposal(ctx context.Context, tx *db.Tx, event events.Envelope, e trading.Trade) error {
 	if e.ProposalID == uuid.Nil {
 		return nil
 	}
@@ -168,8 +167,8 @@ func (a App) proposalReply(outcome store.SystemOutcome) handler[proposalMoved] {
 	}
 }
 
-func (a App) tradeReply(outcome store.SystemOutcome) handler[tradeSettled] {
-	return func(ctx context.Context, tx *db.Tx, event events.Envelope, e tradeSettled) error {
+func (a App) tradeReply(outcome store.SystemOutcome) handler[trading.Trade] {
+	return func(ctx context.Context, tx *db.Tx, event events.Envelope, e trading.Trade) error {
 		if e.ProposalID == uuid.Nil {
 			return nil
 		}
@@ -206,16 +205,16 @@ func (a App) hideCabal(ctx context.Context, tx *db.Tx, _ events.Envelope, e caba
 func (a App) publishChatMessage(
 	ctx context.Context, tx *db.Tx, _ events.Envelope, e contract.ChatMessagePosted,
 ) error {
-	message, err := liveComment(ctx, tx, e.MessageID, contract.ChatMessageNotFound)
+	_, err := liveComment(ctx, tx, e.MessageID, contract.ChatMessageNotFound)
 	if errs.CodeOf(err) == contract.ChatMessageNotFound {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	body, err := a.encodeComment(ctx, tx, message)
+	body, err := json.Marshal(map[string]uuid.UUID{"message_id": e.MessageID})
 	if err != nil {
-		return err
+		return errs.Wrap(err, "encode message id")
 	}
 	return errs.Wrap(a.Realtime.Publish(ctx, channelOf(e.CabalID), e.MessageID.String(), body), "publish message")
 }

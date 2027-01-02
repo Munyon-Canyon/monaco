@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/domain"
 )
 
@@ -87,4 +88,51 @@ func TestACashOutIsNotALossAndAMemberWithNoMoneyInIsStillListedLast(t *testing.T
 	w.valueAt(now)
 	w.requireMembers(cat, pot, domain.All,
 		"1 ben 3000000 -3000000 -3000", "2 ana 5000000 -5000000 -5000", "3 cat 0 0 -")
+}
+
+func TestACashOutInFlightIsNotALoss(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	ana, ben := w.newUser("ana"), w.newUser("ben")
+	pot := w.newCabal("AAAAAAAA", ana, ben)
+	w.fund(pot, ana, 10*dollar, 10*dollar)
+	w.fund(pot, ben, 10*dollar, 10*dollar)
+	w.buy(pot, ana, 10*dollar, token)
+	w.price(10*dollar, w.now)
+	now := w.now
+	w.valueAt(now.Add(-3 * time.Minute))
+	op := w.openOp("cash_out", "selling", ledger.SharesOf(pot), nil, 4*dollar, ben, pot, nil, nil)
+	owner := ledger.Cabal(pot)
+	w.post(op, pot, "cash_out_start",
+		entry(owner, ledger.Treasury, usdc, -2*dollar), entry(owner, ledger.CashOut, usdc, 2*dollar),
+		entry(owner, ledger.Treasury, stock, -token/5), entry(owner, ledger.CashOut, stock, token/5),
+		entry(owner, ledger.Issued, ledger.SharesOf(pot), 4*dollar),
+		entry(ledger.User(ben), ledger.Shares, ledger.SharesOf(pot), -4*dollar))
+	w.valueAt(now.Add(-2 * time.Minute))
+	requireRows := func(want string) {
+		t.Helper()
+		var got string
+		must(t, w.uow.QueryRow(t.Context(), `SELECT string_agg(concat_ws(' ', value, gain), ', ' ORDER BY value)
+			FROM leaderboard WHERE subject_kind = 'member' AND range = 'ALL'`).Scan(&got))
+		if got != want {
+			t.Fatalf("value and gain are %s, want %s", got, want)
+		}
+	}
+	requireRows("6000000 0, 10000000 0")
+	w.requireCabals(domain.All, "1 AAAAAAAA 16000000 0 0")
+
+	sale := w.insert(`INSERT INTO money_ops (kind, status, request_key, asset, units, cabal_id, parent_id, side)
+		VALUES ('swap', 'failed', gen_random_uuid()::text, $1, $2, $3, $4, 'sell') RETURNING id`, stock, token/5, pot, op)
+	w.post(sale, pot, "cash_out_return",
+		entry(owner, ledger.CashOut, stock, -token/5), entry(owner, ledger.Treasury, stock, token/5),
+		entry(owner, ledger.Issued, ledger.SharesOf(pot), -2*dollar),
+		entry(ledger.User(ben), ledger.Shares, ledger.SharesOf(pot), 2*dollar))
+	w.valueAt(now.Add(-time.Minute))
+	requireRows("8000000 0, 10000000 0")
+
+	w.exec(`UPDATE money_ops SET status = 'completed' WHERE id = $1`, op)
+	w.post(op, pot, "cash_out_pay",
+		entry(owner, ledger.CashOut, usdc, -2*dollar), entry(ledger.User(ben), ledger.Wallet, usdc, 2*dollar))
+	w.valueAt(now)
+	requireRows("8000000 0, 10000000 0")
 }

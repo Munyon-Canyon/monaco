@@ -12,8 +12,8 @@ import (
 
 func TestFlowMain(t *testing.T) {
 	t.Parallel()
-	ctx, uow, bus, posthog := t.Context(), db.New(testkit.DB(t)), &apptest.Bus{}, &apptest.PostHog{}
-	a := app.App{UoW: uow, Users: apptest.People{}, DeadLetters: bus, PostHog: posthog}
+	ctx, uow, posthog := t.Context(), db.New(testkit.DB(t)), &apptest.PostHog{}
+	a := app.App{UoW: uow, Users: apptest.People{}, PostHog: posthog}
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -24,10 +24,10 @@ func TestFlowMain(t *testing.T) {
 	must(err)
 	must(a.GrantAdmin(ctx, app.AdminOrder{OperatorID: admin, Handle: "ana", Reason: "first admin"}))
 	must(a.SetMinIOSBuild(ctx, app.MinBuildOrder{AdminID: admin, MinIOSBuild: 42, Reason: "old builds crash"}))
-	redriven, err := bus.Kill(ctx, uow, "treasury.cashout", "timeout")
+	redriven, err := apptest.Kill(ctx, uow, "treasury.cashout", "timeout")
 	must(err)
 	must(a.RedriveDeadLetter(ctx, app.DeadLetterOrder{AdminID: admin, ID: redriven, Reason: "fixed"}))
-	discarded, err := bus.Kill(ctx, uow, "notify", "timeout")
+	discarded, err := apptest.Kill(ctx, uow, "notify", "timeout")
 	must(err)
 	must(a.DiscardDeadLetter(ctx, app.DeadLetterOrder{AdminID: admin, ID: discarded, Reason: "too old"}))
 

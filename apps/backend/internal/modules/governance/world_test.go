@@ -23,6 +23,8 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
+	trading "github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
+	treasury "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
@@ -35,12 +37,14 @@ const dollar = int64(1_000_000)
 type (
 	cabalReader  = cabal.Cabals
 	memberReader = cabal.Members
+	peopleReader = identity.Users
 )
 
 type world struct {
 	market.Assets
 	cabalReader
 	memberReader
+	peopleReader
 
 	t           *testing.T
 	uow         *db.UnitOfWork
@@ -56,7 +60,8 @@ type world struct {
 	rules       cabal.Rules
 	tradability market.Tradability
 	price       market.Price
-	pot         app.Pot
+	pot         treasury.PotSnapshot
+	quoteOut    *big.Int
 	quoteErr    error
 	onQuote     func()
 	liveSwapOf  uuid.UUID
@@ -86,7 +91,7 @@ func newWorld(t *testing.T, people ...string) *world {
 	w := &world{
 		t: t, uow: db.New(testkit.DB(t)), now: time.Unix(1_800_000_000, 0), users: map[string]uuid.UUID{},
 		rules:       cabal.Rules{ProposalExpirySeconds: 3600, SlippageBps: 100, MaxTradeBps: 5000},
-		tradability: market.Tradable,
+		tradability: market.Tradable, quoteOut: big.NewInt(49_000_000),
 	}
 	for _, name := range people {
 		w.users[name] = w.insert(`INSERT INTO users (privy_user_id, display_name) VALUES ($1, $1)`, name)
@@ -97,13 +102,23 @@ func newWorld(t *testing.T, people ...string) *world {
 	w.asset = w.insert(`INSERT INTO assets (symbol, mint, decimals, display_name, issuer_tradable)
 		VALUES ('NVDAx', 'mint', 8, 'NVIDIA', true)`)
 	w.price = market.Price{MicrosPerShare: big.NewInt(200 * dollar), At: w.now}
-	w.pot = app.Pot{
-		CashMicros: 600 * dollar, Units: map[uuid.UUID]int64{w.asset: 200_000_000}, ValueMicros: 1000 * dollar,
+	w.pot = treasury.PotSnapshot{
+		Treasury: map[string]*big.Int{"usdc": big.NewInt(600 * dollar), "mint": big.NewInt(200_000_000)},
+		Value:    big.NewInt(1000 * dollar), IsPriced: true,
 	}
 	w.module = governance.New(governance.Deps{
 		App: app.App{
-			UoW: w.uow, Users: w, Cabals: w, Members: w, Assets: w, Prices: w, Quotes: w, Swaps: w, Pots: w,
-			Now: func() time.Time { return w.now },
+			UoW:     w.uow,
+			Users:   w,
+			Cabals:  w,
+			Members: w,
+			Assets:  w,
+			Prices:  w,
+			Quotes:  w,
+			Swaps:   w,
+			Pots:    w,
+			USDC:    "usdc",
+			Now:     func() time.Time { return w.now },
 		},
 		Authenticate: func(_ context.Context, token string) (uuid.UUID, error) {
 			id, isKnown := w.users[token]
@@ -329,18 +344,18 @@ func (w *world) Asset(_ context.Context, _ db.Querier, id uuid.UUID) (market.Ass
 		return market.Asset{}, errs.NewCode(errs.NotFound, market.AssetNotFound, "no such asset")
 	}
 	one := market.Multiplier{Num: 1, Den: 1}
-	return market.Asset{Decimals: 8, Multiplier: one, Tradability: w.tradability}, nil
+	return market.Asset{Mint: "mint", Decimals: 8, Multiplier: one, Tradability: w.tradability}, nil
 }
 
 func (w *world) Latest(context.Context, db.Querier, []uuid.UUID) (map[uuid.UUID]market.Price, error) {
 	return map[uuid.UUID]market.Price{w.asset: w.price}, nil
 }
 
-func (w *world) Quote(context.Context, uuid.UUID, contract.Side, int64) (app.Quote, error) {
+func (w *world) Quote(context.Context, string, trading.Side, *big.Int) (trading.Quote, error) {
 	if w.onQuote != nil {
 		w.onQuote()
 	}
-	return app.Quote{OutAmount: 49_000_000, At: w.now}, w.quoteErr
+	return trading.Quote{OutAmount: w.quoteOut, At: w.now}, w.quoteErr
 }
 
 func (w *world) HasLiveSwapFor(_ context.Context, _ *db.Tx, proposalID uuid.UUID) (bool, error) {
@@ -351,7 +366,9 @@ func (*world) LockCabal(ctx context.Context, tx *db.Tx, id uuid.UUID) error {
 	return tx.Lock(ctx, db.CabalLock, id)
 }
 
-func (w *world) Snapshot(context.Context, *db.Tx, uuid.UUID) (app.Pot, error) { return w.pot, nil }
+func (w *world) Snapshot(context.Context, *db.Tx, uuid.UUID) (treasury.PotSnapshot, error) {
+	return w.pot, nil
+}
 
 func testOutcomes(t *testing.T, flow string, produce map[string]func(w *world) reply) {
 	t.Helper()
