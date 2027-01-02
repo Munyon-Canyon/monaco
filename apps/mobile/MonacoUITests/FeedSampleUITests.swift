@@ -26,9 +26,10 @@ nonisolated final class FeedSampleUITests: XCTestCase {
     func testFeedRootShowsTheTabBarWithHomeSelected() {
         let app = launch("-feedHarness", "items")
         XCTAssertTrue(app.buttons["feed-filter"].waitForExistence(timeout: 15), "the feed did not load")
-        XCTAssertTrue(app.tabBars.firstMatch.exists, "the Feed root draws the tab bar")
-        XCTAssertEqual(app.tabBars.buttons.count, 4, "the bar has the four roots")
-        XCTAssertTrue(app.tabBars.buttons["Home"].isSelected, "Feed is a side of Home")
+        for tab in ["tab-home", "tab-cabals", "tab-assets", "tab-profile"] {
+            XCTAssertTrue(app.buttons[tab].exists, "the Feed root has no \(tab)")
+        }
+        XCTAssertTrue(app.buttons["tab-home"].isSelected, "Feed is a side of Home")
     }
 
     @MainActor
@@ -72,18 +73,24 @@ nonisolated final class FeedSampleUITests: XCTestCase {
         let app = launch("-feedHarness", "loadMoreFailed")
         let retry = app.buttons["feed-load-more-retry"]
         var swipes = 0
-        while !retry.exists, swipes < 8 {
+        let bar = app.buttons["tab-home"]
+        while !retry.exists || retry.frame.maxY > bar.frame.minY, swipes < 8 {
             app.swipeUp()
             swipes += 1
         }
         XCTAssertTrue(retry.waitForExistence(timeout: 10), "no Retry older updates")
+        XCTAssertLessThanOrEqual(retry.frame.maxY, bar.frame.minY, "the tab bar covers Retry")
         XCTAssertTrue(
             app.staticTexts["Older updates couldn’t load. The items above are still here."].exists, "no notice")
         retry.tap()
-        XCTAssertTrue(
-            app.staticTexts["feed-caught-up"].waitForExistence(timeout: 10)
-                || app.staticTexts["You’re caught up"].waitForExistence(timeout: 10),
-            "the retry did not load the last page")
+        XCTAssertTrue(retry.waitForNonExistence(timeout: 10), "the retry did not load the last page")
+        let caughtUp = app.element("feed-caught-up")
+        swipes = 0
+        while !caughtUp.exists, swipes < 8 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(caughtUp.exists, "the feed never says you are caught up")
     }
 
     @MainActor
@@ -95,9 +102,9 @@ nonisolated final class FeedSampleUITests: XCTestCase {
         let reply = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'comment-reply-'")).firstMatch
         XCTAssertTrue(reply.waitForExistence(timeout: 10), "no Reply")
         reply.tap()
-        XCTAssertTrue(app.staticTexts["Reply to Mia"].waitForExistence(timeout: 5), "no reply sheet")
+        XCTAssertTrue(app.staticTexts["Reply to Nora"].waitForExistence(timeout: 5), "no reply sheet")
         app.buttons["reply-sheet-close"].tap()
-        XCTAssertTrue(app.staticTexts["Reply to Mia"].waitForNonExistence(timeout: 5), "close kept the sheet")
+        XCTAssertTrue(app.staticTexts["Reply to Nora"].waitForNonExistence(timeout: 5), "close kept the sheet")
     }
 
     @MainActor

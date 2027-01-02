@@ -5,7 +5,7 @@ The feed never offers Report. S4.1 waits for feed-action-report, so it must fail
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
 diff --git a/apps/mobile/Monaco/Features/Feed/FeedView.swift b/apps/mobile/Monaco/Features/Feed/FeedView.swift
-index f475c11cb..fdb5a6953 100644
+index 2f424f0bf..0f4bf165c 100644
 --- a/apps/mobile/Monaco/Features/Feed/FeedView.swift
 +++ b/apps/mobile/Monaco/Features/Feed/FeedView.swift
 @@ -380,7 +380,7 @@ extension FeedScreen {

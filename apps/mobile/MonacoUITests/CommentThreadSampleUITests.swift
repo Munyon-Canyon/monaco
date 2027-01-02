@@ -39,7 +39,7 @@ nonisolated final class CommentThreadSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testTappingViewOneReplyShowsLogansAnswerOneIndentIn() {
+    func testTappingViewOneReplyShowsLogansAnswerBelowInLine() {
         let app = launch("logan")
         let nora = element(app, "comment-body-aapl-nora")
         XCTAssertTrue(nora.waitForExistence(timeout: 15), "Nora's reply is drawn")
@@ -48,7 +48,8 @@ nonisolated final class CommentThreadSampleUITests: XCTestCase {
 
         let logan = element(app, "comment-body-aapl-logan")
         XCTAssertTrue(logan.waitForExistence(timeout: 5), "Logan's answer shows")
-        XCTAssertGreaterThan(logan.frame.minX, nora.frame.minX, "the answer sits one indent in")
+        XCTAssertEqual(logan.frame.minX, nora.frame.minX, accuracy: 1, "the answer lines up with its parent")
+        XCTAssertGreaterThan(logan.frame.minY, nora.frame.maxY, "the answer sits under its parent")
         XCTAssertTrue(app.buttons["Hide replies"].exists, "the fold now offers Hide replies")
         screenshot(app, "logan-expanded")
     }

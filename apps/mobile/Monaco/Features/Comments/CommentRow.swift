@@ -6,6 +6,7 @@ import UIKit
 enum CommentThreadLayout {
     static let avatarSize: CGFloat = 40
     static let rowPadding: CGFloat = 14
+    static let lineSpacing: CGFloat = 2
     static let actionRowBottom: CGFloat = 18
     static let railWidth: CGFloat = 2
     static let textLeading: CGFloat = MonacoTheme.Space.gutter + avatarSize + MonacoTheme.Space.sm
@@ -167,6 +168,7 @@ struct CommentRow: View {
     private var bodyText: some View {
         Text(row.text)
             .font(MonacoTheme.Typo.body)
+            .lineSpacing(CommentThreadLayout.lineSpacing)
             .foregroundStyle(row.isDeleted ? MonacoTheme.secondaryText : MonacoTheme.bodyText)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("comment-body-\(row.id)")

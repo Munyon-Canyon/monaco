@@ -101,6 +101,7 @@ private struct FeedPostBody: View {
             if let words = facts.words {
                 Text(words)
                     .font(MonacoTheme.Typo.body)
+                    .lineSpacing(CommentThreadLayout.lineSpacing)
                     .foregroundStyle(MonacoTheme.bodyText)
                     .lineLimit(Self.wordLines)
                     .multilineTextAlignment(.leading)

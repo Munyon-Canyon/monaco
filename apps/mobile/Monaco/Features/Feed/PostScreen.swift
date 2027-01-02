@@ -177,7 +177,8 @@ private struct PostContent: View {
                 PostBody(item: item, author: model.author)
                 PostReactionsSlot(item: item, model: feed, onReply: { model.reply() })
                     .padding(.horizontal, MonacoTheme.Space.gutter)
-                    .padding(.top, MonacoTheme.Space.s)
+                    .padding(.top, MonacoTheme.Space.m)
+                    .padding(.bottom, MonacoTheme.Space.titleGap)
                 MonacoRule(color: MonacoTheme.hairline)
                 thread
             }
@@ -215,7 +216,7 @@ private struct PostBody: View {
         let facts = FeedPostFacts(item, now: Date())
         VStack(alignment: .leading, spacing: MonacoTheme.Space.sm) {
             header(facts)
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.sm) {
+            VStack(alignment: .leading, spacing: MonacoTheme.Space.l) {
                 if let words = facts.words {
                     Text(words)
                         .font(MonacoTheme.Typo.lead)

@@ -5,10 +5,10 @@ The reply button loses its identifier. S2.3 taps comment-reply-<id> on the comme
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
 diff --git a/apps/mobile/Monaco/Features/Comments/CommentRow.swift b/apps/mobile/Monaco/Features/Comments/CommentRow.swift
-index 212eeb51e..3de5eee50 100644
+index 80265588b..719e773b4 100644
 --- a/apps/mobile/Monaco/Features/Comments/CommentRow.swift
 +++ b/apps/mobile/Monaco/Features/Comments/CommentRow.swift
-@@ -176,7 +176,7 @@ struct CommentRow: View {
+@@ -178,7 +178,7 @@ struct CommentRow: View {
      private var actionRow: some View {
          PostActionRow(
              target: .comment(row.id), reactions: shownReactions,

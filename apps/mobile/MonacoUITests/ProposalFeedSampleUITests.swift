@@ -99,7 +99,7 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
         let no = element("proposal-vote-no")
         XCTAssertTrue(yes.waitForExistence(timeout: 10), "Yes never drew")
         XCTAssertTrue(no.exists, "No never drew")
-        XCTAssertFalse(app.tabBars.firstMatch.exists, "a proposal with a docked vote shows no tab bar")
+        XCTAssertFalse(element("tab-home").exists, "a proposal with a docked vote shows no tab bar")
         XCTAssertFalse(element("comment-composer-field").exists, "an open proposal has no reply field of its own")
         XCTAssertTrue(element("proposal-reply").waitForExistence(timeout: 10), "no Reply in the top bar")
         let before = yes.frame.minY
@@ -136,6 +136,7 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
         XCTAssertFalse(element("proposal-vote-yes").exists, "the Yes button should be gone once voted")
         XCTAssertFalse(element("proposal-vote-no").exists, "the No button should be gone once voted")
         capture("31-vote-voted")
+        app.buttons["Close"].firstMatch.tap()
 
         element("proposal-change-vote").tap()
         castVote("no")

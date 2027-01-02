@@ -450,6 +450,9 @@ private struct FeedHarnessScreen: View {
                 FeedView(
                     makeModel: { _ in .preview(mode, clock: ContinuousClock()) }, makePeople: { _ in .preview() }
                 )
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    Color.clear.frame(height: MonacoTheme.Size.tabBar + MonacoTheme.Space.s)
+                }
                 .navigationDestination(for: AnyAppRoute.self) { $0.destination() }
             }
             .defaultScrollAnchor(SampleScrollAnchor.requested(by: SampleScrollAnchor.flag))
