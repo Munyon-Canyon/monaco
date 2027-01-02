@@ -1,12 +1,12 @@
 package market_test
 
 import (
-	"sync"
 	"testing"
 	"time"
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/market/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
+	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 )
 
 func TestAPriceFromBeforeASplitKeepsTheOldMultiplier(t *testing.T) {
@@ -70,23 +70,30 @@ func TestANewAnnouncementWaitsWhileTheLatestPriceIsFromBeforeTheSplit(t *testing
 	}
 }
 
-func TestSyncsWithDifferentListsDoNotDeadlock(t *testing.T) {
+func TestASyncWaitsForTheOneBeforeItAndKeepsItsSwitch(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
-	apple, tesla := *w, *w
-	apple.xstocks = &xstocks{tokens: []app.Token{token("AAPLx", "apple")}}
-	tesla.xstocks = &xstocks{tokens: []app.Token{token("TSLAx", "tesla")}}
-	var wg sync.WaitGroup
-	for _, other := range []*world{&apple, &tesla} {
-		other.module = other.moduleAt(func() time.Time { return other.now })
-		wg.Go(func() {
-			for range 15 {
-				if err := other.sync(t.Context()); err != nil {
-					t.Error(err)
-				}
-			}
-		})
+	apple := token("AAPLx", "apple")
+	apple.Multiplier.Num = 10
+	w.xstocks.tokens = []app.Token{apple}
+	synced := make(chan error, 1)
+	w.must(w.uow.Do(t.Context(), func(tx *db.Tx) error {
+		if _, err := tx.Exec(
+			t.Context(),
+			`SELECT pg_advisory_xact_lock(hashtextextended('market.catalog', 0))`,
+		); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(t.Context(), `UPDATE assets SET ui_multiplier_num = 5, ui_multiplier_next_num = 10,
+			ui_multiplier_next_den = 1, ui_multiplier_next_at = $1 WHERE mint = 'apple'`, w.now.Add(-time.Minute)); err != nil {
+			return err
+		}
+		go func() { synced <- w.sync(t.Context()) }()
+		_, err := tx.Exec(t.Context(), `SELECT pg_sleep(0.2)`)
+		return err
+	}))
+	w.must(<-synced)
+	if got := w.asset("AAPLx").SharesPerToken(w.now.Add(-time.Hour)).Num; got != 5 {
+		t.Errorf("an old price counts %d shares a token, want 5 from the sync before", got)
 	}
-	wg.Wait()
-	w.requireCount(1, `SELECT count(*) FROM assets WHERE issuer_tradable`)
 }
