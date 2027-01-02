@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -20,6 +21,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
@@ -30,6 +32,8 @@ import (
 const dollar = int64(1_000_000)
 
 type world struct {
+	market.Assets
+
 	t           *testing.T
 	uow         *db.UnitOfWork
 	module      governance.Module
@@ -42,8 +46,8 @@ type world struct {
 	cabal       uuid.UUID
 	asset       uuid.UUID
 	rules       app.Rules
-	tradability app.Tradability
-	price       app.Price
+	tradability market.Tradability
+	price       market.Price
 	pot         app.Pot
 	quoteErr    error
 	onQuote     func()
@@ -73,7 +77,7 @@ func newWorld(t *testing.T, people ...string) *world {
 	w := &world{
 		t: t, uow: db.New(testkit.DB(t)), now: time.Unix(1_800_000_000, 0), users: map[string]uuid.UUID{},
 		rules:       app.Rules{ExpirySeconds: 3600, SlippageBps: 100, MaxTradeBps: 5000},
-		tradability: app.Tradable,
+		tradability: market.Tradable,
 	}
 	for _, name := range people {
 		w.users[name] = w.insert(`INSERT INTO users (privy_user_id, display_name) VALUES ($1, $1)`, name)
@@ -83,7 +87,7 @@ func newWorld(t *testing.T, people ...string) *world {
 		VALUES ('Chip fans', $1, 'ABCDEFGH', 'open', 'all', 'majority', 3600)`, w.users[people[0]])
 	w.asset = w.insert(`INSERT INTO assets (symbol, mint, decimals, display_name, issuer_tradable)
 		VALUES ('NVDAx', 'mint', 8, 'NVIDIA', true)`)
-	w.price = app.Price{MicrosPerToken: 200 * dollar, At: w.now}
+	w.price = market.Price{MicrosPerShare: big.NewInt(200 * dollar), At: w.now}
 	w.pot = app.Pot{
 		CashMicros: 600 * dollar, Units: map[uuid.UUID]int64{w.asset: 200_000_000}, ValueMicros: 1000 * dollar,
 	}
@@ -296,19 +300,16 @@ func (w *world) VoterSet(ctx context.Context, q db.Querier, cabalID uuid.UUID) (
 	return voters, nil
 }
 
-func (w *world) Asset(_ context.Context, _ db.Querier, id uuid.UUID) (app.Asset, error) {
+func (w *world) Asset(_ context.Context, _ db.Querier, id uuid.UUID) (market.Asset, error) {
 	if id != w.asset {
-		return app.Asset{}, errs.NewCode(errs.NotFound, "AssetNotFound", "no such asset")
+		return market.Asset{}, errs.NewCode(errs.NotFound, market.AssetNotFound, "no such asset")
 	}
-	return app.Asset{Decimals: 8}, nil
+	one := market.Multiplier{Num: 1, Den: 1}
+	return market.Asset{Decimals: 8, Multiplier: one, Tradability: w.tradability}, nil
 }
 
-func (w *world) Tradable(context.Context, db.Querier, uuid.UUID) (app.Tradability, error) {
-	return w.tradability, nil
-}
-
-func (w *world) Latest(context.Context, db.Querier, []uuid.UUID) (map[uuid.UUID]app.Price, error) {
-	return map[uuid.UUID]app.Price{w.asset: w.price}, nil
+func (w *world) Latest(context.Context, db.Querier, []uuid.UUID) (map[uuid.UUID]market.Price, error) {
+	return map[uuid.UUID]market.Price{w.asset: w.price}, nil
 }
 
 func (w *world) Quote(context.Context, uuid.UUID, contract.Side, int64) (app.Quote, error) {

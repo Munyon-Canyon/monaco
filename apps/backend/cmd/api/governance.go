@@ -11,19 +11,27 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
-	identityapp "github.com/monaco/monaco/apps/backend/internal/modules/identity/app"
+	"github.com/monaco/monaco/apps/backend/internal/modules/identity"
+	marketapp "github.com/monaco/monaco/apps/backend/internal/modules/market/app"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 )
 
-func governanceRoutes(uow *db.UnitOfWork, log *slog.Logger) map[string]http.Handler {
+func governanceRoutes(uow *db.UnitOfWork, people identity.Module, log *slog.Logger) map[string]http.Handler {
 	neighbours := unbuiltNeighbours{}
 	return governance.New(governance.Deps{
 		App: app.App{
-			UoW: uow, Users: identityapp.Users{Photos: unbuilt{}}, Cabals: neighbours, Members: neighbours,
-			Assets: neighbours, Prices: neighbours, Quotes: neighbours, Swaps: neighbours, Pots: neighbours,
-			Now: time.Now,
+			UoW:     uow,
+			Users:   people.Users,
+			Cabals:  neighbours,
+			Members: neighbours,
+			Assets:  marketapp.Assets{},
+			Prices:  marketapp.Prices{},
+			Quotes:  neighbours,
+			Swaps:   neighbours,
+			Pots:    neighbours,
+			Now:     time.Now,
 		},
-		Authenticate: identityapp.App{UoW: uow, Privy: unbuilt{}}.Authenticate,
+		Authenticate: people.Authenticate,
 		Log:          log,
 	}).Routes
 }
@@ -40,18 +48,6 @@ func (unbuiltNeighbours) IsMember(context.Context, db.Querier, uuid.UUID, uuid.U
 
 func (unbuiltNeighbours) VoterSet(context.Context, db.Querier, uuid.UUID) ([]uuid.UUID, error) {
 	return nil, notBuilt("cabal")
-}
-
-func (unbuiltNeighbours) Asset(context.Context, db.Querier, uuid.UUID) (app.Asset, error) {
-	return app.Asset{}, notBuilt("market")
-}
-
-func (unbuiltNeighbours) Tradable(context.Context, db.Querier, uuid.UUID) (app.Tradability, error) {
-	return "", notBuilt("market")
-}
-
-func (unbuiltNeighbours) Latest(context.Context, db.Querier, []uuid.UUID) (map[uuid.UUID]app.Price, error) {
-	return nil, notBuilt("market")
 }
 
 func (unbuiltNeighbours) Quote(context.Context, uuid.UUID, contract.Side, int64) (app.Quote, error) {

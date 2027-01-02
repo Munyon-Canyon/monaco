@@ -12,12 +12,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 )
 
-const (
-	NotCabalMember   errs.Code = "NotCabalMember"
-	AssetUntradable  errs.Code = "AssetUntradable"
-	AssetPaused      errs.Code = "AssetPaused"
-	PriceUnavailable errs.Code = "PriceUnavailable"
-)
+const NotCabalMember errs.Code = "NotCabalMember"
 
 type Users interface {
 	Profiles(ctx context.Context, q db.Querier, ids []uuid.UUID) (map[uuid.UUID]identity.Profile, error)
@@ -39,30 +34,6 @@ type Cabals interface {
 type Members interface {
 	IsMember(ctx context.Context, q db.Querier, cabalID, userID uuid.UUID) (bool, error)
 	VoterSet(ctx context.Context, q db.Querier, cabalID uuid.UUID) ([]uuid.UUID, error)
-}
-
-type Tradability string
-
-const (
-	Tradable   Tradability = "tradable"
-	Untradable Tradability = "untradable"
-	Paused     Tradability = "paused"
-)
-
-type Asset struct{ Decimals int32 }
-
-type Assets interface {
-	Asset(ctx context.Context, q db.Querier, id uuid.UUID) (Asset, error)
-	Tradable(ctx context.Context, q db.Querier, id uuid.UUID) (Tradability, error)
-}
-
-type Price struct {
-	MicrosPerToken int64
-	At             time.Time
-}
-
-type Prices interface {
-	Latest(ctx context.Context, q db.Querier, assetIDs []uuid.UUID) (map[uuid.UUID]Price, error)
 }
 
 type Quote struct {

@@ -51,9 +51,18 @@ func (t Trade) Check() error {
 	return nil
 }
 
-func MarkValue(units, microsPerToken int64, decimals int32) *big.Int {
-	value := new(big.Int).Mul(big.NewInt(units), big.NewInt(microsPerToken))
-	return value.Quo(value, new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(decimals)), nil))
+type Mark struct {
+	MicrosPerShare *big.Int
+	Decimals       int16
+	SharesNum      int64
+	SharesDen      int64
+}
+
+func (m Mark) Value(units int64) *big.Int {
+	value := new(big.Int).Mul(big.NewInt(units), m.MicrosPerShare)
+	value.Mul(value, big.NewInt(m.SharesNum))
+	scale := new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(m.Decimals)), nil)
+	return value.Quo(value, scale.Mul(scale, big.NewInt(m.SharesDen)))
 }
 
 type TradeEvent string

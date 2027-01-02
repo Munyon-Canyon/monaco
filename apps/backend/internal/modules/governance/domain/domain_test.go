@@ -52,7 +52,8 @@ func TestTheTradeCapIsExactAndDoesNotOverflow(t *testing.T) {
 	if err := trade.Check(); errs.CodeOf(err) != contract.OverTradeCap {
 		t.Fatalf("one micro over the cap got %v", err)
 	}
-	if got := domain.MarkValue(250_000_000, 200_000_000, 8); got.Int64() != 500_000_000 {
-		t.Fatalf("2.5 tokens at $200 are worth %s micros", got)
+	split := domain.Mark{MicrosPerShare: big.NewInt(200_000_000), Decimals: 8, SharesNum: 3, SharesDen: 2}
+	if got := split.Value(250_000_000); got.Int64() != 750_000_000 {
+		t.Fatalf("2.5 tokens of 1.5 shares at $200 a share are worth %s micros", got)
 	}
 }

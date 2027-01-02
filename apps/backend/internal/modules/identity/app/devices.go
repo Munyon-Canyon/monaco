@@ -24,6 +24,11 @@ func (Devices) Remove(ctx context.Context, tx *db.Tx, token string) error {
 	return errs.Wrap(err, "remove device")
 }
 
+func (Devices) RemoveOwn(ctx context.Context, tx *db.Tx, userID uuid.UUID, token string) error {
+	_, err := store.New(tx).DeleteOwnDevice(ctx, store.DeleteOwnDeviceParams{Token: token, UserID: userID})
+	return errs.Wrap(err, "remove own device")
+}
+
 func (Devices) TokensOf(ctx context.Context, q db.Querier, userIDs []uuid.UUID) ([]contract.Device, error) {
 	rows, err := store.New(q).ListDevices(ctx, userIDs)
 	if err != nil {

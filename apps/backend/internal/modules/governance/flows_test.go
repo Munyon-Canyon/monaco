@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/monaco/monaco/apps/backend/internal/modules/governance/app"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 )
 
@@ -32,11 +32,11 @@ func TestFlow09ProposeTradeEndsInEveryListedOutcome(t *testing.T) {
 			return w.proposeWith("ana", order, w.newKey())
 		},
 		"AssetUntradable": func(w *world) reply {
-			w.tradability = app.Untradable
+			w.tradability = market.Untradable
 			return w.propose("ana")
 		},
 		"AssetPaused": func(w *world) reply {
-			w.tradability = app.Paused
+			w.tradability = market.Paused
 			return w.propose("ana")
 		},
 		"NoRoute": func(w *world) reply {
@@ -44,7 +44,7 @@ func TestFlow09ProposeTradeEndsInEveryListedOutcome(t *testing.T) {
 			return w.propose("ana")
 		},
 		"JupiterUnavailable": func(w *world) reply {
-			w.quoteErr = errs.NewCode(errs.Unavailable, "JupiterUnavailable", "jupiter is down")
+			w.quoteErr = errs.NewCode(errs.Unavailable, market.JupiterUnavailable, "jupiter is down")
 			return w.propose("ana")
 		},
 		"PriceUnavailable": func(w *world) reply {

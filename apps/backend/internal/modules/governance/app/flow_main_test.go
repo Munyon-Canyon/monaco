@@ -3,6 +3,7 @@ package app_test
 import (
 	"context"
 	"encoding/json"
+	"math/big"
 	"slices"
 	"testing"
 	"time"
@@ -12,12 +13,15 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
 	"github.com/monaco/monaco/apps/backend/internal/testkit"
 )
 
 type neighbours struct {
+	market.Assets
+
 	voters []uuid.UUID
 	now    time.Time
 }
@@ -44,16 +48,12 @@ func (n neighbours) VoterSet(context.Context, db.Querier, uuid.UUID) ([]uuid.UUI
 	return n.voters, nil
 }
 
-func (neighbours) Asset(context.Context, db.Querier, uuid.UUID) (app.Asset, error) {
-	return app.Asset{Decimals: 8}, nil
+func (neighbours) Asset(context.Context, db.Querier, uuid.UUID) (market.Asset, error) {
+	return market.Asset{Tradability: market.Tradable}, nil
 }
 
-func (neighbours) Tradable(context.Context, db.Querier, uuid.UUID) (app.Tradability, error) {
-	return app.Tradable, nil
-}
-
-func (n neighbours) Latest(_ context.Context, _ db.Querier, ids []uuid.UUID) (map[uuid.UUID]app.Price, error) {
-	return map[uuid.UUID]app.Price{ids[0]: {MicrosPerToken: 1_000_000, At: n.now}}, nil
+func (n neighbours) Latest(_ context.Context, _ db.Querier, ids []uuid.UUID) (map[uuid.UUID]market.Price, error) {
+	return map[uuid.UUID]market.Price{ids[0]: {MicrosPerShare: big.NewInt(1_000_000), At: n.now}}, nil
 }
 
 func (n neighbours) Quote(context.Context, uuid.UUID, contract.Side, int64) (app.Quote, error) {

@@ -13,6 +13,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/store"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
@@ -23,8 +24,8 @@ type App struct {
 	Users   Users
 	Cabals  Cabals
 	Members Members
-	Assets  Assets
-	Prices  Prices
+	Assets  market.Assets
+	Prices  market.Prices
 	Quotes  Quotes
 	Swaps   Swaps
 	Pots    Pots

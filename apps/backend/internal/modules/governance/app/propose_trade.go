@@ -12,6 +12,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/domain"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/store"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
@@ -77,31 +78,31 @@ func (a App) markValue(ctx context.Context, draft Draft) (*big.Int, error) {
 	if err != nil {
 		return nil, err
 	}
-	tradability, err := a.Assets.Tradable(ctx, a.UoW, draft.AssetID)
-	if err != nil {
-		return nil, err
-	}
-	switch tradability {
-	case Tradable:
-	case Paused:
-		return nil, errs.NewCode(errs.Conflict, AssetPaused, "trading in the asset is paused")
-	case Untradable:
-		return nil, errs.NewCode(errs.Conflict, AssetUntradable, "the asset is not tradable")
+	switch asset.Tradability {
+	case market.Tradable:
+	case market.Paused:
+		return nil, errs.NewCode(errs.Conflict, market.AssetPaused, "trading in the asset is paused")
+	case market.Untradable:
+		return nil, errs.NewCode(errs.Conflict, market.AssetUntradable, "the asset is not tradable")
 	default:
-		return nil, errs.New(errs.Internal, "unknown tradability "+string(tradability))
+		return nil, errs.New(errs.Internal, "unknown tradability "+string(asset.Tradability))
 	}
 	prices, err := a.Prices.Latest(ctx, a.UoW, []uuid.UUID{draft.AssetID})
 	if err != nil {
 		return nil, err
 	}
-	price := prices[draft.AssetID]
-	if price.MicrosPerToken <= 0 || a.Now().Sub(price.At) > maxPriceAge {
-		return nil, errs.NewCode(errs.Unavailable, PriceUnavailable, "the asset has no live price")
+	price, now := prices[draft.AssetID], a.Now()
+	if price.MicrosPerShare == nil || price.MicrosPerShare.Sign() <= 0 || now.Sub(price.At) > maxPriceAge {
+		return nil, errs.NewCode(errs.Unavailable, market.PriceUnavailable, "the asset has no live price")
 	}
 	if draft.Side == contract.Buy {
 		return big.NewInt(draft.Amount), nil
 	}
-	return domain.MarkValue(draft.Amount, price.MicrosPerToken, asset.Decimals), nil
+	shares := asset.SharesPerToken(now)
+	return domain.Mark{
+		MicrosPerShare: price.MicrosPerShare, Decimals: asset.Decimals,
+		SharesNum: shares.Num, SharesDen: shares.Den,
+	}.Value(draft.Amount), nil
 }
 
 func (a App) openProposal(
