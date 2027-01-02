@@ -173,3 +173,30 @@ func TestHandler_journeyModeIssuesBootUniqueIDsAndTheDefaultIssuesTheRecordedOne
 		t.Fatalf("journey fakes first user = %q, want a boot-prefixed id", body)
 	}
 }
+
+func TestMain_envPrintsLocalExportsPointedAtFakesAndKeepsWhatTheCallerSet(t *testing.T) {
+	t.Parallel()
+	out, err := testkit.MainCommand(t, []string{"FAKES_ADDR=127.0.0.1:18111", "DATABASE_URL=postgres://mine"}, "env").
+		Output()
+	if err != nil {
+		t.Fatalf("fakes env: %v", err)
+	}
+	got := string(out)
+	for _, want := range []string{"export MONACO_ENV='local'\n", "export SOLANA_RPC_URL='http://127.0.0.1:18111/rpc/'\n"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("fakes env is missing %q:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "DATABASE_URL=") {
+		t.Fatalf("fakes env overrode the caller's DATABASE_URL:\n%s", got)
+	}
+}
+
+func TestPrintLocalEnv_quotesASingleQuoteSoTheShellReadsItBack(t *testing.T) {
+	t.Parallel()
+	var b strings.Builder
+	printLocalEnv([]string{"FAKES_ADDR=it's"}, &b)
+	if !strings.Contains(b.String(), `'http://it'\''s/rpc/'`) {
+		t.Fatalf("a quote in a value is not escaped:\n%s", b.String())
+	}
+}
