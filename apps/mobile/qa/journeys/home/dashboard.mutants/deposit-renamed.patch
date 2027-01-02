@@ -1,18 +1,18 @@
 journey: home/dashboard
 expect-fail: S1
 
-The cash row calls its deposit button "Add money". S1.2 reads "Deposit", so it must fail.
+Home calls its deposit button "Add money". S1.2 reads "Deposit", so it must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
-diff --git a/apps/mobile/Monaco/Features/Home/HomeMoneyStrip.swift b/apps/mobile/Monaco/Features/Home/HomeMoneyStrip.swift
---- a/apps/mobile/Monaco/Features/Home/HomeMoneyStrip.swift
-+++ b/apps/mobile/Monaco/Features/Home/HomeMoneyStrip.swift
-@@ -130,7 +130,7 @@
-         let button = Button {
-             depositNavigator?.presentDeposit()
-         } label: {
--            Text("Deposit")
-+            Text("Add money")
-         }
-         .accessibilityIdentifier("home-add-money-link")
-         switch emphasis {
+diff --git a/apps/mobile/Monaco/Features/Home/HomeMoneyActions.swift b/apps/mobile/Monaco/Features/Home/HomeMoneyActions.swift
+--- a/apps/mobile/Monaco/Features/Home/HomeMoneyActions.swift
++++ b/apps/mobile/Monaco/Features/Home/HomeMoneyActions.swift
+@@ -49,7 +49,7 @@
+     }
+ 
+     @ViewBuilder private var deposit: some View {
+-        let button = Button("Deposit") { depositNavigator?.presentDeposit() }
++        let button = Button("Add money") { depositNavigator?.presentDeposit() }
+         if isQuiet {
+             button.buttonStyle(.monacoSecondary)
+         } else {

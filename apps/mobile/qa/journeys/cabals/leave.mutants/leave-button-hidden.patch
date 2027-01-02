@@ -4,10 +4,11 @@ expect-fail: S1
 The … menu has no Leave cabal. S1.2 waits for it, so S1 must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
+diff --git a/apps/mobile/Monaco/Features/Groups/CabalMoreMenu.swift b/apps/mobile/Monaco/Features/Groups/CabalMoreMenu.swift
 --- a/apps/mobile/Monaco/Features/Groups/CabalMoreMenu.swift
 +++ b/apps/mobile/Monaco/Features/Groups/CabalMoreMenu.swift
-@@ -46,7 +46,6 @@
-         if role == "creator" { items.append(.edit) }
+@@ -55,7 +55,6 @@
+         if !isReadOnly { items.append(.share) }
          items.append(.treasury)
          if role != "creator" { items.append(.report) }
 -        items.append(.leave)

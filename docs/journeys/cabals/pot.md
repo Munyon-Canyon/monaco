@@ -1,7 +1,7 @@
 ---
 id: cabals/pot
 title: The treasury
-version: 11
+version: 12
 milestone: M12
 requires: [auth/sign-in]
 actors: [A]
@@ -11,15 +11,13 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/CabalsPotJourney.swift, apps/mobil
 
 # The treasury
 
-A member opens a cabal and reads the cabal's treasury, the Your share fact beside it, and the Treasury tab that holds it. A position row opens that asset. The rules are [Cabals](../../architecture/cabals.md).
+A member opens a cabal with no money in it, reads the steps that start it, and shares it. The treasury figure and the member's share show only once the cabal holds money. The rules are [Cabals](../../architecture/cabals.md).
 
 Old app (`c838bd24`): Cabal -> `PotSectionView.swift` and `PotMixBar.swift`: the pot value and your slice, then "Holdings" with one row per holding (`pot-row-<symbol>`) and a "Cash" row, and a row opens the asset. Spec: `CabalPotSlot`, `CabalSliceSlot` and `CabalHoldingsSlot` in [screens.md](../../screens.md#cabal-screen-cabalroute).
 
 Frames: `docs/design/v5/screens/03-cabal-treasury.png` and `docs/design/v5/screens/11-share-A.png`.
 
 The format of this doc is in [App journeys](../README.md).
-
-On the F cabal page the pot is the "Treasury" line and the slice is the "Your share" fact beside it. The ticket names `cabal-treasury-value`, `cabal-stat-row` and `cabal-empty-suggestions`. The app has `cabal-pot-value` (label "Treasury, $…"), `cabal-share-value` and, for the starters, `cabal-starters`, so the journey uses those.
 
 ## Preconditions
 
@@ -31,30 +29,23 @@ On the F cabal page the pot is the "Treasury" line and the slice is the "Your sh
 
 ## Scenarios
 
-### S1 Treasury value and your share
+### S1 A cabal with no money shows how to start
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S1.1 | A | call | system Back until the tab bar shows, then `openCabal(named:)` | `QA slice {QA.run}` | `cabal-header-name` reads `QA slice {QA.run}`, and `cabal-pot-value` shows within 15 s |
-| S1.2 | A | wait | `cabal-pot-value` | | The "Treasury" line reads "$0.00" within 10 s |
-| S1.3 | A | wait | `cabal-share-value` | | `cabal-share-value` reads "Your share", "$0" and "0%" within 10 s, and no bot wording shows anywhere in the band: neither `cabal-share-value` nor `cabal-pot-value` reads "Bot" |
+| S1.1 | A | tap, type, then tap | the Cabals tab, then the search result for the cabal | `QA slice {QA.run}` | `cabal-header-name` reads `QA slice {QA.run}` within 15 s |
+| S1.2 | A | read | `cabal-setup` | | Within 15 s the list reads "Start a cabal", "Invite friends", "Put money in" and "Propose a stock", and `cabal-empty-invite` "Invite" shows, because A is alone in the cabal |
+| S1.3 | A | read | the cabal page | | `cabal-pot-value` does not exist and `cabal-share-value` does not exist: there is no money to show |
 
 ### S2 Share the cabal's gain
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S2.1 | A | back out, then call | system Back until the tab bar shows, then `openCabal(named:)` | `QA slice {QA.run}` | `cabal-header-name` reads `QA slice {QA.run}` within 15 s |
-| S2.2 | A | tap | `cabal-share-button` | | F's share screen (`share-screen`, #6572) shows within 15 s |
+| S2.1 | A | back out, then call | system Back until the tab bar shows, then the cabal's search result | `QA slice {QA.run}` | `cabal-header-name` reads `QA slice {QA.run}` within 15 s |
+| S2.2 | A | tap, then tap | `cabal-more-button`, then `cabal-share-button` | | F's share screen (`share-screen`, #6572) shows within 15 s |
 | S2.3 | A | tap | Back | | `cabal-header-name` still reads `QA slice {QA.run}` within 5 s |
-| S2.4 | A | tap, then tap | `cabal-share-button`, then `share-copy-image` | | The dock reads "Show $", "Show trades" and "Show code", and `share-send` shows. The toast "Image copied." shows within 5 s and `share-send` still shows beside it |
+| S2.4 | A | tap, tap, then tap | `cabal-more-button`, `cabal-share-button`, then `share-copy-image` | | The dock reads "Show $", "Show trades" and "Show code", and `share-send` shows. The toast "Image copied." shows within 5 s and `share-send` still shows beside it |
 | S2.5 | A | tap | Back | | `cabal-header-name` reads `QA slice {QA.run}` within 5 s |
-
-### S3 An empty treasury
-
-| Step | Actor | Action | Target | Input | Expect |
-| --- | --- | --- | --- | --- | --- |
-| S3.1 | A | back out, then call, then call | system Back until the tab bar shows, then `openCabal(named:)`, then `openCabalTab("Treasury")` | `QA slice {QA.run}` | The Treasury tab shows |
-| S3.2 | A | scroll to | `cabal-holdings-empty` | | Reads "Fund, then propose the first buy." within 10 s |
 
 ## Ground truth
 
@@ -66,6 +57,6 @@ None known.
 
 ## Not covered
 
-- "Cabals like yours start with" (`cabal-starters`, #6524). The app shows it only when the cabal is funded and has no proposal yet (`CabalSetup`), and this journey moves no money, so a $0.00 cabal shows `cabal-holdings-empty` instead.
-- A zero pot has no Cash row: the Treasury tab shows only `cabal-holdings-empty`. The Cash row (`cabal-holdings-cash`, which opens "Cabal cash") and a holding row (`cabal-holding-<ticker>`, which opens that asset) need a funded pot, and this journey moves no money.
+- "Cabals like yours start with" (`cabal-starters`, #6524). The app shows it only when the cabal is funded and has no proposal yet (`CabalSetup`), and this journey moves no money.
+- The treasury figure (`cabal-pot-value`), the member's share (`cabal-share-value`), the Cash row (`cabal-holdings-cash`) and a holding row (`cabal-holding-<ticker>`). Each needs a funded cabal, and this journey moves no money. `governance/propose-buy` reads them.
 - The all-time chip "▲ $0.73 · all time", "38% of the pot", the allocation bar legend, and a stock row ("0.73 shares · $341.58") opening its asset. Each needs a funded pot with a buy, and this journey moves no money.

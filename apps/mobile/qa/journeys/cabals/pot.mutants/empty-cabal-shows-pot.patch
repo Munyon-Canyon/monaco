@@ -1,0 +1,18 @@
+journey: cabals/pot
+expect-fail: S1
+
+A cabal with no money shows the treasury figure. S1.3 expects no `cabal-pot-value`, so S1 must fail.
+scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
+
+diff --git a/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalPotSlot.swift b/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalPotSlot.swift
+--- a/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalPotSlot.swift
++++ b/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalPotSlot.swift
+@@ -8,7 +8,7 @@
+     static func body(for context: CabalContext) -> some View {
+         CabalPotModelHost(cabalID: context.cabalID) { model in
+             CabalSetupReader { setup in
+-                if !CabalSetup.isBare(setup) {
++                if setup != nil {
+                     CabalTreasuryFigure(model: model, cabalID: context.cabalID)
+                 }
+             }

@@ -1,0 +1,18 @@
+journey: demo/story
+expect-fail: S8
+
+Profile's standing line loses profile-standing. S8.1 taps it to open the Leaderboard, so it must fail.
+scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
+
+diff --git a/apps/mobile/Monaco/Features/Profile/ProfileStandingSlot.swift b/apps/mobile/Monaco/Features/Profile/ProfileStandingSlot.swift
+--- a/apps/mobile/Monaco/Features/Profile/ProfileStandingSlot.swift
++++ b/apps/mobile/Monaco/Features/Profile/ProfileStandingSlot.swift
+@@ -30,7 +30,7 @@
+                     .buttonStyle(.plain)
+                     .accessibilityLabel(standing.line.plain)
+                     .accessibilityHint("Opens the month leaderboard")
+-                    .accessibilityIdentifier("profile-standing")
++                    .accessibilityIdentifier("profile-rank")
+                 }
+             }
+             .frame(maxWidth: .infinity, alignment: .leading)
