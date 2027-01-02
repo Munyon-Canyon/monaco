@@ -662,6 +662,51 @@ paths:
         '409': { $ref: '#/components/responses/Error', description: "InsufficientShares, CashOutInProgress, CabalPaused, PotValueChanged or RequestInProgress" }
         '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
         '503': { $ref: '#/components/responses/Error', description: PriceUnavailable or PrivyUnavailable }
+  /v1/app/config:
+    get:
+      operationId: getAppConfig
+      summary: The oldest app build that may still run. No sign-in needed.
+      security: []
+      responses:
+        '200':
+          description: The app config
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppConfig' }
+  /v1/admin/dead-letters/{id}/redrive:
+    post:
+      operationId: redriveDeadLetter
+      summary: Run a delivery that kept failing again
+      parameters:
+        - $ref: '#/components/parameters/DeadLetterID'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AdminReason' }
+      responses:
+        '204': { description: The event is on its way to that consumer again }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput or ReasonRequired }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AdminForbidden or AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: NotFound }
+        '409': { $ref: '#/components/responses/Error', description: DeadLetterNotOpen or RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable or Unavailable }
+  /v1/admin/dead-letters/{id}/discard:
+    post:
+      operationId: discardDeadLetter
+      summary: Drop a delivery that kept failing. The row is kept.
+      parameters:
+        - $ref: '#/components/parameters/DeadLetterID'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AdminReason' }
+      responses:
+        '204': { description: The delivery is discarded }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput or ReasonRequired }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AdminForbidden or AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: NotFound }
+        '409': { $ref: '#/components/responses/Error', description: DeadLetterNotOpen or RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable or Unavailable }
 components:
   requestBodies:
     AdminReason:
@@ -715,6 +760,12 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    DeadLetterID:
+      name: id
+      in: path
+      required: true
+      description: The consumer name, a colon and the event id, as the dead letter log line prints it
+      schema: { type: string, examples: ['treasury.cashout:019cc330-3333-7000-8000-000000000001'] }
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -777,6 +828,11 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/PersonBoard' }
   schemas:
+    AppConfig:
+      type: object
+      required: [min_ios_build]
+      properties:
+        min_ios_build: { type: integer, description: 0 until an operator sets one }
     Me:
       type: object
       required: [id, handle, display_name, photo_url, wallet_address]

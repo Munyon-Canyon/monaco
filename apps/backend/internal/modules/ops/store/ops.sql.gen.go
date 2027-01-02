@@ -13,20 +13,27 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const getSetting = `-- name: GetSetting :one
-SELECT name, value, updated_at, updated_by FROM ops_settings WHERE name = $1
+const deleteSetting = `-- name: DeleteSetting :execrows
+DELETE FROM ops_settings WHERE name = $1
 `
 
-func (q *Queries) GetSetting(ctx context.Context, name OpsSettingName) (OpsSetting, error) {
+func (q *Queries) DeleteSetting(ctx context.Context, name OpsSettingName) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteSetting, name)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const getSetting = `-- name: GetSetting :one
+SELECT value FROM ops_settings WHERE name = $1
+`
+
+func (q *Queries) GetSetting(ctx context.Context, name OpsSettingName) ([]byte, error) {
 	row := q.db.QueryRow(ctx, getSetting, name)
-	var i OpsSetting
-	err := row.Scan(
-		&i.Name,
-		&i.Value,
-		&i.UpdatedAt,
-		&i.UpdatedBy,
-	)
-	return i, err
+	var value []byte
+	err := row.Scan(&value)
+	return value, err
 }
 
 const insertAdminAction = `-- name: InsertAdminAction :execrows
@@ -108,9 +115,21 @@ func (q *Queries) ListAdminActions(ctx context.Context, arg ListAdminActionsPara
 	return items, nil
 }
 
-const upsertSetting = `-- name: UpsertSetting :exec
+const lockSetting = `-- name: LockSetting :one
+SELECT value FROM ops_settings WHERE name = $1 FOR UPDATE
+`
+
+func (q *Queries) LockSetting(ctx context.Context, name OpsSettingName) ([]byte, error) {
+	row := q.db.QueryRow(ctx, lockSetting, name)
+	var value []byte
+	err := row.Scan(&value)
+	return value, err
+}
+
+const upsertSetting = `-- name: UpsertSetting :execrows
 INSERT INTO ops_settings (name, value, updated_by) VALUES ($1, $2, $3)
 ON CONFLICT (name) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = now()
+WHERE ops_settings.value <> excluded.value
 `
 
 type UpsertSettingParams struct {
@@ -119,7 +138,10 @@ type UpsertSettingParams struct {
 	UpdatedBy pgtype.UUID
 }
 
-func (q *Queries) UpsertSetting(ctx context.Context, arg UpsertSettingParams) error {
-	_, err := q.db.Exec(ctx, upsertSetting, arg.Name, arg.Value, arg.UpdatedBy)
-	return err
+func (q *Queries) UpsertSetting(ctx context.Context, arg UpsertSettingParams) (int64, error) {
+	result, err := q.db.Exec(ctx, upsertSetting, arg.Name, arg.Value, arg.UpdatedBy)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

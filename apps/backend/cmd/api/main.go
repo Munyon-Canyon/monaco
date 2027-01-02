@@ -53,15 +53,16 @@ func run(ctx context.Context, log *slog.Logger) error {
 		UoW: uow, Authenticate: people.Authenticate, Users: people.Users, Devices: people.Devices,
 		APNS: unbuilt{}, Log: log, Now: time.Now,
 	})
+	operators := newOps(uow, people, log)
 	cabals := cabal.New(cabal.Deps{
 		UoW: uow, Authenticate: people.Authenticate, People: people.Users, Admins: people.Users, Blocks: people.Blocks,
 		Wallets: people.Wallets, PotWallets: unbuiltCabal{}, Treasury: unbuiltCabal{}, Pictures: unbuilt{},
-		GlobalPause: unbuiltCabal{}, Log: log, Now: time.Now,
+		GlobalPause: operators.GlobalPause, Log: log, Now: time.Now,
 	})
 	pots := newTreasury(uow, usdc, book, people, cabals, log)
 	boards := newRanking(uow, people, cabals, log)
 	for _, routes := range []map[string]http.Handler{
-		people.Routes, pushes.Routes, cabals.Routes, pots.Routes, boards.Routes,
+		people.Routes, operators.Routes, pushes.Routes, cabals.Routes, pots.Routes, boards.Routes,
 	} {
 		for pattern, handler := range routes {
 			mux.Handle(pattern, handler)

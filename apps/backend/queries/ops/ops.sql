@@ -9,8 +9,15 @@ WHERE (created_at, id) < (@before_created_at::timestamptz, @before_id::uuid)
 ORDER BY created_at DESC, id DESC LIMIT @max_rows;
 
 -- name: GetSetting :one
-SELECT * FROM ops_settings WHERE name = @name;
+SELECT value FROM ops_settings WHERE name = @name;
 
--- name: UpsertSetting :exec
+-- name: LockSetting :one
+SELECT value FROM ops_settings WHERE name = @name FOR UPDATE;
+
+-- name: UpsertSetting :execrows
 INSERT INTO ops_settings (name, value, updated_by) VALUES (@name, @value, @updated_by)
-ON CONFLICT (name) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = now();
+ON CONFLICT (name) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = now()
+WHERE ops_settings.value <> excluded.value;
+
+-- name: DeleteSetting :execrows
+DELETE FROM ops_settings WHERE name = @name;
