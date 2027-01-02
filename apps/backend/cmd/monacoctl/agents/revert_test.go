@@ -135,9 +135,10 @@ func TestWatch_ignoresAStagingRunFailedOnlyOnMobileJobsForABackendLanding(t *tes
 	t.Parallel()
 	l := newLanding(t, nil)
 	l.run("failure", Job{Name: "staging / ios / build", Conclusion: "failure"},
-		Job{Name: "staging / mobile-core", Conclusion: "failure"})
+		Job{Name: "staging / mobile-core", Conclusion: "failure"},
+		Job{Name: "staging / Mobile checks (a)", Conclusion: "failure"})
 	code, stdout, stderr := l.f.agents(t, "watch", "--once")
-	want := "staging run https://gh/run/77 failed only on staging / ios / build, staging / mobile-core, " +
+	want := "staging run https://gh/run/77 failed only on staging / ios / build, staging / mobile-core, staging / Mobile checks (a), " +
 		"which #1 #2 cannot affect; not reverting\n"
 	if code != 0 || stderr != "" || !strings.Contains(stdout, want) {
 		t.Fatalf("%d %q %q", code, stdout, stderr)
@@ -720,7 +721,8 @@ func TestWatch_doesNotRevertAMobileOnlyLandingForABackendJob(t *testing.T) {
 func TestWatch_stillRevertsAMobileOnlyLandingForTheIOSJob(t *testing.T) {
 	t.Parallel()
 	for _, job := range []string{
-		"staging / ios / iOS app build", "staging / mobile-core / Swift (mobile-core, Linux)", "staging / Mobile checks (journeys, design tokens, legacy growth, SwiftLint)",
+		"staging / ios / iOS app build", "staging / mobile-core / Swift (mobile-core, Linux)",
+		"staging / Mobile checks (journeys, design tokens, legacy growth, SwiftLint)",
 		"staging / scripts / Go tests (scripts 1 of 2)",
 	} {
 		l := newLanding(t, nil)

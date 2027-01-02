@@ -3,7 +3,7 @@ name: CI jobs
 # Called by ci.yml and ci-retarget.yml through their `ci` job, so every check is named
 # "ci / <job>" and the required check is "ci / ci-ok". docs/architecture/ci.md#triggers
 # `stage: pr` runs stage 1, every check and test, on the top PR of a stack. `stage: queue` runs stage 2 as one job:
-# every other job skips and ci-ok runs ready's steps (build, vet, tidy, generated files). `stage: staging` (staging.yml)
+# every other job skips and ci-ok runs scripts/ci/ready.sh. `stage: staging` (staging.yml)
 # runs every stage 1 job, as an advisory indicator. docs/architecture/ci.md#check-stages
 on:
   workflow_call:
@@ -13,7 +13,7 @@ on:
         type: string
         required: true
       base:
-        description: The commit a dispatched pr run diffs from. Empty runs every job.
+        description: The commit a dispatched pr run diffs from. Empty filters against the trunk and tests every package.
         type: string
         default: ''
 
@@ -109,12 +109,12 @@ jobs:
 
       - name: OpenAPI spec has no breaking changes
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ inputs.base || github.event.pull_request.base.sha }}
           BASE_REF: ${{ github.event.pull_request.base.ref || github.base_ref }}
           PUSH_SHA: ${{ inputs.stage == 'staging' && github.sha || '' }}
           FEATURE_BRANCH: ${{ vars.FEATURE_BRANCH || 'main' }}
         run: |
-          base="$(DEPTH=1 ../../scripts/ci/fetch-base.sh)"
+          base="$(../../scripts/ci/fetch-base.sh)"
           if ! git cat-file -e "$base:apps/backend/api/openapi.yaml" 2>/dev/null; then
             echo "no api/openapi.yaml on $base"
             exit 0
@@ -168,7 +168,9 @@ jobs:
       # mobile-integration.sh builds these, and a plain build is missing from the test legs' caches.
       - name: Build the cmd binaries into the saved cache
         if: always() && inputs.stage == 'staging'
-        run: go build ./cmd/...
+        run: |
+          go build ./cmd/...
+          CGO_ENABLED=0 go build -o /dev/null ./cmd/monacoctl
 
       - name: Drop the build cache entries this job did not use
         if: always() && inputs.stage == 'staging'
@@ -240,11 +242,10 @@ jobs:
           LEG: ${{ matrix.leg }}/4
           TEST_BACKEND_OUT: ${{ runner.temp }}/test-out
           BASE_SHA: ${{ needs.plan.outputs.base }}
-          FEATURE_BRANCH: ${{ vars.FEATURE_BRANCH || 'main' }}
           STAGE1_FULL: ${{ inputs.stage != 'pr' || needs.plan.outputs.base == '' }}
         run: |
           if [[ "$STAGE1_FULL" != true ]]; then
-            BASE="$(../../scripts/ci/fetch-base.sh)" ../../scripts/ci/stage1-packages.sh >"$RUNNER_TEMP/packages"
+            BASE="$BASE_SHA" ../../scripts/ci/stage1-packages.sh >"$RUNNER_TEMP/packages"
             export TEST_BACKEND_PACKAGES="$RUNNER_TEMP/packages"
             echo "stage 1 tests $(grep -c . "$TEST_BACKEND_PACKAGES" || true) listed package patterns from base $BASE_SHA"
           else
@@ -285,9 +286,7 @@ jobs:
       # A pull request's legs run monacoctl to pick their packages, and the coverage builds above leave it uncached.
       - name: Build monacoctl into this leg's Go cache
         if: always() && inputs.stage == 'staging'
-        run: |
-          go build -o /dev/null ./cmd/monacoctl
-          CGO_ENABLED=0 go build -o /dev/null ./cmd/monacoctl
+        run: go build -o /dev/null ./cmd/monacoctl
 
       # Only the staging run saves the Go caches, even after a test failure. Every leg saves its build cache under
       # its own key; staging.yml's prune job keeps the newest per leg.
@@ -312,7 +311,7 @@ jobs:
       run:
         working-directory: apps/backend
     steps:
-      # The pull request stage diffs against the base for its package list and flow scope, which needs full history.
+      # The pull request stage diffs against the base for its flow scope, which needs full history.
       # The value is 1 only on staging, because `cond && 0 || 1` would yield 1: 0 is falsy.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -336,21 +335,15 @@ jobs:
         env:
           TEST_BACKEND_PASS: report
           TEST_BACKEND_OUT: ${{ runner.temp }}/test-out
-          BASE_SHA: ${{ needs.plan.outputs.base }}
-          FEATURE_BRANCH: ${{ vars.FEATURE_BRANCH || 'main' }}
-        run: |
-          if [[ -n "$BASE_SHA" ]]; then
-            BASE="$(../../scripts/ci/fetch-base.sh)"
-            export BASE
-          fi
-          MONACOCTL="$RUNNER_TEMP/monacoctl" ../../scripts/test-backend.sh
+          BASE: ${{ needs.plan.outputs.base }}
+        run: MONACOCTL="$RUNNER_TEMP/monacoctl" ../../scripts/test-backend.sh
 
   e2e:
     name: E2E (${{ matrix.leg }} of 2)
     needs: plan
     if: inputs.stage != 'queue' && needs.plan.outputs.reuse != 'true' && (needs.plan.outputs.backend == 'true' || needs.plan.outputs.unknown == 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -422,44 +415,27 @@ jobs:
           python3 scripts/qa/test_skill_eval.py
           scripts/qa/screens.sh --check
 
-      - name: Check the generated design tokens
-        if: needs.plan.outputs.mobile-core == 'true' || needs.plan.outputs.unknown == 'true'
-        run: python3 scripts/design/tokens.py --check
-
-      - name: Test the growth check
-        if: needs.plan.outputs.mobile-core == 'true' || needs.plan.outputs.unknown == 'true'
-        run: python3 scripts/test_check_legacy_growth.py
-
-      # Labels are read live: `gh run rerun` replays the original payload, which lacks a label
-      # added after it.
-      - name: Resolve the base and labels
+      # Labels are read live: `gh run rerun` replays the original payload, which lacks a label added after it.
+      - name: Design tokens, legacy growth and the SwiftLint ratchet
         if: needs.plan.outputs.mobile-core == 'true' || needs.plan.outputs.unknown == 'true'
         env:
-          BASE_SHA: ${{ needs.plan.outputs.base }}
+          BASE_SHA: ${{ inputs.base }}
           PUSH_SHA: ${{ inputs.stage == 'staging' && github.sha || '' }}
           FEATURE_BRANCH: ${{ vars.FEATURE_BRANCH || 'main' }}
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          base="$(scripts/ci/fetch-base.sh)"
-          labels='[]'
+          python3 scripts/design/tokens.py --check
+          python3 scripts/test_check_legacy_growth.py
+          BASE_SHA="$(scripts/ci/fetch-base.sh)"
+          HEAD_SHA="$(git rev-parse HEAD)"
+          PR_LABELS='[]'
           if [[ -n "$PR_NUMBER" ]]; then
-            labels="$(gh pr view "$PR_NUMBER" --json labels -q '[.labels[].name]')"
+            PR_LABELS="$(gh pr view "$PR_NUMBER" --json labels -q '[.labels[].name]')"
           fi
-          {
-            echo "BASE_SHA=${base}"
-            echo "HEAD_SHA=$(git rev-parse HEAD)"
-            echo "PR_LABELS=${labels}"
-          } >> "$GITHUB_ENV"
-
-      - name: Check legacy growth
-        if: needs.plan.outputs.mobile-core == 'true' || needs.plan.outputs.unknown == 'true'
-        run: python3 scripts/check-legacy-growth.py
-
-      # The ratchet needs git for the base blobs, so it runs the pinned image through Docker.
-      - name: SwiftLint ratchet
-        if: needs.plan.outputs.mobile-core == 'true' || needs.plan.outputs.unknown == 'true'
-        run: scripts/swiftlint-ratchet.sh --base "$BASE_SHA"
+          export BASE_SHA HEAD_SHA PR_LABELS
+          python3 scripts/check-legacy-growth.py
+          scripts/swiftlint-ratchet.sh --base "$BASE_SHA"
 
   mobile-core:
     needs: plan
@@ -495,7 +471,7 @@ jobs:
       - name: Resolve the base commit
         if: inputs.stage == 'pr'
         env:
-          BASE_SHA: ${{ needs.plan.outputs.base }}
+          BASE_SHA: ${{ inputs.base }}
           FEATURE_BRANCH: ${{ vars.FEATURE_BRANCH || 'main' }}
         run: |
           base="$(scripts/ci/fetch-base.sh)"
@@ -626,7 +602,8 @@ jobs:
             against="$TRUNK"
           fi
           if [[ -n "${DISPATCH_BASE:-}" ]]; then
-            echo "base=$(git rev-parse --verify "$DISPATCH_BASE^{commit}")" | tee -a "$GITHUB_OUTPUT"
+            base="$(git rev-parse --verify "$DISPATCH_BASE^{commit}")"
+            echo "base=$base" | tee -a "$GITHUB_OUTPUT"
           elif [[ -n "$against" ]]; then
             if base="$(git merge-base HEAD "origin/$against")"; then
               echo "base=$base" | tee -a "$GITHUB_OUTPUT"
@@ -876,7 +853,7 @@ jobs:
 
   # Required as "ci / ci-ok". A skipped check passes a required check, so ci-ok must never skip
   # once this workflow starts: keep always(), not !cancelled(), so a cancelled run fails it.
-  # In stage 2 every other job skips and ci-ok runs ready's steps itself, so a queue draft waits for one runner.
+  # In stage 2 every other job skips and ci-ok runs ready.sh itself, so a queue draft waits for one runner.
   ci-ok:
     name: ci-ok
     if: always()

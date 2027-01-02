@@ -2,7 +2,7 @@ name: Backend test environment
 description: >-
   Everything apps/backend tests need on a fresh runner: Go from go.mod, the Go module and build caches staging.yml saved,
   the pinned atlas that builds the testkit template database, the pinned sqlc, and the tmpfs test Postgres.
-  With db false, only Go and the Go cache. With go-cache false, no Go cache: modules download from the proxy.
+  With db false, only Go and the Go cache.
 inputs:
   db:
     description: Install atlas and sqlc and start the test Postgres.
@@ -13,17 +13,10 @@ inputs:
       The build cache to restore first, then any: tests-<n> for a backend test leg, checks for the plain build.
     required: false
     default: ''
-  go-cache:
-    description: >-
-      Restore the Go module cache and the build cache staging.yml saved. A job that only needs module
-      sources, such as govulncheck, sets false: a cold go mod download is faster than the restore.
-    required: false
-    default: 'true'
 outputs:
   go-mod-cache-hit:
     description: >-
-      'true' when the module cache restored from its exact go.sum key, 'false' on a miss or a restore-key match,
-      empty when the Go cache is off.
+      'true' when the module cache restored from its exact go.sum key, 'false' on a miss or a restore-key match.
     value: ${{ steps.go-mod.outputs.cache-hit }}
 runs:
   using: composite
@@ -37,7 +30,6 @@ runs:
     # backend-checks. PRs and the merge queue restore them from staging, the default branch, and never save.
     - id: go-mod
       uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-      if: inputs.go-cache == 'true'
       with:
         path: ~/go/pkg/mod
         key: go-mod-${{ runner.os }}-${{ hashFiles('**/go.sum') }}
@@ -45,7 +37,6 @@ runs:
           go-mod-${{ runner.os }}-
 
     - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-      if: inputs.go-cache == 'true'
       with:
         path: ~/.cache/go-build
         key: go-build-${{ runner.os }}-${{ hashFiles('**/go.sum') }}-${{ inputs.cache-leg }}

@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       base:
-        description: The commit to diff from, as a PR would. Empty runs every job.
+        description: The commit to diff from, as a PR would. Empty filters against the trunk and tests every package.
         type: string
         default: ''
 
