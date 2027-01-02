@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"slices"
 
 	"github.com/google/uuid"
 
@@ -23,9 +24,16 @@ func (a App) AdvanceWindDown(ctx context.Context, cabalID uuid.UUID) error {
 	if err != nil {
 		return err
 	}
+	before, err := store.New(a.UoW).ListLiveOpsOfCabal(ctx, cabalID)
+	if err != nil {
+		return errs.Wrap(err, "list the live ops of a cabal")
+	}
+	isRoundOver := !slices.ContainsFunc(before, func(op store.ListLiveOpsOfCabalRow) bool {
+		return ledger.OpKind(op.Kind) == ledger.OpCashOut
+	})
 	var problems []error
 	for _, holder := range holders {
-		problems = append(problems, a.cashOutHolder(ctx, cabalID, holder.UserID))
+		problems = append(problems, a.cashOutHolder(ctx, cabalID, holder.UserID, isRoundOver))
 	}
 	ops, err := store.New(a.UoW).ListLiveOpsOfCabal(ctx, cabalID)
 	if err != nil {
@@ -50,7 +58,7 @@ func (a App) advance(ctx context.Context, kind ledger.OpKind, opID uuid.UUID) er
 	return errs.New(errs.Internal, "treasury does not run a "+string(kind))
 }
 
-func (a App) cashOutHolder(ctx context.Context, cabalID, userID uuid.UUID) error {
+func (a App) cashOutHolder(ctx context.Context, cabalID, userID uuid.UUID, isRoundOver bool) error {
 	err := a.UoW.Do(ctx, func(tx *db.Tx) error {
 		if err := a.lockBoth(ctx, tx, cabalID, userID); err != nil {
 			return err
@@ -59,7 +67,7 @@ func (a App) cashOutHolder(ctx context.Context, cabalID, userID uuid.UUID) error
 		if err != nil || shares.IsZero() {
 			return err
 		}
-		op, err := a.openNextRound(ctx, tx, cabalID, userID, shares)
+		op, err := a.openNextRound(ctx, tx, cabalID, userID, shares, isRoundOver)
 		if err != nil || op.ID == uuid.Nil {
 			return err
 		}
@@ -72,10 +80,13 @@ func (a App) cashOutHolder(ctx context.Context, cabalID, userID uuid.UUID) error
 }
 
 func (a App) openNextRound(
-	ctx context.Context, tx *db.Tx, cabalID, userID uuid.UUID, shares ledger.Amount,
+	ctx context.Context, tx *db.Tx, cabalID, userID uuid.UUID, shares ledger.Amount, isRoundOver bool,
 ) (ledger.Op, error) {
 	hourly := domain.HourlyRound(a.Now())
 	for _, round := range []int64{1, 2, domain.FastRounds, hourly} {
+		if round > 1 && !isRoundOver {
+			break
+		}
 		op, opening, err := a.openCashOut(
 			ctx, tx, cabalID, userID, domain.WindDownKey(cabalID, userID, round), shares, round)
 		if errs.CodeOf(err) == errs.IdempotencyKeyReused || (err == nil && opening == ledger.IsExisting) {

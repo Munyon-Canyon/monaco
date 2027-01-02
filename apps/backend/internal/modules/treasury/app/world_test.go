@@ -60,6 +60,7 @@ type world struct {
 	status         cabal.Status
 	isPaused       bool
 	price          int64
+	oldPrices      map[string]time.Duration
 	pricedAt       time.Time
 	multiplier     market.Multiplier
 	nextMultiplier market.NextMultiplier
@@ -190,10 +191,12 @@ func (cabals) MarkWoundDown(ctx context.Context, tx *db.Tx, cabalID uuid.UUID) (
 	return true, emit(ctx, tx, cabal.CabalWoundDown{CabalID: cabalID})
 }
 
+func assetID(mint string) uuid.UUID { return uuid.NewSHA1(uuid.Nil, []byte(mint)) }
+
 func (w *world) ByMint(_ context.Context, _ db.Querier, mints []string) (assets []market.Asset, err error) {
 	for _, mint := range mints {
 		assets = append(assets, market.Asset{
-			ID: uuid.NewSHA1(uuid.Nil, []byte(mint)), Mint: mint, Decimals: 8,
+			ID: assetID(mint), Mint: mint, Decimals: 8,
 			Multiplier: w.multiplier, NextMultiplier: w.nextMultiplier,
 		})
 	}
@@ -208,6 +211,11 @@ func (w *world) Latest(_ context.Context, _ db.Querier, ids []uuid.UUID) (map[uu
 	prices := map[uuid.UUID]market.Price{}
 	for _, id := range ids {
 		prices[id] = market.Price{MicrosPerShare: big.NewInt(w.price), At: at}
+		for mint, age := range w.oldPrices {
+			if id == assetID(mint) {
+				prices[id] = market.Price{MicrosPerShare: big.NewInt(w.price), At: w.now().Add(-age)}
+			}
+		}
 	}
 	return prices, nil
 }

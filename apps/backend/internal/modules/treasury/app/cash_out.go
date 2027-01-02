@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"math/big"
+	"slices"
 
 	"github.com/google/uuid"
 
@@ -90,10 +91,8 @@ func (a App) requireMayCashOut(ctx context.Context, tx *db.Tx, order CashOutOrde
 		return err
 	}
 	if !p.isPriced() {
-		for _, mint := range p.stocks() {
-			if p.isGivenUp(mint) {
-				return nil
-			}
+		if !slices.ContainsFunc(p.stocks(), func(mint string) bool { return !p.isFresh(mint) && !p.isGivenUp(mint) }) {
+			return nil
 		}
 		return errs.NewCode(errs.Unavailable, market.PriceUnavailable, "a stock in the pot has no live price")
 	}

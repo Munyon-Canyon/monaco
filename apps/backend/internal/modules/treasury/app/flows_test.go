@@ -103,6 +103,13 @@ func TestFlow14CashOutEndsInEveryListedOutcome(t *testing.T) {
 		},
 		"PriceUnavailable": func(w *world) errs.Code {
 			w.invest(300, 0, 200)
+			w.openTradeOf(apple, 50*coin)()
+			w.settle()
+			w.oldPrices = map[string]time.Duration{tesla: time.Hour, apple: 3 * time.Minute}
+			if got := w.cashOut("ana", stake); got.Code != "PriceUnavailable" {
+				w.t.Errorf("one dead feed hid a stale one: %s", got.Code)
+			}
+			w.oldPrices = nil
 			w.pricedAt = w.now().Add(-151 * time.Second)
 			return w.cashOut("ana", stake).Code
 		},

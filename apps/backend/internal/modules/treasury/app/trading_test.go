@@ -3,6 +3,7 @@ package app_test
 import (
 	"context"
 	"encoding/json"
+	"testing"
 
 	"github.com/google/uuid"
 
@@ -25,6 +26,15 @@ func (e tradeEnded) EventType() string {
 }
 func (tradeEnded) EventVersion() int32 { return 1 }
 
+func sliceOf(t *testing.T, op ledger.Op) map[string]ledger.Amount {
+	t.Helper()
+	var detail struct {
+		Slice map[string]ledger.Amount `json:"slice"`
+	}
+	must(t, json.Unmarshal(op.Detail, &detail))
+	return detail.Slice
+}
+
 func (w *world) runTrading(ctx context.Context) error {
 	selling, err := w.book.Reader.List(ctx, w.uow, ledger.OpPage{
 		Kind: ledger.OpCashOut, Statuses: []ledger.OpStatus{ledger.Selling}, Limit: 100,
@@ -33,13 +43,7 @@ func (w *world) runTrading(ctx context.Context) error {
 		return err
 	}
 	for _, op := range selling {
-		var detail struct {
-			Slice map[string]ledger.Amount `json:"slice"`
-		}
-		if err := json.Unmarshal(op.Detail, &detail); err != nil {
-			return err
-		}
-		for asset, units := range detail.Slice {
+		for asset, units := range sliceOf(w.t, op) {
 			if asset == usdc {
 				continue
 			}
@@ -119,10 +123,15 @@ func (f saleFlow) end(ctx context.Context, tx *db.Tx, op ledger.Op, from, to led
 
 func (w *world) openTrade(units int64) (finish func()) {
 	w.t.Helper()
+	return w.openTradeOf(tesla, units)
+}
+
+func (w *world) openTradeOf(mint string, units int64) (finish func()) {
+	w.t.Helper()
 	ctx, amount, pot := w.t.Context(), ledger.NewAmount(units), ledger.Cabal(w.pot)
 	var assetID, proposalID uuid.UUID
 	must(w.t, w.uow.QueryRow(ctx, `INSERT INTO assets (symbol, mint, decimals, display_name, issuer_tradable)
-		VALUES ('T', $1, 8, 'T', true) ON CONFLICT (mint) DO UPDATE SET symbol = 'T' RETURNING id`, tesla).Scan(&assetID))
+		VALUES ($1, $1, 8, 'T', true) ON CONFLICT (mint) DO UPDATE SET symbol = $1 RETURNING id`, mint).Scan(&assetID))
 	must(
 		w.t,
 		w.uow.QueryRow(ctx, `INSERT INTO proposals (cabal_id, proposer_id, side, asset_id, amount, quote_out_amount,
@@ -140,7 +149,7 @@ func (w *world) openTrade(units int64) (finish func()) {
 		}
 		swap, _, err = w.book.Store.Open(ctx, tx, ledger.OpenOp{
 			Kind: ledger.OpSwap, Status: ledger.Created, RequestKey: "proposal:" + proposalID.String(),
-			CabalID: w.pot, ProposalID: proposalID, Side: ledger.Buy, Asset: tesla, Amount: amount,
+			CabalID: w.pot, ProposalID: proposalID, Side: ledger.Buy, Asset: mint, Amount: amount,
 		})
 		if err != nil {
 			return err
@@ -155,7 +164,7 @@ func (w *world) openTrade(units int64) (finish func()) {
 	return func() {
 		w.t.Helper()
 		got := ledger.NewAmount(units * 100_000_000 / w.price)
-		flow := tradeFlow{saleFlow: saleFlow{w}, spent: amount, got: got, post: post}
+		flow := tradeFlow{saleFlow: saleFlow{w}, mint: mint, spent: amount, got: got, post: post}
 		must(w.t, w.book.Cycle.Send(ctx, swap.ID, flow))
 		must(w.t, w.book.Cycle.Confirm(ctx, swap.ID, flow))
 	}
@@ -163,13 +172,14 @@ func (w *world) openTrade(units int64) (finish func()) {
 
 type tradeFlow struct {
 	saleFlow
+	mint       string
 	spent, got ledger.Amount
 	post       func(tx *db.Tx, kind ledger.TxnKind, entries ...ledger.Entry) error
 }
 
 func (f tradeFlow) Sign(context.Context, ledger.Op) (ledger.SignedTx, error) {
 	return f.w.chain.sign(ledger.Delta{Address: addressOf(f.w.pot), Mint: usdc, Amount: f.spent.Neg()},
-		ledger.Delta{Address: addressOf(f.w.pot), Mint: tesla, Amount: f.got})
+		ledger.Delta{Address: addressOf(f.w.pot), Mint: f.mint, Amount: f.got})
 }
 
 func (f tradeFlow) Landed(ctx context.Context, tx *db.Tx, op ledger.Op, _ ledger.Landing) error {
@@ -177,8 +187,8 @@ func (f tradeFlow) Landed(ctx context.Context, tx *db.Tx, op ledger.Op, _ ledger
 	if err := f.post(tx, ledger.SwapFill,
 		ledger.Entry{Owner: pot, Account: ledger.Venue, Asset: usdc, Amount: f.spent.Neg()},
 		ledger.Entry{Owner: pot, Account: ledger.External, Asset: usdc, Amount: f.spent},
-		ledger.Entry{Owner: pot, Account: ledger.External, Asset: tesla, Amount: f.got.Neg()},
-		ledger.Entry{Owner: pot, Account: ledger.Treasury, Asset: tesla, Amount: f.got}); err != nil {
+		ledger.Entry{Owner: pot, Account: ledger.External, Asset: f.mint, Amount: f.got.Neg()},
+		ledger.Entry{Owner: pot, Account: ledger.Treasury, Asset: f.mint, Amount: f.got}); err != nil {
 		return err
 	}
 	return f.end(ctx, tx, op, ledger.Submitted, ledger.Confirmed)

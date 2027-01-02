@@ -260,8 +260,7 @@ func (a App) settleFund(ctx context.Context, tx *db.Tx, fund ledger.Op) error {
 	case err != nil:
 		return err
 	case plan.mustRefund:
-		_, err := a.openRefund(ctx, tx, fund)
-		return err
+		return a.refundUnasked(ctx, tx, fund)
 	case !plan.canMint:
 		return nil
 	}

@@ -1,7 +1,6 @@
 package app_test
 
 import (
-	"context"
 	"math/big"
 	"sync"
 	"testing"
@@ -139,6 +138,113 @@ func TestAPriceFromBeforeASplitDoesNotValueTheSplitTokens(t *testing.T) {
 	if w.shares(w.ben) != 100*coin {
 		t.Errorf("minted %d shares after the split was priced", w.shares(w.ben))
 	}
+}
+
+func TestMoneyInALiveTradeStillCountsInThePotAFundIsPricedAgainst(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	w.invest(300, 0, 0)
+	finish := w.openTrade(200 * coin)
+	if got := w.snapshotValue(); got != 300*coin {
+		t.Errorf("the open trade took the pot to %d", got)
+	}
+	w.requireAccepted(w.fund("ben", "100"))
+	w.settle()
+	if w.shares(w.ben) != 100*coin {
+		t.Errorf("minted %d shares during a trade", w.shares(w.ben))
+	}
+	finish()
+	w.settle()
+}
+
+func TestAFailedPayoutWaitsBeforeItsNextAttempt(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	w.invest(300, 0, 0)
+	w.chain.fates = []fate{isRejected}
+	got := w.requireAccepted(w.cashOut("ana", 300*coin))
+	signed := w.chain.signed
+	must(t, w.module.Ops.AdvanceCashOut(t.Context(), got.ID))
+	_, err := w.uow.Exec(t.Context(), "UPDATE money_ops SET updated_at = $1 WHERE id = $2", w.now(), got.ID)
+	must(t, err)
+	must(t, w.module.Ops.AdvanceCashOut(t.Context(), got.ID))
+	w.requireStatus(got.ID, ledger.Paying)
+	if w.chain.signed != signed {
+		t.Errorf("signed %d payouts at once after a rejection", w.chain.signed-signed)
+	}
+	w.settle()
+	w.requireStatus(got.ID, ledger.Completed)
+}
+
+func TestARejectedAutomaticRefundWaitsBeforeItsNextAttempt(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	fundID := w.landUnpriced()
+	w.chain.fates = []fate{isRejected}
+	w.ban()
+	settle := func() {
+		must(t, w.module.Ops.AdvanceFund(t.Context(), fundID))
+		refunds, err := w.book.Reader.Children(t.Context(), w.uow, fundID)
+		must(t, err)
+		must(t, w.module.Ops.AdvanceRefund(t.Context(), refunds[0].ID))
+	}
+	settle()
+	settle()
+	_, err := w.uow.Exec(t.Context(), "UPDATE money_ops SET updated_at = $1 WHERE parent_id = $2", w.now(), fundID)
+	must(t, err)
+	signed := w.chain.signed
+	settle()
+	w.requireStatus(fundID, ledger.Landed)
+	if w.chain.signed != signed {
+		t.Error("the refund was signed again at once")
+	}
+	w.pricedAt = time.Time{}
+	w.settle()
+	w.requireStatus(fundID, ledger.Refunded)
+}
+
+func TestARefundThatCannotBeSentYetIsStillAccepted(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	fundID := w.landUnpriced()
+	w.chain.isPrivyDown = true
+	if code := w.refund(fundID); code != "" {
+		t.Errorf("the committed refund replied %s", code)
+	}
+	w.chain.isPrivyDown = false
+	w.settle()
+	w.requireStatus(fundID, ledger.Refunded)
+}
+
+func TestAWindDownRoundWaitsForEveryMemberOfTheOneBefore(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	w.invest(300, 300, 200)
+	w.isTradingOff = true
+	slow := w.requireAccepted(w.cashOut("ben", 300*coin))
+	w.isSaleFailing = true
+	w.ban()
+	must(t, w.round(t.Context()))
+	ops, err := w.book.Reader.List(t.Context(), w.uow, ledger.OpPage{
+		Kind: ledger.OpCashOut, Statuses: []ledger.OpStatus{ledger.Selling}, Limit: 10,
+	})
+	must(t, err)
+	for _, op := range ops {
+		if op.UserID == w.ana {
+			must(t, w.sell(t.Context(), op, tesla, sliceOf(t, op)[tesla]))
+		}
+	}
+	for range 3 {
+		must(t, w.round(t.Context()))
+		w.pass()
+	}
+	w.requireStatus(slow.ID, ledger.Selling)
+	if got := w.windDownRounds(); got != 1 {
+		t.Errorf("ana is in round %d while ben still sells", got)
+	}
+	w.isTradingOff, w.isSaleFailing = false, false
+	w.settle()
+	w.requireEvents("cabal.wound_down", "cabal.wound_down")
 }
 
 func TestAFundThatLandsUnpricedWaitsOutsideThePotAndMintsAtTheLaterPrice(t *testing.T) {
@@ -347,6 +453,13 @@ func TestABanReleasesAFundThatWasNeverSentAndRefundsOneInFlight(t *testing.T) {
 	w.requireEvents("cabal.wound_down", "cabal.wound_down")
 }
 
+func (w *world) windDownRounds() (rounds int) {
+	w.t.Helper()
+	must(w.t, w.uow.QueryRow(w.t.Context(),
+		"SELECT count(*) FROM money_ops WHERE request_key LIKE 'winddown:%'").Scan(&rounds))
+	return rounds
+}
+
 func TestAWindDownKeepsTryingEveryHourUntilTheStockSells(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
@@ -354,12 +467,7 @@ func TestAWindDownKeepsTryingEveryHourUntilTheStockSells(t *testing.T) {
 	w.isSaleFailing = true
 	w.ban()
 	w.settle()
-	count := func() (n int) {
-		must(t, w.uow.QueryRow(context.Background(),
-			"SELECT count(*) FROM money_ops WHERE request_key LIKE 'winddown:%'").Scan(&n))
-		return n
-	}
-	if got := count(); got < 4 || got > 5 {
+	if got := w.windDownRounds(); got < 4 || got > 5 {
 		t.Errorf("%d rounds in half an hour, want three and then one an hour", got)
 	}
 	w.requireEvents("cabal.wound_down")

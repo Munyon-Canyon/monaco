@@ -27,7 +27,7 @@ func (a App) AdvanceCashOut(ctx context.Context, opID uuid.UUID) error {
 		return err
 	}
 	if op.Status == ledger.Paying {
-		isDue, err := a.isPayoutDue(ctx, op)
+		isDue, err := a.isNextAttemptDue(ctx, a.UoW, op)
 		if err != nil || !isDue {
 			return err
 		}
@@ -160,13 +160,13 @@ func (a App) returnedShares(ctx context.Context, tx *db.Tx, op ledger.Op) (ledge
 	return op.Units.Add(net), failure, err
 }
 
-func (a App) isPayoutDue(ctx context.Context, op ledger.Op) (bool, error) {
-	attempts, err := a.Reader.ChainTxs(ctx, a.UoW, op.ID)
+func (a App) isNextAttemptDue(ctx context.Context, q db.Querier, op ledger.Op) (bool, error) {
+	attempts, err := a.Reader.ChainTxs(ctx, q, op.ID)
 	if err != nil || len(attempts) == 0 {
 		return err == nil, err
 	}
 	if len(attempts) >= payoutAlertsFrom {
-		a.alert(ctx, op, "a payout keeps failing")
+		a.alert(ctx, op, "a "+string(op.Kind)+" transfer keeps failing")
 	}
 	return a.Now().Sub(op.UpdatedAt) >= domain.PayoutBackoff(len(attempts)), nil
 }

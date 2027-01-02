@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"log/slog"
 	"strings"
 
 	"github.com/google/uuid"
@@ -64,7 +65,11 @@ func (a App) RefundFundTransfer(ctx context.Context, order RefundOrder) (uuid.UU
 	if err != nil {
 		return uuid.Nil, err
 	}
-	return refund.ID, a.AdvanceRefund(ctx, refund.ID)
+	if err := a.AdvanceRefund(ctx, refund.ID); err != nil {
+		a.Log.WarnContext(ctx, "refund waits for its poller",
+			slog.String("op_id", refund.ID.String()), slog.Any("error", err))
+	}
+	return refund.ID, nil
 }
 
 func (a App) requireMayRefund(ctx context.Context, tx *db.Tx, fund ledger.Op, onChain ledger.Amount) error {
@@ -86,6 +91,20 @@ func (a App) requireMayRefund(ctx context.Context, tx *db.Tx, fund ledger.Op, on
 		return errs.NewCode(errs.Conflict, contract.FundRefundTreasuryLow, "the pot holds less than the refund")
 	}
 	return nil
+}
+
+func (a App) refundUnasked(ctx context.Context, tx *db.Tx, fund ledger.Op) error {
+	earlier, err := a.Reader.Children(ctx, tx, fund.ID)
+	if err != nil {
+		return err
+	}
+	for _, refund := range earlier {
+		if isDue, err := a.isNextAttemptDue(ctx, tx, refund); err != nil || !isDue {
+			return err
+		}
+	}
+	_, err = a.openRefund(ctx, tx, fund)
+	return err
 }
 
 func (a App) openRefund(ctx context.Context, tx *db.Tx, fund ledger.Op) (ledger.Op, error) {
