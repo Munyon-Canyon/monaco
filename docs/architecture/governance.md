@@ -57,5 +57,5 @@
 ## Contract
 
 - **Events.** `proposal.created`, `vote.cast`, `proposal.passed`, `proposal.failed`, `proposal.expired`, `proposal.withdrawn`, `proposal.voided`.
-- **`Proposals`.** `Proposal(id)`, `Card(id, viewer)` (status plus the GOV4-filtered tally, for the feed), `OpenFor(cabal)`, `UncastVoters(id)` (for notify's reminders).
-- **Imports.** Platform, `identity/contract`, `cabal/contract`, `market/contract`, `treasury/contract`, `trading/contract`, `ops/contract`.
+- **`Proposals`.** `Proposal(id)`, `ForExecution(tx, id)` (trading re-reads status, side, asset and amount under `LockCabal` and drops a voided proposal), `Card(id, viewer)` (status plus the GOV4-filtered tally, for the feed), `OpenFor(cabal)`, `UncastVoters(id)` (for notify's reminders).
+- **Imports.** Platform, `identity/contract`, `cabal/contract`, `market/contract`, `treasury/contract`, `trading/contract`. `admin.action` uses `platform/events.AdminAction`.

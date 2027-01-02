@@ -4,7 +4,7 @@
 
 ## Tables
 
-- **`cabals`.** Name, picture key, creator id, `join_code` (unique, 8 characters, no look-alike letters), rules (`join_mode` open or by request, `voter_mode`, `threshold`, `proposal_expiry`, `slippage_bps`, `max_trade_bps`), lifecycle (`status` active, winding_down or closed, `banned_at`, `wind_down_started_at`, `wind_down_attempts`, `closed_at`) and pause (`paused_at`, `paused_by`, `pause_note`). Treasury writes the wind-down columns through `contract.Lifecycle`.
+- **`cabals`.** Name, picture key, creator id, `join_code` (unique, 8 characters, no look-alike letters), rules (`join_mode` open or by request, `voter_mode`, `threshold`, `proposal_expiry`, `slippage_bps`, `max_trade_bps`), lifecycle (`status` active, winding_down or closed, `banned_at`, `wind_down_started_at`, `closed_at`) and pause (`pause_reasons`, a set of the enum `ops`, `reconcile_deficit`, `swap_stuck`; `paused_at`, `paused_by`, `pause_note`). A cabal is paused while `pause_reasons` is not empty or the global key is set. Treasury closes a wound-down cabal through `contract.Cabals.MarkWoundDown`.
 - **`cabal_members`.** One row per person per cabal. `role` creator or member (CAB2). `status` invited, requested, active, removed or expired. `invited_by`, `expires_at` for invites, `joined_at`, `last_seen_at` (the chat read cursor, written by social through `contract.Members.MarkSeen`).
 - **Joining.** Only by code or by a creator's handle invite (CAB4).
 
@@ -40,18 +40,18 @@
 ### 26 Pause and resume
 
 - **Commands.** `POST /v1/admin/cabals/{id}/pause` and `/resume` run `PauseCabal` and `ResumeCabal`. `POST /v1/admin/pause` and `/resume` run `PauseAll` and `ResumeAll`. Admin only, reason required.
-- **Rules.** One cabal: set or clear `paused_at`, `paused_by`, `pause_note` (`AlreadyPaused`, `NoOpsPause`). All cabals: set or clear the `global_pause` key through `ops/contract.Settings`.
+- **Rules.** One cabal: pause adds the `ops` reason with `paused_by` and `pause_note` (`AlreadyPaused`). Resume removes `ops` and `swap_stuck` (`NoOpsPause` if neither is set). Resume never clears `reconcile_deficit`: only funding's clean reconcile does, through `contract.Cabals.ClearPause`, so a pot short on chain stays paused until it is whole. All cabals: set or clear the `global_pause` key through `ops/contract.Settings`.
 - **Emits.** `cabal.paused`, `cabal.resumed`, `admin.action`. Consumed by `cabal.hints.*`, ops `admin.audit`.
 - **Writes.** `cabals`, `ops_settings` (through ops), `events`.
-- **Money.** A pause stops funding, trades and cash-outs. Each money command reads `contract.Cabals.Paused(id)`, which folds in the global key, inside its own transaction. Withdrawals from a person's own cash are not paused by a cabal pause. A ban's wind-down sells and payouts skip the pause check, so a paused cabal can still be wound down.
+- **Money.** A pause stops funding, trades and cash-outs. Each money command reads `contract.Cabals.Paused(id)`, which folds in the global key, inside its own transaction. Funding pauses with `reconcile_deficit` and trading with `swap_stuck`, through `contract.Cabals.Pause`. Withdrawals from a person's own cash are not paused by a cabal pause. A ban's wind-down sells and payouts skip the pause check, so a paused cabal can still be wound down.
 
 ### 29 Ban cabal
 
 - **Command.** `POST /v1/admin/cabals/{id}/ban` runs `BanCabal`. Admin only, reason required, one operator (OPS1).
 - **Rules.** Only an active cabal (`CabalNotActive`). Sets `banned_at`, `status = winding_down`, `wind_down_started_at`.
-- **Emits.** `cabal.banned`, `cabal.wound_down`, `admin.action`. Consumed by `social.feed.cabal_banned` (hides the cabal's posts), `treasury.winddown` (sells the holdings and pays every member), ops `admin.audit`.
+- **Emits.** `cabal.banned` and `admin.action` at the ban. Consumed by `social.feed.cabal_banned` (hides the cabal's posts), `treasury.winddown` (sells the holdings and pays every member), ops `admin.audit`. `cabal.wound_down` at the end, when treasury calls `contract.Cabals.MarkWoundDown`, which sets `status = closed` and `closed_at` in treasury's final transaction.
 - **Writes.** `cabals`, `events`.
-- **Money.** Cabal moves none. It starts treasury's wind-down through the `cabal.wound_down` event; treasury owns the sells, the payouts, the attempt counter and the move to `closed`. Members are paid what the sales raised (TRE1).
+- **Money.** Cabal moves none. Treasury's wind-down starts on `cabal.banned`; treasury owns the sells, the payouts and the retry rounds, and ends with `MarkWoundDown` once no shares are left. Members are paid what the sales raised (TRE1).
 
 ### 41 Join with a code
 
@@ -77,7 +77,6 @@
 ## Contract
 
 - **Events.** `cabal.created`, `cabal.updated`, `cabal.access_requested`, `cabal.access_decided`, `cabal.member_joined`, `cabal.member_left`, `cabal.paused`, `cabal.resumed`, `cabal.banned`, `cabal.wound_down`.
-- **`Cabals`.** `Cabal(id)`, `Cabals(ids)`, `Rules(id)`, `Paused(id)`, `Status(id)`.
+- **`Cabals`.** `Cabal(id)`, `Cabals(ids)`, `Rules(id)`, `Paused(id)`, `Status(id)`, `Pause(tx, id, reason)`, `ClearPause(tx, id, reason)` (funding and trading), `MarkWoundDown(tx, id)` (treasury).
 - **`Members`.** `IsMember(cabal, user)`, `Members(cabal)`, `VoterSet(cabal)`, `CabalsOf(user)`, `MarkSeen(cabal, user, at)`.
-- **`Lifecycle`.** `RecordWindDownAttempt(id)`, `Close(id)`, `Reopen(id)`. Used by treasury.
 - **Imports.** Platform, `identity/contract`, `treasury/contract`, `market/contract`, `ops/contract`.

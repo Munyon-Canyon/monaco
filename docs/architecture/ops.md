@@ -38,8 +38,8 @@ The flow files name this module `admin` (flow 27) and `app` (flow 39). Both are 
 
 ## Consumers
 
-- **`admin.audit`.** On `admin.action`, inserts one `admin_actions` row, unique on the event id. Every module that takes an operator action emits this event type from `ops/contract`, so one place writes the audit log.
-- **`analytics`.** The PostHog server export (OPS3). Subscribes to every event the flow files route to `analytics`. It reads the platform event envelope, keeps only allow-listed payload keys (ids, kinds, statuses, times), and drops the rest, so handles, names and addresses never leave. Idempotent on the event id through PostHog's `uuid`.
+- **`admin.audit`.** On `admin.action`, inserts one `admin_actions` row, unique on the event id. It decodes `platform/events.AdminAction`, the one shared payload type, which every module that takes an operator action emits. One place writes the audit log.
+- **`analytics`.** The PostHog server export (OPS3). Subscribes to every event the flow files route to `analytics`. It reads the `platform/events` envelope and decodes each payload as raw JSON, keeps only allow-listed keys (ids, kinds, statuses, times), and drops the rest, so handles, names and addresses never leave. Idempotent on the event id through PostHog's `uuid`.
 
 ## `monacoctl` commands
 
@@ -52,6 +52,6 @@ Flows with an `ops:` trigger are documented in the owning module's page.
 
 ## Contract
 
-- **Events.** `admin.action` (actor, action, target type and id, reason, before, after).
+- **Events.** `admin.action`, payload `platform/events.AdminAction` (actor, action, target type and id, reason, before, after).
 - **`Settings`.** `Get(name)`, `Set(name, value, actor)`, for `global_pause` and `app_config`.
-- **Imports.** Platform, `identity/contract`. `analytics` reads the generic envelope from `platform/bus`, so it imports no other module's contract.
+- **Imports.** Platform, `identity/contract`. `analytics` decodes payloads as raw JSON, so it imports no other module's contract.

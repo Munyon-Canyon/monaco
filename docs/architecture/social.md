@@ -89,4 +89,4 @@
 
 - **Events.** `follow.created`, `follow.removed`, `block.created`, `block.removed`, `report.created`, `comment.created`, `comment.deleted`, `reaction.added`, `reaction.removed`, `chat.message_posted`.
 - **`Follows`.** `Following(user)`, used by ranking's friends filter.
-- **Imports.** Platform, `identity/contract` (including `Blocks`), `cabal/contract`, `governance/contract`, `trading/contract` (trade events), `market/contract` (price events), `ops/contract`.
+- **Imports.** Platform, `identity/contract` (including `Blocks`), `cabal/contract`, `governance/contract`, `trading/contract` (trade events), `market/contract` (price events). `admin.action` uses `platform/events.AdminAction`.

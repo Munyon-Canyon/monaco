@@ -23,12 +23,12 @@ apps/backend/internal/modules/<module>/
 - **Calls between modules.** A module reads another module through an interface in that module's `contract`. The one exception is ranking's `leaderboard` materialized view, which reads `value_points`, `ledger_entries` and `balances` in SQL and never writes them ([ranking.md](ranking.md)). `cmd/api` passes the implementation in when it wires modules. Tests pass fakes.
 - **Events.** A command writes its rows and its outbox event in one transaction. Consumers run off NATS, and each consumer dedupes on the event id in `event_deliveries`. Every consumer is safe to run twice.
 - **Idempotent requests.** Every mutating route takes an `Idempotency-Key`. `platform/idem` stores the response in `idempotency_keys` and replays it on a retry. A natural unique key backs the same guarantee where one exists (a follow, a ballot, a notification).
-- **Errors.** Each module's errors live in `domain/errors.go`. The outcome names in `packages/flows` are those error codes.
+- **Errors.** `platform/errs` holds the error type and the generic codes. Each module declares its own codes in `contract/errors.go`, each with one generic class. The outcome names in `packages/flows` are those codes.
 
 ## Tables
 
 - **`users`.** Handle (unique, not reserved), display name, photo key, `is_admin` (OPS1 single operator), `banned_at`, `deleted_at`, `push_off push_kind[]` (written only through `contract.Users.SetPushOff`, called by notify).
-- **`wallets`.** One row per person and one per cabal pot (`owner_kind`, `user_id` or `cabal_id`, `privy_wallet_id`, `address`, `last_signature`). Cabal creates the pot row through `contract.Wallets.AttachPotWallet`. Funding moves the chain cursor through `contract.Wallets.AdvanceCursor`. Signing code looks a wallet up by owner, never by address alone.
+- **`wallets`.** One row per person and one per cabal pot (`owner_kind`, `user_id` or `cabal_id`, `privy_wallet_id`, `address`, `cursors jsonb`). `cursors` holds the last processed signature per token account of the wallet. Cabal creates the pot row through `contract.Wallets.AttachPotWallet`. Funding moves one token account's cursor through `contract.Wallets.AdvanceCursor`, in the same transaction as the money op for that signature. Signing code looks a wallet up by owner, never by address alone.
 - **`device_tokens`.** APNs token (unique), user, APNs environment, `last_seen_at`. Many rows per person. Notify's flow 24 writes them through `contract.Devices`.
 - **`user_blocks`.** Blocker, blocked. Kept apart from mutes (DB2), because a block hides both ways and ends follows. Social's flow 20a writes them through `contract.Blocks`.
 
@@ -87,5 +87,5 @@ apps/backend/internal/modules/<module>/
 - **`Users`.** `Profile(ids)`, `ByHandle(handle)`, `Standing(id)` (active, banned, deleted), `IsAdmin(id)`, `SetPushOff(id, kinds)`, `PushOff(ids)`, `SetAdmin(id, on)`, `CreateDevUser()`, `DeleteDevUser(id)` (the last three for `monacoctl`).
 - **`Devices`.** `Register(user, token, env)`, `Remove(token)`, `TokensOf(users)`, `DeleteFor(user)`. Used by notify.
 - **`Blocks`.** `Block(a, b)`, `Unblock(a, b)`, `IsBlockedEither(a, b)`, `BlockedBy(user)`. Written by social; read by cabal, notify, ranking and social.
-- **`Wallets`.** `UserWallet(id)`, `PotWallet(cabalID)`, `Owner(address)`, `AttachPotWallet(cabalID, privyID, address)`, `AdvanceCursor(walletID, signature)`.
-- **Imports.** Platform, plus `treasury/contract` (balances for delete) and `ops/contract` (the `admin.action` event type).
+- **`Wallets`.** `UserWallet(id)`, `PotWallet(cabalID)`, `AttachPotWallet(cabalID, privyID, address)`, `Get(owner)`, `ByAddress(address)`, `AdvanceCursor(tx, wallet, token_account, signature)` (a guarded write of one `cursors` entry).
+- **Imports.** Platform, plus `treasury/contract` (balances for delete). `admin.action` uses `platform/events.AdminAction`.
