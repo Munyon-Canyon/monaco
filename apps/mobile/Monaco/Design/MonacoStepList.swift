@@ -46,7 +46,7 @@ struct MonacoStepList<Step: Hashable, Action: View>: View {
             .accessibilityHidden(true)
             layout {
                 Text(title(step))
-                    .font(MonacoTheme.Typo.title2)
+                    .font(MonacoTheme.Typo.title)
                     .foregroundStyle(isDone ? MonacoTheme.secondaryText : MonacoTheme.primaryText)
                     .opacity(isFuture ? MonacoStepListMetrics.futureOpacity : 1)
                     .frame(maxWidth: .infinity, alignment: .leading)

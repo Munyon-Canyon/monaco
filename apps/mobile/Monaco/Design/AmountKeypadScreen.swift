@@ -141,20 +141,10 @@ struct AmountKeypadScreen<Source: View, Header: View>: View {
     }
 
     private var sourceRow: some View {
-        ZStack {
-            ViewThatFits(in: .horizontal) {
-                sourcePill
-                    .padding(.horizontal, MonacoButtonMetrics.hitTarget + MonacoTheme.Space.s)
-                HStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    sourcePill
-                    Color.clear.frame(width: MonacoButtonMetrics.hitTarget + MonacoTheme.Space.s, height: 0)
-                }
-            }
-            HStack {
-                Spacer(minLength: 0)
-                closeButton
-            }
+        HStack(spacing: MonacoTheme.Space.s) {
+            sourcePill
+            Spacer(minLength: 0)
+            closeButton
         }
         .padding(.horizontal, MonacoTheme.Space.gutter)
     }

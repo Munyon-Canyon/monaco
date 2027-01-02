@@ -28,7 +28,7 @@ nonisolated final class CabalPictureRemoveSampleUITests: XCTestCase {
 
     @MainActor
     private func askToRemove(_ app: XCUIApplication, _ mark: XCUIElement) {
-        mark.press(forDuration: 1.2)
+        mark.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.85)).press(forDuration: 1.2)
         let remove = element(app, "cabal-picture-remove")
         XCTAssertTrue(remove.waitForExistence(timeout: 10), "a long press on the mark offers Remove picture")
         remove.tap()
@@ -38,14 +38,14 @@ nonisolated final class CabalPictureRemoveSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheCoverSitsOnTheGutterAndAsksBeforeRemovingThePicture() {
+    func testTheCoverFillsTheWidthAndAsksBeforeRemovingThePicture() {
         let app = launch("picture")
         let mark = element(app, "cabal-header-picture")
         XCTAssertTrue(mark.waitForExistence(timeout: 40), "the creator's hero shows the mark")
 
         XCTAssertFalse(
             element(app, "cabal-picture-remove-button").exists, "no red button sits under the mark in the hero")
-        XCTAssertEqual(mark.frame.minX, 16, accuracy: 0.5, "the cover starts on the 16 pt F gutter")
+        XCTAssertEqual(mark.frame.minX, 0, accuracy: 0.5, "the cover runs to the screen's edge")
         screenshot(app, "hero")
 
         askToRemove(app, mark)

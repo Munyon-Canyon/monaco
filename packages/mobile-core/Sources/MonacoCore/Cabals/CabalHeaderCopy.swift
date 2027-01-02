@@ -42,10 +42,12 @@ public enum CabalHeaderCopy {
         let half = first / 2
         let basisPoints = (scaled >= 0 ? scaled + half : scaled - half) / first
         let direction = PortfolioSummary.Direction(signedMicros: delta)
-        let percent = PercentFormatter.format(basisPoints: abs(basisPoints), signed: false, fractionDigits: 1)
         guard let pnl = curve?.change(.pnl), pnl.direction == direction, let amount = pnl.amountText else {
-            return TreasuryChange(text: percent, direction: direction)
+            return TreasuryChange(
+                text: PercentFormatter.format(basisPoints: basisPoints, signed: true, fractionDigits: 1),
+                direction: direction)
         }
+        let percent = PercentFormatter.format(basisPoints: abs(basisPoints), signed: false, fractionDigits: 1)
         return TreasuryChange(text: "\(amount) \u{00B7} \(percent)", direction: direction)
     }
 }

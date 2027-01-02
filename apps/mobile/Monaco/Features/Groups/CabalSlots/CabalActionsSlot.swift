@@ -179,6 +179,7 @@ final class CabalActionsSampleHarnessEntry: SampleHarnessEntry {
 private struct CabalActionsHarnessScreen: View {
     let role: String
     @State private var model: CabalActionsModel?
+    @State private var pot = CabalPotModel.preview(.sampleInvested)
     @State private var path: [AnyAppRoute] = []
 
     var body: some View {
@@ -192,12 +193,14 @@ private struct CabalActionsHarnessScreen: View {
             .padding(.top, MonacoTheme.Space.gutter)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .monacoCanvas()
+            .environment(\.cabalPotModel, pot)
             .navigationTitle("QA pot")
             .navigationDestination(for: AnyAppRoute.self) { $0.destination() }
             .task {
                 let created = model ?? CabalActionsModel.preview(Self.sample(role))
                 model = created
                 await created.load()
+                await pot.load()
             }
         }
     }

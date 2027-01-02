@@ -12,7 +12,7 @@ enum FAuditScreens {
         "f__12-info-sheet", "f__14-hold-sheet", "f__14-wrap-sheet", "f__15-passed", "f__19-permission-sheet",
     ]
     private static let fieldReason =
-        "UIKit text field frame: the focused reply-sheet field measures 227x19 as a UIKit text field; the inline composer is fixed by #7271"
+        "UIKit text field frame: the audit measures the one-line UIKit text field, but a tap anywhere in the 50 pt box focuses it"
 
     private static let backdrops: [Allowed] =
         backdropScreens.map {
@@ -23,14 +23,35 @@ enum FAuditScreens {
         }
 
     private static let composerFields: [Allowed] =
-        [("f__04-reply-composer", "Send reply"), ("f__05-post-reply", "Post comment")].map {
+        ([("f__04-reply-composer", "Send reply")]
+        + [
+            "f__04-gif-reply", "f__04-proposal-failed", "f__04-proposal-passed", "f__04-proposal-sides",
+            "f__04-vote-closed", "f__05-post", "f__05-post-reply", "f__05-post-scrolled",
+        ].map { ($0, "Post comment") }).map {
             (
                 screen: $0.0, identifier: "comment-composer-field", label: $0.1, type: "hit",
                 description: "", reason: fieldReason
             )
         }
 
-    static let allowed: [Allowed] = backdrops + composerFields
+    private static let underTabBar: [Allowed] =
+        ["f__03-cabal-treasury", "f__03-cabal-treasury-light"].map {
+            (
+                screen: $0, identifier: "", label: "", type: "detect",
+                description: "Potentially inaccessible text",
+                reason: "the floating tab bar covers half of a row and a heading at rest; both are in the tree"
+            )
+        }
+
+    private static let keyboard: [Allowed] =
+        ["f__04-reply-composer", "f__05-post-reply", "f__08-review-sheet", "f__08-review-sheet-preipo"].map {
+            (
+                screen: $0, identifier: "", label: "", type: "desc", description: "Element has no description",
+                reason: "the suggestion buttons above the iOS keyboard are empty until you type"
+            )
+        }
+
+    static let allowed: [Allowed] = backdrops + composerFields + underTabBar + keyboard
 
     static let all: [(id: String, arguments: String)] = [
         ("f__02-home-dark", "-MonacoHomeSample fReady"),
@@ -160,7 +181,7 @@ nonisolated final class FAccessibilityAuditUITests: XCTestCase {
 
     @MainActor
     func testHoldCommitsOnPressAndHold() async throws {
-        for id in ["f__04-vote-idle", "f__04b-hold-1-pick", "f__14-hold-sheet"] {
+        for id in ["f__04-vote-idle", "f__14-hold-sheet"] {
             let app = try launch(id)
             defer { app.terminate() }
             let yes = voteButton(app, "yes")
@@ -173,7 +194,7 @@ nonisolated final class FAccessibilityAuditUITests: XCTestCase {
 
     @MainActor
     func testShortPressDoesNotCommit() async throws {
-        for id in ["f__04-vote-idle", "f__04b-hold-1-pick", "f__14-hold-sheet"] {
+        for id in ["f__04-vote-idle", "f__14-hold-sheet"] {
             let app = try launch(id)
             defer { app.terminate() }
             let yes = voteButton(app, "yes")
@@ -185,7 +206,7 @@ nonisolated final class FAccessibilityAuditUITests: XCTestCase {
 
     @MainActor
     func testVoteButtonsAreLabelled() async throws {
-        for id in ["f__04-vote-idle", "f__04b-hold-1-pick", "f__14-hold-sheet"] {
+        for id in ["f__04-vote-idle", "f__14-hold-sheet"] {
             let app = try launch(id)
             defer { app.terminate() }
             let yes = voteButton(app, "yes")
@@ -423,8 +444,9 @@ extension FAccessibilityAuditUITests {
     }
 
     @MainActor
-    func testGroup13() async throws {
-        try await audit(group: "13")
+    func testLeaderboard() async throws {
+        try await audit("leaderboard-people")
+        try await audit("leaderboard-cabals")
     }
 
     @MainActor

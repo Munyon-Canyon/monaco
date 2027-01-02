@@ -132,6 +132,7 @@ struct WithdrawAddressField: View {
                     .opacity(0.015)
                     .contentShape(Rectangle())
                     .disabled(!isEnabled)
+                    .accessibilityHidden(!isEnabled)
                     .accessibilityLabel("Paste")
                     .accessibilityIdentifier("withdraw-paste")
                 }

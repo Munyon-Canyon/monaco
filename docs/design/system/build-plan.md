@@ -6,9 +6,9 @@ Start here if you are picking this work up on another machine.
 
 ## Get set up
 
-1. Check out the branch `logan/feat/new-layouts`. It holds the new look, the tab bar, Home and the start of the cabal screen. It includes `logan/feat/design-system`.
+1. Check out the branch `logan/feat/new-layouts`. It holds the new look and every screen below. It includes `logan/feat/design-system`.
 2. Set up the repo as [README.md](https://github.com/Munyon-Canyon/monaco/blob/staging/README.md) says. `.env.keys` and the Privy config are not in git. Get them from Logan.
-3. The newest code commit is unfinished work on step 4, so the app does not compile. The last commit that built and passed its tests is `fcc87cd5a`.
+3. Steps 1 to 13 are built, and the app compiles. Draw any screen with `scripts/qa/sheet.sh`.
 4. Build the pages with `sh designs/build.sh` (Python 3, Node 22, Xcode), or open [`../layouts/layouts.html`](../layouts/layouts.html), a built copy.
 5. Read [README.md](README.md) for the design rules, then [handoff.md](handoff.md) for the state of each step and the traps already met.
 
@@ -30,15 +30,15 @@ Finish, look at and commit each step before the next. [handoff.md](handoff.md) s
 | 2 | Tab bar with the green plus | `fan` | Done. The plus opens the propose flow |
 | 3 | Home | `homefeed` `homefeed2` `newuser` | Done |
 | 4 | A cabal | `portfolio` `chatcards` `cabalabout` `members` `cabalmenu` `invite` `rules` `empty3` | Done |
-| 5 | The proposal | `prop3` `voteword` `passed2` `notpassed` | Done on `logan/feat/layouts-proposal` |
+| 5 | The proposal | `prop3` `voteword` `passed2` `notpassed` | Done |
 | 6 | Propose a trade | `pstock` `pamount2` `why` | Done |
 | 7 | Cabals, leaderboard, joining | `cabalscov` `leaders` `addcabal` `join` `joinlook` `newcabal` | Done. Join takes an invite link, because the API has no codes |
-| 8 | Markets and a stock | `mk3` `results` `nomatch` `stock4` `stockabout` | Done on `logan/feat/layouts-markets` |
-| 9 | Profiles | `profx` `person3` `followers` `race` | Done on `logan/feat/layouts-profile`. No race lines, no chart on another person: the API has no history for other people |
+| 8 | Markets and a stock | `mk3` `results` `nomatch` `stock4` `stockabout` | Done |
+| 9 | Profiles | `profx` `person3` `followers` `race` | Done. No race lines, no chart on another person: the API has no history for other people |
 | 10 | Feed and posts | `homefeed2` `thread` `compose` `peek` `nofeed` | Done, except `compose`: the API cannot create a feed post |
-| 11 | Money | `deposit` `fund` `cashout` `withdraw` `history` `receipt` `moneyfail` | Done on `logan/feat/layouts-money` |
-| 12 | Sign-up | `welcome` `phone` `code` `name` `askpush` | Done on `logan/feat/layouts-signup` |
-| 13 | Notifications, settings, loading, offline | `notifs` `lock` `notifset` `settings2` `loading` `offline` | Done on `logan/feat/layouts-settings-states` |
+| 11 | Money | `deposit` `fund` `cashout` `withdraw` `history` `receipt` `moneyfail` | Done |
+| 12 | Sign-up | `welcome` `phone` `code` `name` `askpush` | Done |
+| 13 | Notifications, settings, loading, offline | `notifs` `lock` `notifset` `settings2` `loading` `offline` | Done |
 
 Steps 6 to 13 can change order. Each needs only steps 1 and 2.
 

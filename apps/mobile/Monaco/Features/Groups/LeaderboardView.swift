@@ -67,7 +67,7 @@ struct LeaderboardView: View {
                 row(me, line: nil, isLast: true)
                     .accessibilityIdentifier("leaderboard-docked")
                     .padding(.vertical, MonacoTheme.Space.s)
-                    .background { MonacoDockBackground().ignoresSafeArea(edges: .bottom) }
+                    .background { MonacoDockFade(height: MonacoTheme.Space.sm) }
             }
         }
         .task(id: model.category) { await model.activate() }

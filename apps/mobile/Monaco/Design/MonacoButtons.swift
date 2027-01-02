@@ -279,19 +279,6 @@ struct SubmitLabel: View {
     }
 }
 
-struct MonacoDockBackground: View {
-    @MonacoReduceTransparency private var reduceTransparency
-
-    @ViewBuilder
-    var body: some View {
-        if reduceTransparency {
-            Rectangle().fill(MonacoTheme.canvas)
-        } else {
-            Rectangle().fill(.bar)
-        }
-    }
-}
-
 struct BottomCTA<Content: View>: View {
     private let caption: String?
     private let content: Content
@@ -323,7 +310,7 @@ struct BottomCTA<Content: View>: View {
         .padding(.horizontal, MonacoTheme.Space.gutter)
         .padding(.top, MonacoTheme.Space.sm)
         .padding(.bottom, MonacoTheme.Space.s)
-        .background { MonacoDockBackground().ignoresSafeArea(edges: .bottom) }
+        .background { MonacoDockFade(height: MonacoTheme.Space.sm) }
     }
 }
 

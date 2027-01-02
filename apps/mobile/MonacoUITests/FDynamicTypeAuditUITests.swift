@@ -185,12 +185,8 @@ nonisolated final class FDynamicTypeAuditUITests: XCTestCase {
             if position > 0 { app.swipeUp() }
             waitForStillLayout(app)
             let viewport = app.windows.firstMatch.frame
-            let tabBar = app.tabBars.firstMatch
-            let tabBarTop =
-                tabBar.exists
-                ? ([tabBar.frame.minY] + tabBar.buttons.allElementsBoundByIndex.map(\.frame.minY)).min()
-                    ?? tabBar.frame.minY
-                : viewport.maxY
+            let tabBar = app.buttons["tab-home"]
+            let tabBarTop = tabBar.exists ? tabBar.frame.minY : viewport.maxY
             let navigationBar = app.navigationBars.firstMatch
             let navigationBarBottom = navigationBar.exists ? navigationBar.frame.maxY : viewport.minY
             do {

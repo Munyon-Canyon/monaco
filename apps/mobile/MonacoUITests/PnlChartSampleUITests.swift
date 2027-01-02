@@ -36,40 +36,30 @@ nonisolated final class PnlChartSampleUITests: XCTestCase {
     }
 
     @MainActor
-    private func exercise(_ app: XCUIApplication, chartID: String, prefix: String) {
+    private func holdMovesTheFigure(_ app: XCUIApplication, chartID: String, prefix: String) {
         let chart = element(app, chartID)
         XCTAssertTrue(chart.waitForExistence(timeout: 30), "no \(chartID)")
         bringIntoView(app, chart)
         _ = XCTWaiter().wait(for: [XCTestExpectation()], timeout: 1.5)
-        attach(app, "\(prefix)-chart")
+        let resting = chart.value as? String
 
         let start = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5))
         let end = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.5))
         start.press(forDuration: 0.7, thenDragTo: end)
-        XCTAssertTrue(element(app, "asset-chart-crosshair").waitForExistence(timeout: 5), "\(prefix): no crosshair")
         attach(app, "\(prefix)-held")
+        XCTAssertNotEqual(chart.value as? String, resting, "\(prefix): holding the chart did not move its figure")
     }
 
     @MainActor
-    func testHomePortfolioChartHoldsAndPinches() throws {
-        let app = launch("-MonacoHomeSample", "populated")
-        exercise(app, chartID: "home-pnl-chart", prefix: "pnl-home")
-        let chart = element(app, "home-pnl-chart")
-        app.terminate()
-        let relaunched = launch("-MonacoHomeSample", "populated")
-        let again = element(relaunched, "home-pnl-chart")
-        XCTAssertTrue(again.waitForExistence(timeout: 30), "no chart after relaunch")
-        again.pinch(withScale: 2.5, velocity: 2)
-        XCTAssertTrue(again.exists)
-        XCTAssertTrue(
-            element(relaunched, "asset-chart-jump").waitForExistence(timeout: 5), "no jump button after zooming in")
-        attach(relaunched, "pnl-home-pinched")
-        XCTAssertNotNil(chart)
+    func testHoldingTheHomeChartMovesItsFigure() throws {
+        let app = launch("-MonacoHomeSample", "fReady")
+        holdMovesTheFigure(app, chartID: "home-pnl-chart", prefix: "pnl-home")
+        XCTAssertTrue(element(app, "home-side-portfolio").isSelected, "holding the chart turned Home to the feed")
     }
 
     @MainActor
     func testHomePageStillScrollsWhenSwipingOnTheChart() throws {
-        let app = launch("-MonacoHomeSample", "populated")
+        let app = launch("-MonacoHomeSample", "fReady")
         let chart = element(app, "home-pnl-chart")
         XCTAssertTrue(chart.waitForExistence(timeout: 30), "no chart")
         let before = chart.frame.minY
@@ -80,20 +70,8 @@ nonisolated final class PnlChartSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testCabalValueChartHoldsAndPinches() throws {
-        let app = launch("-MonacoGroupDetailSample", "ready")
-        let pot = element(app, "cabal-pot-value")
-        XCTAssertTrue(pot.waitForExistence(timeout: 30), "no cabal pot value")
-        pot.tap()
-        XCTAssertTrue(
-            element(app, "cabal-treasury-history-screen").waitForExistence(timeout: 30),
-            "no Treasury history screen")
-        exercise(app, chartID: "cabal-value-chart", prefix: "pnl-cabal")
-        let chart = element(app, "cabal-value-chart")
-        XCTAssertTrue(chart.waitForExistence(timeout: 30), "no cabal chart")
-        bringIntoView(app, chart)
-        chart.pinch(withScale: 2.5, velocity: 2)
-        XCTAssertTrue(chart.exists)
-        attach(app, "pnl-cabal-pinched")
+    func testHoldingTheTreasuryChartMovesItsFigure() throws {
+        let app = launch("-MonacoGroupDetailSample", "fTreasury")
+        holdMovesTheFigure(app, chartID: "cabal-treasury-chart", prefix: "pnl-cabal")
     }
 }

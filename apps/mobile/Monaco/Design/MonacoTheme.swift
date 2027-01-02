@@ -275,7 +275,7 @@ enum MonacoTheme {
         static let caption = Font.monaco(13, relativeTo: .footnote).weight(.medium)
         static let tab = Font.monaco(11, relativeTo: .caption2).weight(.medium)
         static let display = title
-        /// The name on a pushed screen (cabal, stock, proposal).
+        /// The name on a pushed screen (stock, proposal).
         static let title2 = Font.monaco(22, relativeTo: .title2).weight(.bold)
         static let button = headline
         /// Text links, small buttons, chip and segment labels, toast text, a reaction chip's count.

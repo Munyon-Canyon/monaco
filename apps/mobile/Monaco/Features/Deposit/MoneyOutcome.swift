@@ -98,8 +98,7 @@ struct MoneyFailure: View {
                 Button("Try again", action: onRetry)
                     .buttonStyle(.monacoStop)
                     .accessibilityIdentifier("money-failure-retry")
-                Button("Get help") { openURL(SettingsCopy.supportURL) }
-                    .buttonStyle(.monacoText)
+                MonacoQuietAction(title: "Get help") { openURL(SettingsCopy.supportURL) }
                     .accessibilityIdentifier("money-failure-help")
             }
             .padding(.horizontal, MonacoTheme.Space.gutter)

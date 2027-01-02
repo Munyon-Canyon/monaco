@@ -109,9 +109,12 @@ private struct CabalRulesBody: View {
             }
             .contentShape(Rectangle())
             .onTapGesture { if canPropose { binding.wrappedValue.toggle() } }
-            .accessibilityElement(children: .combine)
-            .accessibilityHint(canPropose ? "" : CabalRulesTabCopy.readOnlyHint)
-            .accessibilityIdentifier("cabal-rules-show-sides-toggle")
+            .accessibilityRepresentation {
+                Toggle(row.title, isOn: binding)
+                    .disabled(!canPropose)
+                    .accessibilityHint(canPropose ? "" : CabalRulesTabCopy.readOnlyHint)
+                    .accessibilityIdentifier("cabal-rules-show-sides-toggle")
+            }
         } else {
             CabalRulesRow(title: row.title, isLast: isLast) {
                 Text(row.value)

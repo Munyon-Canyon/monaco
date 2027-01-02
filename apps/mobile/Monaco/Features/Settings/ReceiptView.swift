@@ -112,8 +112,8 @@ private struct ReceiptBody: View {
                 .font(MonacoTheme.Typo.subhead)
                 .foregroundStyle(MonacoTheme.secondaryText)
                 .multilineTextAlignment(.center)
-                .monacoPrivate()
                 .accessibilityIdentifier("account-txn-receipt-status")
+                .monacoPrivate()
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, MonacoTheme.Space.gutter)

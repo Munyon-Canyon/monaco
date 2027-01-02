@@ -23,11 +23,7 @@ struct JoinCabalView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MonacoTheme.Space.l) {
-                Text("Paste your\ninvite link.")
-                    .font(MonacoTheme.Typo.nameplate)
-                    .foregroundStyle(MonacoTheme.primaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
+                MonacoAskTitle("Paste your\ninvite link.")
                 VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
                     field
                     if isRefused {
@@ -39,7 +35,7 @@ struct JoinCabalView: View {
                 }
             }
             .padding(.horizontal, MonacoTheme.Space.gutter)
-            .padding(.top, MonacoTheme.Space.m)
+            .padding(.top, MonacoTheme.Space.xs)
         }
         .scrollDismissesKeyboard(.interactively)
         .monacoCanvas()
