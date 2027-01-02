@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/domain"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
@@ -73,7 +74,7 @@ func TestFlow19PricesStaleKeepsTheLastGoodBoard(t *testing.T) {
 	now := w.now
 	for name, set := range map[string]func(){
 		"older than five minutes": func() { w.price(20*dollar, now.Add(-5*time.Minute-time.Second)) },
-		"missing":                 func() { delete(w.prices, stock) },
+		"missing":                 func() { delete(w.prices, w.asset.ID) },
 	} {
 		set()
 		if err := w.jobs.RunValuation(t.Context()); errs.CodeOf(err) != contract.PricesStale || !errs.IsRetryable(err) {
@@ -85,6 +86,38 @@ func TestFlow19PricesStaleKeepsTheLastGoodBoard(t *testing.T) {
 	w.price(20*dollar, now.Add(-5*time.Minute))
 	must(t, w.jobs.RunValuation(t.Context()))
 	w.requirePoints(stocks, "60000000/60000000/2")
+}
+
+func TestAPotIsNotUndervaluedWhenATokenStandsForSeveralShares(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	ana := w.newUser("ana")
+	pot := w.newCabal("AAAAAAAA", ana)
+	w.fund(pot, ana, 60*dollar, 60*dollar)
+	w.buy(pot, ana, 60*dollar, 3*token)
+	now := w.now
+	w.asset.Multiplier = market.Multiplier{Num: 3, Den: 2}
+	w.asset.NextMultiplier = market.NextMultiplier{Multiplier: market.Multiplier{Num: 3, Den: 1}, At: now}
+	w.price(20*dollar, now)
+	w.valueAt(now.Add(-time.Minute))
+	w.price(10*dollar, now)
+	w.valueAt(now)
+	w.requirePoints(pot, "90000000/60000000/2", "90000000/60000000/2")
+}
+
+func TestAPriceFromBeforeASplitIsNotMultipliedByTheNewShareCount(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	ana := w.newUser("ana")
+	pot := w.newCabal("AAAAAAAA", ana)
+	w.fund(pot, ana, 60*dollar, 60*dollar)
+	w.buy(pot, ana, 60*dollar, 3*token)
+	w.asset.NextMultiplier = market.NextMultiplier{Multiplier: market.Multiplier{Num: 2, Den: 1}, At: w.now}
+	w.price(20*dollar, w.now.Add(-time.Second))
+	if err := w.jobs.RunValuation(t.Context()); errs.CodeOf(err) != contract.PricesStale {
+		t.Fatalf("the run ended with %v", err)
+	}
+	w.requirePoints(pot)
 }
 
 func TestAPotThatSoldAStockDoesNotNeedItsPriceAnyMore(t *testing.T) {

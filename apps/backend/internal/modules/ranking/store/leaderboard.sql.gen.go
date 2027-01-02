@@ -7,6 +7,7 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -26,6 +27,27 @@ func (q *Queries) GetSubjectValue(ctx context.Context, arg GetSubjectValueParams
 	var value string
 	err := row.Scan(&value)
 	return value, err
+}
+
+const hasUnwrittenPoint = `-- name: HasUnwrittenPoint :one
+SELECT EXISTS (
+  SELECT 1 FROM unnest($1::uuid[]) AS c (id)
+  WHERE NOT EXISTS (
+    SELECT 1 FROM value_points p WHERE p.subject_kind = 'cabal' AND p.subject_id = c.id AND p.ts = $2
+  )
+)
+`
+
+type HasUnwrittenPointParams struct {
+	CabalIds []uuid.UUID
+	At       time.Time
+}
+
+func (q *Queries) HasUnwrittenPoint(ctx context.Context, arg HasUnwrittenPointParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasUnwrittenPoint, arg.CabalIds, arg.At)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const listLeaderboard = `-- name: ListLeaderboard :many
@@ -156,6 +178,15 @@ func (q *Queries) ListMembersBoard(ctx context.Context, arg ListMembersBoardPara
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockValuation = `-- name: LockValuation :exec
+SELECT pg_advisory_xact_lock(hashtextextended('ranking.valuation', 0))
+`
+
+func (q *Queries) LockValuation(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockValuation)
+	return err
 }
 
 const refreshLeaderboard = `-- name: RefreshLeaderboard :exec

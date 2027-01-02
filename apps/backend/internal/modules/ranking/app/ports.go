@@ -8,6 +8,7 @@ import (
 
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 )
 
@@ -26,25 +27,12 @@ type Pots interface {
 	Snapshot(ctx context.Context, tx *db.Tx, cabalID uuid.UUID) (Pot, error)
 }
 
-type Price struct {
-	MicrosPerToken ledger.Amount
-	Decimals       int
-	At             time.Time
-}
-
-type Prices interface {
-	Latest(ctx context.Context, q db.Querier, mints []string) (map[string]Price, error)
-}
-
-type CabalPoint struct {
-	CabalID     uuid.UUID
-	Value       ledger.Amount
-	TotalShares ledger.Amount
-	CabalSeq    int64
+type Assets interface {
+	ByMint(ctx context.Context, q db.Querier, mints []string) (map[string]market.Asset, error)
 }
 
 type History interface {
-	Append(ctx context.Context, tx *db.Tx, at time.Time, points []CabalPoint) (written int64, err error)
+	Append(ctx context.Context, tx *db.Tx, at time.Time, points []market.CabalPoint) error
 }
 
 type Ledger interface {

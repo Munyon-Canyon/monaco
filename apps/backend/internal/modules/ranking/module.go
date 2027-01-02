@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/contract"
 	rankinghttp "github.com/monaco/monaco/apps/backend/internal/modules/ranking/http"
@@ -47,7 +48,8 @@ type JobDeps struct {
 	Cabals    app.OpenCabals
 	Pots      app.Pots
 	Ledger    app.Ledger
-	Prices    app.Prices
+	Assets    app.Assets
+	Prices    market.Prices
 	History   app.History
 	Publisher app.Publisher
 	Log       *slog.Logger
@@ -61,8 +63,8 @@ type Jobs struct {
 
 func NewJobs(d JobDeps) Jobs {
 	valuation := app.Valuation{
-		UoW: d.UoW, Cabals: d.Cabals, Pots: d.Pots, Ledger: d.Ledger, Prices: d.Prices, History: d.History,
-		Log: d.Log, Now: d.Now,
+		UoW: d.UoW, Cabals: d.Cabals, Pots: d.Pots, Ledger: d.Ledger, Assets: d.Assets, Prices: d.Prices,
+		History: d.History, Log: d.Log, Now: d.Now,
 	}
 	return Jobs{
 		RunValuation: valuation.RunValuation,

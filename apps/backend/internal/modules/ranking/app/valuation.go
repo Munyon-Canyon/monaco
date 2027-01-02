@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/store"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
@@ -27,7 +28,8 @@ type Valuation struct {
 	Cabals  OpenCabals
 	Pots    Pots
 	Ledger  Ledger
-	Prices  Prices
+	Assets  Assets
+	Prices  market.Prices
 	History History
 	Log     *slog.Logger
 	Now     func() time.Time
@@ -119,7 +121,42 @@ func (v Valuation) readPot(ctx context.Context, cabalID uuid.UUID) (potReading, 
 	return reading, err
 }
 
-func (v Valuation) value(ctx context.Context, now time.Time, pots []potReading) ([]CabalPoint, error) {
+func (v Valuation) value(ctx context.Context, now time.Time, pots []potReading) ([]market.CabalPoint, error) {
+	assets, err := v.Assets.ByMint(ctx, v.UoW, mintsOf(pots))
+	if err != nil {
+		return nil, errs.Wrap(err, "read the held assets")
+	}
+	assetIDs := make([]uuid.UUID, 0, len(assets))
+	for _, asset := range assets {
+		assetIDs = append(assetIDs, asset.ID)
+	}
+	prices, err := v.Prices.Latest(ctx, v.UoW, assetIDs)
+	if err != nil {
+		return nil, errs.Wrap(err, "read prices")
+	}
+	points := make([]market.CabalPoint, 0, len(pots))
+	for _, pot := range pots {
+		value := pot.Cash
+		for _, holding := range pot.Holdings {
+			asset := assets[holding.Mint]
+			price, isPriced := prices[asset.ID]
+			if !isPriced || !isUsable(price, asset, now) {
+				return nil, errs.NewCode(errs.Unavailable, contract.PricesStale, "no fresh price for "+holding.Mint)
+			}
+			worth, err := worthOf(holding.Units, price, asset, now)
+			if err != nil {
+				return nil, err
+			}
+			value = value.Add(worth)
+		}
+		points = append(points, market.CabalPoint{
+			CabalID: pot.cabalID, PotMicros: value.Big(), TotalShares: pot.TotalShares.Big(), CabalSeq: pot.cabalSeq,
+		})
+	}
+	return points, nil
+}
+
+func mintsOf(pots []potReading) []string {
 	var mints []string
 	for _, pot := range pots {
 		for _, holding := range pot.Holdings {
@@ -127,38 +164,23 @@ func (v Valuation) value(ctx context.Context, now time.Time, pots []potReading) 
 		}
 	}
 	slices.Sort(mints)
-	prices, err := v.Prices.Latest(ctx, v.UoW, slices.Compact(mints))
-	if err != nil {
-		return nil, errs.Wrap(err, "read prices")
-	}
-	points := make([]CabalPoint, 0, len(pots))
-	for _, pot := range pots {
-		value := pot.Cash
-		for _, holding := range pot.Holdings {
-			price, isPriced := prices[holding.Mint]
-			if !isPriced || now.Sub(price.At) > maxPriceAge {
-				return nil, errs.NewCode(errs.Unavailable, contract.PricesStale, "no fresh price for "+holding.Mint)
-			}
-			worth, err := worthOf(holding.Units, price)
-			if err != nil {
-				return nil, err
-			}
-			value = value.Add(worth)
-		}
-		points = append(points, CabalPoint{
-			CabalID: pot.cabalID, Value: value, TotalShares: pot.TotalShares, CabalSeq: pot.cabalSeq,
-		})
-	}
-	return points, nil
+	return slices.Compact(mints)
 }
 
-func worthOf(units ledger.Amount, price Price) (ledger.Amount, error) {
-	unitsPerToken := new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(price.Decimals)), nil)
-	worth, err := ledger.MulDiv(units, price.MicrosPerToken, ledger.AmountFromBig(unitsPerToken))
+func isUsable(price market.Price, asset market.Asset, now time.Time) bool {
+	return now.Sub(price.At) <= maxPriceAge && asset.SharesPerToken(price.At) == asset.SharesPerToken(now)
+}
+
+func worthOf(units ledger.Amount, price market.Price, asset market.Asset, now time.Time) (ledger.Amount, error) {
+	sharesPerToken := asset.SharesPerToken(now)
+	microsPerToken := new(big.Int).Mul(price.MicrosPerShare, big.NewInt(sharesPerToken.Num))
+	divisor := new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(asset.Decimals)), nil)
+	divisor.Mul(divisor, big.NewInt(sharesPerToken.Den))
+	worth, err := ledger.MulDiv(units, ledger.AmountFromBig(microsPerToken), ledger.AmountFromBig(divisor))
 	return worth, errs.Wrap(err, "value a holding")
 }
 
-func (v Valuation) save(ctx context.Context, at time.Time, points []CabalPoint) error {
+func (v Valuation) save(ctx context.Context, at time.Time, points []market.CabalPoint) error {
 	if len(points) == 0 {
 		return nil
 	}
@@ -171,12 +193,16 @@ func (v Valuation) save(ctx context.Context, at time.Time, points []CabalPoint) 
 		return err
 	}
 	return v.UoW.Do(ctx, func(tx *db.Tx) error {
-		written, err := v.History.Append(ctx, tx, at, points)
-		if err != nil {
-			return errs.Wrap(err, "append pot values")
+		q := store.New(tx)
+		if err := q.LockValuation(ctx); err != nil {
+			return errs.Wrap(err, "lock the valuation")
 		}
-		if written == 0 {
-			return nil
+		isNew, err := q.HasUnwrittenPoint(ctx, store.HasUnwrittenPointParams{CabalIds: snapshot.CabalIDs, At: at})
+		if err != nil || !isNew {
+			return errs.Wrap(err, "look for this minute's points")
+		}
+		if err := v.History.Append(ctx, tx, at, points); err != nil {
+			return errs.Wrap(err, "append pot values")
 		}
 		_, err = tx.Emit(ctx, event)
 		return err

@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"math/big"
 	"slices"
 	"strconv"
 	"sync"
@@ -16,6 +17,7 @@ import (
 
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/domain"
@@ -35,30 +37,39 @@ type world struct {
 	t         *testing.T
 	uow       *db.UnitOfWork
 	now       time.Time
-	prices    map[string]app.Price
+	prices    map[uuid.UUID]market.Price
 	published *published
 	log       *bytes.Buffer
 	jobs      ranking.Jobs
 	boards    app.Boards
-	assetID   uuid.UUID
+	asset     market.Asset
 }
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
 	w := &world{
-		t: t, uow: db.New(testkit.DB(t)), prices: map[string]app.Price{},
+		t: t, uow: db.New(testkit.DB(t)), prices: map[uuid.UUID]market.Price{},
 		published: &published{}, log: &bytes.Buffer{},
 	}
 	fakes := sqlFakes{w}
 	w.jobs = ranking.NewJobs(ranking.JobDeps{
-		UoW: w.uow, Cabals: fakes, Pots: fakes, Ledger: fakes, Prices: fakes, History: fakes, Publisher: w.published,
-		Log: slog.New(slog.NewJSONHandler(w.log, nil)), Now: func() time.Time { return w.now },
+		UoW:       w.uow,
+		Cabals:    fakes,
+		Pots:      fakes,
+		Ledger:    fakes,
+		Assets:    fakes,
+		Prices:    fakes,
+		History:   fakes,
+		Publisher: w.published,
+		Log:       slog.New(slog.NewJSONHandler(w.log, nil)),
+		Now:       func() time.Time { return w.now },
 	})
 	w.boards = app.Boards{
 		UoW: w.uow, Cabals: fakes, Members: fakes, People: fakes, Blocks: fakes, Follows: fakes,
 	}
 	must(t, w.uow.QueryRow(t.Context(), `SELECT now()`).Scan(&w.now))
-	w.assetID = w.insert(`INSERT INTO assets (symbol, mint, decimals, display_name, issuer_tradable)
+	w.asset = market.Asset{Mint: stock, Decimals: 8, Multiplier: market.Multiplier{Num: 1, Den: 1}}
+	w.asset.ID = w.insert(`INSERT INTO assets (symbol, mint, decimals, display_name, issuer_tradable)
 		VALUES ($1, $1, 8, 'Tesla', true) RETURNING id`, stock)
 	return w
 }
@@ -105,7 +116,7 @@ func (w *world) newCabal(joinCode string, members ...uuid.UUID) uuid.UUID {
 }
 
 func (w *world) price(micros int64, at time.Time) {
-	w.prices[stock] = app.Price{MicrosPerToken: ledger.NewAmount(micros), Decimals: 8, At: at}
+	w.prices[w.asset.ID] = market.Price{MicrosPerShare: big.NewInt(micros), At: at}
 }
 
 func (w *world) openOp(kind, status, asset string, amount, units any, user, cabal, proposal any, side any) uuid.UUID {
@@ -175,7 +186,7 @@ func (w *world) swap(cabal, proposer uuid.UUID, side string, opAmount, opUnits a
 	proposal := w.insert(`INSERT INTO proposals (cabal_id, proposer_id, side, asset_id, amount, quote_out_amount,
 		quoted_at, threshold_votes, voter_count, slippage_bps, max_trade_bps, expires_at)
 		VALUES ($1, $2, $3::trade_side, $4, 1, 1, now(), 1, 1, 100, 10000, now()) RETURNING id`,
-		cabal, proposer, side, w.assetID)
+		cabal, proposer, side, w.asset.ID)
 	pot := ledger.Cabal(cabal)
 	w.post(w.openOp("swap", "confirmed", stock, opAmount, opUnits, nil, cabal, proposal, side), cabal, "swap_fill",
 		entry(pot, ledger.Treasury, usdc, -paid), entry(pot, ledger.External, usdc, paid),
@@ -197,9 +208,9 @@ func (w *world) cashOut(cabal, user uuid.UUID, shares, micros int64) {
 func (w *world) valueAt(at time.Time) {
 	w.t.Helper()
 	w.now = at
-	if price, isPriced := w.prices[stock]; isPriced {
+	if price, isPriced := w.prices[w.asset.ID]; isPriced {
 		price.At = at
-		w.prices[stock] = price
+		w.prices[w.asset.ID] = price
 	}
 	must(w.t, w.jobs.RunValuation(w.t.Context()))
 }
@@ -418,27 +429,28 @@ func (sqlFakes) Snapshot(ctx context.Context, tx *db.Tx, cabalID uuid.UUID) (app
 	return pot, err
 }
 
-func (f sqlFakes) Latest(context.Context, db.Querier, []string) (map[string]app.Price, error) {
+func (f sqlFakes) Latest(context.Context, db.Querier, []uuid.UUID) (map[uuid.UUID]market.Price, error) {
 	return f.w.prices, nil
 }
 
-func (sqlFakes) Append(ctx context.Context, tx *db.Tx, at time.Time, points []app.CabalPoint) (int64, error) {
-	var written int64
+func (f sqlFakes) ByMint(context.Context, db.Querier, []string) (map[string]market.Asset, error) {
+	return map[string]market.Asset{stock: f.w.asset}, nil
+}
+
+func (sqlFakes) Append(ctx context.Context, tx *db.Tx, at time.Time, points []market.CabalPoint) error {
 	for _, p := range points {
-		tag, err := tx.Exec(
+		if _, err := tx.Exec(
 			ctx,
 			`INSERT INTO value_points (subject_kind, subject_id, ts, value, total_shares, cabal_seq)
 			VALUES ('cabal', $1, $2, $3::text::numeric, $4::text::numeric, $5) ON CONFLICT DO NOTHING`,
 			p.CabalID,
 			at,
-			p.Value.String(),
+			p.PotMicros.String(),
 			p.TotalShares.String(),
 			p.CabalSeq,
-		)
-		if err != nil {
-			return 0, err
+		); err != nil {
+			return err
 		}
-		written += tag.RowsAffected()
 	}
-	return written, nil
+	return nil
 }

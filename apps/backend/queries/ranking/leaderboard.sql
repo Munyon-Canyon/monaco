@@ -26,3 +26,14 @@ ORDER BY rank LIMIT @max_rows OFFSET @skip_rows;
 -- name: GetSubjectValue :one
 SELECT value::text AS value FROM leaderboard
 WHERE subject_kind = @subject_kind AND subject_id = @subject_id AND range = 'ALL' AND subject_kind <> 'member';
+
+-- name: LockValuation :exec
+SELECT pg_advisory_xact_lock(hashtextextended('ranking.valuation', 0));
+
+-- name: HasUnwrittenPoint :one
+SELECT EXISTS (
+  SELECT 1 FROM unnest(@cabal_ids::uuid[]) AS c (id)
+  WHERE NOT EXISTS (
+    SELECT 1 FROM value_points p WHERE p.subject_kind = 'cabal' AND p.subject_id = c.id AND p.ts = @at
+  )
+);
