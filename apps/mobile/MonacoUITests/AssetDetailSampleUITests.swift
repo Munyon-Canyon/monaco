@@ -46,8 +46,8 @@ nonisolated final class AssetDetailSampleUITests: XCTestCase {
     @MainActor
     func testEveryScenarioDraws() throws {
         let scenarios = [
-            "open", "loss", "noHolders", "noProposals", "preIpo", "untradable", "paused", "stale", "emptyChart",
-            "chartFailed", "loading", "failed",
+            "open", "loss", "noHolders", "noProposals", "preIpo", "untradable", "paused", "about", "discussionEmpty",
+            "emptyChart", "chartFailed", "loading", "failed",
         ]
         for scenario in scenarios {
             let app = launch(scenario)
@@ -73,8 +73,8 @@ nonisolated final class AssetDetailSampleUITests: XCTestCase {
         XCTAssertTrue(star.isSelected)
         attachScreenshot(app, name: "stock-open-top")
         let buy = app.buttons["asset-detail-propose-buy"]
-        scrollTo(app, buy, "Propose buy")
-        XCTAssertEqual(buy.label, "Propose buy")
+        scrollTo(app, buy, "Buy")
+        XCTAssertEqual(buy.label, "Buy")
         XCTAssertTrue(buy.isEnabled)
         let sell = app.buttons["asset-detail-propose-sell"]
         XCTAssertTrue(sell.exists, "a voting cabal holds this stock")
@@ -84,21 +84,39 @@ nonisolated final class AssetDetailSampleUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheTabsSwitchBetweenDiscussionAndAbout() throws {
+        let app = launch("open")
+        waitForScreen(app, "open")
+        let discussion = anyElement(app, "asset-discussion")
+        XCTAssertTrue(discussion.waitForExistence(timeout: 30), "no Discussion")
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Priya, AC Capital'")).firstMatch
+                .waitForExistence(timeout: 30), "no post")
+
+        anyElement(app, "asset-tab-about").tap()
+
+        XCTAssertTrue(anyElement(app, "asset-about").waitForExistence(timeout: 10), "About never drew")
+        XCTAssertFalse(discussion.exists, "Discussion stayed under About")
+    }
+
+    @MainActor
     func testTheStarAddsAndRemovesTheStock() throws {
-        let app = launch("noProposals")
-        waitForScreen(app, "noProposals")
+        let app = launch("loss")
+        waitForScreen(app, "loss")
         let star = app.buttons["asset-watch-star"]
         XCTAssertTrue(star.waitForExistence(timeout: 30), "no star")
         XCTAssertEqual(star.label, "Add to watchlist")
         XCTAssertFalse(star.isSelected)
 
         star.tap()
-        XCTAssertEqual(star.label, "Remove from watchlist")
+        let removes = app.buttons.matching(NSPredicate(format: "label == 'Remove from watchlist'")).firstMatch
+        XCTAssertTrue(removes.waitForExistence(timeout: 10), "the star did not fill")
         XCTAssertTrue(star.isSelected)
         attachScreenshot(app, name: "stock-starred")
 
         star.tap()
-        XCTAssertEqual(star.label, "Add to watchlist")
+        let adds = app.buttons.matching(NSPredicate(format: "label == 'Add to watchlist'")).firstMatch
+        XCTAssertTrue(adds.waitForExistence(timeout: 10), "the star did not empty")
         XCTAssertFalse(star.isSelected)
     }
 
@@ -125,7 +143,7 @@ nonisolated final class AssetDetailSampleUITests: XCTestCase {
             app.staticTexts["Trading paused right now."].waitForExistence(timeout: 30), "no paused notice")
         let buy = app.buttons["asset-detail-propose-buy"]
         scrollTo(app, buy, "the buy button")
-        XCTAssertEqual(buy.label, "Propose buy")
+        XCTAssertEqual(buy.label, "Buy")
         XCTAssertFalse(buy.isEnabled)
     }
 

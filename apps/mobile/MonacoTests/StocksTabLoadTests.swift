@@ -21,7 +21,7 @@ struct StocksTabLoadTests {
         let window = try Self.window(hosting: StocksTabView(makeModel: { _ in model }))
         defer { TestWindow.close(window) }
 
-        await Self.until { model.preIpo.phase != .idle && model.preIpo.phase != .loading }
+        await Self.until { model.all.phase != .idle && model.all.phase != .loading }
 
         let paths = await transport.sent.map { URLComponents(string: $0.path ?? "")?.path }
         #expect(paths.first == "/v1/assets")
@@ -29,14 +29,14 @@ struct StocksTabLoadTests {
     }
 
     @Test(.timeLimit(.minutes(1)))
-    func theStocksTabShowsStocksAndPreIpoTogether() async throws {
+    func theStocksTabShowsTheTilesAndEveryStock() async throws {
         var apple = Components.Schemas.AssetSummary.googl
         apple.symbol = "AAPLx"
         apple.displayName = "Apple xStock"
         let transport = StubTransport(routes: [
             "/v1/assets?filter=popular&limit=20": [.json(.ok, try Self.json(.init(assets: [apple], nextCursor: nil)))],
-            "/v1/assets?filter=pre_ipo&limit=20": [
-                .json(.ok, try Self.json(.init(assets: [.spaceX], nextCursor: nil)))
+            "/v1/assets?filter=all&limit=20": [
+                .json(.ok, try Self.json(.init(assets: [apple, .googl], nextCursor: nil)))
             ],
             "/v1/assets?filter=movers&limit=10": [.json(.ok, try Self.json(.init(assets: [apple], nextCursor: nil)))],
         ])
@@ -50,12 +50,12 @@ struct StocksTabLoadTests {
         await ProposalTestWindow.until {
             let identifiers = AccessibilityTree.identifiers(in: window)
             return identifiers.contains("markets-stocks-row-AAPLx")
-                && identifiers.contains("markets-preipo-row-tSpaceX")
+                && identifiers.contains("markets-popular-AAPLx")
         }
 
         let identifiers = AccessibilityTree.identifiers(in: window)
         #expect(identifiers.contains("markets-stocks"), "identifiers: \(identifiers)")
-        #expect(identifiers.contains("markets-preipo"), "identifiers: \(identifiers)")
+        #expect(identifiers.contains("markets-mover-AAPLx"), "identifiers: \(identifiers)")
     }
 
     private static func json(_ list: Components.Schemas.AssetList) throws -> String {

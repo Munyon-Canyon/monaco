@@ -12,27 +12,19 @@ struct AssetDetailActions: View {
     var body: some View {
         let layout =
             AssetDetailBuyCTA.layout(canSell: canSell, dynamicTypeSize: dynamicTypeSize) == .stacked
-            ? AnyLayout(VStackLayout(spacing: MonacoTheme.Space.sm))
-            : AnyLayout(HStackLayout(spacing: MonacoTheme.Space.sm))
+            ? AnyLayout(VStackLayout(spacing: MonacoTheme.Space.s))
+            : AnyLayout(HStackLayout(spacing: MonacoTheme.Space.s))
         layout {
             if showsBuy {
-                Button {
-                    propose(.buy)
-                } label: {
-                    Label(AssetDetailBuyCTA.title(tradable: detail.isTradable), systemImage: "arrow.up.right")
-                }
-                .buttonStyle(.monacoPrimary)
-                .disabled(!AssetDetailBuyCTA.canBuy(tradable: detail.isTradable, quotable: detail.isQuotable))
-                .accessibilityIdentifier("asset-detail-propose-buy")
+                Button(AssetDetailBuyCTA.title(tradable: detail.isTradable)) { propose(.buy) }
+                    .buttonStyle(.monacoPrimary)
+                    .disabled(!AssetDetailBuyCTA.canBuy(tradable: detail.isTradable, quotable: detail.isQuotable))
+                    .accessibilityIdentifier("asset-detail-propose-buy")
             }
             if canSell {
-                Button {
-                    propose(.sell)
-                } label: {
-                    Label(AssetDetailBuyCTA.sellTitle, systemImage: "arrow.down.right")
-                }
-                .buttonStyle(.monacoSecondary)
-                .accessibilityIdentifier("asset-detail-propose-sell")
+                Button(AssetDetailBuyCTA.sellTitle) { propose(.sell) }
+                    .buttonStyle(.monacoSecondary)
+                    .accessibilityIdentifier("asset-detail-propose-sell")
             }
         }
         .padding(.horizontal, MonacoTheme.Space.gutter)
@@ -40,10 +32,10 @@ struct AssetDetailActions: View {
 }
 
 enum AssetDetailBuyCTA {
-    static let sellTitle = "Propose sell"
+    static let sellTitle = "Sell"
 
     static func title(tradable: Bool) -> String {
-        tradable ? "Propose buy" : "Unavailable"
+        tradable ? "Buy" : "Unavailable"
     }
 
     static func canBuy(tradable: Bool, quotable: Bool) -> Bool { tradable && quotable }
