@@ -1,19 +1,18 @@
 journey: money/activity
 expect-fail: S1
 
-A settled receipt reads "Settled" instead of "Done". S1.2 checks the status, so it must fail.
+A settled receipt reads "Settled" instead of "Landed in your cash". S1.2 checks the status, so it must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
-diff --git a/packages/mobile-core/Sources/MonacoCore/Treasury/AccountActivityRow.swift b/packages/mobile-core/Sources/MonacoCore/Treasury/AccountActivityRow.swift
-index 6a0b5fba6..3ae67ab53 100644
---- a/packages/mobile-core/Sources/MonacoCore/Treasury/AccountActivityRow.swift
-+++ b/packages/mobile-core/Sources/MonacoCore/Treasury/AccountActivityRow.swift
-@@ -18,7 +18,7 @@ public struct AccountActivityRow: Identifiable, Hashable, Sendable {
-         public var receiptLabel: String {
-             switch self {
-             case .pending: "Pending"
--            case .settled: "Done"
-+            case .settled: "Settled"
-             case .failed: "Not completed"
-             }
-         }
+diff --git a/packages/mobile-core/Sources/MonacoCore/Treasury/ReceiptContent.swift b/packages/mobile-core/Sources/MonacoCore/Treasury/ReceiptContent.swift
+--- a/packages/mobile-core/Sources/MonacoCore/Treasury/ReceiptContent.swift
++++ b/packages/mobile-core/Sources/MonacoCore/Treasury/ReceiptContent.swift
+@@ -90,7 +90,7 @@
+     private static func outcome(_ row: AccountActivityRow, status: Status) -> String {
+         let cabalName = row.cabal?.name ?? "a cabal"
+         return switch (row.kind, status) {
+-        case (.deposit, .completed), (.cashOut, .completed): "Landed in your cash"
++        case (.deposit, .completed), (.cashOut, .completed): "Settled"
+         case (.withdrawal, .completed): "Sent to your wallet"
+         case (.fund, .completed): "Added to \(cabalName)"
+         case (_, .pending): "On its way"

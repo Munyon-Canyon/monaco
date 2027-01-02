@@ -36,7 +36,7 @@ Finish, look at and commit each step before the next. [handoff.md](handoff.md) s
 | 8 | Markets and a stock | `mk3` `results` `nomatch` `stock4` `stockabout` | Done on `logan/feat/layouts-markets` |
 | 9 | Profiles | `profx` `person3` `followers` `race` | Done on `logan/feat/layouts-profile`. No race lines, no chart on another person: the API has no history for other people |
 | 10 | Feed and posts | `homefeed2` `thread` `compose` `peek` `nofeed` | To do |
-| 11 | Money | `deposit` `fund` `cashout` `withdraw` `history` `receipt` `moneyfail` | To do |
+| 11 | Money | `deposit` `fund` `cashout` `withdraw` `history` `receipt` `moneyfail` | Done on `logan/feat/layouts-money` |
 | 12 | Sign-up | `welcome` `phone` `code` `name` `askpush` | Done on `logan/feat/layouts-signup` |
 | 13 | Notifications, settings, loading, offline | `notifs` `lock` `notifset` `settings2` `loading` `offline` | To do |
 

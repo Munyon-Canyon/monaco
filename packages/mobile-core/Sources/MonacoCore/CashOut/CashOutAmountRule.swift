@@ -79,25 +79,16 @@ public enum CashOutAmountRule {
         verdict == .belowMinimum ? "The minimum is \(UsdAmountFormatter.format(micros: minimumMicros))." : nil
     }
 
-    public static func explainer(for verdict: Verdict) -> String {
-        switch verdict {
-        case .sellsWholeSlice:
-            "This cashes out your whole slice. The cash moves to your account balance, and you stay in the cabal with no slice."
-        case .noAmount, .belowMinimum, .overSlice, .ok:
-            "We sell this much of your slice and move the cash to your account balance. You stay in the cabal."
-        }
-    }
-
-    public static func helper(
-        for verdict: Verdict, enteredMicros: Int64, sliceMicros: Int64, minimumMicros: Int64
+    public static func line(
+        for verdict: Verdict, enteredMicros: Int64, sliceMicros: Int64, minimumMicros: Int64, cabalName: String
     ) -> String {
-        let slice = UsdAmountFormatter.format(flooredMicros: sliceMicros)
-        guard verdict == .sellsWholeSlice else { return "Your slice is worth \(slice)" }
-        if sliceMicros - enteredMicros >= wholeCentMicros {
+        if let problem = problem(for: verdict, minimumMicros: minimumMicros) { return problem }
+        if sliceMicros < minimumMicros { return onlyAllMessage }
+        if verdict == .sellsWholeSlice, sliceMicros - enteredMicros >= wholeCentMicros {
             let minimum = UsdAmountFormatter.format(micros: minimumMicros)
             return "That leaves less than \(minimum), so this cashes out all of it"
         }
-        return "We'll cash out your whole slice, \(slice)"
+        return "You have \(CashOutNotice.dollars(sliceMicros)) in \(cabalName)"
     }
 
     private static let wholeCentMicros: Int64 = 10_000
@@ -105,6 +96,6 @@ public enum CashOutAmountRule {
     public static func submitTitle(for verdict: Verdict, enteredMicros: Int64, sliceMicros: Int64) -> String {
         let micros = effectiveMicros(for: verdict, enteredMicros: enteredMicros, sliceMicros: sliceMicros)
         guard micros > 0 else { return "Cash out" }
-        return "Cash out \(UsdAmountFormatter.format(flooredMicros: micros))"
+        return "Cash out \(CashOutNotice.dollars(micros))"
     }
 }

@@ -80,6 +80,11 @@ public final class FundCabalModel {
         }
     }
 
+    public var transferFailed: Bool {
+        if watchedTransferID != nil, case .failed = state { return true }
+        return false
+    }
+
     public var firstFund: Bool {
         if case .settled = state { return isFirstFund }
         return false

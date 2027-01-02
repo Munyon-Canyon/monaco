@@ -7,7 +7,7 @@ public enum FundSourceCopy {
     public static let fallbackName = "this cabal"
 
     public static func cash(micros: Int64) -> String {
-        "Cash \(UsdAmountFormatter.format(flooredMicros: micros))"
+        "\(CashOutNotice.dollars(micros)) cash"
     }
 
     public static func yours(bps: Int32) -> String {

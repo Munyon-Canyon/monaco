@@ -214,8 +214,8 @@ final class AccountActivityModelTests: XCTestCase {
         await sameYear.load()
         await nextYear.load()
 
-        XCTAssertFalse(try XCTUnwrap(sameYear.rows.first).date.hasSuffix(", 2026"))
-        XCTAssertTrue(try XCTUnwrap(nextYear.rows.first).date.hasSuffix(", 2026"))
+        XCTAssertFalse(try XCTUnwrap(sameYear.rows.first).subtitle.hasSuffix(" · 2026"))
+        XCTAssertTrue(try XCTUnwrap(nextYear.rows.first).subtitle.hasSuffix(" · 2026"))
     }
 
     func testThePreviewServesTheSamplePagesByCursor() async throws {
@@ -227,6 +227,20 @@ final class AccountActivityModelTests: XCTestCase {
 
         XCTAssertEqual(model.rows.map(\.id), (Page.sampleFirst.items + Page.sampleSecond.items).map(\.id))
         XCTAssertNil(model.toast)
+    }
+
+    func testAFilteredListPagesPastAPageWithNothingToShow() async throws {
+        let first = Page(items: Page.sampleFirst.items.filter { $0.kind == .deposit }, nextCursor: "a")
+        let second = Page(items: Page.sampleFirst.items.filter { $0.kind == .fund }, nextCursor: "b")
+        let third = Page(items: Page.sampleSecond.items, nextCursor: nil)
+        let (model, _, _) = try make([.page(first), .page(second), .page(third)])
+        await model.load()
+        model.filter = .incoming
+        let shown = model.visibleRows.count
+
+        await model.loadMore()
+
+        XCTAssertGreaterThan(model.visibleRows.count, shown)
     }
 
     func testThePreviewCanBeEmpty() async throws {
