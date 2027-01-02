@@ -40,32 +40,6 @@ nonisolated final class AssetChartSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testPinchPanAndJumpToLatest() throws {
-        let app = launch()
-        let chart = element(app, "asset-detail-chart")
-        XCTAssertTrue(chart.waitForExistence(timeout: 30), "no chart")
-        XCTAssertFalse(app.buttons["asset-chart-jump"].exists, "the jump button shows at the latest bar")
-        attach(app, "chart-initial")
-
-        chart.pinch(withScale: 2.5, velocity: 2)
-        XCTAssertTrue(chart.exists)
-        attach(app, "chart-pinched-in")
-
-        chart.swipeRight()
-        XCTAssertTrue(app.buttons["asset-chart-jump"].waitForExistence(timeout: 10), "no jump button after panning")
-        attach(app, "chart-panned")
-
-        app.buttons["asset-chart-jump"].tap()
-        let gone = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == false"), object: app.buttons["asset-chart-jump"])
-        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 10), .completed, "the jump button stayed")
-        attach(app, "chart-back-at-latest")
-
-        chart.pinch(withScale: 0.4, velocity: -2)
-        attach(app, "chart-pinched-out")
-    }
-
-    @MainActor
     func testAVerticalSwipeOnTheChartScrollsThePage() throws {
         let app = launch()
         let chart = element(app, "asset-detail-chart")
@@ -79,7 +53,7 @@ nonisolated final class AssetChartSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testHoldingShowsTheCrosshairAndTheHeroFollows() throws {
+    func testHoldingTheChartMovesTheHeroPrice() throws {
         let app = launch(holdsSelection: true)
         let chart = element(app, "asset-detail-chart")
         XCTAssertTrue(chart.waitForExistence(timeout: 30), "no chart")
@@ -90,9 +64,8 @@ nonisolated final class AssetChartSampleUITests: XCTestCase {
         let end = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
         start.press(forDuration: 0.6, thenDragTo: end)
 
-        XCTAssertTrue(element(app, "asset-chart-crosshair").waitForExistence(timeout: 5), "no crosshair")
-        XCTAssertNotEqual(price.label, before, "the hero price did not follow the crosshair")
-        attach(app, "chart-crosshair")
+        XCTAssertNotEqual(price.label, before, "the hero price did not follow the finger")
+        attach(app, "chart-held")
     }
 
     @MainActor
@@ -188,19 +161,15 @@ nonisolated final class AssetChartSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testRangeChipsReloadTheChartAndTheChange() throws {
+    func testRangeChipsReloadTheChart() throws {
         let app = launch()
         XCTAssertTrue(element(app, "asset-detail-chart").waitForExistence(timeout: 30), "no chart")
-        for (chip, caption) in [
-            ("1W", "Past week"), ("1M", "Past month"), ("6M", "Past six months"), ("1D", "Past day"),
-        ] {
-            app.buttons["asset-range-\(chip)"].tap()
-            let change = app.staticTexts.matching(identifier: "asset-detail-range-change")
-                .matching(NSPredicate(format: "label CONTAINS %@", caption)).firstMatch
-            _ = change.waitForExistence(timeout: 10)
-            attach(app, "chip-\(chip)")
-            XCTAssertTrue(change.exists, "\(chip): the change chip never read '\(caption)'")
-            XCTAssertTrue(element(app, "asset-detail-chart").waitForExistence(timeout: 10), "\(chip): no chart")
+        for range in ["1W", "1M", "1Y", "All", "1D"] {
+            let chip = app.buttons["asset-range-\(range)"]
+            chip.tap()
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: chip)
+            XCTAssertEqual(XCTWaiter().wait(for: [selected], timeout: 10), .completed, "\(range) is not selected")
+            XCTAssertTrue(element(app, "asset-detail-chart").waitForExistence(timeout: 10), "\(range): no chart")
         }
         attach(app, "range-chips")
     }

@@ -14,7 +14,7 @@ nonisolated final class StocksBrowseJourneyUITests: XCTestCase {
 
         try session.scenario("S1") {
             try session.act(as: "A")
-            StocksBrowseJourney.browseChips(app, recorder: recorder)
+            StocksBrowseJourney.browseFilters(app, recorder: recorder)
             attachScreenshot(of: app, named: "S1-chips")
         }
 

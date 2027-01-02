@@ -8,30 +8,14 @@ extension StocksTabModel {
 
     public var watchlistRows: [WatchlistQuotes.Row] { quotes?.rows ?? [] }
 
-    public var watchlistPreview: [WatchlistQuotes.Row] {
-        Array(watchlistRows.filter { !Self.isPreIpo($0) }.prefix(Self.sectionLimit))
-    }
-
     public var stocksPreview: [MarketAsset] {
         Array(stocks.rows.filter { $0.kind != .preIpo }.prefix(Self.sectionLimit))
     }
 
     public var moverPreview: [MarketAsset] { Array(movers.prefix(Self.sectionLimit)) }
 
-    public var preIpoPreview: [MarketAsset] { Array(preIpo.rows.prefix(Self.sectionLimit)) }
-
     public func subline(for asset: MarketAsset) -> String {
         MarketFacts.subline(facts[asset.symbol], ticker: asset.ticker)
-    }
-
-    private static func isPreIpo(_ row: WatchlistQuotes.Row) -> Bool {
-        if case .quoted(let asset) = row { return asset.kind == .preIpo }
-        return false
-    }
-
-    public var staleMinutes: Int? {
-        guard isStale, let lastLoadedAt else { return nil }
-        return MarketStaleness.minutes(from: lastLoadedAt, to: now())
     }
 
     public func watchlistChanged() async {

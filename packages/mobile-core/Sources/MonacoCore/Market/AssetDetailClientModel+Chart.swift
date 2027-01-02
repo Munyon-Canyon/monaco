@@ -37,6 +37,7 @@ extension AssetDetailClientModel {
             } else {
                 chart = fresh
             }
+            if fresh.range == .oneDay { day = AssetDayFacts(fresh) }
             chartError = nil
             chartPhase = .loaded
         } catch {

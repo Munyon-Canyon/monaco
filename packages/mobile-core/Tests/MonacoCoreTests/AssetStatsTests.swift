@@ -7,36 +7,31 @@ final class AssetStatsTests: XCTestCase {
         marketCapMicros: "5380000000000000000", volume24hMicros: 9_400_000_000_000, openMicros: 211_170_000,
         yearLowMicros: 86_620_000, yearHighMicros: 224_900_000, heldByCabals: 1)
 
-    func testSixCellsInTwoRowsOfThreeAsTheFrameDrawsThem() {
+    func testAboutListsTodayAndSizeAsTheDrawingDoes() {
         XCTAssertEqual(
-            nvidia.topRow.map { "\($0.label) \($0.value)" },
-            ["Market cap $5.38T", "Volume today $9.4M", "Open $211.17"])
-        XCTAssertEqual(
-            nvidia.bottomRow.map { "\($0.label) \($0.value)" },
-            ["52-week low $86.62", "52-week high $224.90", "Held by 1 cabal"])
+            nvidia.today(lastCloseMicros: 211_180_000).map { "\($0.label) \($0.value)" },
+            ["Opened at $211.17", "Last close $211.18", "Traded today $9.4M"])
+        XCTAssertEqual(nvidia.size.map { "\($0.label) \($0.value)" }, ["Market cap $5.38T", "Held by 1 cabal"])
     }
 
-    func testANullCellIsADashThatReadsNotAvailableAndNoCellIsHidden() {
+    func testAFactTheServerDoesNotHaveIsLeftOut() {
         let empty = AssetStats(
             marketCapMicros: nil, volume24hMicros: nil, openMicros: nil, yearLowMicros: nil, yearHighMicros: nil,
             heldByCabals: 0)
 
-        XCTAssertEqual(empty.cells.count, 6)
-        XCTAssertEqual(empty.cells.map(\.value), Array(repeating: "—", count: 6))
-        XCTAssertEqual(empty.cells.map(\.spokenValue), Array(repeating: "not available", count: 6))
-        XCTAssertEqual(empty.cells.map(\.label), nvidia.cells.map(\.label))
+        XCTAssertEqual(empty.today(lastCloseMicros: nil), [])
+        XCTAssertEqual(empty.size, [])
     }
 
-    func testHeldByCountsCabals() {
-        func held(_ count: Int?) -> String {
-            AssetStats(
-                marketCapMicros: nil, volume24hMicros: nil, openMicros: nil, yearLowMicros: nil, yearHighMicros: nil,
-                heldByCabals: count
-            ).bottomRow[2].value
-        }
-        XCTAssertEqual(held(2), "2 cabals")
-        XCTAssertEqual(held(12), "12 cabals")
-        XCTAssertEqual(held(nil), "—")
+    func testThePriceRangeAlwaysHoldsThePriceItMarks() throws {
+        let middle = try XCTUnwrap(AssetPriceRange(lowMicros: 100, highMicros: 300, priceMicros: 150))
+        let above = try XCTUnwrap(AssetPriceRange(lowMicros: 100, highMicros: 300, priceMicros: 400))
+
+        XCTAssertEqual(middle.positionBasisPoints, 2_500)
+        XCTAssertEqual(above.highMicros, 300)
+        XCTAssertEqual(above.positionBasisPoints, 10_000)
+        XCTAssertNil(AssetPriceRange(lowMicros: 100, highMicros: 100, priceMicros: 100))
+        XCTAssertNil(AssetPriceRange(lowMicros: nil, highMicros: 300, priceMicros: 100))
     }
 
     func testMarketCapAbbreviatesToTwoDecimalsAndDropsTrailingZeros() {
@@ -52,14 +47,14 @@ final class AssetStatsTests: XCTestCase {
         let move = try XCTUnwrap(AssetTodayMove(priceMicros: 220_000_000, basisPoints: 418))
 
         XCTAssertEqual(move.changeMicros, 8_820_000)
-        XCTAssertEqual(move.line, "+$8.82 · 4.18% today")
+        XCTAssertEqual(move.line, "+$8.82 · 4.2%")
         XCTAssertFalse(move.isLoss)
     }
 
     func testTodayMoveForALossHasNoPercentSign() throws {
         let move = try XCTUnwrap(AssetTodayMove(priceMicros: 180_000_000, basisPoints: -80))
 
-        XCTAssertEqual(move.line, "−$1.45 · 0.80% today")
+        XCTAssertEqual(move.line, "−$1.45 · 0.8%")
         XCTAssertTrue(move.isLoss)
     }
 
@@ -89,7 +84,7 @@ final class AssetStatsTests: XCTestCase {
     func testTheHeaderReadsForVoiceOver() throws {
         let move = try XCTUnwrap(AssetTodayMove(priceMicros: 220_000_000, basisPoints: 418))
 
-        XCTAssertEqual(move.speech(priceMicros: 220_000_000), "220 dollars, up 8 dollars 82, 4.18 percent today")
+        XCTAssertEqual(move.speech(priceMicros: 220_000_000), "220 dollars, up 8 dollars 82, 4.2 percent today")
     }
 
     func testPositionReturnIsPnlOverCostBasis() {
@@ -109,7 +104,4 @@ final class AssetStatsTests: XCTestCase {
         XCTAssertEqual(label(.stock), "2.5 shares")
         XCTAssertEqual(label(.preIpo), "2.5 tokens")
     }
-}
-
-extension AssetStatsTests {
 }

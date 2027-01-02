@@ -56,8 +56,9 @@ struct MonacoScreen<Content: View>: View {
 }
 
 enum MonacoSearchFieldMetrics {
-    static let minHeight: CGFloat = 44
+    static let minHeight = MonacoTheme.Size.button
     static let iconSize: CGFloat = 18
+    static let clear: CGFloat = 34
 }
 
 struct MonacoSearchField: View {
@@ -90,10 +91,11 @@ struct MonacoSearchField: View {
                 Button {
                     text = ""
                 } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(MonacoTheme.tertiaryText)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                    MonacoDome(size: MonacoSearchFieldMetrics.clear) {
+                        Image(monaco: .close).font(MonacoTheme.Typo.caption.bold())
+                    }
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear search")
