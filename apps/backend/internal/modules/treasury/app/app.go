@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
@@ -17,17 +18,8 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
 )
 
-type CabalStatus struct {
-	IsPaused    bool
-	IsBanned    bool
-	IsWoundDown bool
-}
-
-type Cabals interface {
-	Status(ctx context.Context, q db.Querier, cabalID uuid.UUID) (CabalStatus, error)
-	IsMember(ctx context.Context, q db.Querier, cabalID, userID uuid.UUID) (bool, error)
+type WindDowns interface {
 	WindingDown(ctx context.Context, q db.Querier) ([]uuid.UUID, error)
-	MarkWoundDown(ctx context.Context, tx *db.Tx, cabalID uuid.UUID) error
 }
 
 type Catalog interface {
@@ -57,7 +49,10 @@ type App struct {
 	Cycle     ledger.Cycle
 	Users     identity.People
 	Wallets   identity.Wallets
-	Cabals    Cabals
+	Cabals    cabal.Cabals
+	Members   cabal.Members
+	Lifecycle cabal.Lifecycle
+	WindDowns WindDowns
 	Catalog   Catalog
 	Prices    market.Prices
 	Transfers Transfers

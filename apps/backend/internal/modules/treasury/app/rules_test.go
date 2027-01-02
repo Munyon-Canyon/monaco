@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury"
-	"github.com/monaco/monaco/apps/backend/internal/modules/treasury/app"
 	treasurycontract "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 )
@@ -36,7 +36,7 @@ func TestAReplayAfterTheIdempotencySweepFindsTheFirstFundEvenInAPause(t *testing
 	first := w.requireAccepted(w.call(t.Context(), "ana", "fund", key, body))
 	w.settle()
 	w.forgetReplies()
-	w.status.IsPaused = true
+	w.isPaused = true
 	again := w.requireAccepted(w.call(t.Context(), "ana", "fund", key, body))
 	w.settle()
 	if again.ID != first.ID || w.cash(w.ana) != 300*coin {
@@ -303,8 +303,8 @@ func TestHoldingSeesCashInFlightAndSharesPerCabal(t *testing.T) {
 
 func (w *world) ban() {
 	w.t.Helper()
-	w.status = app.CabalStatus{IsBanned: true}
-	w.do(func(tx *db.Tx) error { return emit(w.t.Context(), tx, cabalBanned{CabalID: w.pot}) })
+	w.status = cabal.WindingDown
+	w.do(func(tx *db.Tx) error { return emit(w.t.Context(), tx, cabal.CabalWasBanned{CabalID: w.pot}) })
 }
 
 func TestABanPaysEveryMemberRefundsWaitingFundsAndClosesTheCabalOnce(t *testing.T) {

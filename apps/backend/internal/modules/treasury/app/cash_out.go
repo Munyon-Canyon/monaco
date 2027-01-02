@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury/domain"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
@@ -77,11 +78,11 @@ func (a App) requireMayCashOut(ctx context.Context, tx *db.Tx, order CashOutOrde
 	if held.Cmp(ledger.AmountFromBig(order.Shares)) < 0 {
 		return insufficientShares()
 	}
-	status, err := a.Cabals.Status(ctx, tx, order.CabalID)
+	isPaused, err := a.Cabals.IsPaused(ctx, tx, order.CabalID)
 	if err != nil {
 		return err
 	}
-	if status.IsPaused {
+	if isPaused {
 		return errs.NewCode(errs.Conflict, contract.CabalPaused, "the cabal is paused")
 	}
 	p, err := a.pot(ctx, tx, order.CabalID)
@@ -94,7 +95,7 @@ func (a App) requireMayCashOut(ctx context.Context, tx *db.Tx, order CashOutOrde
 				return nil
 			}
 		}
-		return errs.NewCode(errs.Unavailable, contract.PriceUnavailable, "a stock in the pot has no live price")
+		return errs.NewCode(errs.Unavailable, market.PriceUnavailable, "a stock in the pot has no live price")
 	}
 	value, err := p.value()
 	if err == nil && !domain.IsWithinOnePercent(value.Big(), order.ExpectedValue) {

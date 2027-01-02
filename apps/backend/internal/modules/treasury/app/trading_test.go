@@ -25,13 +25,6 @@ func (e tradeEnded) EventType() string {
 }
 func (tradeEnded) EventVersion() int32 { return 1 }
 
-type cabalBanned struct {
-	CabalID uuid.UUID `json:"cabal_id"`
-}
-
-func (cabalBanned) EventType() string   { return "cabal.banned" }
-func (cabalBanned) EventVersion() int32 { return 1 }
-
 func (w *world) runTrading(ctx context.Context) error {
 	selling, err := w.book.Reader.List(ctx, w.uow, ledger.OpPage{
 		Kind: ledger.OpCashOut, Statuses: []ledger.OpStatus{ledger.Selling}, Limit: 100,

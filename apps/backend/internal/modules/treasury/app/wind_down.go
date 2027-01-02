@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury/domain"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury/store"
@@ -14,8 +15,8 @@ import (
 )
 
 func (a App) AdvanceWindDown(ctx context.Context, cabalID uuid.UUID) error {
-	status, err := a.Cabals.Status(ctx, a.UoW, cabalID)
-	if err != nil || !status.IsBanned || status.IsWoundDown {
+	group, err := a.Cabals.Cabal(ctx, a.UoW, cabalID)
+	if err != nil || group.Status != cabal.WindingDown {
 		return err
 	}
 	holders, err := a.Reader.Holders(ctx, a.UoW, cabalID)
@@ -93,10 +94,6 @@ func (a App) finishWindDown(ctx context.Context, cabalID uuid.UUID) error {
 		if err := a.Store.LockCabal(ctx, tx, cabalID); err != nil {
 			return err
 		}
-		status, err := a.Cabals.Status(ctx, tx, cabalID)
-		if err != nil || status.IsWoundDown {
-			return err
-		}
 		holders, err := a.Reader.Holders(ctx, tx, cabalID)
 		if err != nil || len(holders) > 0 {
 			return err
@@ -109,6 +106,7 @@ func (a App) finishWindDown(ctx context.Context, cabalID uuid.UUID) error {
 		if err != nil || isTrading {
 			return err
 		}
-		return a.Cabals.MarkWoundDown(ctx, tx, cabalID)
+		_, err = a.Lifecycle.MarkWoundDown(ctx, tx, cabalID)
+		return err
 	})
 }

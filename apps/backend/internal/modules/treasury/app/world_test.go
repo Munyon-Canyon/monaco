@@ -19,6 +19,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	ledgermodule "github.com/monaco/monaco/apps/backend/internal/modules/ledger"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
@@ -56,7 +57,8 @@ type world struct {
 	people         map[string]uuid.UUID
 	standing       identity.Standing
 	outsider       uuid.UUID
-	status         app.CabalStatus
+	status         cabal.Status
+	isPaused       bool
 	price          int64
 	pricedAt       time.Time
 	multiplier     market.Multiplier
@@ -84,7 +86,7 @@ func newWorld(t *testing.T) *world {
 	t.Helper()
 	w := &world{
 		t: t, uow: db.New(testkit.DB(t)), chain: newFakeChain(), price: 200 * coin,
-		people: map[string]uuid.UUID{}, standing: identity.Active,
+		people: map[string]uuid.UUID{}, standing: identity.Active, status: cabal.Active,
 		multiplier: market.Multiplier{Num: 1, Den: 1},
 	}
 	must(t, w.uow.QueryRow(t.Context(), "SELECT now()").Scan(&w.clock))
@@ -111,9 +113,25 @@ func (w *world) restart() {
 	w.book = ledgermodule.New(w.uow, w.chain, w.now)
 	w.module = treasury.New(treasury.Deps{
 		App: app.App{
-			UoW: w.uow, Store: w.book.Store, Reader: w.book.Reader, Cycle: w.book.Cycle, Users: people{w: w},
-			Wallets: wallets{}, Cabals: w, Catalog: w, Prices: w, Transfers: w.chain, Rent: w.chain, USDC: usdc,
-			Log: slog.New(slog.DiscardHandler), Now: w.now,
+			UoW:     w.uow,
+			Store:   w.book.Store,
+			Reader:  w.book.Reader,
+			Cycle:   w.book.Cycle,
+			Users:   people{w: w},
+			Wallets: wallets{},
+			Cabals:  cabals{w: w},
+			Members: cabals{w: w},
+			Lifecycle: cabals{
+				w: w,
+			},
+			WindDowns: cabals{w: w},
+			Catalog:   w,
+			Prices:    w,
+			Transfers: w.chain,
+			Rent:      w.chain,
+			USDC:      usdc,
+			Log:       slog.New(slog.DiscardHandler),
+			Now:       w.now,
 		},
 		Authenticate: func(_ context.Context, token string) (uuid.UUID, error) {
 			if id, isKnown := w.people[token]; isKnown {
@@ -133,33 +151,43 @@ func (p people) Standing(context.Context, db.Querier, uuid.UUID) (identity.Stand
 	return p.w.standing, nil
 }
 
-func (w *world) Status(context.Context, db.Querier, uuid.UUID) (app.CabalStatus, error) {
-	return w.status, nil
+type (
+	cabalReader  = cabal.Cabals
+	memberReader = cabal.Members
+	cabalCloser  = cabal.Lifecycle
+)
+
+type cabals struct {
+	cabalReader
+	memberReader
+	cabalCloser
+	w *world
 }
 
-func (w *world) IsMember(_ context.Context, _ db.Querier, _, userID uuid.UUID) (bool, error) {
-	return userID != w.outsider, nil
+func (c cabals) Cabal(_ context.Context, _ db.Querier, id uuid.UUID) (cabal.Cabal, error) {
+	return cabal.Cabal{ID: id, Status: c.w.status}, nil
 }
 
-func (w *world) WindingDown(context.Context, db.Querier) ([]uuid.UUID, error) {
-	if w.status.IsBanned && !w.status.IsWoundDown {
-		return []uuid.UUID{w.pot}, nil
+func (c cabals) IsPaused(context.Context, db.Querier, uuid.UUID) (bool, error) {
+	return c.w.isPaused, nil
+}
+
+func (c cabals) IsMember(_ context.Context, _ db.Querier, _, userID uuid.UUID) (bool, error) {
+	return userID != c.w.outsider, nil
+}
+
+func (c cabals) WindingDown(context.Context, db.Querier) ([]uuid.UUID, error) {
+	if c.w.status == cabal.WindingDown {
+		return []uuid.UUID{c.w.pot}, nil
 	}
 	return nil, nil
 }
 
-type woundDown struct {
-	CabalID uuid.UUID `json:"cabal_id"`
-}
-
-func (woundDown) EventType() string   { return "cabal.wound_down" }
-func (woundDown) EventVersion() int32 { return 1 }
-
-func (w *world) MarkWoundDown(ctx context.Context, tx *db.Tx, cabalID uuid.UUID) error {
+func (cabals) MarkWoundDown(ctx context.Context, tx *db.Tx, cabalID uuid.UUID) (bool, error) {
 	if !tx.Holds(db.CabalLock, cabalID) {
-		return errs.New(errs.Internal, "a fund can land while the cabal closes")
+		return false, errs.New(errs.Internal, "a fund can land while the cabal closes")
 	}
-	return emit(ctx, tx, woundDown{cabalID})
+	return true, emit(ctx, tx, cabal.CabalWoundDown{CabalID: cabalID})
 }
 
 func (w *world) ByMint(_ context.Context, _ db.Querier, mints []string) (assets []market.Asset, err error) {
@@ -392,7 +420,7 @@ func (w *world) settle() {
 	for range 10 {
 		must(w.t, w.round(w.t.Context()))
 		if w.isWoundDown() {
-			w.status.IsWoundDown = true
+			w.status = cabal.Closed
 		}
 		w.pass()
 	}

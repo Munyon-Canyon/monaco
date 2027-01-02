@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/monaco/monaco/apps/backend/internal/modules/cabal"
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ledger"
 	"github.com/monaco/monaco/apps/backend/internal/modules/market"
@@ -55,6 +56,11 @@ func run(ctx context.Context, log *slog.Logger) error {
 		UoW: uow, Authenticate: people.Authenticate, Users: people.Users, Devices: people.Devices,
 		APNS: unbuilt{}, Log: log, Now: time.Now,
 	})
+	groups := cabal.New(cabal.Deps{
+		UoW: uow, Authenticate: people.Authenticate, People: people.Users, Admins: people.Users, Blocks: people.Blocks,
+		Wallets: people.Wallets, PotWallets: unbuiltCabal{}, Treasury: unbuiltCabal{}, Pictures: unbuilt{},
+		GlobalPause: unbuiltCabal{}, Log: log, Now: time.Now,
+	})
 	pots := treasury.New(treasury.Deps{Authenticate: people.Authenticate, App: app.App{
 		UoW:       uow,
 		Store:     book.Store,
@@ -62,7 +68,10 @@ func run(ctx context.Context, log *slog.Logger) error {
 		Cycle:     book.Cycle,
 		Users:     people.Users,
 		Wallets:   people.Wallets,
-		Cabals:    unbuilt{},
+		Cabals:    groups.Cabals,
+		Members:   groups.Members,
+		Lifecycle: groups.Lifecycle,
+		WindDowns: unbuilt{},
 		Catalog:   unbuilt{},
 		Prices:    stocks.Prices,
 		Transfers: unbuilt{},
@@ -71,7 +80,7 @@ func run(ctx context.Context, log *slog.Logger) error {
 		Log:       log,
 		Now:       time.Now,
 	}})
-	for _, routes := range []map[string]http.Handler{people.Routes, pushes.Routes, pots.Routes} {
+	for _, routes := range []map[string]http.Handler{people.Routes, pushes.Routes, groups.Routes, pots.Routes} {
 		for pattern, handler := range routes {
 			mux.Handle(pattern, handler)
 		}

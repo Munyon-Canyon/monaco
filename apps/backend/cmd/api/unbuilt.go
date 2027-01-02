@@ -36,19 +36,9 @@ func (unbuilt) Send(context.Context, apns.Push) error { return notBuilt("the APN
 
 func (unbuilt) URL(key string) string { return key }
 
-func (unbuilt) Status(context.Context, db.Querier, uuid.UUID) (app.CabalStatus, error) {
-	return app.CabalStatus{}, notBuilt("cabal")
-}
-
-func (unbuilt) IsMember(context.Context, db.Querier, uuid.UUID, uuid.UUID) (bool, error) {
-	return false, notBuilt("cabal")
-}
-
 func (unbuilt) WindingDown(context.Context, db.Querier) ([]uuid.UUID, error) {
-	return nil, notBuilt("cabal")
+	return nil, notBuilt("the list of cabals winding down")
 }
-
-func (unbuilt) MarkWoundDown(context.Context, *db.Tx, uuid.UUID) error { return notBuilt("cabal") }
 
 func (unbuilt) ByMint(context.Context, db.Querier, []string) ([]market.Asset, error) {
 	return nil, notBuilt("the catalog lookup by mint")

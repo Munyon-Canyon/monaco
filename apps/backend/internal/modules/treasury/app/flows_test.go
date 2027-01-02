@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury/app"
@@ -42,11 +43,11 @@ func TestFlow07FundCabalEndsInEveryListedOutcome(t *testing.T) {
 		},
 		"InsufficientFunds": func(w *world) errs.Code { return w.fund("ana", "1000.000001").Code },
 		"CabalPaused": func(w *world) errs.Code {
-			w.status.IsPaused = true
+			w.isPaused = true
 			return w.fund("ana", "5").Code
 		},
 		"CabalBanned": func(w *world) errs.Code {
-			w.status.IsBanned = true
+			w.status = cabal.WindingDown
 			return w.fund("ana", "5").Code
 		},
 		"PotValueZero": func(w *world) errs.Code {
@@ -97,7 +98,7 @@ func TestFlow14CashOutEndsInEveryListedOutcome(t *testing.T) {
 		},
 		"CabalPaused": func(w *world) errs.Code {
 			w.invest(300, 0, 0)
-			w.status.IsPaused = true
+			w.isPaused = true
 			return w.cashOut("ana", stake).Code
 		},
 		"PriceUnavailable": func(w *world) errs.Code {

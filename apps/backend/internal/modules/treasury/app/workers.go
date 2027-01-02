@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
@@ -33,7 +34,7 @@ func (a App) SweepCashOuts(ctx context.Context) error {
 }
 
 func (a App) SweepWindDowns(ctx context.Context) error {
-	cabals, err := a.Cabals.WindingDown(ctx, a.UoW)
+	cabals, err := a.WindDowns.WindingDown(ctx, a.UoW)
 	problems := make([]error, 0, 1+len(cabals))
 	problems = append(problems, err)
 	for _, cabalID := range cabals {
@@ -93,9 +94,7 @@ func (a App) OnCashOutStarted(ctx context.Context, event events.Envelope) error 
 }
 
 func (a App) OnCabalBanned(ctx context.Context, event events.Envelope) error {
-	var banned struct {
-		CabalID uuid.UUID `json:"cabal_id"`
-	}
+	var banned cabal.CabalWasBanned
 	if err := decode(event, &banned); err != nil {
 		return err
 	}

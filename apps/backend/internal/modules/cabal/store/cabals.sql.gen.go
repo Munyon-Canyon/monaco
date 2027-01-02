@@ -178,13 +178,15 @@ func (q *Queries) ListCabals(ctx context.Context, ids []uuid.UUID) ([]ListCabals
 }
 
 const lockCabalRow = `-- name: LockCabalRow :one
-SELECT id, creator_id, status, pause_reasons::text[] AS pause_reasons FROM cabals WHERE id = $1 FOR UPDATE
+SELECT id, creator_id, status, join_mode, voter_mode, pause_reasons::text[] AS pause_reasons FROM cabals WHERE id = $1 FOR NO KEY UPDATE
 `
 
 type LockCabalRowRow struct {
 	ID           uuid.UUID
 	CreatorID    uuid.UUID
 	Status       CabalStatus
+	JoinMode     JoinMode
+	VoterMode    VoterMode
 	PauseReasons []string
 }
 
@@ -195,6 +197,8 @@ func (q *Queries) LockCabalRow(ctx context.Context, id uuid.UUID) (LockCabalRowR
 		&i.ID,
 		&i.CreatorID,
 		&i.Status,
+		&i.JoinMode,
+		&i.VoterMode,
 		&i.PauseReasons,
 	)
 	return i, err
@@ -268,25 +272,20 @@ func (q *Queries) SetCabalPicture(ctx context.Context, arg SetCabalPictureParams
 const updateCabal = `-- name: UpdateCabal :execrows
 UPDATE cabals
 SET
-  name = coalesce($1, name),
-  join_mode = coalesce($2, join_mode),
-  voter_mode = coalesce($3, voter_mode),
-  threshold = coalesce($4, threshold),
-  proposal_expiry_seconds = coalesce($5, proposal_expiry_seconds),
-  slippage_bps = coalesce($6, slippage_bps),
-  max_trade_bps = coalesce($7, max_trade_bps),
+  name = $1, join_mode = $2, voter_mode = $3, threshold = $4,
+  proposal_expiry_seconds = $5, slippage_bps = $6, max_trade_bps = $7,
   updated_at = now()
 WHERE id = $8
 `
 
 type UpdateCabalParams struct {
-	Name                  pgtype.Text
-	JoinMode              NullJoinMode
-	VoterMode             NullVoterMode
-	Threshold             NullVoteThreshold
-	ProposalExpirySeconds pgtype.Int4
-	SlippageBps           pgtype.Int4
-	MaxTradeBps           pgtype.Int4
+	Name                  string
+	JoinMode              JoinMode
+	VoterMode             VoterMode
+	Threshold             VoteThreshold
+	ProposalExpirySeconds int32
+	SlippageBps           int32
+	MaxTradeBps           int32
 	ID                    uuid.UUID
 }
 

@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
@@ -81,13 +82,13 @@ func (a App) sendNewFund(ctx context.Context, op ledger.Op) (ledger.Op, error) {
 }
 
 func notMember() error {
-	return errs.NewCode(errs.Forbidden, contract.NotCabalMember, "only an active member may fund the pot")
+	return errs.NewCode(errs.Forbidden, cabal.NotCabalMember, "only an active member may fund the pot")
 }
 
 func isUnknownCabal(err error) bool { return db.ViolatedConstraint(err) == "money_ops_cabal_id_fkey" }
 
 func (a App) requireMayFund(ctx context.Context, tx *db.Tx, order FundOrder) error {
-	isMember, err := a.Cabals.IsMember(ctx, tx, order.CabalID, order.UserID)
+	isMember, err := a.Members.IsMember(ctx, tx, order.CabalID, order.UserID)
 	if err != nil {
 		return err
 	}
@@ -98,14 +99,18 @@ func (a App) requireMayFund(ctx context.Context, tx *db.Tx, order FundOrder) err
 	if !isMember || standing != identity.Active {
 		return notMember()
 	}
-	status, err := a.Cabals.Status(ctx, tx, order.CabalID)
+	isPaused, err := a.Cabals.IsPaused(ctx, tx, order.CabalID)
+	if err != nil {
+		return err
+	}
+	isBanned, err := a.isBanned(ctx, tx, order.CabalID)
 	switch {
 	case err != nil:
 		return err
-	case status.IsPaused:
+	case isPaused:
 		return errs.NewCode(errs.Conflict, contract.CabalPaused, "the cabal is paused")
-	case status.IsBanned:
-		return errs.NewCode(errs.Conflict, contract.CabalBanned, "the cabal is banned")
+	case isBanned:
+		return errs.NewCode(errs.Conflict, cabal.CabalBanned, "the cabal is banned")
 	}
 	p, err := a.pot(ctx, tx, order.CabalID)
 	if err != nil || p.shares.IsZero() || !p.isPriced() {
@@ -116,6 +121,11 @@ func (a App) requireMayFund(ctx context.Context, tx *db.Tx, order FundOrder) err
 		return errs.NewCode(errs.Conflict, contract.PotValueZero, "the pot has shares outstanding and no value")
 	}
 	return err
+}
+
+func (a App) isBanned(ctx context.Context, q db.Querier, cabalID uuid.UUID) (bool, error) {
+	group, err := a.Cabals.Cabal(ctx, q, cabalID)
+	return group.Status != cabal.Active, err
 }
 
 func (a App) sendFund(ctx context.Context, opID uuid.UUID) error {
@@ -156,12 +166,12 @@ func (a App) AdvanceFund(ctx context.Context, opID uuid.UUID) error {
 		return err
 	}
 	if op.Status == ledger.Created || op.Status == ledger.Signing {
-		cabal, err := a.Cabals.Status(ctx, a.UoW, op.CabalID)
+		isBanned, err := a.isBanned(ctx, a.UoW, op.CabalID)
 		if err != nil {
 			return err
 		}
-		if cabal.IsBanned {
-			return a.releaseFund(ctx, opID, contract.CabalBanned)
+		if isBanned {
+			return a.releaseFund(ctx, opID, cabal.CabalBanned)
 		}
 		return a.sendFund(ctx, opID)
 	}
@@ -225,8 +235,8 @@ type mintPlan struct {
 }
 
 func (a App) planMint(ctx context.Context, tx *db.Tx, fund ledger.Op) (mintPlan, error) {
-	status, err := a.Cabals.Status(ctx, tx, fund.CabalID)
-	if err != nil || status.IsBanned {
+	isBanned, err := a.isBanned(ctx, tx, fund.CabalID)
+	if err != nil || isBanned {
 		return mintPlan{mustRefund: err == nil}, err
 	}
 	p, err := a.pot(ctx, tx, fund.CabalID)
