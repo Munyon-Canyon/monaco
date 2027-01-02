@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Makes sure the throwaway test Postgres answers on localhost:54323, testkit's default. Usage: test-postgres.sh [start|stop]
-# Worktrees share it, so it stays up after a run. `stop` removes it and its in-memory data.
+# Makes sure the throwaway test Postgres answers on localhost:54323, testkit's default.
+# Worktrees share it, so it stays up after a run. Remove it with: docker rm -f mvp-test-postgres
 set -euo pipefail
 
 name=mvp-test-postgres
@@ -12,18 +12,6 @@ answers() {
   [[ -n "$1" && "$1" != monaco-postgres ]] &&
     docker exec "$1" psql -h 127.0.0.1 -U postgres -tAc 'SELECT 1' >/dev/null 2>&1
 }
-
-case "${1:-start}" in
-  start) ;;
-  stop)
-    docker rm -f "$name" >/dev/null
-    exit 0
-    ;;
-  *)
-    echo "usage: test-postgres.sh [start|stop]" >&2
-    exit 2
-    ;;
-esac
 
 if ! docker info >/dev/null 2>&1; then
   echo "error: tests need Postgres. Start Docker, or set MONACO_TEST_DATABASE_URL to a Postgres 16 superuser" >&2

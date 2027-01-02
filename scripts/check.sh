@@ -1,16 +1,10 @@
 #!/usr/bin/env bash
 # The check for a PR into mvp, run before a push (`just check`) and by CI.
 # Builds everything; vets, lints and tests only what changed since the base ref. Slow steps warn and never fail.
-# Usage: check.sh [--base <ref>]   (default origin/mvp)
+# Usage: check.sh [base ref]   (default origin/mvp)
 set -euo pipefail
 
-base=origin/mvp
-if [[ $# -eq 2 && "$1" == --base && -n "$2" ]]; then
-  base="$2"
-elif [[ $# -ne 0 ]]; then
-  echo "usage: check.sh [--base <ref>]" >&2
-  exit 2
-fi
+base="${1:-origin/mvp}"
 
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -26,7 +20,6 @@ total_budget=60
 nogo=internal/platform/lint/nogo/cmd/nogo
 packages=()
 flows=()
-flow_run=""
 names=()
 pids=()
 failed=()
@@ -34,7 +27,7 @@ failed=()
 tmp="$(mktemp -d)"
 set -m
 cleanup() {
-  for pid in ${pids[@]+"${pids[@]}"}; do kill -- "-$pid" 2>/dev/null || true; done
+  for pid in ${pids[@]+"${pids[@]}"}; do kill -INT -- "-$pid" 2>/dev/null || true; done
   rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -62,10 +55,12 @@ finish() {
   done
 }
 
-changed() {
-  git diff --name-only --no-renames --relative "$merge_base" -- "$@"
-  git ls-files --others --exclude-standard -- "$@"
+list_changed() {
+  git -C "$root" -c core.quotePath=false diff --name-only --no-renames "$merge_base" -- &&
+    git -C "$root" -c core.quotePath=false ls-files --others --exclude-standard
 }
+
+touched() { grep -qE "$1" <<<"$changed"; }
 
 prepare() {
   local tools=(./cmd/ciselect ./cmd/monacoctl)
@@ -74,49 +69,48 @@ prepare() {
   go build -o "$root/.bin/" "${tools[@]}"
 }
 
+has_code() { grep -rhvE '^(package .*)?$' --include='*.go' --exclude='*.gen.go' "$1" >/dev/null; }
+
 pick_packages() {
-  local picks pattern run module empty="" without_flow=""
+  local picks pattern run
   picks="$(ciselect --base "$base")"
   echo "selected since $base:"
   [[ -n "$picks" ]] || echo "  nothing, build only"
   while read -r pattern run; do
     [[ -n "$pattern" ]] || continue
-    if [[ "$pattern" == ./internal/modules/* ]]; then
-      module="${pattern%/...}"
-      if ! grep -rhvE '^(package .*)?$' --include='*.go' --exclude='*.gen.go' "$module" >/dev/null; then
+    echo "  $pattern${run:+ (main flow only)}"
+    if [[ -n "$run" ]]; then flows+=("$pattern"); else packages+=("$pattern"); fi
+  done <<<"$picks"
+}
+
+check_main_flows() {
+  local pattern module empty="" without_flow=""
+  for pattern in ${packages[@]+"${packages[@]}"} ${flows[@]+"${flows[@]}"}; do
+    [[ "$pattern" != ./... ]] || pattern='./internal/modules/*'
+    for module in ${pattern%/...}; do
+      [[ "$module" == ./internal/modules/* ]] || continue
+      if ! has_code "$module"; then
         empty+=" ${module##*/}"
-        [[ -z "$run" ]] || continue
       elif ! grep -rq --include='*_test.go' '^func TestFlowMain(' "$module"; then
         without_flow+=" ${module##*/}"
       fi
-    fi
-    if [[ -n "$run" ]]; then
-      flow_run="$run"
-      flows+=("$pattern")
-      echo "  $pattern (main flow only)"
-    else
-      packages+=("$pattern")
-      echo "  $pattern"
-    fi
-  done <<<"$picks"
+    done
+  done
   [[ -z "$empty" ]] || echo "no main flow expected yet, no code in:$empty"
-  if [[ -n "$without_flow" ]]; then
-    echo "error: no TestFlowMain in:$without_flow. Add one to the module's app package" >&2
-    return 1
-  fi
+  [[ -n "$without_flow" ]] || return 0
+  echo "error: no TestFlowMain in:$without_flow. Add one to the module's app package" >&2
+  return 1
 }
 
-generated_hash() { find internal -name '*.gen.go' -print0 | sort -z | xargs -0 shasum; }
-
-# Compares before and after instead of with HEAD, so generated code that is right but not yet committed passes.
 check_generated() {
-  local before
-  before="$(generated_hash)"
-  just gen
-  [[ "$(generated_hash)" != "$before" ]] || return 0
-  echo "the generated Go did not match queries/ and migrations/; just gen has now updated it, commit the result:"
-  git status --short -- internal
-  return 1
+  local file query status=0
+  just gen diff || status=1
+  for file in internal/modules/*/store/*.sql.gen.go; do
+    query="queries/$(cut -d/ -f3 <<<"$file")/$(basename "$file" .gen.go)"
+    [[ -f "$query" ]] || { echo "$file has no $query, delete it"; status=1; }
+  done
+  [[ "$status" -eq 0 ]] || echo "generated Go does not match queries/ and migrations/. Run: just gen"
+  return "$status"
 }
 
 run_tests() {
@@ -125,7 +119,7 @@ run_tests() {
   # go test never caches a shuffled run, so only CI shuffles.
   [[ -z "${CI:-}" ]] || flags+=(-shuffle=on)
   if [[ ${#packages[@]} -gt 0 ]]; then go test "${flags[@]}" "${packages[@]}" || status=1; fi
-  if [[ ${#flows[@]} -gt 0 ]]; then go test "${flags[@]}" -run "$flow_run" "${flows[@]}" || status=1; fi
+  if [[ ${#flows[@]} -gt 0 ]]; then go test "${flags[@]}" -run '^TestFlowMain$' "${flows[@]}" || status=1; fi
   return "$status"
 }
 
@@ -151,20 +145,21 @@ print_summary() {
 }
 
 merge_base="$(git merge-base "$base" HEAD)"
+changed="$(list_changed)"
 start setup "$setup_budget" prepare
 finish
 [[ ${#failed[@]} -eq 0 ]] || exit 1
 pick_packages
-
-# sqlc rewrites Go files, so it runs before anything compiles them.
-if [[ -n "$(changed queries migrations sqlc.yaml)" ]]; then
-  start generated "$setup_budget" check_generated
-  finish
-fi
+check_main_flows
 
 start build "$compile_budget" go build ./...
-if [[ ${#packages[@]} -gt 0 ]]; then
+if [[ ${#flows[@]} -gt 0 ]]; then
+  # Shared code changed: only vet compiles the test files of the packages that use it.
+  start vet "$compile_budget" go vet ./...
+elif [[ ${#packages[@]} -gt 0 ]]; then
   start vet "$compile_budget" go vet "${packages[@]}"
+fi
+if [[ ${#packages[@]} -gt 0 ]]; then
   start lint "$compile_budget" golangci-lint run --allow-parallel-runners "${packages[@]}"
   if [[ -d "$nogo" ]]; then
     start nogo "$compile_budget" nogo "${packages[@]}"
@@ -174,12 +169,17 @@ if [[ ${#packages[@]} -gt 0 ]]; then
 fi
 go_files=()
 while IFS= read -r file; do
-  [[ "$file" == */testdata/* || ! -f "$file" ]] || go_files+=("$file")
-done < <(changed '*.go')
+  [[ "$file" != apps/backend/*.go || "$file" == */testdata/* || ! -f "$root/$file" ]] || go_files+=("${file#apps/backend/}")
+done <<<"$changed"
 [[ ${#go_files[@]} -eq 0 ]] || start comments "$compile_budget" monacoctl lint comments "${go_files[@]}"
-[[ -z "$(changed migrations atlas.hcl)" ]] || start migrations "$compile_budget" just migrate-lint "$base"
-[[ -z "$(git status --porcelain -- migrations)" ]] || echo "atlas lints committed migrations only, commit yours and rerun" >>"$tmp/warnings"
-[[ -z "$(changed api)" ]] || echo "skipped the API spec check: none exists yet"
+if touched '^apps/backend/(queries/|migrations/|sqlc.yaml)|\.gen\.go$|^Justfile$|^scripts/install-tools.sh$'; then
+  start generated "$setup_budget" check_generated
+fi
+if touched '^apps/backend/(migrations/|atlas.hcl)'; then
+  start migrations "$compile_budget" just migrate-lint "$base"
+  [[ -z "$(git status --porcelain -- migrations)" ]] || echo "atlas lints committed migrations only, commit yours and rerun" >>"$tmp/warnings"
+fi
+if touched '^apps/backend/api/'; then echo "skipped the API spec check: none exists yet"; fi
 [[ $((${#packages[@]} + ${#flows[@]})) -eq 0 ]] || start tests "$tests_budget" run_tests
 finish
 

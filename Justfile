@@ -11,7 +11,7 @@ tools:
 
 # The PR check: build everything; vet, lint and test what changed since a base ref
 check base='origin/mvp':
-    ./scripts/check.sh --base {{base}}
+    ./scripts/check.sh {{base}}
 
 [working-directory: 'apps/backend']
 build:
@@ -30,9 +30,9 @@ lint:
 fmt:
     golangci-lint fmt ./...
 
-# Generate Go from queries/<module>/*.sql
+# Generate Go from queries/<module>/*.sql; `just gen diff` only compares
 [working-directory: 'apps/backend']
-gen:
+gen command='generate':
     #!/usr/bin/env bash
     set -euo pipefail
     config="$(mktemp ./.sqlc.XXXXXX)"
@@ -49,7 +49,7 @@ gen:
       echo "no queries yet, nothing to generate"
       exit 0
     fi
-    sqlc generate -f "$config"
+    sqlc {{command}} -f "$config"
 
 # Lint the committed migrations added since a base ref
 migrate-lint base='origin/mvp':
