@@ -21,9 +21,9 @@ import (
 const (
 	MaxAttempts = 8
 
-	retryGrowth      = 3
-	handleWithin     = time.Minute
-	recordDeathAgain = 30 * time.Second
+	retryGrowth  = 3
+	handleWithin = time.Minute
+	tryAgainIn   = 30 * time.Second
 )
 
 type inbox struct {
@@ -58,7 +58,7 @@ func (i inbox) deliver(ctx context.Context, msg jetstream.Msg) error {
 	}
 	var event events.Envelope
 	if err := json.Unmarshal(msg.Data(), &event); err != nil {
-		return errors.Join(errs.Wrap(err, "decode message"), msg.Term())
+		return errors.Join(errs.Wrap(err, "decode message"), msg.NakWithDelay(tryAgainIn))
 	}
 	attempt := int32(min(delivery.NumDelivered, math.MaxInt32))
 	cause := poller.Safely(func() error {
@@ -83,7 +83,7 @@ func (i inbox) deliver(ctx context.Context, msg jetstream.Msg) error {
 	if _, err := sqlc.New(i.UoW).InsertDeadDelivery(ctx, sqlc.InsertDeadDeliveryParams{
 		Consumer: i.consumer.Name, EventID: event.ID, Attempts: attempt, Error: storable(cause),
 	}); err != nil {
-		return errors.Join(errs.Wrap(err, "record dead delivery"), msg.NakWithDelay(recordDeathAgain))
+		return errors.Join(errs.Wrap(err, "record dead delivery"), msg.NakWithDelay(tryAgainIn))
 	}
 	log.ErrorContext(ctx, "delivery is dead")
 	return errs.Wrap(msg.Ack(), "acknowledge dead event")

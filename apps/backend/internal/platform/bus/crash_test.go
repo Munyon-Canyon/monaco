@@ -7,11 +7,23 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/nats-io/nats.go/jetstream"
 
 	"github.com/monaco/monaco/apps/backend/internal/platform/bus"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
 	"github.com/monaco/monaco/apps/backend/internal/platform/faultpoint"
 )
+
+func (w *world) requireMessages(want uint64) {
+	w.t.Helper()
+	js, err := jetstream.New(w.nats)
+	w.must(err)
+	stream, err := js.Stream(w.t.Context(), bus.Stream)
+	w.must(err)
+	if got := stream.CachedInfo().State.Msgs; got != want {
+		w.t.Fatalf("JetStream holds %d messages, want %d", got, want)
+	}
+}
 
 func TestARelayThatCrashesAfterPublishingSendsTheEventOnce(t *testing.T) {
 	t.Parallel()
@@ -29,6 +41,7 @@ func TestARelayThatCrashesAfterPublishingSendsTheEventOnce(t *testing.T) {
 	w.requirePublished(false)
 	w.untilDeliveries("a done 1")
 	w.requirePublished(true)
+	w.requireMessages(1)
 	if len(seen) != 1 || seen[0] != id {
 		t.Fatalf("delivered %v, want %s once", seen, id)
 	}

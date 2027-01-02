@@ -35,10 +35,8 @@ func run(ctx context.Context, log *slog.Logger) error {
 		return fmt.Errorf("open bus: %w", err)
 	}
 	defer conn.Close()
-	jobs, err := backend.Jobs(ctx, conn)
-	if err != nil {
-		return fmt.Errorf("list jobs: %w", err)
-	}
-	poller.Runner{UoW: backend.UoW, Log: log}.Run(ctx, jobs)
+	poller.Runner{UoW: backend.UoW, Log: log}.Run(ctx, func(ctx context.Context) ([]poller.Job, error) {
+		return backend.Jobs(ctx, conn)
+	})
 	return nil
 }

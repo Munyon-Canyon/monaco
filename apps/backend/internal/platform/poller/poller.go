@@ -29,21 +29,25 @@ type Runner struct {
 	Log *slog.Logger
 }
 
-func (r Runner) Run(ctx context.Context, jobs []Job) {
+func (r Runner) Run(ctx context.Context, prepare func(ctx context.Context) ([]Job, error)) {
 	for ctx.Err() == nil {
-		if err := r.lead(ctx, jobs); err != nil && ctx.Err() == nil {
-			r.Log.ErrorContext(ctx, "worker lost its lead", slog.Any("error", err))
+		if err := r.lead(ctx, prepare); err != nil && ctx.Err() == nil {
+			r.Log.ErrorContext(ctx, "worker stopped leading", slog.Any("error", err))
 		}
 		_ = clock.Wait(ctx, checkLeadEvery)
 	}
 }
 
-func (r Runner) lead(ctx context.Context, jobs []Job) error {
+func (r Runner) lead(ctx context.Context, prepare func(ctx context.Context) ([]Job, error)) error {
 	lead, isLeader, err := r.UoW.TryLead(ctx, leaderName)
 	if err != nil || !isLeader {
 		return err
 	}
 	defer lead.Release(ctx)
+	jobs, err := prepare(ctx)
+	if err != nil {
+		return errs.Wrap(err, "prepare jobs")
+	}
 	r.Log.InfoContext(ctx, "worker leads", slog.Int("jobs", len(jobs)))
 	leading, stop := context.WithCancel(ctx)
 	var running sync.WaitGroup

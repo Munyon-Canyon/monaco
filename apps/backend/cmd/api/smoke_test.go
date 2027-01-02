@@ -122,10 +122,12 @@ func newWorld(t *testing.T) *world {
 			Reports: world.outside, PostHog: world.outside,
 		},
 	})
-	jobs, err := backend.Jobs(t.Context(), world.nats)
-	world.must(err)
-	for i := range jobs {
-		jobs[i].Every = 200 * time.Millisecond
+	jobs := func(ctx context.Context) ([]poller.Job, error) {
+		jobs, err := backend.Jobs(ctx, world.nats)
+		for i := range jobs {
+			jobs[i].Every = 200 * time.Millisecond
+		}
+		return jobs, err
 	}
 	ctx, stop := context.WithCancel(t.Context())
 	var worker sync.WaitGroup
