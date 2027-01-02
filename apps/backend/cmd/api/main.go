@@ -13,10 +13,7 @@ import (
 	"time"
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/cabal"
-	"github.com/monaco/monaco/apps/backend/internal/modules/funding"
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity"
-	"github.com/monaco/monaco/apps/backend/internal/modules/ledger"
-	"github.com/monaco/monaco/apps/backend/internal/modules/market"
 	"github.com/monaco/monaco/apps/backend/internal/modules/notify"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 )
@@ -63,14 +60,10 @@ func run(ctx context.Context, log *slog.Logger) error {
 	for pattern, handler := range newRanking(uow, people, cabals, log).Routes {
 		mux.Handle(pattern, handler)
 	}
-	stocks := market.New(market.Deps{UoW: uow, Now: time.Now, Log: log})
-	book := ledger.New(uow, unbuiltFunding{}, time.Now)
-	for pattern, handler := range funding.New(funding.Deps{
-		UoW: uow, Authenticate: people.Authenticate, Ledger: book.Store, Reader: book.Reader,
-		Cycle: book.Cycle, Wallets: people.Wallets, Chain: unbuiltFunding{}, Signer: unbuiltFunding{},
-		Assets: stocks.Assets, Prices: stocks.Prices, Pauses: cabals.Lifecycle, USDC: os.Getenv("USDC_MINT"),
-		WebhookSecret: os.Getenv("SOLANA_WEBHOOK_SECRET"), Log: log, Now: time.Now, Wait: wait,
-	}).Routes {
+	for pattern, handler := range governanceRoutes(uow, people, cabals, log) {
+		mux.Handle(pattern, handler)
+	}
+	for pattern, handler := range fundingRoutes(uow, people, cabals, log) {
 		mux.Handle(pattern, handler)
 	}
 	server := &http.Server{

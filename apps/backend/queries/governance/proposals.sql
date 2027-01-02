@@ -1,23 +1,31 @@
 -- name: InsertProposal :one
 INSERT INTO proposals (
-  cabal_id, proposer_id, side, asset_id, amount, quote_out_amount, quoted_at, threshold_votes, voter_count,
+  id, cabal_id, proposer_id, side, asset_id, amount, quote_out_amount, quoted_at, threshold_votes, voter_count,
   slippage_bps, max_trade_bps, expires_at
 ) VALUES (
-  @cabal_id, @proposer_id, @side, @asset_id, @amount, @quote_out_amount, @quoted_at, @threshold_votes, @voter_count,
-  @slippage_bps, @max_trade_bps, @expires_at
+  md5(@proposer_id::uuid::text || ':' || @request_key::uuid::text)::uuid,
+  @cabal_id, @proposer_id::uuid, @side, @asset_id, @amount, @quote_out_amount, @quoted_at, @threshold_votes,
+  @voter_count, @slippage_bps, @max_trade_bps, now() + make_interval(secs => @expiry_seconds::int)
 )
-RETURNING id, created_at;
+ON CONFLICT (id) DO NOTHING
+RETURNING *;
+
+-- name: GetProposalByRequest :one
+SELECT * FROM proposals WHERE id = md5(@proposer_id::uuid::text || ':' || @request_key::uuid::text)::uuid;
 
 -- name: GetProposal :one
 SELECT * FROM proposals WHERE id = @id;
 
 -- name: LockProposal :one
-SELECT * FROM proposals WHERE id = @id FOR UPDATE;
+SELECT sqlc.embed(proposals), (expires_at <= now())::bool AS is_past_expiry FROM proposals WHERE id = @id FOR UPDATE;
 
 -- name: ListCabalProposals :many
 SELECT * FROM proposals
 WHERE cabal_id = @cabal_id AND (created_at, id) < (@before_created_at::timestamptz, @before_id::uuid)
 ORDER BY created_at DESC, id DESC LIMIT @max_rows;
+
+-- name: ListOpenProposals :many
+SELECT * FROM proposals WHERE cabal_id = @cabal_id AND status = 'open' ORDER BY created_at DESC, id DESC;
 
 -- name: ListOpenProposalIDsByProposer :many
 SELECT id FROM proposals WHERE proposer_id = @proposer_id AND status = 'open' ORDER BY id;

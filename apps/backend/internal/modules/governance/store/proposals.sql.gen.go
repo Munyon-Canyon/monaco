@@ -93,20 +93,57 @@ func (q *Queries) GetProposal(ctx context.Context, id uuid.UUID) (Proposal, erro
 	return i, err
 }
 
+const getProposalByRequest = `-- name: GetProposalByRequest :one
+SELECT id, cabal_id, proposer_id, side, asset_id, amount, quote_out_amount, quoted_at, threshold_votes, voter_count, slippage_bps, max_trade_bps, status, expires_at, closed_at, created_at, updated_at FROM proposals WHERE id = md5($1::uuid::text || ':' || $2::uuid::text)::uuid
+`
+
+type GetProposalByRequestParams struct {
+	ProposerID uuid.UUID
+	RequestKey uuid.UUID
+}
+
+func (q *Queries) GetProposalByRequest(ctx context.Context, arg GetProposalByRequestParams) (Proposal, error) {
+	row := q.db.QueryRow(ctx, getProposalByRequest, arg.ProposerID, arg.RequestKey)
+	var i Proposal
+	err := row.Scan(
+		&i.ID,
+		&i.CabalID,
+		&i.ProposerID,
+		&i.Side,
+		&i.AssetID,
+		&i.Amount,
+		&i.QuoteOutAmount,
+		&i.QuotedAt,
+		&i.ThresholdVotes,
+		&i.VoterCount,
+		&i.SlippageBps,
+		&i.MaxTradeBps,
+		&i.Status,
+		&i.ExpiresAt,
+		&i.ClosedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const insertProposal = `-- name: InsertProposal :one
 INSERT INTO proposals (
-  cabal_id, proposer_id, side, asset_id, amount, quote_out_amount, quoted_at, threshold_votes, voter_count,
+  id, cabal_id, proposer_id, side, asset_id, amount, quote_out_amount, quoted_at, threshold_votes, voter_count,
   slippage_bps, max_trade_bps, expires_at
 ) VALUES (
-  $1, $2, $3, $4, $5, $6, $7, $8, $9,
-  $10, $11, $12
+  md5($1::uuid::text || ':' || $2::uuid::text)::uuid,
+  $3, $1::uuid, $4, $5, $6, $7, $8, $9,
+  $10, $11, $12, now() + make_interval(secs => $13::int)
 )
-RETURNING id, created_at
+ON CONFLICT (id) DO NOTHING
+RETURNING id, cabal_id, proposer_id, side, asset_id, amount, quote_out_amount, quoted_at, threshold_votes, voter_count, slippage_bps, max_trade_bps, status, expires_at, closed_at, created_at, updated_at
 `
 
 type InsertProposalParams struct {
-	CabalID        uuid.UUID
 	ProposerID     uuid.UUID
+	RequestKey     uuid.UUID
+	CabalID        uuid.UUID
 	Side           TradeSide
 	AssetID        uuid.UUID
 	Amount         pgtype.Numeric
@@ -116,18 +153,14 @@ type InsertProposalParams struct {
 	VoterCount     int32
 	SlippageBps    int32
 	MaxTradeBps    int32
-	ExpiresAt      time.Time
+	ExpirySeconds  int32
 }
 
-type InsertProposalRow struct {
-	ID        uuid.UUID
-	CreatedAt time.Time
-}
-
-func (q *Queries) InsertProposal(ctx context.Context, arg InsertProposalParams) (InsertProposalRow, error) {
+func (q *Queries) InsertProposal(ctx context.Context, arg InsertProposalParams) (Proposal, error) {
 	row := q.db.QueryRow(ctx, insertProposal,
-		arg.CabalID,
 		arg.ProposerID,
+		arg.RequestKey,
+		arg.CabalID,
 		arg.Side,
 		arg.AssetID,
 		arg.Amount,
@@ -137,10 +170,28 @@ func (q *Queries) InsertProposal(ctx context.Context, arg InsertProposalParams) 
 		arg.VoterCount,
 		arg.SlippageBps,
 		arg.MaxTradeBps,
-		arg.ExpiresAt,
+		arg.ExpirySeconds,
 	)
-	var i InsertProposalRow
-	err := row.Scan(&i.ID, &i.CreatedAt)
+	var i Proposal
+	err := row.Scan(
+		&i.ID,
+		&i.CabalID,
+		&i.ProposerID,
+		&i.Side,
+		&i.AssetID,
+		&i.Amount,
+		&i.QuoteOutAmount,
+		&i.QuotedAt,
+		&i.ThresholdVotes,
+		&i.VoterCount,
+		&i.SlippageBps,
+		&i.MaxTradeBps,
+		&i.Status,
+		&i.ExpiresAt,
+		&i.ClosedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
 	return i, err
 }
 
@@ -267,31 +318,79 @@ func (q *Queries) ListOpenProposalIDsByProposer(ctx context.Context, proposerID 
 	return items, nil
 }
 
-const lockProposal = `-- name: LockProposal :one
-SELECT id, cabal_id, proposer_id, side, asset_id, amount, quote_out_amount, quoted_at, threshold_votes, voter_count, slippage_bps, max_trade_bps, status, expires_at, closed_at, created_at, updated_at FROM proposals WHERE id = $1 FOR UPDATE
+const listOpenProposals = `-- name: ListOpenProposals :many
+SELECT id, cabal_id, proposer_id, side, asset_id, amount, quote_out_amount, quoted_at, threshold_votes, voter_count, slippage_bps, max_trade_bps, status, expires_at, closed_at, created_at, updated_at FROM proposals WHERE cabal_id = $1 AND status = 'open' ORDER BY created_at DESC, id DESC
 `
 
-func (q *Queries) LockProposal(ctx context.Context, id uuid.UUID) (Proposal, error) {
+func (q *Queries) ListOpenProposals(ctx context.Context, cabalID uuid.UUID) ([]Proposal, error) {
+	rows, err := q.db.Query(ctx, listOpenProposals, cabalID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Proposal
+	for rows.Next() {
+		var i Proposal
+		if err := rows.Scan(
+			&i.ID,
+			&i.CabalID,
+			&i.ProposerID,
+			&i.Side,
+			&i.AssetID,
+			&i.Amount,
+			&i.QuoteOutAmount,
+			&i.QuotedAt,
+			&i.ThresholdVotes,
+			&i.VoterCount,
+			&i.SlippageBps,
+			&i.MaxTradeBps,
+			&i.Status,
+			&i.ExpiresAt,
+			&i.ClosedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockProposal = `-- name: LockProposal :one
+SELECT proposals.id, proposals.cabal_id, proposals.proposer_id, proposals.side, proposals.asset_id, proposals.amount, proposals.quote_out_amount, proposals.quoted_at, proposals.threshold_votes, proposals.voter_count, proposals.slippage_bps, proposals.max_trade_bps, proposals.status, proposals.expires_at, proposals.closed_at, proposals.created_at, proposals.updated_at, (expires_at <= now())::bool AS is_past_expiry FROM proposals WHERE id = $1 FOR UPDATE
+`
+
+type LockProposalRow struct {
+	Proposal     Proposal
+	IsPastExpiry bool
+}
+
+func (q *Queries) LockProposal(ctx context.Context, id uuid.UUID) (LockProposalRow, error) {
 	row := q.db.QueryRow(ctx, lockProposal, id)
-	var i Proposal
+	var i LockProposalRow
 	err := row.Scan(
-		&i.ID,
-		&i.CabalID,
-		&i.ProposerID,
-		&i.Side,
-		&i.AssetID,
-		&i.Amount,
-		&i.QuoteOutAmount,
-		&i.QuotedAt,
-		&i.ThresholdVotes,
-		&i.VoterCount,
-		&i.SlippageBps,
-		&i.MaxTradeBps,
-		&i.Status,
-		&i.ExpiresAt,
-		&i.ClosedAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
+		&i.Proposal.ID,
+		&i.Proposal.CabalID,
+		&i.Proposal.ProposerID,
+		&i.Proposal.Side,
+		&i.Proposal.AssetID,
+		&i.Proposal.Amount,
+		&i.Proposal.QuoteOutAmount,
+		&i.Proposal.QuotedAt,
+		&i.Proposal.ThresholdVotes,
+		&i.Proposal.VoterCount,
+		&i.Proposal.SlippageBps,
+		&i.Proposal.MaxTradeBps,
+		&i.Proposal.Status,
+		&i.Proposal.ExpiresAt,
+		&i.Proposal.ClosedAt,
+		&i.Proposal.CreatedAt,
+		&i.Proposal.UpdatedAt,
+		&i.IsPastExpiry,
 	)
 	return i, err
 }
