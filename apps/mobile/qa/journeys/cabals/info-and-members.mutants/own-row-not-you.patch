@@ -1,18 +1,18 @@
 journey: cabals/info-and-members
 expect-fail: S1
 
-The member list calls the creator Owner. S1.2 expects the creator's row to read Creator, so S1 must fail.
+The member list shows the viewer's own name. S1.2 expects A's row to read "You", so S1 must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
 diff --git a/packages/mobile-core/Sources/MonacoCore/Cabals/CabalMemberCopy.swift b/packages/mobile-core/Sources/MonacoCore/Cabals/CabalMemberCopy.swift
 --- a/packages/mobile-core/Sources/MonacoCore/Cabals/CabalMemberCopy.swift
 +++ b/packages/mobile-core/Sources/MonacoCore/Cabals/CabalMemberCopy.swift
-@@ -38,7 +38,7 @@
+@@ -33,7 +33,7 @@
+ 
+     public static func name(_ row: Components.Schemas.CabalMemberRow, viewerID: String?) -> String {
+         let shown = row.displayName.isEmpty ? (row.handle.map { "@\($0)" } ?? "Someone") : row.displayName
+-        return row.userId == viewerID ? "You" : shown
++        return shown
+     }
  
      public static func roleWord(_ row: Components.Schemas.CabalMemberRow) -> String? {
-         switch row.role {
--        case .creator: "Creator"
-+        case .creator: "Owner"
-         case .admin: "Admin"
-         case .member: nil
-         }

@@ -19,7 +19,7 @@ enum DemoStoryJourney {
     }
 
     static func tapAction(_ app: XCUIApplication, _ identifier: String, run: String, step: String) {
-        app.openCabal(named: cabal(run: run))
+        app.openCabal(named: cabal(run: run), tab: "portfolio", step: step)
         let action = app.buttons[identifier]
         app.scrollIntoReach(action)
         XCTAssertTrue(action.waitForExistence(timeout: formTimeout), "\(step): no \(identifier) on the cabal screen")
@@ -87,12 +87,16 @@ enum DemoStoryJourney {
 
     static func fundThePot(_ app: XCUIApplication, run: String, recorder: JourneyRecorder) {
         recorder.step("S2.1", "open the cabal") {
-            app.openCabal(named: cabal(run: run))
+            app.openCabal(named: cabal(run: run), tab: "portfolio", step: "S2.1")
         }
 
         recorder.step("S2.2", "open Fund this cabal") {
-            MoneyFundCabalJourney.openFund(app, step: "S2.2")
-            XCTAssertTrue(app.element("amount-keypad-screen").exists, "S2.2: no amount keypad")
+            let fund = app.buttons["cabal-empty-fund"]
+            app.scrollIntoReach(fund)
+            XCTAssertTrue(fund.waitForExistence(timeout: 15), "S2.2: no Fund on the setup list")
+            fund.tap()
+            XCTAssertTrue(
+                app.element("amount-keypad-screen").waitForExistence(timeout: 15), "S2.2: no amount keypad")
         }
 
         recorder.step("S2.3", "fund $1 into the pot") {

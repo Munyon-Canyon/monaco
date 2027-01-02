@@ -51,7 +51,7 @@ Beat 6.
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
 | S2.1 | B | tap, type, then tap | `openCabal(named:)` | `QA story {QA.run}` | `cabal-header-name` reads `QA story {QA.run}` within 15 s (old app: Cabals list row; screens.md Cabal screen) |
-| S2.2 | B | tap | `cabal-action-fund` | | `amount-keypad-screen` shows within 15 s (beat 6 "Fund the pot"; screens.md Fund this cabal) |
+| S2.2 | B | tap | `cabal-empty-fund` | | `amount-keypad-screen` shows within 15 s (beat 6 "Fund the pot"; screens.md Fund this cabal) |
 | S2.3 | B | type, tap, then tap | `amount-keypad-1`, `amount-keypad-action`, then `amount-keypad-close` | `1` | `amount-keypad-settled` reads "$1 to QA story {QA.run}" within 120 s and the line reads "Added just now" (#6576) (screens.md Fund this cabal) |
 
 ### S3 Browse stocks and Pre-IPO

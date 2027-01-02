@@ -264,7 +264,7 @@ enum GovernanceProposeBuyJourney {
 
 extension GovernanceProposeBuyJourney {
     static func fund(_ app: XCUIApplication, cabal: String, dollars: Int, step: String) {
-        app.openCabal(named: cabal)
+        app.openCabal(named: cabal, tab: "portfolio", step: step)
         MoneyFundCabalJourney.fundOnKeypad(
             app, cabalName: cabal, dollars: "\(dollars)", recorder: MoneyFundCabalJourney.recorder())
     }
@@ -293,6 +293,7 @@ extension GovernanceProposeBuyJourney {
 
     static func seeTheTrade(_ app: XCUIApplication, cabal: String, recorder: JourneyRecorder) {
         recorder.step("S4.1", "Treasury shows GOOGL and cash") {
+            app.popToRoot()
             app.openCabal(named: cabal, tab: "portfolio", step: "S4.1")
             let holding = app.element("cabal-holding-GOOGL")
             app.scrollIntoReach(holding)
@@ -323,7 +324,7 @@ extension GovernanceProposeBuyJourney {
     }
 
     static func cashOutAll(_ app: XCUIApplication, cabal: String, step: String) {
-        app.openCabal(named: cabal)
+        app.openCabal(named: cabal, tab: "portfolio", step: step)
         let action = app.buttons["cabal-treasury-cash-out"]
         app.scrollIntoReach(action)
         XCTAssertTrue(action.waitForExistence(timeout: screenTimeout), "\(step): no Cash out action")
