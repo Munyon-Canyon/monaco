@@ -44,6 +44,14 @@ enum FAuditScreens {
             )
         }
 
+    private static let inviteLanding: [Allowed] = [
+        (
+            screen: "f__18-invite-landing", identifier: "", label: "", type: "detect",
+            description: "Potentially inaccessible text",
+            reason: "the audit names no element; every line of text on the screen is in the tree"
+        )
+    ]
+
     private static let keyboard: [Allowed] =
         ["f__04-reply-composer", "f__05-post-reply", "f__08-review-sheet", "f__08-review-sheet-preipo"].map {
             (
@@ -52,7 +60,7 @@ enum FAuditScreens {
             )
         }
 
-    static let allowed: [Allowed] = backdrops + composerFields + underTabBar + keyboard
+    static let allowed: [Allowed] = backdrops + composerFields + underTabBar + keyboard + inviteLanding
 
     static let all: [(id: String, arguments: String)] = [
         ("f__02-home-dark", "-MonacoHomeSample fReady"),

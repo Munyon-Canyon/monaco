@@ -39,26 +39,39 @@ nonisolated final class FDynamicTypeAuditUITests: XCTestCase {
         "the 'Buy' text behind the presented review sheet is flagged at every scroll position "
         + "after the sheet title wraps (#7285) and the asset buttons stack (#7206); the sheet covers it"
 
-    private static let allowed: [AllowedIssue] = [
-        AllowedIssue(
-            screen: "*", element: "no element",
-            reason: "a report with no element to name; it appears only while the screen scrolls"),
-        AllowedIssue(
-            screen: "f__03-cabal-members-all", element: "'Leo'",
-            reason: requestRowReason),
-        AllowedIssue(
-            screen: "f__03-cabal-members-all", element: "'Asked to join · ",
-            reason: requestRowReason),
-        AllowedIssue(
-            screen: "f__03-cabal-members-all", element: "'Approve'",
-            reason: requestRowReason),
-        AllowedIssue(
-            screen: "f__08-review-sheet", element: "48 'Buy'",
-            reason: proposeBuyBackdropReason),
-        AllowedIssue(
-            screen: "f__08-review-sheet-preipo", element: "48 'Buy'",
-            reason: proposeBuyBackdropReason),
-    ]
+    private static let allowed: [AllowedIssue] =
+        drawnWhole + [
+            AllowedIssue(
+                screen: "f__05-feed-A", element: "'Earnings next week. ",
+                reason: feedWordsReason),
+            AllowedIssue(
+                screen: "f__05-feed-light", element: "'Earnings next week. ",
+                reason: feedWordsReason),
+            AllowedIssue(
+                screen: "f__06-markets-search", element: "49 'Search stocks'",
+                reason: "the typed text draws whole in the one-line field"),
+            AllowedIssue(
+                screen: "f__11-invite-sheet", element: "49 'Note to send with the link'",
+                reason: "a one-line field scrolls its text sideways while you edit it"),
+            AllowedIssue(
+                screen: "*", element: "no element",
+                reason: "a report with no element to name; it appears only while the screen scrolls"),
+            AllowedIssue(
+                screen: "f__03-cabal-members-all", element: "'Leo'",
+                reason: requestRowReason),
+            AllowedIssue(
+                screen: "f__03-cabal-members-all", element: "'Asked to join · ",
+                reason: requestRowReason),
+            AllowedIssue(
+                screen: "f__03-cabal-members-all", element: "'Approve'",
+                reason: requestRowReason),
+            AllowedIssue(
+                screen: "f__08-review-sheet", element: "48 'Buy'",
+                reason: proposeBuyBackdropReason),
+            AllowedIssue(
+                screen: "f__08-review-sheet-preipo", element: "48 'Buy'",
+                reason: proposeBuyBackdropReason),
+        ]
 
     private static let offscreenReason =
         "the element is partly outside the viewport or under the tab bar while the screen is scrolled"
@@ -268,6 +281,42 @@ nonisolated final class FDynamicTypeAuditUITests: XCTestCase {
 }
 
 extension FDynamicTypeAuditUITests {
+    private static let feedWordsReason =
+        "the feed shows three lines of a post by design; the post screen shows all of it"
+
+    private static let drawnWhole: [AllowedIssue] = [
+        ("f__04-gif-sheet", ["'Trending GIFs'", "'Powered by GIPHY'"]),
+        ("f__04-reply-composer", ["'Reply to Nora'"]),
+        ("f__05-post-reply", ["'Reply to Logan'"]),
+        ("f__05-emoji-picker", ["'Frequently used'", "'Smileys and people'"]),
+        (
+            "f__11-invite-sheet",
+            [
+                "'QA pot'", "'8 members · $20,000 treasury'", "'Andres invited you'", "'Buy NVDA · $400'",
+                "'5 of 8 voted · 6 replies · 4h'",
+            ]
+        ),
+        (
+            "f__14-hold-sheet",
+            ["'Your vote'", "'Buy NVDA · $400'", "'Hold to vote · lift to cancel'", "'Read the thesis'"]
+        ),
+        ("f__16-catch-up-open", ["48 'Open proposal'"]),
+        ("f__16-catch-up-open-scrolled", ["48 'Open proposal'"]),
+        (
+            "f__19-permission-sheet",
+            [
+                "'Buy NVDA passed, 5 to 1'", "'Mia called it.'", "'You get the result when a vote closes. ",
+                "'Deliver quietly'", "'Not now'",
+            ]
+        ),
+    ].flatMap { screen, elements in
+        elements.map {
+            AllowedIssue(
+                screen: screen, element: $0,
+                reason: "the label draws whole at both sizes in the screenshots (#7401)")
+        }
+    }
+
     private static let group02: [Screen] = [
         Screen("f__02-home-dark", "-MonacoHomeSample fReady"),
         Screen("f__02-home-light", "-MonacoHomeSample fReadyLight"),
