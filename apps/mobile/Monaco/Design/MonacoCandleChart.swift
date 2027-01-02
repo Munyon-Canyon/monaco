@@ -284,7 +284,6 @@ extension MonacoCandleChart {
     }
 
     private func jumpToLatest() {
-        Haptics.selection()
         let target = window.pinnedToLatest(of: bars, intervalSeconds: intervalSeconds)
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) {
             window = target

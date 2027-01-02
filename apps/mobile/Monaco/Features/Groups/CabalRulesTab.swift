@@ -108,7 +108,11 @@ private struct CabalRulesBody: View {
                     .disabled(!canPropose)
             }
             .contentShape(Rectangle())
-            .onTapGesture { if canPropose { binding.wrappedValue.toggle() } }
+            .onTapGesture {
+                guard canPropose else { return }
+                Haptics.selection()
+                binding.wrappedValue.toggle()
+            }
             .accessibilityRepresentation {
                 Toggle(row.title, isOn: binding)
                     .disabled(!canPropose)

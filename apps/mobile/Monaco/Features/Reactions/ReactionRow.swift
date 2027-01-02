@@ -58,7 +58,12 @@ struct ReactionRow<Trailing: View>: View {
             chipLine
                 .frame(minHeight: MonacoTheme.ReactionChipMetrics.tapSize)
                 .contentShape(Rectangle())
-                .highPriorityGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in openTray() })
+                .highPriorityGesture(
+                    LongPressGesture(minimumDuration: 0.4).onEnded { _ in
+                        Haptics.selection()
+                        openTray()
+                    }
+                )
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("reaction-row-\(target.key)")
                 .accessibilityAction(named: CommentsCopy.react) { openTray() }

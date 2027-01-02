@@ -58,7 +58,7 @@ struct RepoRulesTests {
 enum PressHapticRule {
     static let silentStyle = #"\.buttonStyle\((\.plain|\.borderless|PlainButtonStyle\(\)|BorderlessButtonStyle\(\))\)"#
     static let styleDeclaration = #"^\s*(private |fileprivate )?struct \w+: ButtonStyle \{"#
-    static let hapticMarks = ["monacoPressFeedback(", "MonacoButtonChrome(", ".makeBody(configuration:"]
+    static let hapticMarks = ["monacoPressFeedback(", "MonacoButtonChrome(", "ButtonStyle().makeBody(configuration:"]
 
     static func violations(in source: String) -> [Int] {
         let lines = source.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)

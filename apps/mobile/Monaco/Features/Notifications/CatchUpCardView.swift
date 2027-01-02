@@ -141,6 +141,7 @@ struct CatchUpCardView: View {
                     return
                 }
                 drag = 0
+                Haptics.tap()
                 act(width > 0 ? .clear : .keep)
             }
     }

@@ -28,9 +28,11 @@ extension View {
 struct MonacoPlainButtonStyle: ButtonStyle {
     var feedback: SensoryFeedback? = .impact(weight: .light)
 
+    @Environment(\.isEnabled) private var isEnabled
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .opacity(configuration.isPressed ? 0.75 : 1)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.5)
             .monacoPressFeedback(configuration.isPressed, feedback)
     }
 }
