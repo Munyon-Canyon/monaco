@@ -49,8 +49,6 @@ public final class StocksTabModel {
     public private(set) var failureTick = 0
     public private(set) var isLoadingMore = false
     public private(set) var browse: Browse = .all
-    public private(set) var lastLoadedAt: Date?
-    public private(set) var isStale = false
     public internal(set) var facts: [String: MarketFact] = [:]
     public internal(set) var movers: [MarketAsset] = []
     public private(set) var isMarkets = false
@@ -114,13 +112,22 @@ public final class StocksTabModel {
         async let moving: Void = loadMovers()
         _ = await (listed, watched, known, moving)
     }
+    public func loadPicker() async {
+        async let listed: Void = load()
+        async let popular: Void = loadPopular()
+        async let moving: Void = loadMovers()
+        _ = await (listed, popular, moving)
+    }
+    private func loadPopular() async {
+        guard let page = try? await page(.stocks, cursor: nil) else { return }
+        stocks = .init(rows: page.assets, phase: .loaded)
+    }
     public func show(_ next: Browse) async {
         browse = next
         guard !isSearching else { return }
         searchTask?.cancel()
         searchTask = nil
-        isStale = false
-        if !isMarkets { await load() }
+        if !isMarkets || (next == .preIpo && preIpo.phase != .loaded) { await load() }
     }
     public func loadMore() async {
         await loadMore(activeSection)
@@ -164,10 +171,9 @@ public final class StocksTabModel {
             let page = try await page(section, cursor: nil)
             guard issued == generation else { return }
             self[section] = .init(rows: page.assets, phase: .loaded, nextCursor: page.nextCursor, cursors: [nil])
-            settle(section)
         } catch {
             guard issued == generation else { return }
-            note(APIError(error), section: section, empty: self[section].rows.isEmpty, refreshing: true)
+            note(APIError(error), section: section, empty: self[section].rows.isEmpty)
         }
     }
     private func refresh(_ section: Section?, issued: Int) async {
@@ -181,10 +187,9 @@ public final class StocksTabModel {
             self[section].nextCursor = pages.last?.nextCursor
             self[section].cursors = cursors
             self[section].phase = .loaded
-            settle(section)
         } catch {
             guard issued == generation else { return }
-            note(APIError(error), section: section, empty: self[section].rows.isEmpty, refreshing: true)
+            note(APIError(error), section: section, empty: self[section].rows.isEmpty)
         }
     }
     private func page(_ section: Section?, cursor: String?) async throws -> MarketAssetPage {
@@ -202,10 +207,7 @@ public final class StocksTabModel {
         }
         return MarketMapping.page(list, now: now())
     }
-    private var browsedSection: Section {
-        if isMarkets { return .preIpo }
-        return browse == .preIpo ? .preIpo : .all
-    }
+    private var browsedSection: Section { browse == .preIpo ? .preIpo : .all }
     private var activeSection: Section { isSearching ? .search : browsedSection }
     private subscript(section: Section?) -> SectionState {
         get {
@@ -227,18 +229,11 @@ public final class StocksTabModel {
             }
         }
     }
-    private func note(_ error: APIError, section: Section?, empty: Bool, refreshing: Bool = false) {
+    private func note(_ error: APIError, section: Section?, empty: Bool) {
         lastError = error
         if !empty, !BackgroundRefresh.isActive { failureTick += 1 }
         self[section].phase = empty ? .failed(error) : .loaded
-        if refreshing, !empty, section == currentSection { isStale = true }
     }
-    private func settle(_ section: Section?) {
-        guard section == currentSection else { return }
-        lastLoadedAt = now()
-        isStale = false
-    }
-    private var currentSection: Section { activeSection }
     func loadQuotes() async { await quotes?.load() }
     func loadMissingQuotes() async { await quotes?.loadMissing() }
     private static func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -256,7 +251,6 @@ extension StocksTabModel {
     }
     public func setQuery(_ text: String) {
         query = text
-        isStale = false
         searchTask?.cancel()
         generation += 1
         let issued = generation

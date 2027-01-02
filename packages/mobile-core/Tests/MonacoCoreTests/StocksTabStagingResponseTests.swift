@@ -23,7 +23,7 @@ final class StocksTabStagingResponseTests: XCTestCase {
         XCTAssertNotNil(model.nextCursor)
     }
 
-    func testMarketsShowsStagingStocksWithPreIpoAndMovers() async throws {
+    func testMarketsShowsEveryStagingStockWithPopularAndMovers() async throws {
         let transport = FixtureTransport()
         let watchlist = WatchlistModel(userID: "u1", store: InMemoryWatchlistStore(["u1": []]))
         let model = StocksTabModel(
@@ -31,9 +31,8 @@ final class StocksTabStagingResponseTests: XCTestCase {
 
         await model.loadMarkets()
 
-        XCTAssertEqual(model.preIpo.phase, .loaded)
-        XCTAssertEqual(model.preIpo.rows.count, 11)
-        XCTAssertEqual(model.preIpoPreview.count, StocksTabModel.sectionLimit)
+        XCTAssertEqual(model.all.phase, .loaded)
+        XCTAssertEqual(model.all.rows.count, 20)
         XCTAssertEqual(model.stocks.phase, .loaded)
         XCTAssertEqual(model.stocksPreview.count, StocksTabModel.sectionLimit)
         XCTAssertTrue(model.stocksPreview.allSatisfy { $0.kind == .stock })
@@ -43,7 +42,7 @@ final class StocksTabStagingResponseTests: XCTestCase {
             transport.sent.contains { $0.hasPrefix("/v1/assets?filter=popular") }, "\(transport.sent)")
     }
 
-    func testAFailedStocksReadLeavesPreIpoAndMoversOnScreen() async throws {
+    func testAFailedPopularReadLeavesEveryStockAndMoversOnScreen() async throws {
         let transport = FixtureTransport(failing: "filter=popular")
         let watchlist = WatchlistModel(userID: "u1", store: InMemoryWatchlistStore(["u1": []]))
         let model = StocksTabModel(
@@ -52,8 +51,8 @@ final class StocksTabStagingResponseTests: XCTestCase {
         await model.loadMarkets()
 
         XCTAssertTrue(model.stocksPreview.isEmpty)
-        XCTAssertEqual(model.preIpo.phase, .loaded)
-        XCTAssertEqual(model.preIpo.rows.count, 11)
+        XCTAssertEqual(model.all.phase, .loaded)
+        XCTAssertEqual(model.all.rows.count, 20)
         XCTAssertEqual(model.moverPreview.count, StocksTabModel.sectionLimit)
     }
 

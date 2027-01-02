@@ -2,7 +2,7 @@ import XCTest
 
 enum GovernanceProposeFromAssetJourney {
     static let id = "governance/propose-from-asset"
-    static let version = 10
+    static let version = 12
 
     static func recorder() -> JourneyRecorder {
         JourneyRecorder(journey: id, version: version)
@@ -28,9 +28,9 @@ enum GovernanceProposeFromAssetJourney {
             row.tap()
             XCTAssertTrue(app.element("asset-detail-root").waitForExistence(timeout: 15), "S1.1: no asset screen")
             let propose = app.buttons["asset-detail-propose-buy"]
-            XCTAssertTrue(propose.waitForExistence(timeout: 15), "S1.1: no Propose buy")
+            XCTAssertTrue(propose.waitForExistence(timeout: 15), "S1.1: no Buy")
             app.scrollIntoReach(propose)
-            XCTAssertEqual(propose.label, "Propose buy", "S1.1: the asset CTA")
+            XCTAssertEqual(propose.label, "Buy", "S1.1: the asset CTA")
         }
 
         recorder.step("S1.2", "pick a cabal") {
@@ -56,7 +56,7 @@ enum GovernanceProposeFromAssetJourney {
             let source = app.element("amount-keypad-source")
             XCTAssertTrue(source.waitForExistence(timeout: 10), "S1.3: no keypad source")
             XCTAssertTrue(source.label.contains(name), "S1.3: the source reads \(source.label), not \(name)")
-            for chip in ["$25", "$50", "$100", "Max"] {
+            for chip in ["10%", "25%", "50%", "Max"] {
                 XCTAssertTrue(
                     app.element("amount-keypad-preset-\(chip)").waitForExistence(timeout: 10),
                     "S1.3: no \(chip) chip on the keypad")

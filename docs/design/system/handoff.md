@@ -11,7 +11,7 @@ Branch `logan/feat/new-layouts`. Paths are relative to the repo root unless they
 
 ## Start here
 
-- The app builds again. Step 4 is done on `logan/feat/layouts-cabal`. Step 5, the proposal, is done on `logan/feat/layouts-proposal`. Step 6 is next.
+- The app builds again. Step 4 is done on `logan/feat/layouts-cabal`. Step 5, the proposal, is done on `logan/feat/layouts-proposal`. Step 6, propose a trade, is done on `logan/feat/layouts-propose`.
 - The target is `designs/layouts/`. Build it with `sh designs/build.sh`, or open the built copy in `docs/design/layouts/layouts.html`. Steps 1 to 3 were built from an earlier copy of the same screens.
 - Screenshots and my helper scripts are only on the first machine.
 
@@ -38,6 +38,7 @@ Read before coding: [build-plan.md](build-plan.md), `AGENTS.md`, `docs/design/sy
 | 3. Home | Done | `fcc87cd5a` |
 | 4. A cabal | Done | `logan/feat/layouts-cabal` |
 | 5. The proposal | Done | `logan/feat/layouts-proposal` |
+| 6. Propose a trade | Done | `logan/feat/layouts-propose` |
 
 **Step 1.** App built. MonacoContrastTests passed, 20 of 20. Looked at on the simulator. Commit check passed.
 
@@ -192,6 +193,23 @@ There may be more. This list comes from a text search, not from a compiler.
 - `PhoneNumberField` and `DialCountry` are the country menu and number. Sign-in and the add-number step share them.
 - The type roles `ask`, `input` and `code` are in `designs/tokens.json`.
 
+## Step 6, done: propose a trade
+
+`docs/screens.md` describes every state. Later steps can reuse these parts:
+
+- `AmountKeypadScreen` has two forms. Without a `source` it draws the leading form (the close round at the left, the amount large at the left). With a `source` it draws the centred form that the money screens use.
+- `MonacoSlideToSend` runs its action once the dome passes 85% of the track. A UI test must drag it with `slideToSend()`, because a tap does not send.
+- `.proposeChooser(isPresented:cabalID:)` opens the flow for a known cabal. `ProposeCabalSheet` picks a cabal first.
+
+## Step 8, done: Markets and a stock
+
+`docs/screens.md` describes every state. Later steps can reuse these parts:
+
+- `MarketsTileRail` is a titled rail of stock tiles. `MarketsWatchRow` is the 68 pt stock row, and `MarketsRowFrame` is its frame for people and cabals.
+- `MonacoSparkline` now draws a small ribbon everywhere it is used.
+- `MonacoSearchField` is 50 tall with a round clear button, as in the system page.
+- `AssetDiscussionModel` reads the posts about one stock and the trades that put faces on its chart.
+
 ## After step 5
 
 - Run `just test mobile`, `just build mobile`, the full MonacoTests and `scripts/qa/screens.sh --check`.
@@ -203,6 +221,9 @@ There may be more. This list comes from a text search, not from a compiler.
 - A cabal description. The header shows only the name and member count.
 - The viewer's own share of each stock. Home's stock list shows what the viewer's cabals hold in total, under "Held by your cabals".
 - Invite codes. The app has links only.
+- A company description, usual-day volume, revenue, profit, price to earnings, dividend, next earnings, analysts and company facts. About leaves them out.
+- Moves over a week. Markets says "Big movers today".
+- How often a person posted about a stock. Search shows the handle.
 
 ## Differences from the drawings so far, for the report
 
@@ -218,6 +239,7 @@ There may be more. This list comes from a text search, not from a compiler.
 - **Looked at once, not opened after its last change:** Home for a new user, after Deposit became a quiet button.
 - **Looked at in step 4:** every cabal tab and state, Home, Pending votes, Leaderboard, Profile and another person's profile.
 - **Looked at in step 5:** every proposal state, with Large Text and Reduce Motion, and Home, Cabal, Leaderboard, Profile and Pending votes in Inter.
+- **Looked at in step 8:** every Markets, search and stock page state, with Large Text and Reduce Motion.
 - **Not looked at:** the cabal ··· menu open.
 
 ## Traps

@@ -49,7 +49,6 @@ final class PrivateDataMaskTests: XCTestCase {
         "apps/mobile/Monaco/Features/Proposals/ProposalCard.swift": 2,
         "apps/mobile/Monaco/Features/Proposals/ProposalHero.swift": 1,
         "apps/mobile/Monaco/Features/Proposals/ProposalListRow.swift": 1,
-        "apps/mobile/Monaco/Features/Proposals/ProposePotTotalRow.swift": 1,
         "apps/mobile/Monaco/Features/Proposals/ProposeReviewScreen.swift": 1,
         "apps/mobile/Monaco/Features/Referrals/ReferralCodeSheet.swift": 1,
         "apps/mobile/Monaco/Features/Settings/AccountActivityView.swift": 1,

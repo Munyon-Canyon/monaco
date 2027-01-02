@@ -1,83 +1,106 @@
 import MonacoCore
 import SwiftUI
 
-struct AssetMarketStats: View {
-    let stats: AssetStats
-    let showInfo: () -> Void
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private var heading: some View {
-        Text(AssetStatsInfoCopy.title)
-            .font(MonacoTheme.Typo.section)
-            .foregroundStyle(MonacoTheme.primaryText)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-            if dynamicTypeSize.isAccessibilitySize {
-                HStack(alignment: .firstTextBaseline, spacing: MonacoTheme.Space.xs) {
-                    heading.fixedSize(horizontal: false, vertical: true)
-                    AssetMarketStatsInfoButton(action: showInfo).fixedSize()
-                    Spacer(minLength: 0)
-                }
-            } else {
-                HStack(spacing: 0) {
-                    heading
-                    AssetMarketStatsInfoButton(action: showInfo)
-                    Spacer(minLength: 0)
-                }
-            }
-            StatGrid(items: Self.items(stats.topRow), columns: 3)
-            StatGrid(items: Self.items(stats.bottomRow), columns: 3)
-        }
-        .padding(.horizontal, MonacoTheme.Space.gutter)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("asset-stats")
-    }
-
-    static func items(_ cells: [AssetStatCell]) -> [StatItem] {
-        cells.map { StatItem(label: $0.label, value: $0.value, spokenValue: $0.spokenValue) }
-    }
-}
-
-private struct AssetMarketStatsInfoButton: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "info.circle")
-                .font(MonacoTheme.Typo.section)
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .foregroundStyle(MonacoTheme.tint)
-                .frame(width: StatMetrics.infoTarget, height: StatMetrics.infoTarget)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("About market stats")
-        .accessibilityIdentifier("asset-stats-info-button")
-    }
-}
-
 struct AssetAbout: View {
     let detail: AssetDetailPresentation
-
-    static func isShown(kind: AssetKind, hasProfile: Bool = LaunchFeatures.companyProfile) -> Bool {
-        kind == .preIpo || hasProfile
-    }
+    let day: AssetDayFacts?
+    let showInfo: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            MonacoSectionHeader(detail.name)
-            if detail.kind == .preIpo {
-                Text(PreIpoCopy.disclosure)
-                    .font(MonacoTheme.Typo.body)
-                    .foregroundStyle(MonacoTheme.bodyText)
-                    .lineSpacing(MonacoTheme.Space.xs)
-            }
+        VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
+            section("Today", range: today, cells: detail.stats?.today(lastCloseMicros: day?.lastCloseMicros) ?? [])
+            section("The past year", range: year, cells: [])
+            section("Size", range: nil, cells: detail.stats?.size ?? [])
+            Button("Where these numbers come from", action: showInfo)
+                .buttonStyle(.monacoText)
+                .accessibilityIdentifier("asset-stats-info-button")
         }
         .padding(.horizontal, MonacoTheme.Space.gutter)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("asset-about")
+    }
+
+    private var today: AssetPriceRange? {
+        AssetPriceRange(lowMicros: day?.lowMicros, highMicros: day?.highMicros, priceMicros: detail.priceMicros)
+    }
+
+    private var year: AssetPriceRange? {
+        AssetPriceRange(
+            lowMicros: detail.stats?.yearLowMicros, highMicros: detail.stats?.yearHighMicros,
+            priceMicros: detail.priceMicros)
+    }
+
+    @ViewBuilder private func section(_ title: String, range: AssetPriceRange?, cells: [AssetStatCell]) -> some View {
+        if range != nil || !cells.isEmpty {
+            VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
+                MonacoSectionHeader(title).padding(.bottom, -MonacoTheme.Space.m)
+                if let range { AssetRangeBar(range: range) }
+                if !cells.isEmpty { AssetFacts(cells: cells) }
+            }
+        }
+    }
+}
+
+private struct AssetRangeBar: View {
+    let range: AssetPriceRange
+
+    private static let track: CGFloat = 6
+    private static let knob: CGFloat = 14
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
+            Text("Price range").font(MonacoTheme.Typo.subhead).foregroundStyle(MonacoTheme.secondaryText)
+            Capsule()
+                .fill(MonacoTheme.hairline)
+                .frame(height: Self.track)
+                .overlay {
+                    GeometryReader { proxy in
+                        Circle()
+                            .fill(MonacoTheme.primaryText)
+                            .frame(width: Self.knob, height: Self.knob)
+                            .position(
+                                x: Self.knob / 2 + (proxy.size.width - Self.knob) * CGFloat(range.positionBasisPoints)
+                                    / 10_000,
+                                y: proxy.size.height / 2)
+                    }
+                }
+                .padding(.vertical, (Self.knob - Self.track) / 2)
+            HStack {
+                Text(range.lowText)
+                Spacer(minLength: MonacoTheme.Space.sm)
+                Text(range.highText)
+            }
+            .font(MonacoTheme.Typo.headline.monospacedDigit())
+            .foregroundStyle(MonacoTheme.primaryText)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Price range")
+        .accessibilityValue("\(range.lowText) to \(range.highText)")
+    }
+}
+
+private struct AssetFacts: View {
+    let cells: [AssetStatCell]
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private static let columnGap: CGFloat = 20
+
+    var body: some View {
+        let column = GridItem(.flexible(), spacing: Self.columnGap, alignment: .topLeading)
+        LazyVGrid(
+            columns: Array(repeating: column, count: dynamicTypeSize.isAccessibilitySize ? 1 : 2),
+            alignment: .leading, spacing: MonacoTheme.Space.m
+        ) {
+            ForEach(cells, id: \.label) { cell in
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(cell.label).font(MonacoTheme.Typo.subhead).foregroundStyle(MonacoTheme.secondaryText)
+                    Text(cell.value)
+                        .font(MonacoTheme.Typo.headline.monospacedDigit())
+                        .foregroundStyle(MonacoTheme.primaryText)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
     }
 }

@@ -408,7 +408,7 @@ struct HomeSampleHarness: View {
     private var sheet: (() -> AnyView)? {
         switch scenario {
         case .prePrompt: { AnyView(PushPrePromptSheet(prompt: SamplePushPrePrompt.make())) }
-        case .plus: { AnyView(ProposeStartSheet(cabalID: nil) { _ in }) }
+        case .plus: { AnyView(ProposeCabalSheet { _ in }) }
         default: nil
         }
     }

@@ -1,7 +1,7 @@
 ---
 id: stocks/browse
 title: Browse stocks
-version: 8
+version: 9
 milestone: M11
 requires: [auth/sign-in]
 actors: [A]
@@ -11,7 +11,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/StocksBrowseJourney.swift, apps/mo
 
 # Browse stocks
 
-A signed-in member opens the Markets tab, reads the search "Stocks and Pre-IPO" and the chips All, Watchlist, Pre-IPO and Held, searches by name, opens the Pre-IPO and Held chips, finds nothing for a nonsense query, and pulls to refresh. The spec is [Markets tab](../../screens.md#markets-tab) and the F frames `06-markets-A`, `06-markets-search` and `06-markets-held`. F has no Popular section and no Sort or Filter selects.
+A signed-in member opens the Markets tab, reads the search "Search stocks" and the filter menu with All, Watchlist, Pre-IPO and Held, searches by name, chooses Pre-IPO and Held, finds nothing for a nonsense query, and pulls to refresh. The spec is [Markets tab](../../screens.md#markets-tab) and the drawings `mk3`, `results` and `nomatch` in `docs/design/layouts/layouts.html`.
 
 The format of this doc is in [App journeys](../README.md).
 
@@ -27,17 +27,17 @@ The format of this doc is in [App journeys](../README.md).
 
 ## Scenarios
 
-### S1 Browse with the chips
+### S1 Browse with the filter menu
 
 Starts signed in (auth/sign-in).
 
 | Step | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- |
-| S1.1 | tap | the Markets tab, `tab-assets` | | Within 15 s, `assets-root` shows under the large title "Markets", with `monaco-search-field` holding the placeholder "Stocks and Pre-IPO" and the chips `markets-chip-All` (selected), `markets-chip-Watchlist`, `markets-chip-Pre-IPO` and `markets-chip-Held`. The chip identifiers carry the chip's title, so they are not lowercase |
+| S1.1 | tap | the Markets tab, `tab-assets` | | Within 15 s, `assets-root` shows under the large title "Markets", with `monaco-search-field` holding the placeholder "Search stocks" and the menu `markets-menu` with the value "All". The menu lists All, Watchlist, Pre-IPO and Held |
 | S1.2 | type | `monaco-search-field` | `Journey` | Within 15 s, `assets-row-JRNYAx` shows reading "JRNYA", "Journey Alpha" and "$123.45", and there is no `stocks-sort` and no `stocks-filter` |
-| S1.3 | tap Cancel, then tap | `markets-search-cancel`, then `markets-chip-Pre-IPO` | | Within 10 s, `markets-chip-Pre-IPO` is selected and `markets-preipo-row-JRNYPx` reads "Journey Private", "Can buy" (the seeded rows are tradable by override) and "Valued at $350B in " followed by a month, and `markets-preipo-row-JRNYAx` does not show. `markets-preipo-footer` reads "Prices are secondary-market estimates from " (the dates come from every Pre-IPO row the dev catalogue lists, so the step reads the prefix). No row on the tab keeps the old eligibility words |
-| S1.4 | tap, type, then scroll to | `markets-chip-All`, `monaco-search-field`, then `assets-row-JRNYZx` | `Journey` | Within 30 s, `assets-row-JRNYZx` reading "Journey Zulu" shows. The All chip draws Watchlist, Stocks (the popular names), Pre-IPO and Moving today, so a name with no popular rank is reached through search |
-| S1.5 | tap Cancel, then tap | `markets-search-cancel`, then `markets-chip-Held` | | Within 10 s, `markets-held-empty` shows "Your cabals don't hold any stocks yet." for a member whose cabals hold nothing |
+| S1.3 | clear the search, then choose | "Clear search", then Pre-IPO in `markets-menu` | | Within 10 s, `markets-menu` has the value "Pre-IPO" and `markets-preipo-row-JRNYPx` reads "Journey Private", "Can buy" (the seeded rows are tradable by override) and "Valued at $350B in " followed by a month, and `markets-preipo-row-JRNYAx` does not show. `markets-preipo-footer` reads "Prices are secondary-market estimates from " (the dates come from every Pre-IPO row the dev catalogue lists, so the step reads the prefix). No row on the tab keeps the old eligibility words |
+| S1.4 | tap, type, then scroll to | All in `markets-menu`, `monaco-search-field`, then `assets-row-JRNYZx` | `Journey` | Within 30 s, `assets-row-JRNYZx` reading "Journey Zulu" shows. All stocks lists the whole catalogue a page at a time, so the step reaches a late name through search |
+| S1.5 | clear the search, then choose | "Clear search", then Held in `markets-menu` | | Within 10 s, `markets-held-empty` shows "Your cabals don't hold any stocks yet." for a member whose cabals hold nothing |
 
 ### S2 Search
 
@@ -45,9 +45,9 @@ Starts signed in (auth/sign-in).
 
 | Step | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- |
-| S2.1 | tap, tap, then type | the Markets tab, `markets-chip-All` (S1 left Held selected, and Cancel keeps the chip), then `monaco-search-field` | `Journey Alpha` | Within 10 s, `assets-row-JRNYAx` shows and `assets-row-JRNYZx` does not |
-| S2.2 | clear, then type | `monaco-search-field` | `zzqj{QA.run}` | Within 10 s, `assets-empty` reads "No results for" and the query |
-| S2.3 | tap Cancel | `markets-search-cancel` | | Within 10 s, `assets-empty` is gone and the chips are back with `markets-chip-All` selected |
+| S2.1 | tap, choose, then type | the Markets tab, All in `markets-menu` (S1 left Held chosen, and clearing the search keeps it), then `monaco-search-field` | `Journey Alpha` | Within 10 s, `assets-row-JRNYAx` shows and `assets-row-JRNYZx` does not |
+| S2.2 | clear, then type | `monaco-search-field` | `zzqj{QA.run}` | Within 10 s, `assets-empty` reads "No “<query>”" and "Only stocks on Solana show here." |
+| S2.3 | tap | "Clear search" | | Within 10 s, `assets-empty` is gone and `markets-menu` is back with the value "All" |
 
 ### S3 Pull to refresh
 
@@ -55,7 +55,7 @@ Starts signed in (auth/sign-in).
 
 | Step | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- |
-| S3.1 | tap, then tap | the Markets tab, then `markets-chip-Pre-IPO` | | Within 15 s, `markets-preipo-row-JRNYPx` shows |
+| S3.1 | tap, then choose | the Markets tab, then Pre-IPO in `markets-menu` | | Within 15 s, `markets-preipo-row-JRNYPx` shows |
 | S3.2 | pull down | `assets-root` | | Within 15 s, `markets-preipo-row-JRNYPx` still shows reading "Journey Private", "Can buy" and "Valued at $350B in ", and neither `assets-failed` ("Couldn't load this view") nor a toast shows |
 
 ## Ground truth
@@ -64,14 +64,14 @@ Browsing writes nothing. After a run, `apps/mobile/qa/journeys/stocks/browse.tru
 
 ## Known failures on staging
 
-None known. The ticket words S2.2 as "No matching stocks", but Markets search says "No results for “<query>”" (`assets-empty`), and the step follows the app.
-- S2.2: "No results for" is no longer app copy. Blocked by #6198.
+None known.
 
 ## Not covered
 
 - The moon glyph labelled "Market closed" on a row. It shows only while the home market is closed, so a step for it passes or fails by wall-clock time. `MarketSessionCopyTests` in `packages/mobile-core` covers the session copy.
 - The day change chip's value. The seeded samples sit one day apart, and the change window moves with the clock. The step reads the price, which the seed fixes.
-- Top movers and Moving today. The seeded rows carry no day change a mover ranking could read, so `StocksTabSampleUITests` covers them against the sample harness (`-MonacoStocksTabSample ready`). [stocks/watchlist](watchlist.md) covers the Watchlist section, Manage and the stars.
-- The "Prices delayed" notice and the full-screen "Couldn't load this view" with "Try again". They need the backend to fail mid-run, which belongs to the flow layer. `StocksTabSampleUITests` covers them (`stale` and `failed`).
+- Popular and Big movers today. The seeded rows carry no day change a mover ranking could read, so `StocksTabSampleUITests` covers them against the sample harness (`-MonacoStocksTabSample ready`). [stocks/watchlist](watchlist.md) covers the Watchlist section, Manage and the stars.
+- The People and Cabals tabs of search and the posts under Top. The seeded catalogue names no people or cabals. `StocksTabSampleUITests` covers them (`results`).
+- The full-screen "Couldn't load this view" with "Try again". It needs the backend to fail mid-run, which belongs to the flow layer. `StocksTabSampleUITests` covers it (`failed`).
 - The Pre-IPO row without a valuation, which falls back to its estimate line. The seeded row carries a valuation, so `StocksTabMarketsTests` covers the fallback.
 - The Pre-IPO wordmark. It is decorative and hidden from VoiceOver, so `MarketsLayoutTests` covers it.

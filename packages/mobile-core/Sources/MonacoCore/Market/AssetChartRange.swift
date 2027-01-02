@@ -8,9 +8,7 @@ public enum AssetChartRange: String, Codable, CaseIterable, Sendable {
     case oneYear = "1Y"
     case all = "ALL"
 
-    public static let stockPage: [AssetChartRange] = [
-        .oneHour, .oneDay, .oneWeek, .oneMonth, .threeMonths, .sixMonths, .all,
-    ]
+    public static let stockPage: [AssetChartRange] = [.oneDay, .oneWeek, .oneMonth, .oneYear, .all]
 
     public var label: String { self == .all ? "All" : rawValue }
 

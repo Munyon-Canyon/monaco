@@ -355,13 +355,18 @@ stocks-tab-watchlist-empty    -MonacoStocksTabSample watchlistEmpty
 stocks-tab-no-results         -MonacoStocksTabSample noResults
 stocks-tab-search             -MonacoStocksTabSample search
 stocks-tab-loading            -MonacoStocksTabSample loading
-stocks-tab-stale              -MonacoStocksTabSample stale
+stocks-tab-watchlist          -MonacoStocksTabSample watchlist
+stocks-tab-pre-ipo            -MonacoStocksTabSample preIpo
+stocks-tab-results            -MonacoStocksTabSample results
+stocks-tab-results-people     -MonacoStocksTabSample resultsPeople
+stocks-tab-results-cabals     -MonacoStocksTabSample resultsCabals
 stocks-tab-failed             -MonacoStocksTabSample failed
 stocks-tab-empty              -MonacoStocksTabSample empty
 stocks-tab-paused             -MonacoStocksTabSample paused
 stocks-tab-held               -MonacoStocksTabSample held
 stocks-tab-movers             -MonacoStocksTabSample movers -MonacoSampleScroll 1
 stocks-list-movers            -MonacoStocksTabSample listMovers
+stocks-tab-results-large-text -MonacoStocksTabSample results -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
 stocks-tab-ready-large-text   -MonacoStocksTabSample ready -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
 asset-open                    -MonacoAssetDetailSample open
 asset-many-closed             -MonacoAssetDetailSample manyClosed
@@ -380,13 +385,17 @@ asset-pre-ipo-scrolled        -MonacoAssetDetailSample preIpo -MonacoSampleScrol
 asset-pre-ipo-no-profile      -MonacoAssetDetailSample preIpoNoProfile
 asset-paused                  -MonacoAssetDetailSample paused
 asset-untradable              -MonacoAssetDetailSample untradable
-asset-stale                   -MonacoAssetDetailSample stale
+asset-about                   -MonacoAssetDetailSample about
+asset-about-bottom            -MonacoAssetDetailSample about -MonacoSampleScroll bottom
+asset-about-sparse            -MonacoAssetDetailSample aboutSparse -MonacoSampleScroll bottom
+asset-discussion-empty        -MonacoAssetDetailSample discussionEmpty
 asset-empty-chart             -MonacoAssetDetailSample emptyChart
 asset-chart-failed            -MonacoAssetDetailSample chartFailed
 asset-loading                 -MonacoAssetDetailSample loading
 asset-failed                  -MonacoAssetDetailSample failed
 asset-open-bottom             -MonacoAssetDetailSample open -MonacoSampleScroll bottom
 asset-pre-ipo-bottom          -MonacoAssetDetailSample preIpo -MonacoSampleScroll bottom
+asset-about-large-text        -MonacoAssetDetailSample about -MonacoSampleScroll bottom -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
 asset-open-large-text         -MonacoAssetDetailSample open -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
 
 watchlist-ready               -MonacoWatchlistSample ready
@@ -483,10 +492,7 @@ chat-loading                      -MonacoChatSampleQA -MonacoChatSampleLoading
 chat-thread-toggle            -MonacoChatThreadSampleQA
 chat-thread-proposal          -MonacoChatThreadSampleQA -MonacoChatThreadSampleProposal
 propose-chooser                -MonacoProposeSample chooser
-propose-chooser-no-holdings    -MonacoProposeSample chooserNoHoldings
 propose-chooser-not-member     -MonacoProposeSample chooserNotMember
-propose-chooser-pushed         -MonacoProposeSample chooserPushed
-propose-chooser-cash-only      -MonacoProposeSample chooserCashOnly
 propose-buy-list               -MonacoProposeSample buyList
 propose-buy-list-paused        -MonacoProposeSample buyListPaused
 propose-buy-loading            -MonacoProposeSample buyLoading
@@ -512,9 +518,7 @@ propose-review-submitting      -MonacoProposeSample reviewSubmitting
 propose-review-sent            -MonacoProposeSample reviewSent
 propose-review-error           -MonacoProposeSample reviewError
 propose-review-nvidia          -MonacoProposeSample reviewNvidia
-propose-review-nvidia-two      -MonacoProposeSample reviewNvidiaTwoCabals
 propose-review-spacex          -MonacoProposeSample reviewSpaceX
-propose-review-thesis-empty    -MonacoProposeSample reviewThesisEmpty
 propose-review-thesis-typing   -MonacoProposeSample reviewThesisTyping
 propose-review-thesis-preipo   -MonacoProposeSample reviewThesisPreIpo
 propose-review-expanded        -MonacoProposeSample review -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL

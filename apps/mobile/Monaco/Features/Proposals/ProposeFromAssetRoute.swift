@@ -58,6 +58,7 @@ struct ProposeFromAssetScreen: View {
         .sheet(isPresented: $showsPicker, onDismiss: pickerDismissed) {
             if case .loaded(let cabals) = model?.state { picker(cabals) }
         }
+        .monacoTabBarHidden()
         .task { logoURL = await environment.assetLogos.logos(for: [symbol])[symbol] }
         .task {
             let created = model ?? ProposeFromAssetModel(api: environment.api)

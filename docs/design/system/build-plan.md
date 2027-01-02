@@ -31,9 +31,9 @@ Finish, look at and commit each step before the next. [handoff.md](handoff.md) s
 | 3 | Home | `homefeed` `homefeed2` `newuser` | Done. Posts in the feed still have the old look |
 | 4 | A cabal | `portfolio` `chatcards` `cabalabout` `members` `cabalmenu` `invite` `rules` `empty3` | Done |
 | 5 | The proposal | `prop3` `voteword` `passed2` `notpassed` | Done on `logan/feat/layouts-proposal` |
-| 6 | Propose a trade | `pstock` `pamount2` `why` | To do |
+| 6 | Propose a trade | `pstock` `pamount2` `why` | Done |
 | 7 | Cabals, leaderboard, joining | `cabalscov` `leaders` `addcabal` `join` `joinlook` `newcabal` | To do |
-| 8 | Markets and a stock | `mk3` `results` `nomatch` `stock4` `stockabout` | To do |
+| 8 | Markets and a stock | `mk3` `results` `nomatch` `stock4` `stockabout` | Done on `logan/feat/layouts-markets` |
 | 9 | Profiles | `profx` `person3` `followers` `race` | To do |
 | 10 | Feed and posts | `homefeed2` `thread` `compose` `peek` `nofeed` | To do |
 | 11 | Money | `deposit` `fund` `cashout` `withdraw` `history` `receipt` `moneyfail` | To do |

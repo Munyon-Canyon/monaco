@@ -40,6 +40,8 @@ final class ProposeSellLocationTests: XCTestCase {
         XCTAssertEqual(apple.network, .solana)
         XCTAssertEqual(apple.tokenAmount, 100_000_000)
         XCTAssertEqual(apple.heldQuantity, "3 shares")
+        XCTAssertEqual(apple.totalValueMicros, 694_200_000)
+        XCTAssertEqual(onBase.totalValueMicros, 694_200_000)
         XCTAssertEqual(onBase.network, .base)
         XCTAssertEqual(onBase.tokenAmount, 200_000_000)
         XCTAssertEqual(onBase.valueMicros, 462_800_000)

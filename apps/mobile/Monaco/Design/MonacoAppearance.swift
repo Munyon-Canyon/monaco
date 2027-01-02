@@ -160,13 +160,12 @@ extension View {
         showsClose: Bool = false,
         closeIdentifier: String? = nil,
         showsHeading: Bool = true,
-        contentScrolls: Bool = false,
-        expanded: Binding<Bool>? = nil
+        contentScrolls: Bool = false
     ) -> some View {
         MonacoSheetFrame(
             title: title, titleIdentifier: titleIdentifier, kind: detents, showsClose: showsClose,
             closeIdentifier: closeIdentifier, scrolls: false, showsHeading: showsHeading,
-            contentScrolls: contentScrolls, expanded: expanded, content: self)
+            contentScrolls: contentScrolls, content: self)
     }
 
     func monacoFittedSheet(
@@ -236,7 +235,7 @@ extension View {
 }
 
 enum MonacoSheetDetents {
-    case review, reviewWriting, votes, fitted, tall
+    case review, votes, fitted, tall
 
     static let halfFraction: CGFloat = 0.5
     static let tallFraction: CGFloat = 0.72
@@ -258,10 +257,8 @@ enum MonacoSheetDetents {
     }
 
     static func selected(
-        expanded: Bool, chosen: PresentationDetent?, in detents: [PresentationDetent],
-        dynamicTypeSize: DynamicTypeSize
+        chosen: PresentationDetent?, in detents: [PresentationDetent], dynamicTypeSize: DynamicTypeSize
     ) -> PresentationDetent {
-        if expanded && detents.contains(.large) { return .large }
         return chosen ?? preferred(in: detents, dynamicTypeSize: dynamicTypeSize)
     }
 
@@ -274,8 +271,6 @@ enum MonacoSheetDetents {
         switch self {
         case .review, .votes:
             base = Self.half
-        case .reviewWriting:
-            base = Self.half + [.large]
         case .tall:
             base = [.fraction(Self.tallFraction)]
         case .fitted:
@@ -348,7 +343,6 @@ private struct MonacoSheetFrame<Content: View>: View {
     let scrolls: Bool
     var showsHeading = true
     var contentScrolls = false
-    var expanded: Binding<Bool>?
     let content: Content
 
     @State private var headingHeight: CGFloat = 0
@@ -371,7 +365,7 @@ private struct MonacoSheetFrame<Content: View>: View {
             sheetContent
         }
         .monacoSheetChrome()
-        .monacoPresentationDetents(available, expanded: expanded)
+        .monacoPresentationDetents(available)
     }
 
     @ViewBuilder
@@ -402,7 +396,6 @@ private struct MonacoSheetFrame<Content: View>: View {
 
 private struct MonacoDetentSelection: ViewModifier {
     let detents: [PresentationDetent]
-    var expanded: Binding<Bool>?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var chosen: PresentationDetent?
@@ -414,27 +407,20 @@ private struct MonacoDetentSelection: ViewModifier {
                 selection: Binding(
                     get: {
                         MonacoSheetDetents.selected(
-                            expanded: expanded?.wrappedValue ?? false, chosen: chosen, in: detents,
-                            dynamicTypeSize: dynamicTypeSize)
+                            chosen: chosen, in: detents, dynamicTypeSize: dynamicTypeSize)
                     },
-                    set: {
-                        chosen = $0
-                        if $0 != .large, expanded?.wrappedValue == true { expanded?.wrappedValue = false }
-                    }
+                    set: { chosen = $0 }
                 )
             )
             .onChange(of: dynamicTypeSize) {
-                chosen = nil
-            }
-            .onChange(of: expanded?.wrappedValue ?? false) {
                 chosen = nil
             }
     }
 }
 
 extension View {
-    func monacoPresentationDetents(_ detents: [PresentationDetent], expanded: Binding<Bool>? = nil) -> some View {
-        modifier(MonacoDetentSelection(detents: detents, expanded: expanded))
+    func monacoPresentationDetents(_ detents: [PresentationDetent]) -> some View {
+        modifier(MonacoDetentSelection(detents: detents))
     }
 
     fileprivate func monacoSheetChrome() -> some View {

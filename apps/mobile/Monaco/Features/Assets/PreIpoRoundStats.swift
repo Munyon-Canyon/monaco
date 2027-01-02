@@ -25,8 +25,8 @@ struct PreIpoRoundStats: View {
                 .accessibilityIdentifier("asset-pre-ipo-stats-info-button")
                 Spacer(minLength: 0)
             }
-            StatGrid(items: AssetMarketStats.items(top), columns: 3)
-            StatGrid(items: AssetMarketStats.items(bottom), columns: 2)
+            StatGrid(items: top.map(Self.item), columns: 3)
+            StatGrid(items: bottom.map(Self.item), columns: 2)
             Text(PreIpoCopy.roundStatsFootnote)
                 .font(MonacoTheme.Typo.caption)
                 .foregroundStyle(MonacoTheme.secondaryText)
@@ -36,6 +36,10 @@ struct PreIpoRoundStats: View {
         .padding(.horizontal, MonacoTheme.Space.gutter)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("asset-pre-ipo-stats")
+    }
+
+    private static func item(_ cell: AssetStatCell) -> StatItem {
+        StatItem(label: cell.label, value: cell.value, spokenValue: cell.spokenValue)
     }
 }
 

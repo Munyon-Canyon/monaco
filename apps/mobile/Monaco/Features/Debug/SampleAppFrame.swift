@@ -169,7 +169,7 @@ nonisolated struct SampleScreenRoute: AppRoute {
 
     @MainActor @ViewBuilder func destination() -> some View {
         switch screen {
-        case .proposeBuy: ProposeBuyStockView(cabalID: GroupDetailSampleData.cabalID)
+        case .proposeBuy: ProposePickStockView(cabalID: GroupDetailSampleData.cabalID)
         case .proposeReview(let kind): ProposeReviewSample(kind: kind)
         }
     }
