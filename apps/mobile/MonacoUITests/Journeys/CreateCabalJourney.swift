@@ -3,7 +3,7 @@ import XCTest
 
 enum CreateCabalJourney {
     static let id = "cabals/create-cabal"
-    static let version = 16
+    static let version = 17
 
     private static let listTimeout: TimeInterval = 15
     private static let formTimeout: TimeInterval = 10
