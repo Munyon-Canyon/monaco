@@ -1,18 +1,19 @@
 journey: governance/propose-sell
 expect-fail: S1
 
-Propose asks for a cabal even when one is open. S1.2 waits for `propose-chooser-sheet`, so S1 must fail.
+Propose asks for a cabal even when one is open. S1.2 waits for `propose-pick-stock`, so S1 must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
-diff --git a/apps/mobile/Monaco/Features/Proposals/ProposeChooserSheet.swift b/apps/mobile/Monaco/Features/Proposals/ProposeChooserSheet.swift
---- a/apps/mobile/Monaco/Features/Proposals/ProposeChooserSheet.swift
-+++ b/apps/mobile/Monaco/Features/Proposals/ProposeChooserSheet.swift
-@@ -51,7 +51,7 @@
-     }
- 
-     var body: some View {
--        if let chosenID {
-+        if let chosenID, pickedID != nil {
-             ProposeChooserSheet(cabalID: chosenID) { start in
-                 finish(start.map { ProposeRoute(cabalID: chosenID, start: $0) })
-             }
+diff --git a/apps/mobile/Monaco/Features/Shell/MainTabView.swift b/apps/mobile/Monaco/Features/Shell/MainTabView.swift
+index 655e736cf..4b886fc5e 100644
+--- a/apps/mobile/Monaco/Features/Shell/MainTabView.swift
++++ b/apps/mobile/Monaco/Features/Shell/MainTabView.swift
+@@ -37,7 +37,7 @@ struct MainTabView: View {
+                     selection: Binding(get: { navigator.selectedTab }, set: { navigator.select($0) }),
+                     badges: navigator.tabBadges
+                 ) {
+-                    if let id = navigator.openCabalID {
++                    if let id = navigator.openCabalID, isProposing {
+                         navigator.open(ProposeRoute(cabalID: id), in: navigator.selectedTab)
+                     } else {
+                         isProposing = true
