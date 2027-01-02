@@ -68,7 +68,9 @@ struct ProfileCabalRowView: View {
             } trailing: {
                 HStack(spacing: MonacoTheme.Space.m) {
                     if showsWeek, !dynamicTypeSize.isAccessibilitySize { CabalWeekLine(cabalID: cabalID) }
-                    figures.frame(minWidth: showsWeek ? figureWidth : nil, alignment: .trailing)
+                    figures.frame(
+                        minWidth: showsWeek && !dynamicTypeSize.isAccessibilitySize ? figureWidth : nil,
+                        alignment: .trailing)
                 }
             }
         }

@@ -239,7 +239,7 @@ nonisolated final class SampleAPIProtocol: URLProtocol {
         Reply(
             status: status, contentType: "application/problem+json",
             body: Data(
-                #"{"type":"about:blank","title":"\#(message)","status":\#(status),"code":"\#(code)","detail":"\#(message)","retryable":false}"#
+                #"{"type":"about:blank","title":"\#(message)","status":\#(status),"code":"\#(code)","message":"\#(message)","trace_id":"sample","retryable":false}"#
                     .utf8))
     }
 
