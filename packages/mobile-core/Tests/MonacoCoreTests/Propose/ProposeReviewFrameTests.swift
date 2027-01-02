@@ -24,7 +24,7 @@ final class ProposeReviewFrameTests: XCTestCase {
             trade: .buy(symbol: "NVDA", kind: kind, tokenDecimals: 8), buyName: "NVIDIA")
     }
 
-    func testTheTradeRowReadsAsTheDrawing() {
+    func testTheTradeRowReadsAsTheDrawing() async {
         let model = frameModel()
 
         XCTAssertEqual(model.tradeTitle, "Buy NVDA")
@@ -34,7 +34,7 @@ final class ProposeReviewFrameTests: XCTestCase {
         XCTAssertEqual(model.sendTitle, "Slide to send to vote")
     }
 
-    func testASellRowNamesTheExactSharesAndWhatTheyRaise() {
+    func testASellRowNamesTheExactSharesAndWhatTheyRaise() async {
         let apple = ProposeHoldingTests.holding(name: "Apple", units: "1.2034", tokenAmount: 120_345_678)
         let model = makeSellModel(apple, selling: 60_172_839)
 
@@ -43,7 +43,7 @@ final class ProposeReviewFrameTests: XCTestCase {
         XCTAssertEqual(model.tradeAmount, "$139")
     }
 
-    func testAPreIpoBuyShowsItsLedger() throws {
+    func testAPreIpoBuyShowsItsLedger() async throws {
         let model = frameModel(kind: .preIpo, amount: 500_000_000)
         XCTAssertEqual(model.preIpoLedger, [])
 
@@ -57,19 +57,19 @@ final class ProposeReviewFrameTests: XCTestCase {
             ])
     }
 
-    func testThePromptAsksWhyForTheSideBeingProposed() {
+    func testThePromptAsksWhyForTheSideBeingProposed() async {
         let apple = ProposeHoldingTests.holding(name: "Apple", units: "1.2034", tokenAmount: 120_345_678)
 
         XCTAssertEqual(frameModel().thesisPrompt, "Why should we buy this?")
         XCTAssertEqual(makeSellModel(apple, selling: 60_172_839).thesisPrompt, "Why should we sell this?")
     }
 
-    func testEveryProposalShowsTheThesisBox() {
+    func testEveryProposalShowsTheThesisBox() async {
         XCTAssertTrue(frameModel(kind: .preIpo).showsThesis)
         XCTAssertTrue(frameModel().showsThesis)
     }
 
-    func testARowWithNoQuoteNamesOnlyTheCabal() {
+    func testARowWithNoQuoteNamesOnlyTheCabal() async {
         let preview = ProposePreview(
             .init(quoteOutAmount: nil, advisoryCode: nil, advisoryMessage: nil, potValueMicros: 0))
         let model = ProposeReviewModel(
@@ -80,7 +80,7 @@ final class ProposeReviewFrameTests: XCTestCase {
         XCTAssertEqual(model.tradeLine, "A")
     }
 
-    func testCabalInfoCountsVotersAndWhatPasses() {
+    func testCabalInfoCountsVotersAndWhatPasses() async {
         var cabal = Components.Schemas.Cabal.sampleWithMembers(role: "member")
         cabal.rules.threshold = "majority"
         XCTAssertEqual(ProposeCabalInfo(cabal).voterCount, 3)
