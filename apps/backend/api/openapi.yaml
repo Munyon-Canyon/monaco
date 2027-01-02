@@ -122,6 +122,105 @@ paths:
         '409': { $ref: '#/components/responses/Error', description: NotBanned or RequestInProgress }
         '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
         '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/cabals/{id}/proposals:
+    post:
+      operationId: proposeTrade
+      summary: Propose to buy or sell one stock. The proposer's own ballot counts as a yes.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [side, asset_id, amount]
+              properties:
+                side: { type: string, enum: [buy, sell] }
+                asset_id: { type: string, format: uuid }
+                amount: { $ref: '#/components/schemas/ProposalAmount' }
+      responses:
+        '201':
+          description: The proposal. It is already passed when the proposer's vote alone decides it.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Proposal' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: NotCabalMember or AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: AssetNotFound }
+        '409': { $ref: '#/components/responses/Error', description: "AssetUntradable, AssetPaused, NoRoute, PotExceeded, CabalSharesShort, OverTradeCap or RequestInProgress" }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: "PriceUnavailable, JupiterUnavailable or PrivyUnavailable" }
+  /v1/proposals/{id}:
+    delete:
+      operationId: withdrawProposal
+      summary: Take a proposal back before anyone else votes. A repeat call also returns 204.
+      parameters:
+        - $ref: '#/components/parameters/ProposalID'
+      responses:
+        '204': { description: The proposal is withdrawn }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: NotProposer or AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: ProposalNotFound }
+        '409': { $ref: '#/components/responses/Error', description: ProposalClosed or WithdrawNotAllowed }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/proposals/{id}/votes:
+    get:
+      operationId: listVotes
+      summary: Read a proposal's votes, as far as the viewer may see them
+      parameters:
+        - $ref: '#/components/parameters/ProposalID'
+      responses:
+        '200': { $ref: '#/components/responses/ProposalVotes' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: NotCabalMember or AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: ProposalNotFound }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+    post:
+      operationId: castVote
+      summary: Vote yes or no. A vote is final, and a repeat returns the first vote unchanged.
+      parameters:
+        - $ref: '#/components/parameters/ProposalID'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [choice]
+              properties:
+                choice: { $ref: '#/components/schemas/VoteChoice' }
+      responses:
+        '200': { $ref: '#/components/responses/ProposalVotes' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: "NotCabalMember, NotAVoter or AccountDeleted" }
+        '404': { $ref: '#/components/responses/Error', description: ProposalNotFound }
+        '409': { $ref: '#/components/responses/Error', description: ProposalClosed or RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/admin/proposals/{id}/void:
+    post:
+      operationId: voidProposal
+      summary: Cancel an open or passed proposal that has no live swap
+      parameters:
+        - $ref: '#/components/parameters/ProposalID'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AdminReason' }
+      responses:
+        '204': { description: The proposal is voided }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput or ReasonRequired }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AdminForbidden or AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: ProposalNotFound }
+        '409': { $ref: '#/components/responses/Error', description: "ProposalClosed, LiveSwapExists or RequestInProgress" }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
 components:
   requestBodies:
     AdminReason:
@@ -145,6 +244,11 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    ProposalID:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -157,6 +261,11 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Me' }
+    ProposalVotes:
+      description: The vote count and, once the proposal is closed, each voter's side
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ProposalVotes' }
     Error:
       description: The request was refused
       content:
@@ -176,6 +285,65 @@ components:
         wallet_address:
           type: string
           description: The person's Solana address
+    ProposalAmount:
+      type: string
+      pattern: '^[0-9]{1,19}$'
+      description: Millionths of a USDC for a buy, the token's smallest unit for a sell
+    ProposalStatus:
+      type: string
+      enum: [open, passed, failed, expired, withdrawn, voided, executed, execution_blocked]
+    VoteChoice: { type: string, enum: ['yes', 'no'] }
+    Proposal:
+      type: object
+      required: [id, cabal_id, proposer_id, side, asset_id, amount, quote_out_amount, quoted_at, threshold_votes,
+        voter_count, slippage_bps, max_trade_bps, status, expires_at, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        cabal_id: { type: string, format: uuid }
+        proposer_id: { type: string, format: uuid }
+        side: { type: string, enum: [buy, sell] }
+        asset_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/ProposalAmount' }
+        quote_out_amount:
+          type: string
+          description: What the trade would have returned when proposed. It never fixes the execution price.
+        quoted_at: { type: string, format: date-time }
+        threshold_votes: { type: integer, format: int32 }
+        voter_count: { type: integer, format: int32 }
+        slippage_bps: { type: integer, format: int32 }
+        max_trade_bps: { type: integer, format: int32 }
+        status: { $ref: '#/components/schemas/ProposalStatus' }
+        expires_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+    ProposalVotes:
+      type: object
+      required: [status, voted_count, voter_count, threshold_votes, my_choice, totals, votes]
+      properties:
+        status: { $ref: '#/components/schemas/ProposalStatus' }
+        voted_count: { type: integer, format: int32 }
+        voter_count: { type: integer, format: int32 }
+        threshold_votes: { type: integer, format: int32 }
+        my_choice:
+          oneOf: [{ $ref: '#/components/schemas/VoteChoice' }, { type: 'null' }]
+        totals:
+          description: Null while the proposal is open and the viewer has not voted
+          type: [object, 'null']
+          required: ['yes', 'no']
+          properties:
+            'yes': { type: integer, format: int32 }
+            'no': { type: integer, format: int32 }
+        votes:
+          description: Null while the proposal is open
+          type: [array, 'null']
+          items:
+            type: object
+            required: [user_id, handle, display_name, photo_url, choice]
+            properties:
+              user_id: { type: string, format: uuid }
+              handle: { type: [string, 'null'] }
+              display_name: { type: string }
+              photo_url: { type: [string, 'null'] }
+              choice: { $ref: '#/components/schemas/VoteChoice' }
     Error:
       type: object
       required: [code]
