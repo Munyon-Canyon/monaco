@@ -16,7 +16,7 @@ Branch `mvp` is an empty-tree rebuild of Monaco. It shares no history with `stag
    - Systems: identity, cabal, funding, treasury, market, governance, trading, ranking, social (chat, comments, feed, follows), notify, ops, platform (outbox, events, idempotency, relayer).
 3. **DB models.** Build the 28-table target in `db-collapse.md` ("Target: 24 tables" plus "Feed and follows are back"). Postgres enums for every kind and status column. One ledger, one `money_ops`, one `chain_txs`. Rebuild the money property tests, ledger replay and crash-point tests with it; the money code is a rewrite, not a port.
 4. **Backend code**, flow by flow, against `packages/flows`.
-5. **CI**, built with the first backend code, not before. Plan: `ci-fast.md` (target: backend-only PR under 1 min at p50) on top of `ci-cut.md`. Do not port the old workflows.
+5. **CI**, built with the first backend code, not before. Plan: `ci-fast.md` (target: backend-only PR under 1 min at p50) on top of `ci-cut.md`. Decided: CI1 to CI4 in `mvp-decisions.md`. A PR tests its changed module, the full run starts on each push to `mvp`, and slowness warns but never fails a PR. Do not port the old workflows.
 6. **Design system:** owned by the design work on `logan/feat/design-system` and `logan/feat/new-layouts`. Not part of this handoff.
 
 ## Rules that carry over
@@ -28,7 +28,6 @@ Branch `mvp` is an empty-tree rebuild of Monaco. It shares no history with `stag
 
 ## Open questions
 
-- **CI test scope:** may a PR test only the module it changed? Proposed yes; a red hourly full run then blocks merges. See `ci-fast.md`.
 - **Design tab follow-ups:** the new layouts rank by profit and loss (should be percent return with dollars beside it), show four push switches (should be five), and show votes as chat messages (flow 22e is cut).
 - **Repo git config:** the shared `.git/config` on the old machine set author `t <t@example.com>`; check the new machine's identity before committing.
 
