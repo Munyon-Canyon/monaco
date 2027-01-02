@@ -58,12 +58,14 @@ func run(ctx context.Context, log *slog.Logger) error {
 		Wallets: people.Wallets, PotWallets: unbuiltCabal{}, Treasury: unbuiltCabal{}, Pictures: unbuilt{},
 		GlobalPause: unbuiltCabal{}, Log: log, Now: time.Now,
 	})
-	pots := newTreasury(uow, usdc, book, people, cabals, log)
-	trades := newTrading(uow, usdc, book, people, cabals, log)
+	money := newFunding(uow, usdc, book, people, cabals, log)
+	pots := newTreasury(uow, usdc, book, people, cabals, money.TopUps, log)
+	trades := newTrading(uow, usdc, book, people, cabals, money.TopUps, log)
 	talk := newSocial(uow, people, cabals, log)
 	boards := newRanking(uow, people, cabals, talk, log)
 	for _, routes := range []map[string]http.Handler{
 		people.Routes, pushes.Routes, cabals.Routes, pots.Routes, trades.Routes, talk.Routes, boards.Routes,
+		money.Routes,
 	} {
 		for pattern, handler := range routes {
 			mux.Handle(pattern, handler)

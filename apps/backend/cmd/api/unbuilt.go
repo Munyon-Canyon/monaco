@@ -52,8 +52,6 @@ func (unbuilt) TokenBalance(context.Context, string, string) (ledger.Amount, err
 	return ledger.Amount{}, notBuilt("the Solana client")
 }
 
-func (unbuilt) EnsureRent(context.Context, string) error { return notBuilt("funding") }
-
 type unbuiltChain struct{}
 
 func (unbuiltChain) Broadcast(context.Context, []byte) error { return notBuilt("the Solana client") }
