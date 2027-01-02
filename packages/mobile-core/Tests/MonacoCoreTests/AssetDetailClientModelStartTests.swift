@@ -26,7 +26,9 @@ final class AssetDetailClientModelStartTests: XCTestCase {
     func testStatsComeFromTheAssetReadAndMakeNoChartCall() async throws {
         let transport = StubTransport(routes: [
             "/v1/assets/NVDAx": [try reply(Components.Schemas.AssetDetail.nvda)],
-            "/v1/assets/NVDAx/chart?range=1D": [try reply(chart(range: ._1d, interval: ._15m, prices: [100, 113]))],
+            "/v1/assets/NVDAx/chart?range=1D&interval=15m": [
+                try reply(chart(range: ._1d, interval: ._15m, prices: [100, 113]))
+            ],
             "/v1/me/held?symbol=NVDAx": [
                 .json(
                     .ok,
@@ -42,17 +44,10 @@ final class AssetDetailClientModelStartTests: XCTestCase {
         let paths = await transport.sent.compactMap(\.path)
         XCTAssertEqual(paths.filter { $0.hasPrefix("/v1/assets/NVDAx/chart") }.count, 1)
         XCTAssertEqual(
-            model.stats?.cells.map(\.value), ["$5.38T", "$9.4M", "$211.17", "$86.62", "$224.90", "1 cabal"])
-    }
-
-    func testAllNullStatsStillMakeSixDashes() async throws {
-        let model = try modelReading(.nvdaDashes)
-
-        await model.load()
-
-        let cells = try XCTUnwrap(model.stats?.cells)
-        XCTAssertEqual(cells.map(\.value), Array(repeating: "—", count: 6))
-        XCTAssertEqual(cells.map(\.spokenValue), Array(repeating: "not available", count: 6))
+            model.stats?.today(lastCloseMicros: nil).map(\.value), ["$211.17", "$9.4M"])
+        XCTAssertEqual(model.stats?.size.map(\.value), ["$5.38T", "1 cabal"])
+        XCTAssertEqual(model.day?.lowMicros, 100_000_000)
+        XCTAssertEqual(model.day?.highMicros, 113_000_000)
     }
 
     func testAPreIpoAssetHasNoMarketStats() async throws {

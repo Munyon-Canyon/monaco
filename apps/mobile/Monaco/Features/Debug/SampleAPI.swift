@@ -71,6 +71,9 @@ nonisolated struct SampleAPIScript: Sendable {
     var invitePreview = InvitePreview.frame
     var held: Components.Schemas.HeldList?
     var assetFeed: [Components.Schemas.FeedItem] = []
+    var foundPosts: [Components.Schemas.FeedItem] = []
+    var foundPeople: [Components.Schemas.UserSummary] = []
+    var foundCabals: [Components.Schemas.CabalSearchItem] = []
     var homeFeed: [Components.Schemas.FeedItem] = []
     var cabalEdit: (@Sendable (inout Components.Schemas.Cabal) -> Void)?
     var openProposal: Components.Schemas.Proposal?
@@ -119,9 +122,6 @@ nonisolated final class SampleAPIProtocol: URLProtocol {
             replies: []),
     ]
     private static let portfolioReads = Mutex(0)
-    private static let assetReadsDown = Mutex(false)
-
-    static func failAssetReads() { assetReadsDown.withLock { $0 = true } }
 
     private static let log = Logger(subsystem: "xyz.monacolabs.app", category: "SampleAPI")
     private static let unhandledLog = Mutex<[String]>([])
@@ -131,7 +131,6 @@ nonisolated final class SampleAPIProtocol: URLProtocol {
     static func install(_ next: SampleAPIScript) {
         script.withLock { $0 = next }
         unhandledLog.withLock { $0 = [] }
-        assetReadsDown.withLock { $0 = false }
         let needsRegistering = registered.withLock { done in
             defer { done = true }
             return !done
@@ -278,7 +277,9 @@ nonisolated final class SampleAPIProtocol: URLProtocol {
         if parts.count >= 2, parts[1] == "assets" {
             return assetReply(tail: Array(parts.dropFirst(2)), query: query, script: script)
         }
-        if let own = socialReply(path: path) ?? ownReply(path: path, parts: parts, script: script) { return own }
+        if let own = socialReply(path: path, script: script) ?? ownReply(path: path, parts: parts, script: script) {
+            return own
+        }
         switch path {
         case "/v1/leaderboards/people", "/v1/leaderboards/cabals", "/v1/leaderboards/calls":
             return boardReply(path: path, script: script, empty: empty)
@@ -413,7 +414,9 @@ nonisolated extension SampleAPIProtocol {
 
     private static func feedReply(query: [String: String], script: SampleAPIScript, empty: Bool) -> Reply {
         let items: [Components.Schemas.FeedItem]
-        if let symbol = query["symbol"], !script.assetFeed.isEmpty {
+        if query["q"] != nil {
+            items = script.foundPosts
+        } else if let symbol = query["symbol"] {
             let status = query["status"]
             items = script.assetFeed.filter { $0.symbol == symbol && (status == nil || $0.status == status) }
         } else if ["mine", "others"].contains(query["scope"]), !script.homeFeed.isEmpty {
@@ -576,8 +579,7 @@ nonisolated extension SampleAPIProtocol {
 
     private static func assetReply(tail: [String], query: [String: String], script: SampleAPIScript) -> Reply {
         let chartOnly = script.mode == .chartUnavailable && tail.last == "chart"
-        let down = assetReadsDown.withLock { $0 }
-        if script.mode == .assetsUnavailable || chartOnly || (down && tail.count <= 1) {
+        if script.mode == .assetsUnavailable || chartOnly {
             return problem(503, "unavailable", "Stocks can't be read right now.")
         }
         switch tail.count {
@@ -806,8 +808,12 @@ nonisolated extension SampleAPIProtocol {
         }
     }
 
-    private static func socialReply(path: String) -> Reply? {
+    private static func socialReply(path: String, script: SampleAPIScript) -> Reply? {
         switch path {
+        case "/v1/users":
+            return json(Components.Schemas.UserSearchResult(users: script.foundPeople))
+        case "/v1/cabals":
+            return json(Components.Schemas.CabalSearchPage(items: script.foundCabals, nextCursor: nil))
         case "/v1/me/blocks":
             return json(Components.Schemas.BlockedUsers(users: [], nextCursor: nil))
         case "/v1/realtime/token":

@@ -53,8 +53,11 @@ nonisolated final class StocksTabSampleUITests: XCTestCase {
     }
 
     @MainActor
-    private func chip(_ app: XCUIApplication, _ title: String) -> XCUIElement {
-        anyElement(app, "markets-chip-\(title)")
+    private func show(_ app: XCUIApplication, _ title: String) {
+        anyElement(app, "markets-menu").tap()
+        let option = app.buttons[title].firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: 10), "the menu has no \(title)")
+        option.tap()
     }
 
     @MainActor
@@ -66,11 +69,11 @@ nonisolated final class StocksTabSampleUITests: XCTestCase {
     @MainActor
     func testEveryScenarioDraws() throws {
         let scenarios = [
-            "ready", "watchlistEmpty", "noResults", "loading", "stale", "failed", "empty", "paused", "movers", "held",
+            "ready", "watchlistEmpty", "noResults", "results", "loading", "failed", "empty", "paused", "movers", "held",
         ]
         for scenario in scenarios {
             let app = launch(scenario)
-            if scenario == "noResults" {
+            if ["noResults", "results"].contains(scenario) {
                 _ = waitForSearchField(app, scenario)
             } else {
                 waitForTab(app, scenario)
@@ -86,75 +89,65 @@ nonisolated final class StocksTabSampleUITests: XCTestCase {
         waitForTab(app, "ready")
 
         _ = waitForSearchField(app, "ready")
-        XCTAssertEqual(app.textFields["monaco-search-field"].placeholderValue, "Stocks and Pre-IPO")
-        for title in ["All", "Watchlist", "Pre-IPO", "Held"] {
-            XCTAssertTrue(chip(app, title).exists, "no \(title) chip")
-        }
-        let watchlist = anyElement(app, "markets-watchlist")
-        XCTAssertTrue(watchlist.waitForExistence(timeout: 25), "no Watchlist section")
-        XCTAssertTrue(anyElement(app, "markets-watchlist-row-AAPLx").waitForExistence(timeout: 25), "no watched row")
-        let preIpo = anyElement(app, "markets-preipo")
-        scrollTo(app, preIpo, "Pre-IPO")
-        let movers = anyElement(app, "markets-movers")
-        scrollTo(app, movers, "Moving today")
-        XCTAssertLessThan(watchlist.frame.minY, preIpo.frame.minY, "Watchlist should lead Pre-IPO")
-        XCTAssertLessThan(preIpo.frame.minY, movers.frame.minY, "Pre-IPO should lead Moving today")
+        XCTAssertEqual(app.textFields["monaco-search-field"].placeholderValue, "Search stocks")
+        let popular = anyElement(app, "markets-popular-rail")
+        XCTAssertTrue(popular.waitForExistence(timeout: 25), "no Popular rail")
+        let movers = anyElement(app, "markets-mover-rail")
+        XCTAssertTrue(movers.waitForExistence(timeout: 25), "no movers rail")
+        let stocks = anyElement(app, "markets-stocks")
+        XCTAssertTrue(stocks.waitForExistence(timeout: 25), "no All stocks")
+        XCTAssertLessThan(popular.frame.minY, movers.frame.minY, "Popular should lead the movers")
+        XCTAssertLessThan(movers.frame.minY, stocks.frame.minY, "the movers should lead All stocks")
     }
 
     @MainActor
-    func testTheWatchlistShowsFiveRowsAndSeeAllShowsEveryRow() throws {
+    func testTheMenuFiltersTheList() throws {
         let app = launch("ready")
         waitForTab(app, "ready")
+        XCTAssertTrue(anyElement(app, "markets-popular-rail").waitForExistence(timeout: 25), "no tiles")
 
-        XCTAssertTrue(anyElement(app, "markets-watchlist-row-AMZNx").waitForExistence(timeout: 25), "no fifth row")
-        XCTAssertFalse(anyElement(app, "markets-watchlist-row-MSFTx").exists, "the section previews five rows")
-        let seeAll = anyElement(app, "markets-watchlist-see-all")
-        XCTAssertTrue(seeAll.exists, "no See all link")
-        seeAll.tap()
-
-        XCTAssertTrue(anyElement(app, "markets-watchlist-row-MSFTx").waitForExistence(timeout: 25), "See all lost rows")
-        XCTAssertTrue(anyElement(app, "markets-watchlist-row-tSpaceX").exists, "See all should list Pre-IPO rows")
-        XCTAssertFalse(anyElement(app, "markets-watchlist-see-all").exists, "the Watchlist chip has no See all")
-        XCTAssertTrue(waitForAbsence(of: anyElement(app, "markets-movers")), "the Watchlist chip drops other sections")
-    }
-
-    @MainActor
-    func testChipsFilterTheList() throws {
-        let app = launch("ready")
-        waitForTab(app, "ready")
-        XCTAssertTrue(anyElement(app, "markets-watchlist-row-NVDAx").waitForExistence(timeout: 25), "no rows")
-
-        chip(app, "Pre-IPO").tap()
+        show(app, "Pre-IPO")
         XCTAssertTrue(anyElement(app, "markets-preipo-row-tSpaceX").waitForExistence(timeout: 25), "no SpaceX")
-        XCTAssertTrue(waitForAbsence(of: anyElement(app, "markets-watchlist")), "Pre-IPO should not list the Watchlist")
-        XCTAssertFalse(anyElement(app, "markets-preipo-see-all").exists, "the Pre-IPO chip has no See all")
-        XCTAssertFalse(anyElement(app, "markets-movers").exists, "the Pre-IPO chip has no Moving today")
+        XCTAssertFalse(anyElement(app, "markets-mover-rail").exists, "Pre-IPO should not show the movers")
 
-        chip(app, "Watchlist").tap()
+        show(app, "Watchlist")
         XCTAssertTrue(anyElement(app, "markets-watchlist-row-TSLAx").waitForExistence(timeout: 25), "no Watchlist rows")
+        XCTAssertTrue(anyElement(app, "markets-watchlist-manage").exists, "no Edit on the Watchlist")
         XCTAssertTrue(waitForAbsence(of: anyElement(app, "markets-preipo")), "Watchlist should not list Pre-IPO")
 
-        chip(app, "All").tap()
-        XCTAssertTrue(anyElement(app, "markets-preipo").waitForExistence(timeout: 25), "All lost the Pre-IPO section")
-        scrollTo(app, anyElement(app, "markets-movers"), "Moving today")
+        show(app, "All")
+        XCTAssertTrue(anyElement(app, "markets-popular-rail").waitForExistence(timeout: 25), "All lost the tiles")
     }
 
     @MainActor
-    func testTheHeldChipListsWhatCabalsHold() throws {
+    func testResultsSplitIntoStocksPeopleAndCabals() throws {
+        let app = launch("results")
+        XCTAssertTrue(anyElement(app, "assets-row-NVDAx").waitForExistence(timeout: 30), "no stock in Top")
+        XCTAssertTrue(anyElement(app, "markets-person-priya").waitForExistence(timeout: 25), "no people in Top")
+
+        anyElement(app, "markets-search-tab-cabals").tap()
+        XCTAssertTrue(app.staticTexts["AC Capital"].waitForExistence(timeout: 25), "no cabal")
+        XCTAssertFalse(anyElement(app, "assets-row-NVDAx").exists, "Cabals should list cabals only")
+
+        anyElement(app, "markets-search-tab-people").tap()
+        XCTAssertTrue(anyElement(app, "markets-person-nora.v").waitForExistence(timeout: 25), "no people")
+    }
+
+    @MainActor
+    func testHeldListsWhatCabalsHold() throws {
         let app = launch("held")
         waitForTab(app, "held")
 
         XCTAssertTrue(anyElement(app, "markets-held").waitForExistence(timeout: 25), "the Held list never drew")
         XCTAssertTrue(anyElement(app, "markets-held-total").exists, "no held total")
-        XCTAssertFalse(anyElement(app, "markets-watchlist").exists, "Held should not list the Watchlist")
 
-        chip(app, "All").tap()
-        XCTAssertTrue(anyElement(app, "markets-watchlist").waitForExistence(timeout: 25), "All lost the Watchlist")
+        show(app, "All")
+        XCTAssertTrue(anyElement(app, "markets-stocks").waitForExistence(timeout: 25), "All lost its stocks")
         XCTAssertTrue(waitForAbsence(of: anyElement(app, "markets-held")), "All should not list Held")
     }
 
     @MainActor
-    func testMovingTodayKeepsTheBiggestMoveFirst() throws {
+    func testBigMoversKeepTheBiggestMoveFirst() throws {
         let app = launch("movers")
         waitForTab(app, "movers")
 
@@ -181,10 +174,11 @@ nonisolated final class StocksTabSampleUITests: XCTestCase {
     func testAnEmptyWatchlistInvitesTheFirstStar() throws {
         let app = launch("watchlistEmpty")
         waitForTab(app, "watchlistEmpty")
+        show(app, "Watchlist")
 
         XCTAssertTrue(app.staticTexts["Your market, at a glance"].waitForExistence(timeout: 25), "no glance card")
         XCTAssertTrue(app.staticTexts["Star a stock to watch it here."].exists, "no invitation")
-        XCTAssertFalse(anyElement(app, "markets-watchlist-see-all").exists, "an empty watchlist has no See all")
+        XCTAssertFalse(anyElement(app, "markets-watchlist-manage").exists, "an empty watchlist has no Edit")
         app.buttons["markets-watchlist-add"].tap()
 
         XCTAssertTrue(app.navigationBars["Your watchlist"].waitForExistence(timeout: 25), "Add did not open it")
@@ -194,7 +188,7 @@ nonisolated final class StocksTabSampleUITests: XCTestCase {
     func testSearchReplacesBrowsingWithResultsAndComesBack() throws {
         let app = launch("ready")
         waitForTab(app, "ready")
-        XCTAssertTrue(anyElement(app, "markets-watchlist").waitForExistence(timeout: 25), "the tab never drew")
+        XCTAssertTrue(anyElement(app, "markets-stocks").waitForExistence(timeout: 25), "the tab never drew")
 
         let field = waitForSearchField(app, "ready")
         field.tap()
@@ -202,10 +196,10 @@ nonisolated final class StocksTabSampleUITests: XCTestCase {
 
         XCTAssertTrue(anyElement(app, "assets-row-GOOGLx").waitForExistence(timeout: 25), "search results never drew")
         XCTAssertTrue(waitForAbsence(of: anyElement(app, "assets-row-NVDAx")), "NVIDIA does not match Alphabet")
-        XCTAssertTrue(waitForAbsence(of: anyElement(app, "markets-watchlist")), "search mode drops the browse sections")
+        XCTAssertTrue(waitForAbsence(of: anyElement(app, "markets-stocks")), "search mode drops the browse sections")
 
-        anyElement(app, "markets-search-cancel").tap()
-        XCTAssertTrue(anyElement(app, "markets-watchlist").waitForExistence(timeout: 25), "browsing never came back")
+        app.buttons["Clear search"].tap()
+        XCTAssertTrue(anyElement(app, "markets-stocks").waitForExistence(timeout: 25), "browsing never came back")
     }
 
     @MainActor
@@ -213,25 +207,9 @@ nonisolated final class StocksTabSampleUITests: XCTestCase {
         let app = launch("noResults")
         _ = waitForSearchField(app, "noResults")
 
-        XCTAssertTrue(app.staticTexts["No results for “zzzz”"].waitForExistence(timeout: 25), "no empty answer")
-        XCTAssertTrue(app.staticTexts["Try a company name or ticker."].exists)
-        XCTAssertFalse(anyElement(app, "markets-watchlist").exists, "search mode drops the browse sections")
-    }
-
-    @MainActor
-    func testAFailedRefreshKeepsTheRowsAndSaysPricesAreDelayed() throws {
-        let app = launch("stale")
-        waitForTab(app, "stale")
-
-        XCTAssertTrue(anyElement(app, "markets-watchlist-row-NVDAx").waitForExistence(timeout: 25), "no rows")
-        let notice = anyElement(app, "markets-stale")
-        XCTAssertTrue(notice.waitForExistence(timeout: 30), "no stale notice")
-        XCTAssertTrue(
-            notice.label.contains("Prices delayed · just now.") || app.staticTexts["Prices delayed · just now."].exists,
-            "the notice copy is not the spec's"
-        )
-        XCTAssertTrue(anyElement(app, "markets-watchlist-row-NVDAx").exists, "the rows must stay")
-        attachScreenshot(app, name: "markets-stale")
+        XCTAssertTrue(anyElement(app, "assets-empty").waitForExistence(timeout: 25), "no empty answer")
+        XCTAssertTrue(anyElement(app, "assets-empty").label.hasPrefix("No “spacex”"))
+        XCTAssertFalse(anyElement(app, "markets-stocks").exists, "search mode drops the browse sections")
     }
 
     @MainActor
@@ -242,7 +220,7 @@ nonisolated final class StocksTabSampleUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Couldn't load this view"].waitForExistence(timeout: 25), "no failure state")
         XCTAssertEqual(app.buttons["assets-failed"].label, "Try again")
         XCTAssertFalse(app.textFields["monaco-search-field"].exists, "a full-screen error has no search field")
-        XCTAssertFalse(anyElement(app, "markets-watchlist").exists, "a failed read must not show sections")
+        XCTAssertFalse(anyElement(app, "markets-stocks").exists, "a failed read must not show sections")
     }
 
     @MainActor
@@ -275,21 +253,21 @@ nonisolated final class StocksTabSampleUITests: XCTestCase {
         waitForTab(app, "ready at AX5")
 
         XCTAssertTrue(
-            anyElement(app, "markets-watchlist-row-NVDAx").waitForExistence(timeout: 30),
-            "the rows should stack at AX5"
+            anyElement(app, "markets-popular-NVDAx").waitForExistence(timeout: 30),
+            "the tiles should draw at AX5"
         )
         XCTAssertTrue(app.textFields["monaco-search-field"].exists, "the search field should survive AX5")
-        XCTAssertEqual(app.textFields["monaco-search-field"].placeholderValue, "Search")
+        XCTAssertEqual(app.textFields["monaco-search-field"].placeholderValue, "Search stocks")
         attachScreenshot(app, name: "markets-ax5")
     }
 
     @MainActor
-    func testTappingARowOpensTheStock() throws {
+    func testTappingATileOpensTheStock() throws {
         let app = launch("ready")
         waitForTab(app, "ready")
 
-        let row = anyElement(app, "markets-watchlist-row-AAPLx")
-        XCTAssertTrue(row.waitForExistence(timeout: 25), "the Apple row is missing")
+        let row = anyElement(app, "markets-popular-AAPLx")
+        XCTAssertTrue(row.waitForExistence(timeout: 25), "the Apple tile is missing")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
 
         XCTAssertTrue(waitForAbsence(of: app.navigationBars["Markets"]), "the tab was never left")

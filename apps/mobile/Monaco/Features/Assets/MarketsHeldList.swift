@@ -71,7 +71,7 @@ struct MarketsHeldRow: View {
                     .foregroundStyle(MonacoTheme.primaryText)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(row.subtitle)
-                    .font(MonacoTheme.Typo.caption)
+                    .font(MonacoTheme.Typo.subhead)
                     .foregroundStyle(MonacoTheme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             } trailing: {
