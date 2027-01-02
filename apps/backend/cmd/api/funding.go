@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"log/slog"
-	"net/http"
 	"os"
 	"time"
 
@@ -21,20 +20,19 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 )
 
-func fundingRoutes(
-	uow *db.UnitOfWork, people identity.Module, cabals cabal.Module, log *slog.Logger,
-) map[string]http.Handler {
+func newFunding(
+	uow *db.UnitOfWork, usdc string, book ledger.Module, people identity.Module, cabals cabal.Module, log *slog.Logger,
+) funding.Module {
 	stocks := market.New(market.Deps{UoW: uow, Now: time.Now, Log: log})
-	book := ledger.New(uow, unbuiltFunding{}, time.Now)
 	return funding.New(funding.Deps{
 		UoW: uow, Authenticate: people.Authenticate, Ledger: book.Store, Reader: book.Reader,
 		Cycle: book.Cycle, Wallets: people.Wallets, Chain: unbuiltFunding{}, Signer: unbuiltFunding{},
-		Assets: stocks.Assets, Prices: stocks.Prices, Pauses: cabals.Lifecycle, USDC: os.Getenv("USDC_MINT"),
+		Assets: stocks.Assets, Prices: stocks.Prices, Pauses: cabals.Lifecycle, USDC: usdc,
 		WebhookSecret: os.Getenv("SOLANA_WEBHOOK_SECRET"), Log: log, Now: time.Now, Wait: wait,
-	}).Routes
+	})
 }
 
-type unbuiltFunding struct{}
+type unbuiltFunding struct{ unbuiltChain }
 
 func (unbuiltFunding) TokenAccounts(context.Context, string) ([]app.TokenAccount, error) {
 	return nil, notBuilt("the Solana client")
@@ -46,18 +44,6 @@ func (unbuiltFunding) TransactionsAfter(context.Context, string, string) ([]doma
 
 func (unbuiltFunding) Lamports(context.Context, string) (int64, error) {
 	return 0, notBuilt("the Solana client")
-}
-
-func (unbuiltFunding) Broadcast(context.Context, []byte) error {
-	return notBuilt("the Solana client")
-}
-
-func (unbuiltFunding) FinalizedHead(context.Context) (ledgercontract.FinalizedHead, error) {
-	return ledgercontract.FinalizedHead{}, notBuilt("the Solana client")
-}
-
-func (unbuiltFunding) Status(context.Context, string, int64) (ledgercontract.Sighting, error) {
-	return ledgercontract.Sighting{}, notBuilt("the Solana client")
 }
 
 func (unbuiltFunding) SignTransfer(context.Context, app.Transfer) (ledgercontract.SignedTx, error) {
