@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Monaco iOS compile with Privy xcconfig on this checkout's simulator (the lane's own in a
+# Monaco iOS compile on this checkout's simulator (the lane's own in a
 # worktree, else SimSlim gold when ready, else stock). Builds into this checkout's
 # .build/DerivedData (the cache monacoctl agents check uses) under an xcode build slot.
 set -euo pipefail
@@ -7,7 +7,6 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-./scripts/ensure-ios-privy-config.sh generate
 udid="$(./scripts/resolve-ios-sim.sh)"
 
 # Ad-hoc sign the sim build (see docs/how-to/local-simulator.md#signing): an unsigned

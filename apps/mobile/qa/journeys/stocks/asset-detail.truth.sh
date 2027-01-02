@@ -10,11 +10,11 @@ WHERE a.symbol = 'JRNYAx' AND p.source = 'qa-journey' ORDER BY p.ts DESC LIMIT 1
 error_file="$(mktemp)"
 trap 'rm -f "$error_file"' EXIT
 set +e
-row="$(printf '%s\n' "$query" | scripts/with-dotenv-local.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -tA -F $'\t' 2>"$error_file")"
+row="$(printf '%s\n' "$query" | scripts/with-local-env.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -tA -F $'\t' 2>"$error_file")"
 status=$?
 set -e
 if [[ $status -ne 0 ]]; then
-  awk '!/^with-dotenv-local:/ && !/injected env/ { print; exit }' "$error_file" >&2
+  awk '!/^with-local-env:/ { print; exit }' "$error_file" >&2
   echo "database cannot be reached" >&2
   exit 2
 fi
@@ -32,11 +32,11 @@ s5_query="SELECT
   (SELECT count(*) FROM proposals r JOIN cabals c ON c.id = r.cabal_id
      WHERE c.name = :'name' AND r.symbol IN ('JRNYAx', 'JRNYPx', 'JRNYQx', 'JRNYZx'))"
 set +e
-s5="$(printf '%s\n' "$s5_query" | scripts/with-dotenv-local.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -tA -F $'\t' -v name="$cabal_name" 2>"$error_file")"
+s5="$(printf '%s\n' "$s5_query" | scripts/with-local-env.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -tA -F $'\t' -v name="$cabal_name" 2>"$error_file")"
 status=$?
 set -e
 if [[ $status -ne 0 ]]; then
-  awk '!/^with-dotenv-local:/ && !/injected env/ { print; exit }' "$error_file" >&2
+  awk '!/^with-local-env:/ { print; exit }' "$error_file" >&2
   echo "database cannot be reached" >&2
   exit 2
 fi

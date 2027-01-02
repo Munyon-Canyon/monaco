@@ -45,8 +45,8 @@ const (
 
 var (
 	errNoMemberWallet = errors.New("no member wallet")
-	errQAPotKey       = errors.New(qaPotKey + " is not a base58 64-byte ed25519 key: run under " +
-		"scripts/with-dotenv-local.sh, or create the pot with monacoctl qa pot new")
+	errQAPotKey       = errors.New(qaPotKey + " is not a base58 64-byte ed25519 key: set it in " +
+		"~/.config/monaco/local.env, or create the pot with monacoctl qa pot new")
 	errNotLanded = errors.New("qa fund: the transfer did not land")
 )
 

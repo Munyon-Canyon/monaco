@@ -14,24 +14,24 @@ The build number is `git rev-list --count HEAD`. It grows along one branch. Chec
   - The app embeds a second target, `MonacoNotificationService` (bundle id `xyz.monacolabs.app.NotificationService`, same team). The archive and `ExportOptions-testflight.plist` need no profile list: automatic signing with `-allowProvisioningUpdates` and the App Store Connect key registers the extension's App ID and profile on the first archive. Its `CFBundleVersion` follows `CURRENT_PROJECT_VERSION`, which `scripts/ios-release.sh` passes for every target, so it matches the app's build number.
   - App Store Connect has an app record for the bundle id ("Monaco - Invest with Friends", app id `6820853661`). The API cannot create one; it is **Apps → + → New App**.
 - Xcode, and a clean tree whose `HEAD` is already on a remote branch. The script refuses a dirty tree and a commit no remote branch contains.
-- An App Store Connect API key with the App Manager role. Put these three in `.env.staging` with dotenvx. Production releases read them from there too (the names are in `.env.example`; the values stay out of git):
+- Signing and upload, set up once per Mac. Nothing is decrypted. Pick one:
 
-  - `ASC_KEY_ID`
-  - `ASC_ISSUER_ID`
-  - `ASC_KEY_P8_BASE64` (the `.p8` file, base64-encoded)
+  - **Xcode's account (simplest).** Xcode → Settings → Accounts → sign in with an Apple ID on team `8Q2V9WHNNT` that has the App Manager role. With no API key set up, the script passes only `-allowProvisioningUpdates`, and Xcode signs and uploads with that account.
+  - **An App Store Connect API key** (App Manager role), kept outside the repo and read by name:
+
+    ```bash
+    mkdir -p ~/.appstoreconnect/private_keys
+    mv ~/Downloads/AuthKey_<KEY_ID>.p8 ~/.appstoreconnect/private_keys/
+    security add-generic-password -U -s monaco-asc -a key-id -w <KEY_ID>
+    security add-generic-password -U -s monaco-asc -a issuer-id -w <ISSUER_ID>
+    ```
+
+    Exported `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_PATH` win over the keychain and the default path. The script stops before archiving when a key id is set but the issuer id or the `.p8` is missing.
 
 - Before #713's first upload, set App Store Connect → **Monaco** → **App Privacy** to the same answers as `apps/mobile/Monaco/PrivacyInfo.xcprivacy`. Linked data, not used for tracking: name (display name), phone number, email address, contacts, photos (avatars and cabal pictures) and other user content (chat, comments and bios) for app functionality; user ID for app functionality and analytics; other financial info (balances, deposits, and trades) for app functionality; product interaction, device ID (PostHog's anonymous device id) and coarse location (PostHog's geo-IP lookup) for analytics. Not linked, not used for tracking: search history (GIPHY search terms) for app functionality. The app does not track and uses no IDFA. Required-reason APIs: UserDefaults (`CA92.1`) and system boot time (`35F9.1`).
 - Third-party SDK manifests: Ably is at 1.4.1 or later because 1.4.0 declared Device ID with tracking on, which contradicted `NSPrivacyTracking=false`. Privy ships no manifest and uses `UserDefaults`, which the app's own manifest already declares with `CA92.1`. Open the archive's privacy report (Product → Archive → Generate Privacy Report) and check that it matches this list before the first upload.
 - Review Notes: say that a member can delete their account with less than $0.01 left, and that the app is iPhone only.
-- The Privy app for the environment you are shipping: `.env.staging` or `.env.production` at the repo root, each with `PRIVY_APP_ID` and `PRIVY_APP_CLIENT_ID` (`client-…`). Staging does not use the dev app from `.env.local`. A missing or incomplete file leaves the build unable to sign in, and the app refuses to launch.
-- An `https` API URL for the environment you are shipping. The script stops before archiving when that URL is empty or not https.
-
-  ```bash
-  dotenvx set MONACO_STAGING_API_BASE_URL https://<staging-or-tunnel-host> -f .env.local --plain
-  dotenvx set MONACO_PRODUCTION_API_BASE_URL https://<production-host> -f .env.local --plain
-  ```
-
-The script decodes the API key into a mode-600 temp file, passes it to `xcodebuild` as `-authenticationKeyPath`, and deletes the file on exit. Signing does not use an Apple ID in Xcode.
+- The environment's Privy app and `https` API URL, committed in `apps/mobile/Config/Environments/<Environment>.xcconfig`. Staging has both. Production has neither until it exists, so a production archive stops at the `Info.plist` check below.
 
 ## Ship a build
 

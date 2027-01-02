@@ -1169,8 +1169,7 @@ func TestCheck_theXcodeRowRunsForAnAppChangeOnDarwinOnly(t *testing.T) {
 			strings.Join(h.calls, "\n"),
 		)
 	}
-	if !strings.Contains(build, "ensure-ios-privy-config.sh placeholder") ||
-		!strings.Contains(build, "scripts/xcode-cache-args.sh") || !strings.Contains(build, `"${cache_args[@]}"`) ||
+	if !strings.Contains(build, "scripts/xcode-cache-args.sh") || !strings.Contains(build, `"${cache_args[@]}"`) ||
 		strings.Contains(build, "-collect-test-diagnostics") {
 		t.Fatalf("build script: %s", build)
 	}

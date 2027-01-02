@@ -9,7 +9,7 @@ scenario="${1:?usage: withdraw.setup.sh S1}"
 
 cd "$(git rev-parse --show-toplevel)"
 if [[ "${WITHDRAW_SETUP_ENV:-}" != 1 ]]; then
-  WITHDRAW_SETUP_ENV=1 exec scripts/with-dotenv-local.sh "$0" "$@" 2> >(grep -v -e '^with-dotenv-local:' -e 'injected env' >&2)
+  WITHDRAW_SETUP_ENV=1 exec scripts/with-local-env.sh "$0" "$@" 2> >(grep -v -e '^with-local-env:' >&2)
 fi
 
 run="${MONACO_QA_RUN:?journey.py sets MONACO_QA_RUN}"

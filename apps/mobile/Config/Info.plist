@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PRIVY_APP_ID</key>
+	<string>$(PRIVY_APP_ID)</string>
+	<key>PRIVY_APP_CLIENT_ID</key>
+	<string>$(PRIVY_APP_CLIENT_ID)</string>
+	<key>PRIVY_SMS_LOGIN_ENABLED</key>
+	<string>$(PRIVY_SMS_LOGIN_ENABLED)</string>
+	<key>PRIVY_EMAIL_LOGIN_ENABLED</key>
+	<string>$(PRIVY_EMAIL_LOGIN_ENABLED)</string>
+	<key>PRIVY_AUTHORIZATION_KEY_ID</key>
+	<string>$(PRIVY_AUTHORIZATION_KEY_ID)</string>
+	<key>MONACO_ENVIRONMENT</key>
+	<string>$(MONACO_ENVIRONMENT)</string>
+	<key>MONACO_API_BASE_URL</key>
+	<string>$(MONACO_API_BASE_URL)</string>
+	<key>MonacoAPSEnvironment</key>
+	<string>$(MONACO_APS_ENVIRONMENT)</string>
+	<key>MonacoFeatureConnectX</key>
+	<string>$(MONACO_FEATURE_CONNECT_X)</string>
+	<key>POSTHOG_API_KEY</key>
+	<string>$(POSTHOG_API_KEY)</string>
+	<key>POSTHOG_SESSION_REPLAY</key>
+	<string>$(POSTHOG_SESSION_REPLAY)</string>
+	<key>GIPHY_SDK_KEY</key>
+	<string>$(GIPHY_SDK_KEY)</string>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>INSendMessageIntent</string>
+	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>xyz.monacolabs.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>monaco</string>
+			</array>
+		</dict>
+	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>InterVariable.ttf</string>
+	</array>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+		<key>UIImageName</key>
+		<string>LaunchMark</string>
+		<key>UIImageRespectsSafeAreaInsets</key>
+		<false/>
+	</dict>
+</dict>
+</plist>

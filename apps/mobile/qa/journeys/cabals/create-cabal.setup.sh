@@ -19,8 +19,8 @@ column() {
 }
 
 sql() {
-  scripts/with-dotenv-local.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -tA "$@" \
-    2> >(grep -v -e '^with-dotenv-local:' -e 'injected env' >&2)
+  scripts/with-local-env.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -tA "$@" \
+    2> >(grep -v -e '^with-local-env:' >&2)
 }
 
 user_id() {
@@ -38,7 +38,7 @@ token() {
   local error_file out
   error_file="$(mktemp)"
   if ! out="$(scripts/qa/monacoctl.sh dev token --user "$1" --ttl 1h 2>"$error_file")"; then
-    grep -v -e '^with-dotenv-local:' -e 'injected env' "$error_file" >&2 || true
+    grep -v -e '^with-local-env:' "$error_file" >&2 || true
     echo "monacoctl dev token --user $1 failed" >&2
     rm -f "$error_file"
     exit 1

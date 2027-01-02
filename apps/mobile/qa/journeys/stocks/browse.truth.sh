@@ -19,7 +19,7 @@ DELETE FROM price_points WHERE source = 'qa-journey';
 DELETE FROM assets WHERE symbol IN ('JRNYAx', 'JRNYPx', 'JRNYQx', 'JRNYZx')"
 
 psql_local() {
-  scripts/with-dotenv-local.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -tA -F $'\t' "$@"
+  scripts/with-local-env.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -tA -F $'\t' "$@"
 }
 
 error_file="$(mktemp)"
@@ -34,7 +34,7 @@ if [[ $status -eq 127 ]]; then
   exit 2
 fi
 if [[ $status -ne 0 ]]; then
-  awk '!/^with-dotenv-local:/ && !/injected env/ { print; exit }' "$error_file" >&2
+  awk '!/^with-local-env:/ { print; exit }' "$error_file" >&2
   echo "database cannot be reached" >&2
   exit 2
 fi

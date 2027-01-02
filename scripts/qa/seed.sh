@@ -13,7 +13,7 @@
 #   qa_token <actor>                      a 1 h bearer token for the actor
 #   qa_api <actor> <METHOD> <path> [json] calls the API as the actor; prints the body, fails on non-2xx
 #                                         a retryable 429 is retried for up to 30 s, honoring Retry-After
-#   qa_sql [psql args]                    psql on the .env.local database, query on stdin
+#   qa_sql [psql args]                    psql on the local database, query on stdin
 #   qa_flow_seed <flow> <outcome>         bin/monacoctl flows seed
 #   qa_seed_scenario <name> [actor ...]   bin/monacoctl dev seed-scenario, each actor owning its scenario letter;
 #                                         exports each seeded id uppercased (CABAL_ID, ASSET_MINT, ...)
@@ -40,13 +40,8 @@ if [[ "${QA_FAKE_RPC:-}" == 1 ]]; then
   export SOLANA_RPC_URL="$QA_FAKES/rpc/"
 fi
 
-# with-dotenv-local.sh prints what it injected; a setup log only needs the command's own errors.
-_qa_quiet() {
-  grep -v -e '^with-dotenv-local:' -e 'injected env' >&2 || true
-}
-
 _qa_monacoctl() {
-  "$QA_ROOT/scripts/qa/monacoctl.sh" "$@" 2> >(_qa_quiet)
+  "$QA_ROOT/scripts/qa/monacoctl.sh" "$@"
 }
 
 qa_api_ready() {
@@ -57,8 +52,7 @@ qa_api_ready() {
 }
 
 qa_sql() {
-  (cd "$QA_ROOT" && scripts/with-dotenv-local.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -tA "$@" \
-    2> >(_qa_quiet))
+  (cd "$QA_ROOT" && scripts/with-local-env.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -tA "$@")
 }
 
 _qa_account() {

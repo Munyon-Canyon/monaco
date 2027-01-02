@@ -9,8 +9,8 @@ handed() {
 
 row() {
   printf '%s\n' "SELECT account_status, deleted_at IS NOT NULL, display_name = '', handle IS NOT NULL FROM users WHERE id = :'id'" |
-    scripts/with-dotenv-local.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -v id="$1" -tA -F ' ' \
-      2> >(grep -v -e '^with-dotenv-local:' -e 'injected env' >&2)
+    scripts/with-local-env.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -v id="$1" -tA -F ' ' \
+      2> >(grep -v -e '^with-local-env:' >&2)
 }
 
 status=0

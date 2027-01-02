@@ -2,7 +2,7 @@
 
 <!-- New rules go in docs/agents/rules.yaml; `go generate ./...` in apps/backend renders them below. -->
 <!-- BEGIN GENERATED rules:agents-md (docs/agents/rules.yaml) -->
-- Keep `just` recipes minimal: `just build`, `just test`, `just run`, `just stop`, and `just reset` per app (`backend` or `mobile`), plus root variants, `just migrate db`, `just install` (clone setup), `just encrypt`, `just decrypt`, `just show-env` (dotenvx on `.env.local`; encrypt/decrypt also touch `.env.production` and `.env.staging` when present; show-env is `.env.local` only via `with-dotenv-local.sh`).
+- Keep `just` recipes minimal: `just build`, `just test`, `just run`, `just stop`, and `just reset` per app (`backend` or `mobile`), plus root variants, `just migrate db`, `just install` (clone setup).
 - `just relayer balance` builds `bin/monacoctl` and runs `monacoctl relayer balance`, which prints the relayer pubkey from `RELAYER_PRIVATE_KEY` and its SOL balance from `SOLANA_RPC_URL` (`.env.local`, so mainnet).
 - `just build backend` writes `bin/api`, `bin/worker` and `bin/monacoctl`; `just run backend` starts api (`:8080`) and worker (`:8081`, health only) and also serves the card fund page (`apps/web`, Vite) on `:5173` unless that port is taken, and `just stop backend` SIGTERMs all three (the fund page only if it is this checkout's Vite); `MONACO_FUND_PAGE_PORT=off` skips the page (journey slots).
 - `just run backend` starts Compose `postgres` and `nats`; `just test backend` starts `postgres-test` (`monaco-postgres-test`, port 54323, tmpfs, durability off) if it is down.
@@ -23,8 +23,8 @@
 - Tests must not hardcode wall-clock dates that age out (freshness/staleness checks): stamp fixtures relative to `time.Now()`.
 - App directories are `apps/backend` and `apps/mobile` by intentional rename; do not refer to or recreate `apps/api` or `apps/ios`.
 - The iOS Xcode project/scheme may stay named `Monaco` under `apps/mobile`.
-- Use dotenvx for repo secrets (`.env.local` for dev, `.env.production` for prod). Teammates share encrypted `.env.local` plus `.env.keys` in the clone root (gitignored). Without `.env.keys`, `with-dotenv-local.sh` decrypts from an exported `DOTENV_PRIVATE_KEY_LOCAL` / `DOTENV_PRIVATE_KEY` (how cloud agents get secrets). Backend `just run` / `just test backend` re-exec under `scripts/with-dotenv-local.sh`.
-- Mobile Privy: `ensure-ios-privy-config.sh` → xcconfig; `with-ios-privy-env.sh` / `./scripts/ios-sim` → `SIMCTL_CHILD_*` at simctl launch only (relaunch from sim home icon drops creds). iOS scripts require `PRIVY_APP_CLIENT_ID` from decrypted `.env.local`—legacy `PRIVY_AUTH_ID` in plain `.env` must not substitute. Justfile `dotenv-load` only reads plain `.env`.
+- Never decrypt for a build, test, simulator run, journey, seed or release. Local recipes run under `scripts/with-local-env.sh` (docker compose plus `bin/fakes` for every upstream); `scripts/no_decrypt_test.go` fails on a new `dotenvx run|get|decrypt` or `with-dotenv-local.sh` call outside the staging-ops allowlist.
+- Mobile Privy: the app and client ids, API URLs and other values that ship in the binary are committed per environment in `apps/mobile/Config/Environments/*.xcconfig`. Never put a server key there. `scripts/ios-launch-env.sh` passes only launch-time overrides (`SIMCTL_CHILD_*`).
 - Repo onboarding must be machine-agnostic—another dev clones, decrypts, and runs the same way; prune machine-specific docs or commands.
 - Ship each ticket as one PR, or a short stack of small PRs, never one large PR.
 - Branch from `staging`, push with `git push -u origin <branch>`, open the PR with `gh pr create --base staging --draft`, then set the body with `scripts/pr-body.sh`.
