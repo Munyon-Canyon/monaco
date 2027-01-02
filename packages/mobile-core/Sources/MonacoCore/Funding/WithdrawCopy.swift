@@ -55,6 +55,10 @@ public enum WithdrawCopy {
         return "Address ending \(trimmed.count < 4 ? trimmed : String(trimmed.suffix(4)))"
     }
 
+    public static func toWallet(_ address: String) -> String {
+        "To your wallet ending \(address.suffix(4))"
+    }
+
     public static func limitLine(maxMicros: Int64, overMicros: Int64) -> String {
         "You can send \(flooredDollars(maxMicros)) after the fee."
     }

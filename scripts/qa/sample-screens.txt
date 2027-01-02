@@ -470,6 +470,7 @@ withdraw-evm-fee              -MonacoWithdrawSample evmFee
 withdraw-fee-unknown          -MonacoWithdrawSample feeUnknown
 withdraw-fee-failed           -MonacoWithdrawSample feeFailed
 withdraw-submitting           -MonacoWithdrawSample submitting
+withdraw-failed               -MonacoWithdrawSample failed
 
 chat-loading                      -MonacoChatSampleQA -MonacoChatSampleLoading
 
@@ -649,9 +650,10 @@ cash-out-none                 -cashOutHarness none
 cash-out-small                -cashOutHarness small
 cash-out-paused               -cashOutHarness paused
 cash-out-insufficient         -cashOutHarness slice 8000
-cash-out-review               -cashOutHarness review 250
+cash-out-amount               -cashOutHarness slice 250
 cash-out-processing           -cashOutHarness processing
 cash-out-completed            -cashOutHarness completed
+cash-out-failed               -cashOutHarness failed
 cash-out-error                -cashOutHarness error
 invite-locked                 -inviteHarness locked
 invite-unlocked               -inviteHarness unlocked

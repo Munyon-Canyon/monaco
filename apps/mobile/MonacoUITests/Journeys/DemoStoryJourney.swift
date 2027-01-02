@@ -2,7 +2,7 @@ import XCTest
 
 enum DemoStoryJourney {
     static let id = "demo/story"
-    static let version = 10
+    static let version = 11
 
     static let screenTimeout: TimeInterval = 15
     static let formTimeout: TimeInterval = 10
@@ -215,13 +215,14 @@ enum DemoStoryJourney {
     static func cashOut(_ app: XCUIApplication, run: String, recorder: JourneyRecorder) {
         recorder.step("S7.1", "open Cash out") {
             tapAction(app, "cabal-treasury-cash-out", run: run, step: "S7.1")
-            waitForTitle(app, "Cash out", step: "S7.1", blockedBy: "#6576")
+            XCTAssertTrue(
+                app.element("amount-keypad-screen").waitForExistence(timeout: screenTimeout), "S7.1: no Cash out")
             XCTAssertTrue(button(app, "25%").exists, "S7.1: no 25% (known failure, #6576)")
         }
 
         recorder.step("S7.2", "cash out 25%") {
             button(app, "25%").tap()
-            app.buttons["cash-out-submit"].tap()
+            app.buttons["amount-keypad-action"].tap()
             XCTAssertTrue(
                 waitForToast(app, startingWith: "Cashing out", timeout: screenTimeout),
                 "S7.2: no Cashing out toast within 15 s (known failure, #657)"

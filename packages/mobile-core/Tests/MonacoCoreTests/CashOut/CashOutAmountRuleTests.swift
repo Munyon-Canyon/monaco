@@ -15,7 +15,7 @@ final class CashOutAmountRuleTests: XCTestCase {
         XCTAssertEqual(verdict(20_000_000), .ok)
         XCTAssertEqual(CashOutAmountRule.sale(for: .ok, enteredMicros: 20_000_000), .usdc(20_000_000))
         XCTAssertEqual(
-            CashOutAmountRule.submitTitle(for: .ok, enteredMicros: 20_000_000, sliceMicros: slice), "Cash out $20.00")
+            CashOutAmountRule.submitTitle(for: .ok, enteredMicros: 20_000_000, sliceMicros: slice), "Cash out $20")
     }
 
     func testNothingTypedIsNotASale() {
@@ -50,21 +50,21 @@ final class CashOutAmountRuleTests: XCTestCase {
         XCTAssertEqual(
             CashOutAmountRule.effectiveMicros(for: promoted, enteredMicros: entered, sliceMicros: slice), slice)
         XCTAssertEqual(
-            CashOutAmountRule.submitTitle(for: promoted, enteredMicros: entered, sliceMicros: slice), "Cash out $50.00")
+            CashOutAmountRule.submitTitle(for: promoted, enteredMicros: entered, sliceMicros: slice), "Cash out $50")
         XCTAssertEqual(
-            CashOutAmountRule.helper(
-                for: promoted, enteredMicros: entered, sliceMicros: slice, minimumMicros: floor),
+            CashOutAmountRule.line(
+                for: promoted, enteredMicros: entered, sliceMicros: slice, minimumMicros: floor, cabalName: "AC Capital"
+            ),
             "That leaves less than $0.10, so this cashes out all of it")
-        XCTAssertTrue(CashOutAmountRule.explainer(for: promoted).contains("your whole slice"))
-        XCTAssertTrue(CashOutAmountRule.explainer(for: promoted).hasSuffix("and you stay in the cabal with no slice."))
     }
 
     func testARemainderExactlyAtTheFloorStaysPartial() {
         XCTAssertEqual(verdict(slice - floor), .ok)
         XCTAssertEqual(
-            CashOutAmountRule.helper(for: .ok, enteredMicros: slice - floor, sliceMicros: slice, minimumMicros: floor),
-            "Your slice is worth $50.00")
-        XCTAssertTrue(CashOutAmountRule.explainer(for: .ok).contains("this much of your slice"))
+            CashOutAmountRule.line(
+                for: .ok, enteredMicros: slice - floor, sliceMicros: slice, minimumMicros: floor,
+                cabalName: "AC Capital"),
+            "You have $50 in AC Capital")
     }
 
     func testAFractionalSliceReadsWhatAllFills() {
@@ -73,13 +73,15 @@ final class CashOutAmountRuleTests: XCTestCase {
         let whole = CashOutAmountRule.verdict(enteredMicros: all, sliceMicros: fractional, minimumMicros: floor)
 
         XCTAssertEqual(
-            CashOutAmountRule.helper(for: .ok, enteredMicros: 1_000_000, sliceMicros: fractional, minimumMicros: floor),
-            "Your slice is worth $12.34")
+            CashOutAmountRule.line(
+                for: .ok, enteredMicros: 1_000_000, sliceMicros: fractional, minimumMicros: floor,
+                cabalName: "AC Capital"),
+            "You have $12.34 in AC Capital")
         XCTAssertEqual(whole, .sellsWholeSlice)
         XCTAssertEqual(
-            CashOutAmountRule.helper(
-                for: whole, enteredMicros: all, sliceMicros: fractional, minimumMicros: floor),
-            "We'll cash out your whole slice, $12.34")
+            CashOutAmountRule.line(
+                for: whole, enteredMicros: all, sliceMicros: fractional, minimumMicros: floor, cabalName: "AC Capital"),
+            "You have $12.34 in AC Capital")
         XCTAssertEqual(
             CashOutAmountRule.submitTitle(for: whole, enteredMicros: all, sliceMicros: fractional), "Cash out $12.34")
         XCTAssertEqual(CashOutAmountRule.sale(for: whole, enteredMicros: all), .all)
@@ -92,11 +94,23 @@ final class CashOutAmountRuleTests: XCTestCase {
 
         XCTAssertEqual(flipped, .sellsWholeSlice)
         XCTAssertEqual(
-            CashOutAmountRule.helper(
-                for: flipped, enteredMicros: entered, sliceMicros: slice, minimumMicros: 1_000_000),
+            CashOutAmountRule.line(
+                for: flipped, enteredMicros: entered, sliceMicros: slice, minimumMicros: 1_000_000,
+                cabalName: "AC Capital"),
             "That leaves less than $1.00, so this cashes out all of it")
         XCTAssertEqual(
             CashOutAmountRule.submitTitle(for: flipped, enteredMicros: entered, sliceMicros: slice), "Cash out $10.50")
+    }
+
+    func testTheLineSaysTheMinimumOrThatOnlyAllIsPossible() {
+        XCTAssertEqual(
+            CashOutAmountRule.line(
+                for: .belowMinimum, enteredMicros: 50_000, sliceMicros: slice, minimumMicros: floor,
+                cabalName: "AC Capital"), "The minimum is $0.10.")
+        XCTAssertEqual(
+            CashOutAmountRule.line(
+                for: .sellsWholeSlice, enteredMicros: 40_000, sliceMicros: 40_000, minimumMicros: floor,
+                cabalName: "AC Capital"), CashOutAmountRule.onlyAllMessage)
     }
 
     func testTheWholeSliceIsAFullExit() {

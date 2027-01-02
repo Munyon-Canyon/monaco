@@ -88,18 +88,18 @@ private struct GalleryKeypadSample: Identifiable {
         GalleryKeypadSample(
             id: "Empty", text: "", state: .empty,
             line: AmountKeypadLine(text: FundCabalCopy.shareLine(now: 3500), info: {}),
-            sourceName: "AC Capital", balance: "Cash $500.00", hasHeader: false),
+            sourceName: "AC Capital", balance: "$500 cash", hasHeader: false),
         GalleryKeypadSample(
             id: "Typed", text: "250", state: .typed, line: fundLine,
-            sourceName: "AC Capital", balance: "Cash $500.00", hasHeader: false),
+            sourceName: "AC Capital", balance: "$500 cash", hasHeader: false),
         GalleryKeypadSample(
             id: "Invalid", text: "650",
             state: .invalid(limitLine: "$500.00 available · $150.00 over", slot: "Up to $500.00"),
             line: AmountKeypadLine(text: FundCabalCopy.shareLine(now: 3500, after: 4100), info: {}),
-            sourceName: "AC Capital", balance: "Cash $500.00", hasHeader: false),
+            sourceName: "AC Capital", balance: "$500 cash", hasHeader: false),
         GalleryKeypadSample(
             id: "Settled", text: "250", state: .settled(line: "Added just now · your share is now 36%"),
-            line: nil, sourceName: "AC Capital", balance: "Cash $500.00", hasHeader: false),
+            line: nil, sourceName: "AC Capital", balance: "$500 cash", hasHeader: false),
         GalleryKeypadSample(
             id: "Invalid with a header", text: "650",
             state: .invalid(limitLine: "You can send $499.50 after the fee.", slot: "Up to $499.50"),

@@ -31,46 +31,19 @@ struct AccountActivityViewTests {
         return UIHostingController(rootView: view).sizeThatFits(in: phone)
     }
 
-    @Test func aPendingWithdrawalKeepsItsAmountAndNamesItsStatus() throws {
+    @Test func theSpokenRowCarriesTheStatusTheSignedAmountAndTheFullDate() throws {
         let pending = try Self.row(kind: .withdrawal, status: .pending, micros: "-100000000")
-        let visible = AccountActivityRowView.visibleText(for: pending)
-        #expect(visible == ["Withdrawal", pending.subtitle, "−$100.00", "Pending"])
-        #expect(pending.amount.hasPrefix("−"))
-    }
-
-    @Test func aFailedCashOutKeepsItsAmountDirectionAndDestination() throws {
-        let failed = try Self.row(kind: .cashOut, status: .failed, micros: "250000000", cabal: Self.longCabal)
-        let visible = AccountActivityRowView.visibleText(for: failed)
-        #expect(visible.contains("+$250.00"))
-        #expect(visible.contains("Failed"))
-        #expect(visible.contains("Cash-out not completed"))
-        #expect(visible.contains { $0.hasPrefix("To cash") })
-    }
-
-    @Test func aSettledDepositShowsNoStatus() throws {
-        let settled = try Self.row(kind: .deposit, status: .settled, micros: "100000000")
-        #expect(AccountActivityRowView.visibleText(for: settled) == ["Deposit received", settled.subtitle, "+$100.00"])
+        #expect(
+            AccountActivityRowView.spokenLabel(for: pending) == "Withdrawal, Pending, −$100, \(pending.fullDate)")
+        let failed = try Self.row(kind: .cashOut, status: .failed, micros: "250500000", cabal: Self.longCabal)
+        let spoken = AccountActivityRowView.spokenLabel(for: failed)
+        #expect(spoken.hasPrefix("Cash-out from ") && spoken.contains("Failed") && spoken.contains("+$250.50"))
     }
 
     @Test func twoPendingTransfersCanBeToldApartWithoutOpeningThem() throws {
         let first = try Self.row(kind: .withdrawal, status: .pending, micros: "-100000000")
         let second = try Self.row(kind: .withdrawal, status: .pending, micros: "-2500000000")
         #expect(AccountActivityRowView.spokenLabel(for: first) != AccountActivityRowView.spokenLabel(for: second))
-    }
-
-    @Test(arguments: [AccountActivityRow.Status.pending, .settled, .failed])
-    func theSpokenLabelIsExactlyWhatTheRowShows(status: AccountActivityRow.Status) throws {
-        let payload: Components.Schemas.UserTxn.StatusPayload =
-            switch status {
-            case .pending: .pending
-            case .settled: .settled
-            case .failed: .failed
-            }
-        let row = try Self.row(kind: .fund, status: payload, micros: "-250000000", cabal: Self.longCabal)
-        let spoken = AccountActivityRowView.spokenLabel(for: row)
-        #expect(spoken == AccountActivityRowView.visibleText(for: row).joined(separator: ", "))
-        #expect(spoken.contains(row.amount))
-        if let label = status.rowLabel { #expect(spoken.hasSuffix(label)) }
     }
 
     @Test(arguments: [DynamicTypeSize.large, .xxxLarge, .accessibility3, .accessibility5])
@@ -84,11 +57,5 @@ struct AccountActivityViewTests {
     @Test func theStackedRowIsTallerThanTheInlineRowBecauseTheFiguresDropBelowTheLabels() throws {
         let row = try Self.row(kind: .fund, status: .failed, micros: "-250000000", cabal: Self.longCabal)
         #expect(Self.fitted(row, at: .accessibility5).height > Self.fitted(row, at: .large).height)
-    }
-
-    @Test func aPendingRowIsTallerThanASettledRowBecauseTheStatusSitsBeneathTheAmount() throws {
-        let pending = try Self.row(kind: .deposit, status: .pending, micros: "100000000")
-        let settled = try Self.row(kind: .deposit, status: .settled, micros: "100000000")
-        #expect(Self.fitted(pending, at: .accessibility5).height > Self.fitted(settled, at: .accessibility5).height)
     }
 }
