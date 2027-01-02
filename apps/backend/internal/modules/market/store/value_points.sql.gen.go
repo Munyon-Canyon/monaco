@@ -13,26 +13,32 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const getDayExtremesBefore = `-- name: GetDayExtremesBefore :one
+const getOtherDayExtremes = `-- name: GetOtherDayExtremes :one
 SELECT coalesce(max(value), 0)::numeric AS high, coalesce(min(value), 0)::numeric AS low
 FROM value_points
-WHERE subject_kind = 'asset' AND subject_id = $1 AND ts >= $2 AND ts < $3
+WHERE subject_kind = 'asset' AND subject_id = $1 AND ts >= $2 AND ts < $3 AND ts <> $4
 `
 
-type GetDayExtremesBeforeParams struct {
-	AssetID  uuid.UUID
-	DayStart time.Time
-	Before   time.Time
+type GetOtherDayExtremesParams struct {
+	AssetID   uuid.UUID
+	DayStart  time.Time
+	DayEnd    time.Time
+	SampledAt time.Time
 }
 
-type GetDayExtremesBeforeRow struct {
+type GetOtherDayExtremesRow struct {
 	High pgtype.Numeric
 	Low  pgtype.Numeric
 }
 
-func (q *Queries) GetDayExtremesBefore(ctx context.Context, arg GetDayExtremesBeforeParams) (GetDayExtremesBeforeRow, error) {
-	row := q.db.QueryRow(ctx, getDayExtremesBefore, arg.AssetID, arg.DayStart, arg.Before)
-	var i GetDayExtremesBeforeRow
+func (q *Queries) GetOtherDayExtremes(ctx context.Context, arg GetOtherDayExtremesParams) (GetOtherDayExtremesRow, error) {
+	row := q.db.QueryRow(ctx, getOtherDayExtremes,
+		arg.AssetID,
+		arg.DayStart,
+		arg.DayEnd,
+		arg.SampledAt,
+	)
+	var i GetOtherDayExtremesRow
 	err := row.Scan(&i.High, &i.Low)
 	return i, err
 }

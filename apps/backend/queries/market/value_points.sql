@@ -32,10 +32,10 @@ CROSS JOIN LATERAL (
 ) p
 WHERE a.id = ANY(@asset_ids::uuid[]);
 
--- name: GetDayExtremesBefore :one
+-- name: GetOtherDayExtremes :one
 SELECT coalesce(max(value), 0)::numeric AS high, coalesce(min(value), 0)::numeric AS low
 FROM value_points
-WHERE subject_kind = 'asset' AND subject_id = @asset_id AND ts >= @day_start AND ts < @before;
+WHERE subject_kind = 'asset' AND subject_id = @asset_id AND ts >= @day_start AND ts < @day_end AND ts <> @sampled_at;
 
 -- name: ListSeries :many
 SELECT DISTINCT ON (bucket) date_bin(@bucket_width::interval, ts, 'epoch'::timestamptz)::timestamptz AS bucket, ts, value

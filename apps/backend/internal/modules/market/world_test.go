@@ -3,6 +3,7 @@ package market_test
 import (
 	"context"
 	"encoding/csv"
+	"log/slog"
 	"math/big"
 	"os"
 	"slices"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/market"
 	"github.com/monaco/monaco/apps/backend/internal/modules/market/app"
@@ -56,21 +58,30 @@ func token(symbol, mint string) app.Token {
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
+	return newWorldOn(t, testkit.DB(t))
+}
+
+func newWorldOn(t *testing.T, pool *pgxpool.Pool) *world {
+	t.Helper()
 	w := &world{
-		t: t, uow: db.New(testkit.DB(t)), jupiter: jupitertest.NewPrices(), gecko: coingeckotest.NewHistory(),
+		t: t, uow: db.New(pool), jupiter: jupitertest.NewPrices(), gecko: coingeckotest.NewHistory(),
 		xstocks: &xstocks{tokens: []app.Token{token("AAPLx", "apple"), token("TSLAx", "tesla")}},
 		now:     time.Date(2027, 1, 4, 15, 0, 20, 0, time.UTC),
 	}
-	w.module = market.New(market.Deps{
-		UoW: w.uow, Jupiter: w.jupiter, XStocks: w.xstocks, CoinGecko: w.gecko,
-		Now:   func() time.Time { return w.now },
-		Pause: func(context.Context, time.Duration) error { w.pauses++; return nil },
-	})
+	w.module = w.moduleAt(func() time.Time { return w.now })
 	w.must(w.sync(t.Context()))
 	w.exec(`UPDATE assets SET verified_at = now(), enabled = true`)
 	w.jupiter.Set("apple", 100*dollar)
 	w.jupiter.Set("tesla", 200*dollar)
 	return w
+}
+
+func (w *world) moduleAt(now func() time.Time) market.Module {
+	return market.New(market.Deps{
+		UoW: w.uow, Jupiter: w.jupiter, XStocks: w.xstocks, CoinGecko: w.gecko, Now: now,
+		Pause: func(context.Context, time.Duration) error { w.pauses++; return nil },
+		Log:   slog.New(slog.DiscardHandler),
+	})
 }
 
 func (w *world) sync(ctx context.Context) error { return w.module.Pollers["market.catalog"].Run(ctx) }

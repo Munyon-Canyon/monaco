@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"context"
+	"log/slog"
 	"math/big"
 	"testing"
 	"time"
@@ -39,7 +40,14 @@ func TestFlowMain(t *testing.T) {
 	prices, history := jupitertest.NewPrices(), coingeckotest.NewHistory()
 	now := time.Date(2027, 1, 4, 15, 0, 0, 0, time.UTC)
 	clock := func() time.Time { return now }
-	a := app.App{UoW: uow, Jupiter: prices, XStocks: oneToken{}, CoinGecko: history, Now: clock}
+	a := app.App{
+		UoW:       uow,
+		Jupiter:   prices,
+		XStocks:   oneToken{},
+		CoinGecko: history,
+		Now:       clock,
+		Log:       slog.New(slog.DiscardHandler),
+	}
 
 	must(t, a.SyncCatalog(ctx))
 	_, err := uow.Exec(ctx, `UPDATE assets SET verified_at = now(), enabled = true`)

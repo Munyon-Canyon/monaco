@@ -2,6 +2,7 @@ package market
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/market/app"
@@ -18,6 +19,7 @@ type Deps struct {
 	CoinGecko coingecko.HistoryAPI
 	Now       func() time.Time
 	Pause     func(ctx context.Context, d time.Duration) error
+	Log       *slog.Logger
 }
 
 type Poller struct {

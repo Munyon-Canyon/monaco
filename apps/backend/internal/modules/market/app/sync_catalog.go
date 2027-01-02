@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
@@ -15,8 +16,9 @@ func (a App) SyncCatalog(ctx context.Context) error {
 	if err != nil {
 		return errs.WrapCode(err, errs.Unavailable, contract.UpstreamUnavailable, "read the xStocks list")
 	}
+	tokens = a.usable(ctx, tokens)
 	if len(tokens) == 0 {
-		return errs.NewCode(errs.Unavailable, contract.UpstreamUnavailable, "the xStocks list came back empty")
+		return errs.NewCode(errs.Unavailable, contract.UpstreamUnavailable, "the xStocks list holds no usable stock")
 	}
 	rows := a.catalogRows(tokens)
 	return a.UoW.Do(ctx, func(tx *db.Tx) error {
@@ -27,6 +29,26 @@ func (a App) SyncCatalog(ctx context.Context) error {
 		_, err := q.UpsertAssets(ctx, rows)
 		return errs.Wrap(err, "upsert assets")
 	})
+}
+
+func (a App) usable(ctx context.Context, tokens []Token) []Token {
+	mints, symbols := map[string]bool{}, map[string]bool{}
+	var kept []Token
+	for _, t := range tokens {
+		if !t.isValid() || mints[t.Mint] || t.IsTradable && symbols[t.Symbol] {
+			a.Log.WarnContext(
+				ctx,
+				"skipped an xStocks token",
+				slog.String("symbol", t.Symbol),
+				slog.String("mint", t.Mint),
+			)
+			continue
+		}
+		mints[t.Mint] = true
+		symbols[t.Symbol] = symbols[t.Symbol] || t.IsTradable
+		kept = append(kept, t)
+	}
+	return kept
 }
 
 func (a App) catalogRows(tokens []Token) store.UpsertAssetsParams {

@@ -116,15 +116,15 @@ func announceMove(ctx context.Context, tx *db.Tx, now quote) error {
 	if !move.IsBig() {
 		return nil
 	}
-	earlier, err := store.New(tx).GetDayExtremesBefore(ctx, store.GetDayExtremesBeforeParams{
-		AssetID: now.assetID, DayStart: now.dayStart, Before: now.minute,
+	others, err := store.New(tx).GetOtherDayExtremes(ctx, store.GetOtherDayExtremesParams{
+		AssetID: now.assetID, DayStart: now.dayStart, DayEnd: now.dayStart.AddDate(0, 0, 1), SampledAt: now.minute,
 	})
 	if err != nil {
-		return errs.Wrap(err, "read the day's earlier prices")
+		return errs.Wrap(err, "read the day's other prices")
 	}
-	extreme := earlier.High
+	extreme := others.High
 	if move.Direction == contract.Down {
-		extreme = earlier.Low
+		extreme = others.Low
 	}
 	if domain.MoveSince(now.open, integer(extreme)).Direction == move.Direction {
 		return nil

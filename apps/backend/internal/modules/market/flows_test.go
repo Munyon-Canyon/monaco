@@ -11,6 +11,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/coingecko"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
+	"github.com/monaco/monaco/apps/backend/internal/testkit"
 )
 
 const (
@@ -155,6 +156,56 @@ func TestTwoWorkersInOneMinuteWriteItOnce(t *testing.T) {
 	w.requireCount(4, countPoints)
 	w.requireCount(2, countTicks)
 	w.requireMoves("2027-01-04 up 1000")
+}
+
+func TestWorkersInNeighbouringMinutesPostOneMove(t *testing.T) {
+	t.Parallel()
+	w := newWorldOn(t, testkit.FreshDB(t))
+	w.exec(`CREATE FUNCTION slow() RETURNS trigger LANGUAGE plpgsql AS
+		$$ BEGIN PERFORM pg_sleep(0.3); RETURN NEW; END $$`)
+	w.exec(`CREATE TRIGGER slow BEFORE INSERT ON events FOR EACH ROW
+		WHEN (NEW.type = 'asset.price_moved') EXECUTE FUNCTION slow()`)
+	w.sampleApple(100)
+	w.jupiter.Set("apple", 110*dollar)
+	var wg sync.WaitGroup
+	for i := range 4 {
+		minute := w.now.Add(time.Duration(i+1) * time.Minute)
+		wg.Go(func() {
+			worker := w.moduleAt(func() time.Time { return minute })
+			if err := worker.Pollers["market.prices"].Run(t.Context()); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	wg.Wait()
+	w.requireMoves("2027-01-04 up 1000")
+}
+
+func TestAMinuteCommittedLateDoesNotRepeatTheMove(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	w.sampleApple(100)
+	w.now = w.now.Add(time.Minute)
+	w.sampleApple(110)
+	w.now = w.now.Add(-2 * time.Minute)
+	w.sampleApple(110)
+	w.requireCount(6, countPoints)
+	w.requireMoves("2027-01-04 up 1000")
+}
+
+func TestABadRowDoesNotBlockTheRestOfTheCatalog(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	halfSplit, noMultiplier := token("HALFx", "half"), token("ZEROx", "zero")
+	halfSplit.NextMultiplier.Num = 10
+	noMultiplier.Multiplier = contract.Multiplier{}
+	w.xstocks.tokens = []app.Token{
+		token("AAPLx", "apple"), token("AAPLx", "apple"), token("AAPLx", "copycat"), halfSplit, noMultiplier,
+		token("NVDAx", "nvidia"),
+	}
+	w.must(w.sync(t.Context()))
+	w.requireCount(2, `SELECT count(*) FROM assets WHERE issuer_tradable AND mint IN ('apple', 'nvidia')`)
+	w.requireCount(3, `SELECT count(*) FROM assets`)
 }
 
 func TestAStockEnabledMidMinuteDoesNotRepeatAnotherStocksMove(t *testing.T) {

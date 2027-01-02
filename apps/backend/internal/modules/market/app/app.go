@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"log/slog"
 	"math/big"
 	"time"
 
@@ -25,6 +26,15 @@ type Token struct {
 	Volume24h      *big.Int
 }
 
+func (t Token) isValid() bool {
+	next := t.NextMultiplier
+	hasNoNext := next == contract.NextMultiplier{}
+	hasWholeNext := next.Num > 0 && next.Den > 0 && !next.At.IsZero()
+	return t.Symbol != "" && t.Mint != "" && t.Decimals >= 0 && t.Decimals <= 18 &&
+		t.Multiplier.Num > 0 && t.Multiplier.Den > 0 && (hasNoNext || hasWholeNext) &&
+		(t.Volume24h == nil || t.Volume24h.Sign() >= 0)
+}
+
 type XStocks interface {
 	Tokens(ctx context.Context) ([]Token, error)
 }
@@ -36,6 +46,7 @@ type App struct {
 	CoinGecko coingecko.HistoryAPI
 	Now       func() time.Time
 	Pause     func(ctx context.Context, d time.Duration) error
+	Log       *slog.Logger
 }
 
 func numeric(v *big.Int) pgtype.Numeric { return pgtype.Numeric{Int: v, Valid: v != nil} }
