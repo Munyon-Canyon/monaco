@@ -49,6 +49,10 @@ type Admins interface {
 	SetAdmin(ctx context.Context, tx *db.Tx, id uuid.UUID, isAdmin bool) error
 }
 
+type AdminCensus interface {
+	HasAdmin(ctx context.Context, q db.Querier) (bool, error)
+}
+
 type PushSwitches interface {
 	PushOff(ctx context.Context, q db.Querier, ids []uuid.UUID) (map[uuid.UUID][]PushKind, error)
 	SetPushOff(ctx context.Context, tx *db.Tx, id uuid.UUID, off []PushKind) error
@@ -58,5 +62,6 @@ type Users interface {
 	People
 	Listings
 	Admins
+	AdminCensus
 	PushSwitches
 }

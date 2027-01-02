@@ -44,6 +44,9 @@ UPDATE users SET banned_at = NULL, updated_at = now() WHERE id = @id AND banned_
 -- name: SetAdmin :execrows
 UPDATE users SET is_admin = @is_admin, updated_at = now() WHERE id = @id AND deleted_at IS NULL;
 
+-- name: HasAdmin :one
+SELECT EXISTS (SELECT FROM users WHERE is_admin);
+
 -- name: SetPushOff :execrows
 UPDATE users SET push_off = @kinds::text[]::push_kind[], updated_at = now() WHERE id = @id AND deleted_at IS NULL;
 
