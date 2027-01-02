@@ -2,7 +2,7 @@ import XCTest
 
 enum GovernanceProposeBuyJourney {
     static let id = "governance/propose-buy"
-    static let version = 12
+    static let version = 13
 
     static let screenTimeout: TimeInterval = 15
     static let checkTimeout: TimeInterval = 10
@@ -201,14 +201,18 @@ enum GovernanceProposeBuyJourney {
             "\(step): the toast \(withUndo ? "has no" : "has an") Undo")
     }
 
-    static func expectStatusLine(_ app: XCUIApplication, passed: String, timeout: TimeInterval, step: String) {
-        let line = app.element("proposal-vote-status")
-        app.scrollIntoReach(line)
+    static func expectFilled(_ app: XCUIApplication, tally: String, timeout: TimeInterval, step: String) {
+        let caption = app.element("proposal-result-caption")
+        let moment = app.element("proposal-passed-close")
+        let deadline = Date().addingTimeInterval(timeout)
+        while !(caption.exists && caption.label.contains("filled at $")), Date() < deadline {
+            if moment.exists { moment.tap() }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
         XCTAssertTrue(
-            JoinJourney.waitForLabel(line, containing: "filled at $", timeout: timeout),
-            "\(step): the status line does not read filled at $… within \(Int(timeout)) s: \(line.label)"
-        )
-        XCTAssertTrue(line.label.contains(passed), "\(step): the status line does not read \(passed): \(line.label)")
+            JoinJourney.waitForLabel(caption, containing: "filled at $", timeout: 1),
+            "\(step): the result does not read filled at $… within \(Int(timeout)) s: \(caption.label)")
+        GovernanceVoteJourney.expectLabel(app, "proposal-result-tally", tally, step: step)
     }
 
     static func pendingCard(_ app: XCUIApplication) -> XCUIElement {
@@ -216,36 +220,31 @@ enum GovernanceProposeBuyJourney {
             .firstMatch
     }
 
-    static func openHomeCard(_ app: XCUIApplication, step: String) -> XCUIElement {
+    static func openProposalFromHome(_ app: XCUIApplication, reading symbol: String? = nil, step: String) {
+        GovernanceVoteJourney.openHome(app, step: step)
+        let open = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'home-vote-open-'")).firstMatch
         XCTAssertTrue(
-            app.tab("Home").waitForExistence(timeout: screenTimeout),
-            "\(step): the tab bar did not show within \(Int(screenTimeout)) s"
-        )
-        app.tab("Home").tap()
-        XCTAssertTrue(
-            GovernanceVoteJourney.waitForText(app, "Needs your vote", timeout: checkTimeout),
-            "\(step): Home shows no proposal needing a vote within \(Int(checkTimeout)) s"
-        )
-        let card = pendingCard(app)
-        app.scrollIntoReach(card)
-        XCTAssertTrue(
-            card.waitForExistence(timeout: checkTimeout), "\(step): no proposal card within \(Int(checkTimeout)) s")
-        return card
+            open.waitForExistence(timeout: screenTimeout),
+            "\(step): Home shows no proposal needing a vote within \(Int(screenTimeout)) s")
+        app.scrollIntoReach(open)
+        if let symbol {
+            XCTAssertTrue(open.label.contains(symbol), "\(step): the vote is not for \(symbol): \(open.label)")
+        }
+        open.tap()
+        GovernanceVoteJourney.waitForProposalScreen(app, step: step)
     }
 
     static func secondVoterVotes(_ app: XCUIApplication, run: String, recorder: JourneyRecorder) {
-        var proposalID = ""
-
-        recorder.step("S3.1", "Home lists the buy under Your vote") {
-            let card = openHomeCard(app, step: "S3.1")
-            proposalID = String(card.identifier.dropFirst("proposal-card-".count))
-            for text in ["Your vote", "✓ 0 · ✕ 0"] {
-                GovernanceVoteJourney.expectText(card, text, step: "S3.1")
-            }
+        recorder.step("S3.1", "Home lists the buy and opens it") {
+            openProposalFromHome(app, reading: "GOOGL", step: "S3.1")
+            GovernanceVoteJourney.expectNoCounts(app, prefix: "proposal", step: "S3.1")
+            GovernanceVoteJourney.expectLabel(app, "proposal-vote-status", "0 of 2 voted", step: "S3.1")
         }
 
-        recorder.step("S3.2", "pick yes and hold") {
-            app.homeVoteCardPickAndHold(proposalID: proposalID, choice: "yes")
+        recorder.step("S3.2", "pick yes and hold, then skip the voted sheet") {
+            app.pickAndHold("yes")
+            GovernanceVoteJourney.skipVotedSheet(app, title: "You voted yes", step: "S3.2")
             expectSettlingToast(app, "Voted Yes. 1st of 2.", withUndo: true, step: "S3.2")
             XCTAssertTrue(
                 app.element("monaco-toast-banner").waitForNonExistence(timeout: 15),
@@ -256,15 +255,13 @@ enum GovernanceProposeBuyJourney {
 
     static func firstVoterPasses(_ app: XCUIApplication, recorder: JourneyRecorder) {
         recorder.step("S3.3", "A opens the proposal and settles it") {
-            let card = openHomeCard(app, step: "S3.3")
-            GovernanceVoteJourney.openProposal(card)
-            GovernanceVoteJourney.waitForProposalScreen(app, step: "S3.3")
+            openProposalFromHome(app, step: "S3.3")
             app.pickAndHold("yes")
             expectSettlingToast(app, "Voted Yes. Passed 2–0.", withUndo: false, step: "S3.3")
         }
 
-        recorder.step("S3.4", "the status line reads filled") {
-            expectStatusLine(app, passed: "Passed 2–0", timeout: tradeTimeout, step: "S3.4")
+        recorder.step("S3.4", "the result reads filled") {
+            expectFilled(app, tally: "2 of 2 voted", timeout: tradeTimeout, step: "S3.4")
         }
     }
 

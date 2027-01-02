@@ -34,11 +34,6 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
     }
 
     @MainActor
-    private func scrollAboveComposer(_ element: XCUIElement) {
-        app.scroll(element, above: self.element("comment-composer-field"))
-    }
-
-    @MainActor
     private func openProposal(from card: XCUIElement) {
         card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1)).withOffset(CGVector(dx: 0, dy: -22)).tap()
     }
@@ -62,7 +57,11 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
         capture("02-proposal-vote")
 
         castVote("yes")
-        XCTAssertTrue(labelled(containing: "Voted Yes").waitForExistence(timeout: 5), "no toast after voting")
+        XCTAssertTrue(element("voted-sheet-title").waitForExistence(timeout: 5), "no sheet after voting")
+        XCTAssertEqual(element("voted-sheet-title").label, "You voted yes", "the sheet names the wrong side")
+        capture("02b-voted-sheet")
+        element("voted-sheet-skip").tap()
+        XCTAssertTrue(labelled(containing: "Voted Yes").waitForExistence(timeout: 5), "no toast after the sheet")
         XCTAssertTrue(
             element("proposal-change-vote").waitForExistence(timeout: 5), "the vote section should offer Change")
         XCTAssertFalse(element("proposal-vote-yes").exists, "the Yes button should be gone once voted")
@@ -82,6 +81,7 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
         XCTAssertTrue(element("comment-row-c2").exists, "the folded reply is missing")
         capture("04-detail-thread")
 
+        element("proposal-reply").tap()
         postFromTheComposer("Count me in if we cap it at $25.")
         capture("05-comment-posted")
 
@@ -93,28 +93,25 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testOpen_voteSitsInTheContent_andTheBottomHoldsOnlyTheComposer() throws {
+    func testOpen_voteStaysDockedAtTheBottom_withReplyInTheTopBar() throws {
         launch("open")
-        XCTAssertTrue(element("comment-composer-field").waitForExistence(timeout: 10), "the composer never drew")
-        XCTAssertFalse(app.tabBars.firstMatch.exists, "a proposal with a pinned composer shows no tab bar")
         let yes = element("proposal-vote-yes")
         let no = element("proposal-vote-no")
         XCTAssertTrue(yes.waitForExistence(timeout: 10), "Yes never drew")
         XCTAssertTrue(no.exists, "No never drew")
+        XCTAssertFalse(app.tabBars.firstMatch.exists, "a proposal with a docked vote shows no tab bar")
+        XCTAssertFalse(element("comment-composer-field").exists, "an open proposal has no reply field of its own")
+        XCTAssertTrue(element("proposal-reply").waitForExistence(timeout: 10), "no Reply in the top bar")
         let before = yes.frame.minY
         XCTAssertEqual(yes.frame.width, no.frame.width, accuracy: 1, "Yes and No should share the row equally")
         XCTAssertEqual(yes.frame.minY, no.frame.minY, accuracy: 1, "Yes and No should sit side by side")
         XCTAssertTrue(
             element("proposal-vote-status").label.contains("of 3 voted"), "votes so far and time left are missing")
-        let field = element("comment-composer-field")
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "the composer never drew")
-        XCTAssertLessThan(yes.frame.maxY, field.frame.minY, "the vote should sit above the composer")
-        scrollAboveComposer(yes)
         capture("30-vote-open")
 
         app.swipeUp()
-        XCTAssertLessThan(yes.frame.minY, before, "the vote should scroll with the content, not float")
-        XCTAssertTrue(field.isHittable, "the composer should stay reachable at the bottom")
+        XCTAssertEqual(yes.frame.minY, before, accuracy: 1, "the vote should stay docked while the page scrolls")
+        XCTAssertTrue(yes.isHittable, "the vote should stay reachable at the bottom")
     }
 
     @MainActor
@@ -123,9 +120,7 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
         let yes = element("proposal-vote-yes")
         let no = element("proposal-vote-no")
         XCTAssertTrue(yes.waitForExistence(timeout: 10), "Yes never drew")
-        scrollAboveComposer(no)
-        XCTAssertLessThan(
-            no.frame.maxY, element("comment-composer-field").frame.minY, "No is under the composer")
+        XCTAssertTrue(no.isHittable, "No is off the screen")
         XCTAssertLessThan(yes.frame.maxY, no.frame.minY, "Yes and No should stack at accessibility sizes")
         XCTAssertEqual(yes.frame.width, no.frame.width, accuracy: 1, "stacked buttons should match widths")
         capture("34-vote-largest-text")
@@ -140,10 +135,8 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
         XCTAssertTrue(element("proposal-change-vote").exists, "Change is missing")
         XCTAssertFalse(element("proposal-vote-yes").exists, "the Yes button should be gone once voted")
         XCTAssertFalse(element("proposal-vote-no").exists, "the No button should be gone once voted")
-        scrollAboveComposer(element("proposal-change-vote"))
         capture("31-vote-voted")
 
-        app.buttons["Close"].tap()
         element("proposal-change-vote").tap()
         castVote("no")
         XCTAssertTrue(labelled(containing: "Changed to No").waitForExistence(timeout: 5), "no toast after changing")
@@ -166,7 +159,7 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
 
     @MainActor
     func testComposer_whitespaceOnly_keepsPostDisabled() throws {
-        launch("open")
+        launch("rejected")
         let field = element("comment-composer-field")
         XCTAssertTrue(field.waitForExistence(timeout: 10), "the composer never drew")
         XCTAssertTrue(element("comment-thread").waitForExistence(timeout: 10), "the thread never drew")
@@ -180,11 +173,11 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testReadOnlyProposal_showsTallyAndTheViewOnlyLineWithoutVoteButtons() throws {
+    func testReadOnlyProposal_showsTurnoutButNoTotalsOrVoteButtons() throws {
         launch("readOnly")
         let readOnly = element("proposal-vote-readonly")
         XCTAssertTrue(readOnly.waitForExistence(timeout: 10), "the read-only vote block never drew")
-        XCTAssertTrue(readOnly.label.contains("1 yes, 0 no"), "the block reads the wrong tally: \(readOnly.label)")
+        XCTAssertFalse(readOnly.label.contains("yes"), "totals show before the close: \(readOnly.label)")
         XCTAssertTrue(readOnly.label.contains("1 of 3 voted"), "the block should say how many voted: \(readOnly.label)")
         XCTAssertFalse(element("proposal-vote-yes").exists, "a read-only proposal must not offer Yes")
         XCTAssertFalse(element("proposal-vote-no").exists, "a read-only proposal must not offer No")
@@ -196,7 +189,6 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
         launch("open")
         let status = element("proposal-vote-status")
         XCTAssertTrue(status.waitForExistence(timeout: 10), "the status line never drew")
-        scrollAboveComposer(status)
         status.tap()
         XCTAssertTrue(element("proposal-voters").waitForExistence(timeout: 5), "the votes sheet never opened")
         let voters = app.descendants(matching: .any).matching(
@@ -267,25 +259,9 @@ extension ProposalFeedSampleUITests {
     private func castVote(_ side: String) {
         let button = element("proposal-vote-\(side)")
         XCTAssertTrue(button.waitForExistence(timeout: 10), "proposal-vote-\(side) never drew")
-        scrollAboveComposer(button)
         button.tap()
         XCTAssertTrue(element("proposal-vote-hint").waitForExistence(timeout: 5), "the pick never showed the hold hint")
         button.press(forDuration: 1.0)
-    }
-}
-
-extension XCUIApplication {
-    private static let composerBarPadding: CGFloat = 24
-
-    @MainActor
-    fileprivate func scroll(_ element: XCUIElement, above composer: XCUIElement, maxDrags: Int = 6) {
-        var drags = 0
-        while element.frame.maxY > composer.frame.minY - Self.composerBarPadding && drags < maxDrags {
-            let from = windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-            let to = windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
-            from.press(forDuration: 0.1, thenDragTo: to)
-            drags += 1
-        }
     }
 }
 
