@@ -40,7 +40,7 @@ func (unbuilt) WindingDown(context.Context, db.Querier) ([]uuid.UUID, error) {
 	return nil, notBuilt("the list of cabals winding down")
 }
 
-func (unbuilt) ByMint(context.Context, db.Querier, []string) ([]market.Asset, error) {
+func (unbuilt) ByMint(context.Context, db.Querier, []string) (map[string]market.Asset, error) {
 	return nil, notBuilt("the catalog lookup by mint")
 }
 

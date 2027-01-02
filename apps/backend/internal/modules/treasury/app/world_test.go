@@ -193,12 +193,13 @@ func (cabals) MarkWoundDown(ctx context.Context, tx *db.Tx, cabalID uuid.UUID) (
 
 func assetID(mint string) uuid.UUID { return uuid.NewSHA1(uuid.Nil, []byte(mint)) }
 
-func (w *world) ByMint(_ context.Context, _ db.Querier, mints []string) (assets []market.Asset, err error) {
+func (w *world) ByMint(_ context.Context, _ db.Querier, mints []string) (map[string]market.Asset, error) {
+	assets := map[string]market.Asset{}
 	for _, mint := range mints {
-		assets = append(assets, market.Asset{
+		assets[mint] = market.Asset{
 			ID: assetID(mint), Mint: mint, Decimals: 8,
 			Multiplier: w.multiplier, NextMultiplier: w.nextMultiplier,
-		})
+		}
 	}
 	return assets, nil
 }

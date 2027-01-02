@@ -35,9 +35,9 @@ func (a App) quotes(ctx context.Context, q db.Querier, mints []string) (map[stri
 	if err != nil {
 		return nil, err
 	}
-	ids := make([]uuid.UUID, len(assets))
-	for i, asset := range assets {
-		ids[i] = asset.ID
+	ids := make([]uuid.UUID, 0, len(assets))
+	for _, asset := range assets {
+		ids = append(ids, asset.ID)
 	}
 	prices, err := a.Prices.Latest(ctx, q, ids)
 	if err != nil {

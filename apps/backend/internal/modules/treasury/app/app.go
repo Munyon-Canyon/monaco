@@ -23,7 +23,7 @@ type WindDowns interface {
 }
 
 type Catalog interface {
-	ByMint(ctx context.Context, q db.Querier, mints []string) ([]market.Asset, error)
+	ByMint(ctx context.Context, q db.Querier, mints []string) (map[string]market.Asset, error)
 }
 
 type Transfer struct {

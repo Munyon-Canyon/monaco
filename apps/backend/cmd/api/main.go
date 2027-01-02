@@ -15,10 +15,8 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/cabal"
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ledger"
-	"github.com/monaco/monaco/apps/backend/internal/modules/market"
 	"github.com/monaco/monaco/apps/backend/internal/modules/notify"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury"
-	"github.com/monaco/monaco/apps/backend/internal/modules/treasury/app"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 )
@@ -51,36 +49,20 @@ func run(ctx context.Context, log *slog.Logger) error {
 		UoW: uow, Privy: unbuilt{}, Balances: treasury.NewBalances(book.Store, book.Reader, usdc),
 		Photos: unbuilt{}, Log: log, Now: time.Now,
 	})
-	stocks := market.New(market.Deps{UoW: uow, Log: log, Now: time.Now})
 	pushes := notify.New(notify.Deps{
 		UoW: uow, Authenticate: people.Authenticate, Users: people.Users, Devices: people.Devices,
 		APNS: unbuilt{}, Log: log, Now: time.Now,
 	})
-	groups := cabal.New(cabal.Deps{
+	cabals := cabal.New(cabal.Deps{
 		UoW: uow, Authenticate: people.Authenticate, People: people.Users, Admins: people.Users, Blocks: people.Blocks,
 		Wallets: people.Wallets, PotWallets: unbuiltCabal{}, Treasury: unbuiltCabal{}, Pictures: unbuilt{},
 		GlobalPause: unbuiltCabal{}, Log: log, Now: time.Now,
 	})
-	pots := treasury.New(treasury.Deps{Authenticate: people.Authenticate, App: app.App{
-		UoW:       uow,
-		Store:     book.Store,
-		Reader:    book.Reader,
-		Cycle:     book.Cycle,
-		Users:     people.Users,
-		Wallets:   people.Wallets,
-		Cabals:    groups.Cabals,
-		Members:   groups.Members,
-		Lifecycle: groups.Lifecycle,
-		WindDowns: unbuilt{},
-		Catalog:   unbuilt{},
-		Prices:    stocks.Prices,
-		Transfers: unbuilt{},
-		Rent:      unbuilt{},
-		USDC:      usdc,
-		Log:       log,
-		Now:       time.Now,
-	}})
-	for _, routes := range []map[string]http.Handler{people.Routes, pushes.Routes, groups.Routes, pots.Routes} {
+	pots := newTreasury(uow, usdc, book, people, cabals, log)
+	boards := newRanking(uow, people, cabals, log)
+	for _, routes := range []map[string]http.Handler{
+		people.Routes, pushes.Routes, cabals.Routes, pots.Routes, boards.Routes,
+	} {
 		for pattern, handler := range routes {
 			mux.Handle(pattern, handler)
 		}
