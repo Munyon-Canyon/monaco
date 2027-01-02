@@ -23,11 +23,12 @@ type Deps struct {
 }
 
 type Module struct {
-	Routes  map[string]http.Handler
-	Users   contract.Users
-	Wallets contract.Wallets
-	Devices contract.Devices
-	Blocks  contract.Blocks
+	Routes   map[string]http.Handler
+	Sessions contract.Sessions
+	Users    contract.Users
+	Wallets  contract.Wallets
+	Devices  contract.Devices
+	Blocks   contract.Blocks
 }
 
 func New(d Deps) Module {
@@ -39,7 +40,7 @@ func New(d Deps) Module {
 		Log:  d.Log,
 	}
 	return Module{
-		Routes: api.Routes(), Users: app.Users{Photos: d.Photos},
+		Routes: api.Routes(), Sessions: api.App, Users: app.Users{Photos: d.Photos},
 		Wallets: app.Wallets{}, Devices: app.Devices{}, Blocks: app.Blocks{},
 	}
 }
