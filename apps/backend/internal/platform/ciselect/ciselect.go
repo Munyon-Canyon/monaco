@@ -64,11 +64,12 @@ func addMainFlows(backend fs.FS, picks map[string]Pick, sharedFile string) error
 	}
 	for _, module := range modules {
 		root := path.Join(modulesDir, module.Name())
-		if _, isPicked := picks["./"+root+"/..."]; isPicked || !hasGoFiles(backend, root) {
+		pattern := "./" + root + "/..."
+		if _, isPicked := picks[pattern]; isPicked || !hasPackages(backend, root) {
 			continue
 		}
-		picks["./"+root] = Pick{
-			Pattern: "./" + root,
+		picks[pattern] = Pick{
+			Pattern: pattern,
 			Run:     mainFlowRun,
 			Why:     "main flow, shared code changed: " + sharedFile,
 		}
