@@ -16,9 +16,9 @@ struct AssetDetailBuyCTATests {
         #expect(AssetDetailBuyCTA.canBuy(tradable: true, quotable: true))
     }
 
-    @Test func theButtonsSayProposeBuyAndProposeSellAndTheBuyTurnsToUnavailableWhenTheStockCannotTrade() {
-        #expect(AssetDetailBuyCTA.title(tradable: true) == "Propose buy")
-        #expect(AssetDetailBuyCTA.sellTitle == "Propose sell")
+    @Test func theButtonsSayBuyAndSellAndTheBuyTurnsToUnavailableWhenTheStockCannotTrade() {
+        #expect(AssetDetailBuyCTA.title(tradable: true) == "Buy")
+        #expect(AssetDetailBuyCTA.sellTitle == "Sell")
         #expect(AssetDetailBuyCTA.title(tradable: false) == "Unavailable")
     }
 

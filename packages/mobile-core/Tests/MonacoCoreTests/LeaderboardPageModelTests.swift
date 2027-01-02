@@ -36,6 +36,22 @@ final class LeaderboardPageModelTests: XCTestCase {
         ]
     }
 
+    func testOnlyTheFriendsBoardAsksForPeopleYouFollow() async {
+        var asked: [LeaderboardPeopleScope] = []
+        let page = LeaderboardPageModel(board: .people) { board, range, filters in
+            asked.append(filters.scope)
+            let api = APIClient(
+                serverURL: testServerURL, tokens: StubTokenProvider(token: "token"), transport: StubTransport(.hang))
+            return LeaderboardLoader(
+                board: board, range: range, filter: filters.scope.filter, filters: filters, api: api,
+                hints: FakeHintStream())
+        }
+        _ = page.liveLoader
+        page.select(category: .friends)
+
+        XCTAssertEqual(asked, [.everyone, .following])
+    }
+
     func testABoardIsStaleOnlyWhenEveryRowIsDelayed() async {
         let delayed = [entry(1, "A", delayed: true), entry(2, "B", delayed: true)]
         let mixed = [entry(1, "A", delayed: true), entry(2, "B")]

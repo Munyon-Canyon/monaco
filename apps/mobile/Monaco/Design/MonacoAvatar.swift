@@ -107,7 +107,7 @@ struct MonacoAvatar: View {
             .fill(MonacoTheme.CabalTint.forGroupId(key).fill)
             .overlay {
                 Text(CabalMark.initials(for: displayName))
-                    .font(.system(size: size * 0.4, weight: .semibold))
+                    .font(.monaco(fixed: size * 0.4).weight(.semibold))
                     .foregroundStyle(Color.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
@@ -133,14 +133,14 @@ struct MonacoFaceStack: View {
 
     let members: [Member]
     var total: Int? = nil
+    var size: CGFloat = 24
+    var maxFaces = 4
 
-    private static let faceSize: CGFloat = 24
-    private static let overlap: CGFloat = 6
-    private static let maxFaces = 4
+    private static let overlap: CGFloat = 0.28
     private static let spokenNames = 3
 
     private var count: Int { max(total ?? members.count, members.count) }
-    private var shown: [Member] { Array(members.prefix(Self.maxFaces)) }
+    private var shown: [Member] { Array(members.prefix(maxFaces)) }
     private var extra: Int { count - shown.count }
 
     static func spokenLabel(names: [String], total: Int) -> String {
@@ -151,10 +151,10 @@ struct MonacoFaceStack: View {
     }
 
     var body: some View {
-        HStack(spacing: -Self.overlap) {
+        HStack(spacing: -size * Self.overlap) {
             ForEach(shown) { member in
                 MonacoAvatar(
-                    photoURL: member.photoURL, displayName: member.displayName, size: Self.faceSize,
+                    photoURL: member.photoURL, displayName: member.displayName, size: size,
                     seed: member.id, ring: .surface)
             }
             if extra > 0 {
@@ -163,7 +163,7 @@ struct MonacoFaceStack: View {
                     .foregroundStyle(MonacoTheme.secondaryText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
-                    .frame(width: Self.faceSize, height: Self.faceSize)
+                    .frame(width: size, height: size)
                     .background(MonacoTheme.surfaceSunken, in: Circle())
                     .overlay { Circle().strokeBorder(MonacoTheme.surface, lineWidth: MonacoAvatarRing.width) }
             }

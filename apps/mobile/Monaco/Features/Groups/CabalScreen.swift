@@ -8,11 +8,6 @@ struct CabalScreen: View {
         CabalClosedSlot.self,
         CabalPauseSlot.self,
         CabalJoinSlot.self,
-        CabalPotSlot.self,
-        CabalEmptySlot.self,
-        CabalActionsSlot.self,
-        CabalProposalsSlot.self,
-        CabalStartersSlot.self,
         CabalTabs.self,
     ]
 
@@ -65,13 +60,12 @@ struct CabalScreen: View {
             } else if cabal.cabal == nil, case .failed = cabal.state {
                 CabalFullScreenError(identifier: "cabal-failed") { retryTick += 1 }
             } else if let loaded = cabal.cabal, loaded.me == nil, Self.showsPublicLayout(self.sections) {
-                PublicCabalView(
-                    cabal: cabal, returns: CabalPublicReturn(publicChart?.curve), retry: { retryTick += 1 }
-                )
-                .environment(\.cabalModel, cabal)
-                .environment(\.cabalPotModel, pot)
-                .environment(refresh)
-                .task(id: retryTick) { await preparedPublicChart().refresh() }
+                PublicCabalView(cabal: cabal, chart: publicChart, retry: { retryTick += 1 })
+                    .environment(\.cabalBarTop, barBottom)
+                    .environment(\.cabalModel, cabal)
+                    .environment(\.cabalPotModel, pot)
+                    .environment(refresh)
+                    .task(id: retryTick) { await preparedPublicChart().refresh() }
             } else if selection.tab == .chat && !showsChat {
                 Color.clear
                     .monacoCanvas()
@@ -80,8 +74,7 @@ struct CabalScreen: View {
                 GroupChatView(cabalID: context.cabalID, embedded: true)
                     .id(context.cabalID)
                     .safeAreaInset(edge: .top, spacing: 0) {
-                        pinnedTabs(
-                            memberCount: cabal.cabal?.memberCount, chatHasUnread: false, isReadOnly: false)
+                        pinnedTabs(chatHasUnread: false, isReadOnly: false)
                     }
             } else {
                 SectionStack(context: context, sections: sections, spacing: CabalPageMetrics.spacing)
@@ -91,6 +84,7 @@ struct CabalScreen: View {
                     .environment(\.cabalValueChart, chart)
                     .environment(\.cabalTabSelection, selection)
                     .environment(\.cabalChatUnread, unread)
+                    .environment(\.cabalBarTop, barBottom)
                     .environment(refresh)
                     .refreshable {
                         retryTick += 1
@@ -103,14 +97,14 @@ struct CabalScreen: View {
         .overlay(alignment: .top) {
             if cabal.cabal?.me != nil && selection.tab != .chat {
                 pinnedHeader(
-                    memberCount: cabal.cabal?.memberCount,
                     chatHasUnread: selection.tab != .chat && unread.hasUnread,
                     isReadOnly: cabal.cabal.map { CabalClosedModel.isReadOnly($0.status) } ?? false)
             }
         }
         .cabalMoreActions(
             cabalID: context.cabalID, cabal: cabal,
-            edit: models.preparedEdit(cabalID: context.cabalID, environment: environment), pending: $pendingMore
+            edit: models.preparedEdit(cabalID: context.cabalID, environment: environment), pending: $pendingMore,
+            share: { share(cabal.cabal) }
         )
         .onGeometryChange(for: CGFloat.self) {
             $0.safeAreaInsets.top
@@ -129,7 +123,9 @@ struct CabalScreen: View {
         )
         .navigationTitle(cabal.cabal?.name ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
+        .monacoTabBarHidden(
+            showsChat || isPublicPage(cabal.cabal) || isBarePage(cabal: cabal, pot: pot, empty: empty)
+        )
         .task(id: retryTick) {
             async let loadedCabal: Void = cabal.load()
             async let loadedPot: Void = pot.load()
@@ -186,20 +182,10 @@ struct CabalScreen: View {
             }
             if let loaded = cabal.cabal, loaded.me != nil {
                 ToolbarItem(placement: .topBarTrailing) {
-                    HStack(spacing: 0) {
-                        if Self.canShare(cabal: loaded) {
-                            MonacoGlassButton(
-                                icon: .share, accessibilityLabel: "Share cabal", style: .quiet,
-                                placement: .toolbar
-                            ) { share(loaded) }
-                            .frame(width: 44, height: 44)
-                            .accessibilityIdentifier("cabal-share-button")
-                        }
-                        CabalMoreMenu(items: CabalMoreItem.items(role: loaded.me?.role, status: loaded.status)) {
-                            pendingMore = $0
-                        }
-                        .frame(width: 44, height: 44)
+                    CabalMoreMenu(items: CabalMoreItem.items(role: loaded.me?.role, status: loaded.status)) {
+                        pendingMore = $0
                     }
+                    .frame(width: 44, height: 44)
                 }
             }
         }
@@ -228,20 +214,31 @@ struct CabalScreen: View {
         return cabal.me != nil && !CabalClosedModel.isReadOnly(cabal.status)
     }
 
-    private func pinnedTabs(memberCount: Int32?, chatHasUnread: Bool, isReadOnly: Bool) -> some View {
+    private func isPublicPage(_ cabal: Components.Schemas.Cabal?) -> Bool {
+        cabal.map { $0.me == nil } ?? false
+    }
+
+    private func isBarePage(cabal: CabalModel, pot: CabalPotModel, empty: CabalEmptyModel) -> Bool {
+        selection.tab == .portfolio
+            && CabalSetup.isBare(
+                CabalSetup(
+                    cabal: cabal.cabal, hasClosedProposal: empty.hasClosedProposal, potState: pot.summary?.state))
+    }
+
+    private func pinnedTabs(chatHasUnread: Bool, isReadOnly: Bool) -> some View {
         CabalTabBar(
-            selection: selection, memberCount: memberCount, chatHasUnread: chatHasUnread,
-            isReadOnly: isReadOnly, identifierPrefix: "cabal-tab-pinned"
+            selection: selection, chatHasUnread: chatHasUnread, isReadOnly: isReadOnly,
+            identifierPrefix: "cabal-tab-pinned"
         )
         .monacoUnderlineTabsPinned()
         .accessibilityIdentifier("cabal-tabs-pinned")
     }
 
-    private func pinnedHeader(memberCount: Int32?, chatHasUnread: Bool, isReadOnly: Bool) -> some View {
+    private func pinnedHeader(chatHasUnread: Bool, isReadOnly: Bool) -> some View {
         let tabsShown = CabalTabsPin.isPinned(tab: selection.tab, tabsTop: tabsTop, barBottom: barBottom)
         return VStack(spacing: 0) {
             if tabsShown {
-                pinnedTabs(memberCount: memberCount, chatHasUnread: chatHasUnread, isReadOnly: isReadOnly)
+                pinnedTabs(chatHasUnread: chatHasUnread, isReadOnly: isReadOnly)
             }
         }
     }
@@ -255,8 +252,8 @@ struct CabalScreen: View {
     private func preparedPublicChart() -> ValueChartModel {
         if let publicChart { return publicChart }
         let created = ValueChartModel(
-            subjects: [.cabal(id: context.cabalID)], ranges: [.oneMonth], range: .oneMonth, api: environment.api,
-            hints: environment.hints)
+            subjects: [.cabal(id: context.cabalID)], ranges: LeaderboardRange.cabalPeriods, range: .oneMonth,
+            api: environment.api, hints: environment.hints)
         publicChart = created
         return created
     }
@@ -303,8 +300,8 @@ final class CabalScreenModels {
         let created =
             chart
             ?? ValueChartModel(
-                subjects: [.cabal(id: cabalID)], ranges: [.oneMonth], range: .oneMonth, api: environment.api,
-                hints: environment.hints)
+                subjects: [.cabal(id: cabalID)], ranges: LeaderboardRange.cabalPeriods, range: .oneMonth,
+                api: environment.api, hints: environment.hints)
         chart = created
         return created
     }
@@ -352,4 +349,5 @@ extension EnvironmentValues {
     @Entry var cabalShare: CabalShare? = nil
     @Entry var cabalEditModel: CabalEditModel? = nil
     @Entry var cabalInfoSaving = false
+    @Entry var cabalBarTop: CGFloat = 0
 }

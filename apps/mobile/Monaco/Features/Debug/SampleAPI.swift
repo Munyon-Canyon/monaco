@@ -55,22 +55,35 @@ nonisolated struct SampleAPIScript: Sendable {
     var proposals: [String: Components.Schemas.ProposalDetail] = [:]
     var assets: [String: Components.Schemas.AssetDetail] = [:]
     var cabalBoard: [Components.Schemas.LeaderboardRow] = []
+    var peopleBoard: [Components.Schemas.LeaderboardRow] = []
+    var boardViewer: Components.Schemas.LeaderboardRow?
+    var boardsFail = false
     var callBoard: Components.Schemas.CallBoard?
     var catchUpCount = 0
     var portfolioReadsBeforeFailing: Int?
     var pendingVotesFail = false
     var pendingVotesHang = false
     var closedProposals: [Components.Schemas.Proposal] = []
+    var cabalTrades: [Components.Schemas.Proposal] = []
     var closedProposalsFail = false
     var closedProposalsHang = false
     var catalog: [Components.Schemas.AssetSummary] = []
     var invitePreview = InvitePreview.frame
     var held: Components.Schemas.HeldList?
     var assetFeed: [Components.Schemas.FeedItem] = []
+    var foundPosts: [Components.Schemas.FeedItem] = []
+    var foundPeople: [Components.Schemas.UserSummary] = []
+    var foundCabals: [Components.Schemas.CabalSearchItem] = []
     var homeFeed: [Components.Schemas.FeedItem] = []
     var cabalEdit: (@Sendable (inout Components.Schemas.Cabal) -> Void)?
     var openProposal: Components.Schemas.Proposal?
     var valueHistory: Components.Schemas.CabalValueHistory?
+    var friendsBoard: Components.Schemas.LeaderboardPage?
+    var userCabals = Components.Schemas.UserCabals.sample
+    var userActivity = Components.Schemas.UserActivityPage.sampleOwn
+    var followers = Components.Schemas.FollowsPage.sampleEmpty
+    var following = Components.Schemas.FollowsPage.sampleEmpty
+    var failingPaths: [String: Int] = [:]
 
     enum VoteAnswer: Sendable, Equatable {
         case ordinary
@@ -109,9 +122,6 @@ nonisolated final class SampleAPIProtocol: URLProtocol {
             replies: []),
     ]
     private static let portfolioReads = Mutex(0)
-    private static let assetReadsDown = Mutex(false)
-
-    static func failAssetReads() { assetReadsDown.withLock { $0 = true } }
 
     private static let log = Logger(subsystem: "xyz.monacolabs.app", category: "SampleAPI")
     private static let unhandledLog = Mutex<[String]>([])
@@ -121,7 +131,6 @@ nonisolated final class SampleAPIProtocol: URLProtocol {
     static func install(_ next: SampleAPIScript) {
         script.withLock { $0 = next }
         unhandledLog.withLock { $0 = [] }
-        assetReadsDown.withLock { $0 = false }
         let needsRegistering = registered.withLock { done in
             defer { done = true }
             return !done
@@ -232,7 +241,7 @@ nonisolated final class SampleAPIProtocol: URLProtocol {
         Reply(
             status: status, contentType: "application/problem+json",
             body: Data(
-                #"{"type":"about:blank","title":"\#(message)","status":\#(status),"code":"\#(code)","detail":"\#(message)","retryable":false}"#
+                #"{"type":"about:blank","title":"\#(message)","status":\#(status),"code":"\#(code)","message":"\#(message)","trace_id":"sample","retryable":false}"#
                     .utf8))
     }
 
@@ -253,14 +262,13 @@ nonisolated final class SampleAPIProtocol: URLProtocol {
             return reply
         }
         let parts = path.split(separator: "/").map(String.init)
-        if method == "PUT" || method == "DELETE", parts.last == "picture", script.pictureWriteFails {
-            return problem(413, "picture_invalid", "Picture must be at most 2MB.")
-        }
+        if let failure = failureReply(path: path, method: method, script: script) { return failure }
         if parts.count >= 3, parts[1] == "cabals", UUID(uuidString: parts[2]) != nil || parts[2].count > 8 {
             let tail = Array(parts.dropFirst(3))
             return proposeReply(id: parts[2], tail: tail, method: method, query: query, script: script)
                 ?? membersReply(id: parts[2], tail: tail, method: method, query: query, script: script)
-                ?? cabalReply(id: parts[2], tail: tail, method: method, range: range, script: script)
+                ?? cabalReply(
+                    id: parts[2], tail: tail, method: method, range: range, filter: query["filter"], script: script)
         }
         if parts.count >= 3, parts[1] == "proposals" {
             return proposalReply(
@@ -269,13 +277,10 @@ nonisolated final class SampleAPIProtocol: URLProtocol {
         if parts.count >= 2, parts[1] == "assets" {
             return assetReply(tail: Array(parts.dropFirst(2)), query: query, script: script)
         }
-        if let own = socialReply(path: path) ?? ownReply(path: path, parts: parts, script: script) { return own }
+        if let own = socialReply(path: path, script: script) ?? ownReply(path: path, parts: parts, script: script) {
+            return own
+        }
         switch path {
-        case "/v1/leaderboards/cabals" where !script.cabalBoard.isEmpty:
-            var page = Components.Schemas.LeaderboardPage.samplePeople(count: 0)
-            page.board = "cabals"
-            page.rows = script.cabalBoard
-            return json(page)
         case "/v1/leaderboards/people", "/v1/leaderboards/cabals", "/v1/leaderboards/calls":
             return boardReply(path: path, script: script, empty: empty)
         case "/v1/feed":
@@ -290,6 +295,16 @@ nonisolated final class SampleAPIProtocol: URLProtocol {
 }
 
 nonisolated extension SampleAPIProtocol {
+    private static func failureReply(path: String, method: String, script: SampleAPIScript) -> Reply? {
+        if let status = script.failingPaths.first(where: { path.hasSuffix($0.key) })?.value {
+            return problem(status, status == 404 ? "user_not_found" : "unavailable", "This can't be read right now.")
+        }
+        if method == "PUT" || method == "DELETE", path.hasSuffix("/picture"), script.pictureWriteFails {
+            return problem(413, "picture_invalid", "Picture must be at most 2MB.")
+        }
+        return nil
+    }
+
     private static func invitePreviewReply(path: String, script: SampleAPIScript) -> Reply? {
         let parts = path.split(separator: "/").map(String.init)
         guard parts.count == 5, parts[1] == "referrals", parts[3] == "cabals" else { return nil }
@@ -321,7 +336,16 @@ nonisolated extension SampleAPIProtocol {
 
     private static func ownReply(path: String, parts: [String], script: SampleAPIScript) -> Reply? {
         if path.hasPrefix("/v1/me") { return meReply(path: path, script: script) }
-        guard parts.count == 3, parts[1] == "users" else { return nil }
+        guard parts.count >= 3, parts[1] == "users" else { return nil }
+        if parts.count == 4 {
+            switch parts[3] {
+            case "cabals": return json(script.userCabals)
+            case "activity": return json(script.userActivity)
+            case "followers": return json(script.followers)
+            case "following": return json(script.following)
+            default: return nil
+            }
+        }
         var user = script.user
         user.id = parts[2]
         return json(user)
@@ -359,9 +383,22 @@ nonisolated extension SampleAPIProtocol {
     }
 
     private static func boardReply(path: String, script: SampleAPIScript, empty: Bool) -> Reply {
+        if script.boardsFail { return problem(503, "unavailable", "The leaderboard can't be read right now.") }
+        if path == "/v1/leaderboards/people", !script.peopleBoard.isEmpty {
+            var page = Components.Schemas.LeaderboardPage.samplePeople(count: 0, me: script.boardViewer)
+            page.rows = script.peopleBoard
+            return json(page)
+        }
+        if path == "/v1/leaderboards/cabals", !script.cabalBoard.isEmpty {
+            var page = Components.Schemas.LeaderboardPage.samplePeople(count: 0)
+            page.board = "cabals"
+            page.rows = script.cabalBoard
+            return json(page)
+        }
         if path == "/v1/leaderboards/calls" {
             return json(script.callBoard ?? .empty)
         }
+        if path == "/v1/leaderboards/people", let board = script.friendsBoard { return json(board) }
         return json(Components.Schemas.LeaderboardPage.samplePeople(count: empty ? 0 : 3))
     }
 
@@ -377,7 +414,9 @@ nonisolated extension SampleAPIProtocol {
 
     private static func feedReply(query: [String: String], script: SampleAPIScript, empty: Bool) -> Reply {
         let items: [Components.Schemas.FeedItem]
-        if let symbol = query["symbol"], !script.assetFeed.isEmpty {
+        if query["q"] != nil {
+            items = script.foundPosts
+        } else if let symbol = query["symbol"] {
             let status = query["status"]
             items = script.assetFeed.filter { $0.symbol == symbol && (status == nil || $0.status == status) }
         } else if ["mine", "others"].contains(query["scope"]), !script.homeFeed.isEmpty {
@@ -540,8 +579,7 @@ nonisolated extension SampleAPIProtocol {
 
     private static func assetReply(tail: [String], query: [String: String], script: SampleAPIScript) -> Reply {
         let chartOnly = script.mode == .chartUnavailable && tail.last == "chart"
-        let down = assetReadsDown.withLock { $0 }
-        if script.mode == .assetsUnavailable || chartOnly || (down && tail.count <= 1) {
+        if script.mode == .assetsUnavailable || chartOnly {
             return problem(503, "unavailable", "Stocks can't be read right now.")
         }
         switch tail.count {
@@ -694,8 +732,31 @@ nonisolated extension SampleAPIProtocol {
         return json(Components.Schemas.ProposalVotePage(items: items, nextCursor: nil))
     }
 
+    private static func proposals(isClosed: Bool, script: SampleAPIScript) -> Components.Schemas.ProposalList {
+        let empty = script.mode == .empty
+        if isClosed { return .init(proposals: empty ? [] : script.cabalTrades, nextCursor: nil) }
+        var proposal = script.openProposal ?? .sample(status: script.proposalStatus)
+        proposal.canVote = script.viewerCanVote
+        return .init(proposals: empty || script.hidesProposals ? [] : [proposal], nextCursor: nil)
+    }
+
+    private static func valueHistory(
+        id: String, isEmpty: Bool, script: SampleAPIScript
+    ) -> Components.Schemas.CabalValueHistory {
+        if isEmpty { return .init(cabalId: id, range: ._1d, points: [], pricesAsOf: nil) }
+        if let history = script.valueHistory { return history }
+        var history = Components.Schemas.CabalValueHistory.sampleCurve(cabalID: id)
+        guard let base = history.points.first?.valueMicros, base > 0 else { return history }
+        history.points = history.points.map { point in
+            var point = point
+            point.navPerShareMicros = 1_000_000 * point.valueMicros / base
+            return point
+        }
+        return history
+    }
+
     private static func cabalReply(
-        id: String, tail: [String], method: String, range: String?, script: SampleAPIScript
+        id: String, tail: [String], method: String, range: String?, filter: String?, script: SampleAPIScript
     ) -> Reply {
         let empty = script.mode == .empty
         switch tail.first {
@@ -704,21 +765,13 @@ nonisolated extension SampleAPIProtocol {
         case "pot":
             return potReply(id: id, script: script)
         case "proposals":
-            var proposal = script.openProposal ?? .sample(status: script.proposalStatus)
-            proposal.canVote = script.viewerCanVote
-            return json(
-                Components.Schemas.ProposalList(
-                    proposals: empty || script.hidesProposals ? [] : [proposal], nextCursor: nil))
+            return json(proposals(isClosed: filter == "closed", script: script))
         case "activity":
             return json(empty ? Components.Schemas.CabalActivityPage.sampleEmpty : .sampleFirst)
         case "leaderboard":
             return json(Components.Schemas.LeaderboardPage.samplePeople(count: empty ? 0 : 3))
         case "value-history":
-            let history: Components.Schemas.CabalValueHistory =
-                empty || range == "1D"
-                ? .init(cabalId: id, range: ._1d, points: [], pricesAsOf: nil)
-                : script.valueHistory ?? .sampleCurve(cabalID: id)
-            return json(history)
+            return json(valueHistory(id: id, isEmpty: empty || range == "1D", script: script))
         case "cashouts" where tail.last == "preview":
             return json(script.cashOut)
         case "access-requests":
@@ -755,8 +808,12 @@ nonisolated extension SampleAPIProtocol {
         }
     }
 
-    private static func socialReply(path: String) -> Reply? {
+    private static func socialReply(path: String, script: SampleAPIScript) -> Reply? {
         switch path {
+        case "/v1/users":
+            return json(Components.Schemas.UserSearchResult(users: script.foundPeople))
+        case "/v1/cabals":
+            return json(Components.Schemas.CabalSearchPage(items: script.foundCabals, nextCursor: nil))
         case "/v1/me/blocks":
             return json(Components.Schemas.BlockedUsers(users: [], nextCursor: nil))
         case "/v1/realtime/token":

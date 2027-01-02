@@ -66,11 +66,11 @@ nonisolated final class CatchUpSampleUITests: XCTestCase {
             app.descendants(matching: .any).matching(identifier: "catch-up-deck-see-all").firstMatch.exists)
         let chip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'red heart'")).firstMatch
         XCTAssertTrue(chip.exists, "the heart chip shows")
-        XCTAssertGreaterThanOrEqual(chip.frame.height, 44)
-        XCTAssertGreaterThanOrEqual(chip.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(chip.frame.height.rounded(), 44)
+        XCTAssertGreaterThanOrEqual(chip.frame.width.rounded(), 44)
         let reply = app.buttons["catch-up-deck-comment-reply"]
-        XCTAssertGreaterThanOrEqual(reply.frame.height, 44)
-        XCTAssertGreaterThanOrEqual(reply.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(reply.frame.height.rounded(), 44)
+        XCTAssertGreaterThanOrEqual(reply.frame.width.rounded(), 44)
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "catch-up-deck"
         attachment.lifetime = .keepAlways

@@ -2,7 +2,7 @@ import XCTest
 
 enum FollowAndBoardsJourney {
     static let id = "social/follow-and-boards"
-    static let version = 4
+    static let version = 5
 
     struct Seed {
         let meID: String
@@ -36,19 +36,7 @@ enum FollowAndBoardsJourney {
     }
 
     static func openBoard(_ app: XCUIApplication, step: String) {
-        app.tab("Home").tap()
-        app.popToRoot()
-        let home = app.element("home-leaderboard-row")
-        app.scrollIntoReach(home)
-        XCTAssertTrue(home.waitForExistence(timeout: 15), "\(step): no home-leaderboard-row on Home within 15 s")
-        home.tap()
-        XCTAssertTrue(
-            app.element("leaderboard-page").waitForExistence(timeout: 15),
-            "\(step): the Home row did not open leaderboard-page")
-        XCTAssertTrue(
-            app.element("leaderboard-tab-people").waitForExistence(timeout: 10),
-            "\(step): no leaderboard-tab-people")
-        app.element("leaderboard-tab-people").tap()
+        RankingLeaderboardsJourney.open(app, board: "People", step: step)
     }
 
     static func openFollowing(_ app: XCUIApplication, step: String) {
@@ -168,7 +156,7 @@ enum FollowAndBoardsJourney {
         recorder.step("S4.2", "Followers lists the follower, who opens to their profile") {
             app.element("profile-followers").tap()
             XCTAssertTrue(
-                app.navigationBars["Followers"].waitForExistence(timeout: 10),
+                app.element("follow-list-tab-followers").waitForExistence(timeout: 10),
                 "S4.2: the \"Followers\" screen did not show within 10 s")
             XCTAssertTrue(
                 app.element("follow-list-row-\(seed.meID)").waitForExistence(timeout: 15),

@@ -1,0 +1,25 @@
+
+/* fit: what each field does when the value is long. Rows cut the name with an ellipsis; money, dates and badges are never cut */
+.cut, .cabal:not(.note) .grow > span, .rep .grow > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; } .cabal .end, .cabal > .c2 { flex: none; white-space: nowrap; }
+.cabal.note { height: auto; min-height: 68px; padding-top: 12px; padding-bottom: 12px; } .cabal.note .grow > span, .ntc .grow > span, .res .grow > span, .say, .alrt > *, .why, .t-title { overflow-wrap: anywhere; } .ntc .grow { min-width: 0; }
+.nv, .cabal .grow > .nv { display: flex; gap: .28em; } .rep .grow > span { display: block; } .nv > :last-child { flex: none; }
+.pill, .bdg, .ud, .mor { white-space: nowrap; } .pill { flex: none; } .two.mid { flex-wrap: wrap; } .two.mid > .t-subhead { flex: 1; min-width: 0; } .mor { padding: 0 6px; }
+.b:not(.sm):not(.ic) { height: auto; padding-top: 3px; padding-bottom: 3px; } .b.sm { white-space: nowrap; flex-shrink: 0; }
+.ask > .t-headline { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 48px; } .ask > .c2 { flex: none; } .ask .pill.cab { flex: 0 1 auto; min-width: 0; } .hl { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; } .rep > .c2 { flex: none; }
+.bub, .why { unicode-bidi: plaintext; } .kv { padding-top: 8px; padding-bottom: 8px; min-height: 24px; } .kv span:last-child { text-align: right; } .addr span { display: block; } .statg > div { min-width: 0; }
+.tst { max-width: calc(100% - 24px); width: max-content; height: auto; min-height: 50px; padding-top: 6px; padding-bottom: 6px; box-sizing: border-box; border-radius: 25px; white-space: normal; } .tst .t-headline { min-width: 0; overflow-wrap: anywhere; } .undo { flex: none; }
+.alb button { min-width: 8px; } .qt { overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; } .line2 > .t-title { min-width: 0; }
+.ltr { background-color: #3A3328; color: var(--c-primary-text); font-weight: 600; font-size: calc(var(--s) * .4); font-style: normal; }
+/* a part that is closing never takes a tap */
+.menu, .dim, .alrt.pop, .rbar:not(.on), .case:not(.on) { pointer-events: none; } .open .menu, .asking .dim, .asking .alrt.pop { pointer-events: auto; } .bubs .rbar { pointer-events: auto; }
+/* less motion: everything still fades, nothing travels */
+@media (prefers-reduced-motion: reduce) {
+  .sht, .open .sht { transform: none; transition: opacity var(--press), visibility 0s var(--press); } .sht { opacity: 0; } .open .sht { opacity: 1; transition: opacity var(--press); } .scr { transition: opacity var(--press); }
+  .tst:not(.st), .tst.show { transform: translate(-50%,0); opacity: 0; transition: opacity var(--press); } .tst.show { opacity: 1; }
+  .menu, .open .menu { transform: none; } .rbar, .rbar.on { scale: 1; } .alrt.pop, .asking .alrt.pop { transform: translate(-50%,-50%); } .topbar.fold > .t-headline { transform: none; }
+  .m.in1 { animation: fade var(--press); } .dots i, .otp.err, .otp > i.pop { animation: none; } @keyframes fade { from { opacity: 0; } }
+}
+/* a long figure takes the whole row instead of leaving its tile */
+.statg { display: flex; flex-flow: row wrap; } .statg > div { flex: 1 1 calc(50% - 4px); min-width: max-content; box-sizing: border-box; }
+/* the undo toast sits in the space the declined row leaves, so it never covers another row */
+.swbox { position: relative; height: 204px; } .tst.swt { top: auto; bottom: 8px; padding-right: 20px; transform: translate(-50%,12px) scale(.96); opacity: 0; visibility: hidden; transition: transform var(--change) var(--out), opacity var(--press), visibility 0s var(--change); } .tst.swt.show { transform: translate(-50%,0); opacity: 1; visibility: visible; transition: transform var(--change) var(--out), opacity var(--press); }

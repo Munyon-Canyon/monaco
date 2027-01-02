@@ -44,37 +44,12 @@ private struct SocialsStepForm: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
-                VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-                    if mode == .onboarding {
-                        Text(LinkCopy.xTitle)
-                            .font(MonacoTheme.Typo.display)
-                            .foregroundStyle(MonacoTheme.ink)
-                            .accessibilityAddTraits(.isHeader)
-                    }
-                    Text(LinkCopy.xSubtext)
-                        .font(MonacoTheme.Typo.callout)
-                        .foregroundStyle(MonacoTheme.secondaryText)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-
-                if case .error(let text) = model.caption {
-                    Text(text)
-                        .font(MonacoTheme.Typo.caption)
-                        .foregroundStyle(MonacoTheme.loss)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("socials-step-caption")
-                }
-            }
-            .padding(.horizontal, MonacoTheme.Space.gutter)
-            .padding(.top, MonacoTheme.Space.xl)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        MonacoAskPage(title: mode == .onboarding ? LinkCopy.xTitle : nil, isOnCanvas: mode == .onboarding) {
+            MonacoAskNote(LinkCopy.xSubtext)
+            LinkCaptionLine(caption: model.caption, identifier: "socials-step-caption")
+        } dock: {
+            primaryButton
         }
-        .safeAreaInset(edge: .bottom) { BottomCTA { primaryButton } }
-        .background { if mode == .onboarding { MonacoCanvasBackground() } }
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             FirstRunToolbar(
                 signOut: mode == .onboarding

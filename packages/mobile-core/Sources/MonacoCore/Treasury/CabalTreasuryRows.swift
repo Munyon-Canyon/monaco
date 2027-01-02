@@ -28,9 +28,8 @@ public struct CabalTreasuryRows: Equatable, Sendable {
     }
 
     public static let atEstimate = "at estimate"
-    public static let positionsLabel = "Positions"
+    public static let positionsLabel = "Holdings"
     public static let botLabel = "Trading bot"
-    public static let cashOutLabel = "Cash out my share"
     public static let historyLabel = "Treasury history"
 
     public let cash: Cash
@@ -44,10 +43,6 @@ public struct CabalTreasuryRows: Equatable, Sendable {
             .sorted { ($0.valueMicros, $1.symbol) > ($1.valueMicros, $0.symbol) }
             .map(Self.position)
         cashOut = (pot.me?.valueMicros ?? 0) > 0 ? CabalHeaderCopy.compactDollars(pot.me?.valueMicros ?? 0) : nil
-    }
-
-    public static func history(_ move: CabalHeaderCopy.Move?) -> String? {
-        move?.line
     }
 
     public func withLogos(_ logos: [String: URL]) -> CabalTreasuryRows {
@@ -64,14 +59,7 @@ public struct CabalTreasuryRows: Equatable, Sendable {
         let units = Units(holding.units)
         let isPreIpo = AssetKind(raw: holding.kind.rawValue) == .preIpo
         let shares = units.map { Self.shareCount($0.display) } ?? Self.shareCount(holding.units)
-        let detail: String
-        if isPreIpo {
-            detail = "\(PreIpoCopy.chipLabel) \u{00B7} \(shares)"
-        } else if let average = units.flatMap({ $0.average(costMicros: holding.costBasisMicros) }) {
-            detail = "\(shares) \u{00B7} average \(UsdAmountFormatter.format(micros: average))"
-        } else {
-            detail = shares
-        }
+        let detail = isPreIpo ? "\(PreIpoCopy.chipLabel) \u{00B7} \(shares)" : shares
         let kind: AssetKind = isPreIpo ? .preIpo : .stock
         return Position(
             symbol: holding.symbol, ticker: AssetSymbolFormatter.display(holding.symbol),
@@ -124,11 +112,6 @@ public struct CabalTreasuryRows: Equatable, Sendable {
             if fraction % 10 == 0 { return "\(whole).\(fraction / 10)" }
             let padding: String = fraction < 10 ? "0" : ""
             return "\(whole).\(padding)\(fraction)"
-        }
-
-        func average(costMicros: Int64) -> Int64? {
-            guard costMicros > 0, let factor = Self.power(scale) else { return nil }
-            return mulDiv(costMicros, factor, scaled)
         }
 
         private static func power(_ exponent: Int) -> Int64? {

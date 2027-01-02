@@ -1,0 +1,3 @@
+section('Proposals')
+screen('review','Review',stock,SB,over=sheet(shead('Buy NVIDIA')+facts(('Amount','$400'),('Shares','About 1.82'),('Cabal','AC Capital'),('Votes to pass','5 of 8'))+'<label class="f area"><textarea rows="2" maxlength="280" placeholder="Why should the cabal buy this?" aria-label="Why should the cabal buy this?"></textarea></label>'+go(b('go',sf('paperplane.fill')+' Send to vote'),'sent'),'x-l'),orb='Cabal')
+screen('sent','Sent',stock,SB,over=sheet(say('Sent to vote','Buy NVIDIA · $400',go(b('go','See proposal'),'proposal')+b('','Done','data-shut'),dome('','checkmark'))),orb='Cabal')

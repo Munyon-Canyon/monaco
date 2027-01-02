@@ -18,7 +18,7 @@ struct CabalTabsTop: PreferenceKey {
 enum CabalPageMetrics {
     static let spacing = MonacoTheme.Space.sm
     static let tabsGap = MonacoTheme.Space.sm
-    static let coverHeight: CGFloat = 136
+    static let coverHeight = MonacoTheme.Size.banner
 }
 
 enum CabalTabsPin {
@@ -34,11 +34,13 @@ enum CabalTabs: CabalSection {
 
     static func sections(for tab: CabalTab) -> [any CabalSection.Type] {
         switch tab {
+        case .portfolio:
+            [
+                CabalEmptySlot.self, CabalPotSlot.self, CabalActionsSlot.self, CabalProposalsSlot.self,
+                CabalTreasuryTabSlot.self, CabalTradesSlot.self, CabalStartersSlot.self,
+            ]
         case .chat: []
-        case .treasury: [CabalTreasuryTabSlot.self]
-        case .rules: [CabalRulesSlot.self]
-        case .members: [CabalMembersSlot.self]
-        case .voters: [CabalVotersSlot.self]
+        case .about: [CabalMembersSlot.self, CabalRulesFactsSlot.self]
         }
     }
 
@@ -49,7 +51,6 @@ enum CabalTabs: CabalSection {
 
 struct CabalTabBar: View {
     @Bindable var selection: CabalTabSelection
-    let memberCount: Int32?
     var chatHasUnread = false
     var isReadOnly = false
     var identifierPrefix = "cabal-tab"
@@ -57,7 +58,6 @@ struct CabalTabBar: View {
     var body: some View {
         MonacoUnderlineTabs(
             CabalTab.shown(isReadOnly: isReadOnly), selection: $selection.tab,
-            count: { $0.count(memberCount: memberCount) },
             dot: { $0 == .chat && chatHasUnread },
             identifier: { "\(identifierPrefix)-\($0.rawValue)" },
             label: { $0.title }
@@ -78,13 +78,13 @@ private struct CabalTabsLive: View {
         let cabal = cabalModel?.cabal
         let isActiveMember = cabal.map { $0.me != nil && !CabalClosedModel.isReadOnly($0.status) } ?? false
         let isReadOnly = cabal.map { CabalClosedModel.isReadOnly($0.status) } ?? false
-        let chatHasUnread =
-            CabalTab.hostsChat && selection.tab != .chat && isActiveMember && (unread?.hasUnread ?? false)
+        let chatHasUnread = selection.tab != .chat && isActiveMember && (unread?.hasUnread ?? false)
         VStack(alignment: .leading, spacing: CabalPageMetrics.tabsGap) {
-            CabalTabBar(
-                selection: selection, memberCount: cabal?.memberCount, chatHasUnread: chatHasUnread,
-                isReadOnly: isReadOnly
-            )
+            CabalSetupReader { setup in
+                if !(CabalSetup.isBare(setup) && setup?.isAlone == true && selection.tab == .portfolio) {
+                    CabalTabBar(selection: selection, chatHasUnread: chatHasUnread, isReadOnly: isReadOnly)
+                }
+            }
             .background {
                 GeometryReader { proxy in
                     Color.clear.preference(key: CabalTabsTop.self, value: proxy.frame(in: .global).minY)

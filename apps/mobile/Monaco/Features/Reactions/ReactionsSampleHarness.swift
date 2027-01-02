@@ -75,11 +75,11 @@ private struct ReactionsSampleScreen: View {
         }
         .id(isSettled)
         .task {
-            try? await Task.sleep(for: .milliseconds(600))
+            await SampleDelay.sleep(for: .milliseconds(600))
             isSettled = true
         }
         .background(MonacoTheme.background)
-        .navigationTitle(FeedTab.title)
+        .navigationTitle(HomeSide.feed.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

@@ -19,7 +19,7 @@ struct WithdrawScreen: View {
                 MonacoTheme.canvas.ignoresSafeArea()
             }
         }
-        .toolbar(.hidden, for: .tabBar)
+        .monacoTabBarHidden()
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden()
         .onDisappear { model?.dismiss() }
@@ -73,7 +73,7 @@ struct WithdrawKeypadView: View {
     }
 
     private var failure: String? {
-        if case .failed(let message) = model.state { return message }
+        if case .failed(let message) = model.state, !model.transferFailed { return message }
         return nil
     }
 
@@ -114,17 +114,15 @@ struct WithdrawKeypadView: View {
     }
 
     var body: some View {
-        AmountKeypadScreen(
-            amountText: amountText,
-            state: keypadState,
-            line: line,
-            max: max,
-            action: action,
-            onClose: onClose,
-            onSource: isLocked ? nil : { showsBalances = true },
-            source: { sourcePill },
-            header: { header }
-        )
+        Group {
+            if model.transferFailed {
+                MoneyFailure(
+                    message: FundCabalCopy.stillInCash(micros: AmountText.micros(model.amountText) ?? 0),
+                    onRetry: { model.retryAfterFailure() }, onClose: onClose)
+            } else {
+                keypad
+            }
+        }
         .sensoryFeedback(.error, trigger: isInvalid) { was, now in !was && now }
         .onChange(of: failure) { _, message in
             guard let message else { return }
@@ -147,6 +145,21 @@ struct WithdrawKeypadView: View {
             NavigationStack { BalancesRoute().destination() }
                 .presentationDetents([.fraction(MonacoSheetDetents.halfFraction), .large])
         }
+    }
+
+    private var keypad: some View {
+        AmountKeypadScreen(
+            amountText: amountText,
+            state: keypadState,
+            line: line,
+            presets: [.dollars(25), .dollars(50), .dollars(100), .fraction(1, label: "Max")],
+            max: max,
+            action: action,
+            onClose: onClose,
+            onSource: isLocked ? nil : { showsBalances = true },
+            source: { sourcePill },
+            header: { header }
+        )
     }
 
     private func scan() {
@@ -193,7 +206,7 @@ struct WithdrawKeypadView: View {
     private var cashText: Text {
         let label = Text("Cash").font(MonacoTheme.Typo.headline).foregroundStyle(MonacoTheme.primaryText)
         guard let cashMicros else { return label }
-        let amount = Text(" " + UsdAmountFormatter.format(flooredMicros: cashMicros))
+        let amount = Text(" " + CashOutNotice.dollars(cashMicros))
             .font(MonacoTheme.Typo.subhead).foregroundStyle(MonacoTheme.secondaryText)
         return label + amount
     }
@@ -245,19 +258,7 @@ private struct WithdrawNetworkChips: View {
                         Haptics.selection()
                         select(network)
                     } label: {
-                        HStack(spacing: MonacoTheme.Space.xs) {
-                            if isSelected {
-                                Image(systemName: MonacoIcon.check.symbol).accessibilityHidden(true)
-                            }
-                            Text(network.name)
-                        }
-                        .font(MonacoTheme.Typo.subheadStrong)
-                        .foregroundStyle(isSelected ? MonacoTheme.onChipOn : MonacoTheme.primaryText)
-                        .lineLimit(1)
-                        .padding(.horizontal, MonacoTheme.Space.sm)
-                        .frame(minHeight: MonacoButtonMetrics.hitTarget)
-                        .background(Capsule().fill(isSelected ? MonacoTheme.chipOn : MonacoTheme.surfaceSunken))
-                        .contentShape(Capsule())
+                        Text(network.name).monacoChipLabel(isSelected: isSelected, leadingSymbol: .check)
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(isSelected ? [.isSelected] : [])

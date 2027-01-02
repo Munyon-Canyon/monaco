@@ -16,15 +16,22 @@ struct ReplySheetQuote: View {
         case .thread:
             EmptyView()
         case .comment(let row):
-            QuoteFrame(label: "\(row.authorName). \(row.text)") {
-                (Text(row.authorName).font(MonacoTheme.Typo.subheadStrong).foregroundStyle(MonacoTheme.primaryText)
-                    + Text(" ") + Text(row.text).font(MonacoTheme.Typo.body).foregroundStyle(MonacoTheme.secondaryText))
-                    .lineLimit(dynamicTypeSize >= .xxxLarge ? nil : 1)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            quote(row.authorName, row.text, spoken: "\(row.authorName). \(row.text)")
         case .post(let item):
-            PostQuote(facts: FeedPostFacts(item, now: Date()))
+            let facts = FeedPostFacts(item, now: Date())
+            let trade = facts.trade.map { [$0.title, $0.amount].compactMap { $0 }.joined(separator: " ") }
+            quote(facts.name, facts.words ?? trade ?? "", spoken: facts.spoken)
+        }
+    }
+
+    private func quote(_ name: String, _ text: String, spoken: String) -> some View {
+        QuoteFrame(label: spoken) {
+            (Text(name).font(MonacoTheme.Typo.subheadStrong).foregroundStyle(MonacoTheme.primaryText)
+                + Text(" ") + Text(text).font(MonacoTheme.Typo.body).foregroundStyle(MonacoTheme.secondaryText))
+                .lineLimit(dynamicTypeSize >= .xxxLarge ? nil : 1)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .monacoPrivate()
         }
     }
 }
@@ -51,83 +58,7 @@ private struct QuoteFrame<Content: View>: View {
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
+        .accessibilityRespondsToUserInteraction(false)
         .accessibilityIdentifier("reply-sheet-quote")
-    }
-}
-
-private struct PostQuote: View {
-    let facts: FeedPostFacts
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private var lineLimit: Int? { dynamicTypeSize >= .xxxLarge ? nil : 1 }
-
-    var body: some View {
-        QuoteFrame(label: facts.spoken) {
-            if let object = facts.object, object.showsLogo {
-                HStack(alignment: .center, spacing: MonacoTheme.Space.s) {
-                    StockMark(
-                        symbol: object.symbol ?? "", size: .feed, logoURL: CabalMark.resolvedURL(object.logoURL))
-                    VStack(alignment: .leading, spacing: 0) {
-                        header
-                        objectLine(object)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            } else {
-                header.frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-    }
-
-    private var header: some View {
-        (Text(facts.name).font(MonacoTheme.Typo.subheadStrong).foregroundStyle(MonacoTheme.primaryText)
-            + Text(facts.verb.isEmpty ? "" : " \(facts.verb)").font(MonacoTheme.Typo.body)
-            .foregroundStyle(MonacoTheme.secondaryText)
-            + Text(headerObject).font(MonacoTheme.Typo.body).foregroundStyle(MonacoTheme.secondaryText))
-            .lineLimit(lineLimit)
-            .monacoPrivate()
-    }
-
-    private var headerObject: String {
-        guard let object = facts.object, !object.showsLogo else { return "" }
-        return " \(object.headline)"
-    }
-
-    @ViewBuilder private func objectLine(_ object: FeedPostFacts.Object) -> some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
-                objectFigures(object)
-            }
-        } else {
-            HStack(spacing: MonacoTheme.Space.s) {
-                objectFigures(object)
-            }
-        }
-    }
-
-    @ViewBuilder private func objectFigures(_ object: FeedPostFacts.Object) -> some View {
-        Text(object.headline)
-            .font(MonacoTheme.Typo.section)
-            .foregroundStyle(MonacoTheme.primaryText)
-            .lineLimit(lineLimit)
-            .monacoPrivate()
-        if let place = object.place {
-            Text(place).font(.footnote).foregroundStyle(MonacoTheme.secondaryText).lineLimit(lineLimit)
-                .monacoPrivate()
-        }
-        trailing(object)
-    }
-
-    @ViewBuilder private func trailing(_ object: FeedPostFacts.Object) -> some View {
-        switch object.trailing {
-        case .figure(let bps):
-            let text = PercentFormatter.format(basisPoints: bps, signed: true, fractionDigits: 1)
-            Text(text).font(.footnote).foregroundStyle(MonacoTheme.signed(text)).lineLimit(lineLimit)
-        case .text(let text):
-            Text(text).font(.footnote).foregroundStyle(MonacoTheme.secondaryText).lineLimit(lineLimit)
-        case nil:
-            EmptyView()
-        }
     }
 }

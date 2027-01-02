@@ -38,7 +38,6 @@ final class ProfileCabalsModelTests: XCTestCase {
         ])
         await model.load()
         XCTAssertEqual(model.rows.count, 3)
-        XCTAssertEqual(model.memberCount, 1)
         let paths = await transport.sent.compactMap(\.path).sorted()
         XCTAssertEqual(paths, ["/v1/me/cabal-invites", "/v1/me/cabals", "/v1/me/portfolio"])
     }
@@ -52,7 +51,24 @@ final class ProfileCabalsModelTests: XCTestCase {
         await model.load()
         guard case .member(let row) = model.rows.first else { return XCTFail("want a member row") }
         XCTAssertNil(row.value)
-        XCTAssertEqual(row.role, "admin")
+        XCTAssertEqual(row.subtitle, "3 members")
+    }
+
+    func testAFailedPortfolioRefreshKeepsTheLastFigures() async throws {
+        let (model, _, _) = make([
+            "/v1/me/cabals": [.json(.ok, try cabals()), .json(.ok, try cabals())],
+            "/v1/me/portfolio": [
+                .json(.ok, try json(Components.Schemas.MyPortfolio.sample)),
+                .failure(URLError(.notConnectedToInternet)),
+            ],
+            "/v1/me/cabal-invites": [.json(.ok, "[]"), .json(.ok, "[]")],
+        ])
+        await model.load()
+        let before = model.rows
+        guard case .member(let row) = before.first else { return XCTFail("want a member row") }
+        XCTAssertNotNil(row.value)
+        await model.load()
+        XCTAssertEqual(model.rows, before)
     }
 
     func testAFailedMembershipReadIsTheErrorState() async throws {

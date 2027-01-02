@@ -35,7 +35,7 @@ struct CardFundingView: View {
             onContinue: { Task { await deposit.start(suggestedMicros: prefillMicros, cabalID: cabalID) } },
             onBack: { dismiss() }
         )
-        .toolbar(.hidden, for: .tabBar)
+        .monacoTabBarHidden()
         .onAppear {
             if baseline == nil { baseline = deposit.state }
         }

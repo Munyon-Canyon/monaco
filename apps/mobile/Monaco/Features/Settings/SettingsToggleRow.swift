@@ -10,12 +10,12 @@ struct SettingsToggleRow: View {
 
     var body: some View {
         HStack(spacing: MonacoTheme.Space.sm) {
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(title)
                     .font(MonacoTheme.Typo.headline)
                     .foregroundStyle(MonacoTheme.primaryText)
                 Text(subtitle)
-                    .font(MonacoTheme.Typo.caption)
+                    .font(MonacoTheme.Typo.subhead)
                     .foregroundStyle(MonacoTheme.secondaryText)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -1,0 +1,38 @@
+# Round 6: Logan's marks of 2027-01-01, 6:37 PM. Markets is the search page, About is a cabal tab, both profiles match.
+TO6={'trending':'mk3','members':'cabalabout'}
+for i in 'mk3 trending members portfolio chatcards cabalmenu invite person3 profx peek'.split(): S[:]=[x for x in S if x[1]!=i]; del WHY[i]
+add('Markets','mk3','Markets','Search on top, popular, the week’s big movers, then every stock. Type to narrow it.',big('Markets')+find()+srch5('stock4'),top('','Markets','<i></i>','fold'),2)
+# A cabal: three underlined tabs
+G='Inside a cabal'
+CT=lambda on:pick('seg z-ut',('Portfolio','Chat','About'),on,'data-to="portfolio chatcards cabalabout"')
+MONEY6=CBODY[len(CHD):]; MONEY6=MONEY6[MONEY6.index('<div class="x-ch"'):]
+PAGE=CHD+CT(0)+MONEY6
+add(G,'portfolio','A cabal','Opens on the money. Chat and About are the next two tabs.',PAGE,CTOP,cls='y-full z-cbn')
+add(G,'chatcards','Chat','','')
+WHY['chatcards']='The second tab. A vote is a message.'
+S[-1]=(G,'chatcards','Chat',f'<div class="device x-chat z-cc2 z-ch5">{orbs("App")}<div class="log x-log" tabindex="0" aria-label="Chat">{sy("Mia put in $500")}{msg(face(REX,32),"<b class=who>Rex</b>Apple reports Thursday. Anyone want in before?","a")}{msg("","I’d rather do NVDA first.","me")}<div class="pn k x-vote z-cv">{go(line(face(PRIYA),"Buy NVDA · $400","Priya · 4h left",chev),"prop3")}{ballot()}</div>{msg(face(LEO,32),"<b class=who>Leo</b>Yes from me.","a")}{sy("Sold AAPL, $480")}</div><div class="topbar x-top y-ct">{back("cabalscov")}<div class="y-who">{crest(AC,36)}<span><b class="t-headline">AC Capital</b><span class="t-subhead c2">8 members</span></span></div>{go(ib("ellipsis","More"),"cabalmenu")}</div><div class="y-tabs">{CT(1)}</div>{comp("Message")}<div data-t="status"></div><div class="home-ind"></div></div>')
+m6=lambda f,n,s='',to='person3':go(line(face(f),n,s,chev),to)
+add(G,'cabalabout','About','The third tab: who’s in, and the rules.',CHD+CT(2)+hd('Members',plain('Invite','invite'))+rows(m6(YOU,'You','Creator','profx'),m6(MIA,'Mia'),m6(PRIYA,'Priya'),m6(REX,'Rex'),m6(KAI,'Kai'),m6(LEO,'Leo'),m6(SAM,'Sam'),m6(NORA,'Nora'))+hd('Rules',plain('Edit','rules'))+facts(('To pass','5 of 8'),('Votes stay open','6 hours'),('Who votes','Everyone'),('Started','Sep 3, 2026')),CTOP,cls='y-full z-cbn')
+add(G,'cabalmenu','Cabal menu','Behind the three dots.',PAGE,CTOP,over='<div class="scr z-scr"></div><div class="z-mn gl z-m5">'+row_('person.badge.plus','Invite friends','invite')+row_('slider.horizontal.3','Edit rules','rules')+mi('rectangle.portrait.and.arrow.right','Leave cabal','down')+'</div>',cls='y-full z-cbn')
+add(G,'invite','Invite friends','One code, two buttons.',PAGE,CTOP,over=sheet(shead('Invite to AC Capital')+f'<div class="t-body">Friends type this code to join.</div><div class="y-code">MON4H6</div><div class="two">{b("go",sf("square.and.arrow.up")+" Share code")}{b("",sf("doc.on.doc")+" Copy",T("Code copied"))}</div>','z-i5'),cls='y-full z-cbn')
+# One profile page, for you and for everyone else
+fl6=lambda a,c:go(f'<button type="button" class="z-fo6"><b>{a}</b> followers</button>','followers')+go(f'<button type="button" class="z-fo6"><b>{c}</b> following</button>','followers')
+def pnl6(vals,base): return chart(vals,R5,3,size='t-money-home',label='Profit this month').replace('data-rib',f'data-pnl="{base}" data-rib').replace('class="x-ch"','class="x-ch z-p6"')
+def prof6(i,t,w,cov_,f,n,h,bio,btns,fo_,money,posts,top_,tab): add('Profile',i,t,w,hdr(cov_,n,h,btns).replace(crest(cov_,72),face(f,80))+f'<div class="z-r z-fr6">{fl6(*fo_)}</div><div class="t-body">{bio}</div>'+ut(('Portfolio','Posts'))+pane(money)+pane(posts,0),top_,tab,cls='y-full z-cbn')
+prof6('profx','You','Profit in one line, then the chart, then your cabals. Followers and following open a list.'+AFT,LG,YOU,'Logan','@logan','Building things. Asking better questions.',go(b('sm','Edit'),'name'),(12,18),pnl6(WKP,11126)+rows(go(line(ic('trophy.fill'),'You and friends','8th of 24',chev),'race'))+hd('Cabals')+mine(),tw(YOU,'Logan','4h','Held through the dip. Not selling.',att('NVDA','NVIDIA','AC Capital holds 38','$220.00','+4.18%'),8,3)+tw(YOU,'Logan','To Mia · 1d','Good call, Mia.','',2,0,0)+tw(YOU,'Logan','3d','Concentration is a feature.','',19,22),top('','',go(ib('gearshape','Settings'),'settings2')),3)
+MP=[0,180,90,420,610,540,980,1240,1130,1620,1900,2260,2140,2580,2930,3340,3210,3690,3980,4210]
+prof6('person3','Someone else','The same page as yours, with Follow and Message where Edit was.'+AFT,DG,MIA,'Mia','@mia','Ads, chips, and patience.',go(ib('bubble.left.fill','Message'),'dm')+b('sm x-fol','Follow'),(241,36),pnl6(MP,20048)+hd('Cabals')+rows(go(line(crest(AC),'AC Capital','8 members',pl('+$180','+4.7%')),'portfolio'),go(line(crest(DG),'Degens','9 members',pl('+$1,930','+11.2%')),'joinlook')),tw(MIA,'Mia','Degens · 6h','Search isn’t dying.',att('GOOGL','Bought GOOGL','At $178','$300','+0.9%'),14,2,1)+tw(MIA,'Mia','To Priya · 2d','Yes on NVDA. Never bet against demand.','',9,5,0)+tw(MIA,'Mia','1w','',att('MSFT','Bought MSFT','At $402','$350','+9.2%'),21,3,2),top(back('leaders'),'',ib('ellipsis','More')),None)
+FA=card(fo(YOU,'You','@logan').replace(b('sm x-fol on','Following'),''),fo(PRIYA,'Priya','@priya'),fo(REX,'Rex','@rex'),fo(KAI,'Kai','@kai',0),fo(NORA,'Nora','@nora.v',0),fo(SAM,'Sam','@sam',0)); FB=card(fo(LEO,'Leo','@leo',0),fo(PRIYA,'Priya','@priya'),fo(ROSA,'Rosa','@rosa',0))
+add('Profile','followers','Followers and following','Opens from either number on a profile.'+AFT,ut(('Followers','Following'))+pane(FA)+pane(FB,0),top(back('person3'),'Mia'))
+# Feed actions: gray until it's yours. Comment and share never change colour
+def act6(i,h):
+    h=re.sub(r'aria-label="Send" data-toast="Sent"[^>]*>.*?</button>',lambda m:f'aria-label="Share" data-toast="Opens the iPhone share sheet">{sf("square.and.arrow.up",17)}</button>',h,flags=re.S)
+    h=re.sub(r'aria-label="Repost" data-toast="Reposted"( ?)>(.*?)<b>(\d+)</b>',lambda m:f'class="z-rt" aria-label="Repost" data-n="{m[3]}">{m[2]}<b>{m[3]}</b>',h,flags=re.S)
+    return h.replace('<button type="button" data-n="18" aria-label="Like">','<button type="button" class="on" data-n="17" aria-label="Like">') if i in('homefeed','homefeed2') else h
+dev('Navigation and menus','peek','Hold a post','Press and hold a post in the feed.'+AFT,dim+f'<div class="z-pk"><div class="pn">{tw(KAI,"Kai","Tech Titans · 5h","Taking the win before earnings.",f"""<div class="z-r z-bare">{tk("AAPL",40)}<span class="grow"><b class="t-headline">Sold AAPL</b><span class="t-subhead c2">Held 3 weeks</span></span>{end("$480","+6.2%","up")}</div>""",ac=0)}</div><div class="z-mn gl">{mi("heart.fill","Like")}{mi("bubble.right","Reply")}{mi("arrow.2.squarepath","Repost")}{mi("square.and.arrow.up","Share")}</div></div>')
+S[:]=[(a,i,t,re.sub(r' data-go="([^"]*)"',lambda m:f' data-go="{TO6.get(m[1],m[1])}"',act6(i,fix5(i,h)))) for a,i,t,h in S]
+put('rules',lambda h:oneof(h,'data-go="portfolio"','data-go="cabalabout"'))
+WHY.update(results='What Markets search shows when a word matches people or cabals too.',thread='Gray until you tap. Like and repost light up; comment and share stay gray.'+AFT,dm='Opens from the message button on someone’s page.'+AFT,homefeed2='Gray until you tap. The first post is one you liked.'+AFT)
+RANK='welcome phone code name taste people refcode askpush homefeed homefeed2 newuser portfolio chatcards cabalabout cabalmenu invite rules empty3 cabalscov leaders pstock pamount2 why prop3 voteword passed2 notpassed mk3 stock4 stockabout results profx person3 followers'.split()
+S.sort(key=lambda x:RANK.index(x[1]) if x[1] in RANK else 99)
+SEC[:]=[x for x in dict.fromkeys(SEC) if x in {s[0] for s in S}]

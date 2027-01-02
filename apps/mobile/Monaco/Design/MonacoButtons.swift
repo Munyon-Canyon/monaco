@@ -32,15 +32,14 @@ extension View {
 }
 
 enum MonacoButtonMetrics {
-    static let minimumHeight: CGFloat = 50
-    static let horizontalPadding: CGFloat = 16
+    static let minimumHeight = MonacoTheme.Size.button
+    static let horizontalPadding: CGFloat = 20
     static let verticalPadding: CGFloat = 10
     static let iconSize: CGFloat = 17
     static let iconGap: CGFloat = 8
-    static let compactHeight: CGFloat = 32
+    static let compactHeight = MonacoTheme.Size.buttonSmall
     static let compactMinWidth: CGFloat = 82
     static let hitTarget: CGFloat = 44
-    static let disabledFillOpacity = 0.45
 }
 
 private enum MonacoButtonKind {
@@ -58,8 +57,7 @@ private enum MonacoButtonKind {
     var horizontalPadding: CGFloat {
         switch self {
         case .regular: MonacoButtonMetrics.horizontalPadding
-        case .small: MonacoTheme.Space.sm
-        case .deposit: MonacoTheme.Space.m
+        case .small, .deposit: 14
         }
     }
 
@@ -84,7 +82,8 @@ private struct MonacoButtonLabelStyle: LabelStyle {
 }
 
 private struct MonacoButtonChrome: ViewModifier {
-    let fill: Color
+    let material: MonacoMaterial
+    var disabledMaterial = MonacoMaterial.glassOff
     let label: Color
     let isPressed: Bool
     var kind = MonacoButtonKind.regular
@@ -93,6 +92,9 @@ private struct MonacoButtonChrome: ViewModifier {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.monacoButtonFullWidth) private var fullWidth
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var sink: CGFloat { isPressed ? MonacoTheme.Size.buttonSink : 0 }
 
     func body(content: Content) -> some View {
         content
@@ -110,13 +112,14 @@ private struct MonacoButtonChrome: ViewModifier {
                 maxWidth: fullWidth && kind == .regular ? .infinity : nil,
                 minHeight: kind.visualHeight
             )
-            .background(
-                Capsule(style: .continuous)
-                    .fill(isEnabled ? fill : MonacoTheme.surfaceSunken)
+            .monacoMaterial(
+                isEnabled ? material : disabledMaterial, in: .monacoPill,
+                depth: MonacoTheme.Size.buttonEdge - sink
             )
+            .offset(y: sink)
+            .animation(reduceMotion ? nil : .easeOut(duration: MonacoTheme.Motion.sink), value: isPressed)
             .frame(minHeight: MonacoButtonMetrics.hitTarget)
             .contentShape(Rectangle())
-            .modifier(MonacoPressEffect(isPressed: isPressed))
             .sensoryFeedback(.impact(weight: .light), trigger: isPressed) { _, pressed in tapsOnPress && pressed }
     }
 }
@@ -125,7 +128,7 @@ struct MonacoPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.modifier(
             MonacoButtonChrome(
-                fill: MonacoTheme.primaryButtonFill, label: MonacoTheme.primaryButtonLabel,
+                material: .go, disabledMaterial: .goOff, label: MonacoTheme.primaryButtonLabel,
                 isPressed: configuration.isPressed, tapsOnPress: true))
     }
 }
@@ -134,8 +137,7 @@ struct MonacoSecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.modifier(
             MonacoButtonChrome(
-                fill: MonacoTheme.secondaryButtonFill, label: MonacoTheme.secondaryButtonLabel,
-                isPressed: configuration.isPressed))
+                material: .glass, label: MonacoTheme.secondaryButtonLabel, isPressed: configuration.isPressed))
     }
 }
 
@@ -149,18 +151,34 @@ struct MonacoDestructiveButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.modifier(
             MonacoButtonChrome(
-                fill: MonacoTheme.secondaryButtonFill, label: MonacoTheme.loss, isPressed: configuration.isPressed))
+                material: .quiet, label: MonacoTheme.loss, isPressed: configuration.isPressed))
+    }
+}
+
+struct MonacoStopButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.modifier(
+            MonacoButtonChrome(
+                material: .stop, label: MonacoTheme.primaryButtonLabel, isPressed: configuration.isPressed,
+                tapsOnPress: true))
     }
 }
 
 struct MonacoCompactButtonStyle: ButtonStyle {
     var isProminent = false
+    var isQuiet = false
+
+    private var label: Color {
+        if isProminent { return MonacoTheme.primaryButtonLabel }
+        return isQuiet ? MonacoTheme.secondaryText : MonacoTheme.secondaryButtonLabel
+    }
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.modifier(
             MonacoButtonChrome(
-                fill: isProminent ? MonacoTheme.primaryButtonFill : MonacoTheme.secondaryButtonFill,
-                label: isProminent ? MonacoTheme.primaryButtonLabel : MonacoTheme.secondaryButtonLabel,
+                material: isProminent ? .go : .glass,
+                disabledMaterial: isProminent ? .goOff : .glassOff,
+                label: label,
                 isPressed: configuration.isPressed, kind: isProminent ? .deposit : .small))
     }
 }
@@ -181,8 +199,13 @@ extension ButtonStyle where Self == MonacoDestructiveButtonStyle {
     static var monacoDestructive: MonacoDestructiveButtonStyle { MonacoDestructiveButtonStyle() }
 }
 
+extension ButtonStyle where Self == MonacoStopButtonStyle {
+    static var monacoStop: MonacoStopButtonStyle { MonacoStopButtonStyle() }
+}
+
 extension ButtonStyle where Self == MonacoCompactButtonStyle {
     static var monacoCompact: MonacoCompactButtonStyle { MonacoCompactButtonStyle() }
+    static var monacoCompactQuiet: MonacoCompactButtonStyle { MonacoCompactButtonStyle(isQuiet: true) }
     static var monacoCompactProminent: MonacoCompactButtonStyle { MonacoCompactButtonStyle(isProminent: true) }
 }
 
@@ -256,19 +279,6 @@ struct SubmitLabel: View {
     }
 }
 
-private struct MonacoDockBackground: View {
-    @MonacoReduceTransparency private var reduceTransparency
-
-    @ViewBuilder
-    var body: some View {
-        if reduceTransparency {
-            Rectangle().fill(MonacoTheme.canvas)
-        } else {
-            Rectangle().fill(.bar)
-        }
-    }
-}
-
 struct BottomCTA<Content: View>: View {
     private let caption: String?
     private let content: Content
@@ -300,7 +310,7 @@ struct BottomCTA<Content: View>: View {
         .padding(.horizontal, MonacoTheme.Space.gutter)
         .padding(.top, MonacoTheme.Space.sm)
         .padding(.bottom, MonacoTheme.Space.s)
-        .background { MonacoDockBackground().ignoresSafeArea(edges: .bottom) }
+        .background { MonacoDockFade(height: MonacoTheme.Space.sm) }
     }
 }
 
@@ -357,7 +367,7 @@ struct CircleAction: View {
                     .font(.system(size: glyphSize, weight: .medium))
                     .foregroundStyle(MonacoTheme.brand)
                     .frame(width: discSize, height: discSize)
-                    .background(Circle().fill(MonacoTheme.brandSoft))
+                    .monacoMaterial(.glass, in: Circle())
                 Text(title)
                     .font(MonacoTheme.Typo.caption)
                     .foregroundStyle(MonacoTheme.primaryText)
@@ -382,5 +392,18 @@ private struct CircleActionPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .modifier(MonacoPressEffect(isPressed: configuration.isPressed))
+    }
+}
+
+struct MonacoButtonPair<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let layout =
+            dynamicTypeSize >= .xxLarge
+            ? AnyLayout(VStackLayout(spacing: MonacoTheme.Space.s))
+            : AnyLayout(HStackLayout(spacing: MonacoTheme.Space.s))
+        layout { content }
     }
 }

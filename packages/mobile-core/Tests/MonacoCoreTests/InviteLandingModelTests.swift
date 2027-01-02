@@ -48,8 +48,6 @@ final class InviteLandingModelTests: XCTestCase {
         let proposal = try XCTUnwrap(content.proposal)
         XCTAssertEqual(proposal.title, "Buy NVDA \u{00B7} $400")
         XCTAssertEqual(proposal.byline, "Mia \u{00B7} small add before earnings")
-        XCTAssertEqual(proposal.yesText, "\u{2713} 4")
-        XCTAssertEqual(proposal.noText, "1 \u{2715}")
         XCTAssertEqual(proposal.voteNote, "Join to vote")
         XCTAssertEqual(proposal.detail, "5 of 8 voted \u{00B7} 6 replies \u{00B7} 4h")
         XCTAssertEqual(model.buttonTitle, "Ask to join AC Capital")

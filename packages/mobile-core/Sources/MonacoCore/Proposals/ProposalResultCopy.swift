@@ -28,15 +28,14 @@ public enum ProposalResultCopy {
         status == .passed || status == .executed || status == .executionBlocked
     }
 
-    public static func headline(status: ProposalStatus, tally: ProposalTally) -> String {
-        let score = "\(tally.yes)–\(tally.no)"
+    public static func headline(status: ProposalStatus) -> String {
         switch status {
-        case .passed, .executed, .executionBlocked: return "Passed \(score)"
-        case .failed: return "Failed \(score)"
-        case .expired: return tally.yes + tally.no > 0 ? "Expired \(score)" : "Expired"
-        case .withdrawn: return "Withdrawn"
-        case .voided: return "Voided by Monaco"
-        case .open: return "Voting open"
+        case .passed, .executed, .executionBlocked: "Passed"
+        case .failed: "Didn\u{2019}t pass"
+        case .expired: "Expired"
+        case .withdrawn: "Withdrawn"
+        case .voided: "Voided by Monaco"
+        case .open: "Voting open"
         }
     }
 
@@ -66,10 +65,6 @@ public enum ProposalResultCopy {
         units(atomics: atomics, decimals: decimals).map { "\(exact ? "" : "≈ ")\($0) \(unitName(kind: kind))" }
     }
 
-    private static func pow10(_ exponent: Int) -> UInt64 {
-        (0..<exponent).reduce(UInt64(1)) { power, _ in power * 10 }
-    }
-
     static func isFilled(_ swap: ProposalSwap?) -> Bool {
         guard let swap else { return false }
         return swap.status == "confirmed" && swap.filledAt != nil && swap.priceMicros != nil
@@ -89,53 +84,21 @@ public enum ProposalResultCopy {
         return "\(isSell ? "Sold" : "Bought") \(count) \(name) at \(UsdAmountFormatter.format(micros: price))"
     }
 
-    public static func passedSheetAmount(isSell: Bool, usdcMicros: Int64?, quoteOutAmount: Decimal, swap: ProposalSwap?)
-        -> Int64?
-    {
-        guard isSell else { return usdcMicros }
-        return swap?.usdcMicros ?? TokenAmount.int64(quoteOutAmount)
+    public static func filledShares(_ fill: ProposalSwap?) -> String? {
+        guard isFilled(fill), let amount = fill?.tokenAmount, let decimals = fill?.tokenDecimals else { return nil }
+        return units(atomics: amount, decimals: decimals).map { "\($0) \($0 == "1" ? "share" : "shares")" }
     }
 
-    public static func passedSheetTitle(kind: String, symbol: String, assetKind: AssetKind, amountMicros: Int64?)
-        -> String
-    {
-        let verb = kind == "sell" ? "Sell" : "Buy"
-        let ticker = AssetSymbolFormatter.display(symbol, kind: assetKind)
-        guard let amountMicros else { return "\(verb) \(ticker)" }
-        return "\(verb) \(ticker) · \(ShareProposalText.wholeDollars(amountMicros))"
+    public static func momentTitle(symbol: String, assetKind: AssetKind, isSell: Bool) -> String {
+        "You \(isSell ? "sold" : "own") \(AssetSymbolFormatter.display(symbol, kind: assetKind))"
     }
 
-    public static func passedSheetTally(
-        tally: ProposalTally, closedAt: Date?, now: Date, calendar: Calendar = .current
-    ) -> String {
-        let score = "✓ \(tally.yes) · ✕ \(tally.no)"
-        guard let closedAt else { return score }
-        return "\(score) · closed \(closedWhen(closedAt, now: now, calendar: calendar))"
+    public static func momentTrade(_ fill: ProposalSwap?) -> String? {
+        guard isFilled(fill), let price = fill?.priceMicros, let amount = fill?.usdcMicros else { return nil }
+        return "\(ShareProposalText.wholeDollars(amount)) at \(UsdAmountFormatter.format(micros: price))"
     }
 
-    public static func passedSheetSpokenTally(
-        tally: ProposalTally, closedAt: Date?, now: Date, calendar: Calendar = .current
-    ) -> String {
-        let score = "\(tally.yes) yes, \(tally.no) no"
-        guard let closedAt else { return score }
-        return "\(score), closed \(closedWhen(closedAt, now: now, calendar: calendar))"
-    }
-
-    private static func closedWhen(_ closedAt: Date, now: Date, calendar: Calendar) -> String {
-        calendar.isDate(closedAt, inSameDayAs: now)
-            ? clock(closedAt, calendar: calendar) : day(closedAt, calendar: calendar)
-    }
-
-    public static func passedSheetTrade(_ fill: ProposalSwap, symbol: String, assetKind: AssetKind, isSell: Bool)
-        -> String?
-    {
-        let ticker = AssetSymbolFormatter.display(symbol, kind: assetKind)
-        return filled(fill, unit: .ticker(ticker), isSell: isSell).map { $0 + "." }
-    }
-
-    public static func calledItLine(proposerName: String, isViewer: Bool, voted: Int, voters: Int) -> String {
-        "\(ResultCopy.calledIt(isViewer ? "You" : proposerName)) · \(voted) of \(voters) voted"
-    }
+    public static func momentVotes(yes: Int) -> String { "\(yes) of you said yes." }
 
     public static func caption(
         status: ProposalStatus, tally: ProposalTally, swap: ProposalSwap?, isSell: Bool, pendingUnits: String?,

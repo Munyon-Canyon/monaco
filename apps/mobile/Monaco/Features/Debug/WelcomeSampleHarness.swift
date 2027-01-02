@@ -12,6 +12,7 @@ import SwiftUI
 /// sending a code succeeds after a beat and every code is turned down, so the screen stays put to
 /// be looked at. The gate scenarios draw the gate's own restoring, loading and failure views.
 enum WelcomeSampleScenario: String, CaseIterable {
+    case welcome
     /// Back on login after the session ended, with the reason over the form.
     case signedOut
     case signInPhone
@@ -37,6 +38,11 @@ enum WelcomeSampleScenario: String, CaseIterable {
     case gateFailed
     /// `EmptyState` where the app puts it: between a section's rules, and under a bare header.
     case emptyStates
+    case invitePaste
+    case newAccount
+    case addPhone
+    case connectX
+    case notifications
 
     static let launchArgument = "-MonacoWelcomeSample"
 
@@ -47,7 +53,7 @@ struct WelcomeSampleHarness: View {
 
     var body: some View {
         switch scenario {
-        case .signedOut, .signInPhone, .signInEmail, .addressInvalid, .sending, .sendOffline,
+        case .welcome, .signedOut, .signInPhone, .signInEmail, .addressInvalid, .sending, .sendOffline,
             .code, .emailCode, .codeRejected, .verifying, .verifyOffline:
             SampleLoginScreen(scenario: scenario)
         case .restoring:
@@ -71,8 +77,30 @@ struct WelcomeSampleHarness: View {
             )
         case .emptyStates:
             EmptyStateSamples()
+        case .invitePaste:
+            NavigationStack { InvitePasteView(onPaste: { _ in }, onSkip: {}) }
+        case .newAccount:
+            NavigationStack { NewAccountStepView(onConfirm: {}) }
+        case .addPhone:
+            NavigationStack { PhoneStepView() }.environment(AppSessionStore())
+        case .connectX:
+            NavigationStack { SocialsStepView() }.environment(AppSessionStore())
+        case .notifications:
+            NavigationStack { PushStepView(prompt: SamplePush.prompt, onDone: {}) }
         }
     }
+}
+
+private enum SamplePush {
+    private struct Undecided: NotificationAuthorizing {
+        func status() async -> PushAuthorization { .notDetermined }
+        func request() async -> Bool { false }
+        func requestProvisional() async -> Bool { false }
+    }
+
+    static let prompt = PushPrePrompt(
+        authorization: Undecided(), defaults: UserDefaults(suiteName: "sample-\(UUID().uuidString)") ?? .standard,
+        register: {})
 }
 
 private struct SampleLoginScreen: View {
@@ -86,14 +114,20 @@ private struct SampleLoginScreen: View {
 
     var body: some View {
         switch scenario {
-        case .codeRejected, .verifying, .verifyOffline:
+        case .verifying, .verifyOffline:
             LoginView(auth: signIn, methods: [.sms, .email], initialCode: "465354")
-        case .emailCode, .signInEmail:
-            LoginView(auth: signIn, methods: [.sms, .email], initialMethod: .email)
-        case .addressInvalid:
-            LoginView(auth: signIn, methods: [.sms, .email], initialAddress: "202 555")
-        default:
+        case .welcome, .signedOut:
             LoginView(auth: signIn, methods: [.sms, .email])
+        case .emailCode, .signInEmail:
+            LoginView(auth: signIn, methods: [.sms, .email], initialMethod: .email, startsAsking: true)
+        case .addressInvalid:
+            LoginView(auth: signIn, methods: [.sms, .email], startsAsking: true, initialAddress: "202 555")
+        case .sending, .sendOffline:
+            LoginView(auth: signIn, startsAsking: true, initialAddress: "(202) 555-0100")
+        case .code:
+            LoginView(auth: signIn, methods: [.sms], initialCode: "465")
+        default:
+            LoginView(auth: signIn, methods: [.sms], startsAsking: true, initialAddress: "5551234567")
         }
     }
 }
@@ -112,7 +146,7 @@ final class SampleSignIn: PrivyAuthService {
         case .signedOut:
             flow = LoginFlow()
             lastSignOutReason = LoginFailureCopy.sessionExpired
-        case .signInPhone, .signInEmail, .addressInvalid:
+        case .welcome, .signInPhone, .signInEmail, .addressInvalid:
             flow = LoginFlow()
         case .sending:
             var sending = LoginFlow()
@@ -140,7 +174,8 @@ final class SampleSignIn: PrivyAuthService {
             _ = offline.beginVerify()
             offline.verifyFailed(message: OTPCode.offlineMessage)
             flow = offline
-        case .restoring, .restoreFailed, .gateLoading, .gateFailed, .emptyStates:
+        case .restoring, .restoreFailed, .gateLoading, .gateFailed, .emptyStates, .invitePaste, .newAccount,
+            .addPhone, .connectX, .notifications:
             flow = LoginFlow()
         }
     }
@@ -164,13 +199,13 @@ final class SampleSignIn: PrivyAuthService {
     private func pretendToSend(to destination: String) async {
         guard flow.beginSend() else { return }
         lastSignOutReason = nil
-        try? await Task.sleep(for: .milliseconds(600))
+        await SampleDelay.sleep(for: .milliseconds(600))
         flow.sendSucceeded(destination: destination)
     }
 
     private func turnDownCode() async {
         guard flow.beginVerify() else { return }
-        try? await Task.sleep(for: .milliseconds(600))
+        await SampleDelay.sleep(for: .milliseconds(600))
         flow.verifyFailed(message: OTPCode.rejectedMessage)
     }
 

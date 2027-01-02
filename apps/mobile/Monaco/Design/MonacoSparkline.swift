@@ -29,21 +29,45 @@ struct Sparkline: View {
     static let rowWidth: CGFloat = 48
 
     /// A hair under the row height so the line never touches the separator.
-    private var lineWidth: CGFloat { 1.5 }
+    private static let lineWidth: CGFloat = 1.5
+    private static let depth = CGSize(width: 4, height: -5)
 
-    private var stroke: Color {
+    private var ink: MonacoRibbonInk {
         switch tone {
-        case .profit: return MonacoTheme.profitVivid
-        case .loss: return MonacoTheme.lossVivid
-        case .flat: return MonacoTheme.secondaryText
+        case .profit: MonacoRibbonInk(.up)
+        case .loss: MonacoRibbonInk(.down)
+        case .flat: MonacoRibbonInk(.flat)
         }
     }
 
     var body: some View {
-        SparklineShape(heights: series.heights, inset: lineWidth / 2)
-            .stroke(stroke, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
-            .frame(width: width, height: height)
-            .accessibilityHidden(true)
+        let front = SparklineShape(heights: series.heights, inset: Self.lineWidth / 2)
+        ZStack {
+            SparklineRibbon(front: front, depth: Self.depth).fill(ink.middle.opacity(0.65))
+            front.stroke(ink.light, style: StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round, lineJoin: .round))
+        }
+        .padding(.top, -Self.depth.height)
+        .padding(.trailing, Self.depth.width)
+        .frame(width: width, height: height)
+        .accessibilityHidden(true)
+    }
+}
+
+nonisolated struct SparklineRibbon: Shape {
+    let front: SparklineShape
+    let depth: CGSize
+
+    func path(in rect: CGRect) -> Path {
+        let points = front.points(in: rect)
+        var path = Path()
+        for (from, to) in zip(points, points.dropFirst()) {
+            path.addLines([
+                from, to, CGPoint(x: to.x + depth.width, y: to.y + depth.height),
+                CGPoint(x: from.x + depth.width, y: from.y + depth.height),
+            ])
+            path.closeSubpath()
+        }
+        return path
     }
 }
 
@@ -51,25 +75,20 @@ nonisolated struct SparklineShape: Shape {
     let heights: [Double]
     var inset: CGFloat = 0
 
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        guard heights.count >= 2, rect.width > 0, rect.height > 0 else { return path }
+    func path(in rect: CGRect) -> Path { Path { $0.addLines(points(in: rect)) } }
+
+    func points(in rect: CGRect) -> [CGPoint] {
+        guard heights.count >= 2, rect.width > 0, rect.height > 0 else { return [] }
 
         let drawable = rect.insetBy(dx: 0, dy: inset)
         let step = drawable.width / CGFloat(heights.count - 1)
-        let points = heights.enumerated().map { index, value in
+        return heights.enumerated().map { index, value in
             CGPoint(
                 x: drawable.minX + CGFloat(index) * step,
                 // A height of 1 is the window's high, which is the top of the box.
                 y: drawable.maxY - CGFloat(value.clamped(to: 0...1)) * drawable.height
             )
         }
-
-        path.move(to: points[0])
-        for point in points.dropFirst() {
-            path.addLine(to: point)
-        }
-        return path
     }
 }
 

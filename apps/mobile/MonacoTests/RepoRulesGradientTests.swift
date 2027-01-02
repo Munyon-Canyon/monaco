@@ -3,13 +3,13 @@ import Testing
 
 struct RepoRulesGradientTests {
     @Test
-    func noSourceDrawsAGradient() throws {
+    func onlyTheDesignFolderDrawsAGradient() throws {
         let sources = try Self.sources()
         #expect(sources.count > 100, "scanned \(sources.count) files from \(#filePath)")
-        let flagged = sources.flatMap { path, source in
+        let flagged = sources.filter { !$0.0.contains("/apps/mobile/Monaco/Design/") }.flatMap { path, source in
             GradientRule.violations(in: source).map { "\(path):\($0)" }
         }
-        #expect(flagged.isEmpty, "the app draws flat colour only, no gradients: \(flagged)")
+        #expect(flagged.isEmpty, "a gradient belongs in a material or part under Design/: \(flagged)")
     }
 
     @Test

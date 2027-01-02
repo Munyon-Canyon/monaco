@@ -22,7 +22,6 @@ final class CabalMembersModelTests: XCTestCase {
         await model.loadFirst()
         XCTAssertEqual(model.rows.count, 50)
         XCTAssertEqual(model.totals?.voters, 80)
-        XCTAssertEqual(CabalMemberCopy.sectionTitle(.voter, totals: try XCTUnwrap(model.totals)), "Voters 80")
         XCTAssertTrue(model.hasMore)
 
         await model.loadMore(after: model.rows[10])
@@ -35,7 +34,7 @@ final class CabalMembersModelTests: XCTestCase {
         XCTAssertEqual(ids.count, 120)
         XCTAssertEqual(Set(ids).count, 120)
         XCTAssertFalse(model.hasMore)
-        XCTAssertEqual(model.preview.count, 5)
+        XCTAssertEqual(model.preview.count, 4)
         let paths = await transport.sent.map { $0.path ?? "" }
         XCTAssertTrue(paths[0].contains("order=role_share"))
         XCTAssertTrue(paths[1].contains("cursor=c1"))
@@ -48,8 +47,7 @@ final class CabalMembersModelTests: XCTestCase {
         await model.loadFirst()
         XCTAssertEqual(model.rows.filter(\.row.crown).map(\.row.displayName), ["Christelle"])
         XCTAssertEqual(model.rows(in: .admin).map(\.row.displayName), ["Andres", "Christelle"])
-        XCTAssertEqual(model.voting.count, 8)
-        XCTAssertTrue(model.notVoting.isEmpty)
+        XCTAssertEqual(model.preview.count, 4)
     }
 
     func testANonAdminNeverLoadsRequests() async throws {
@@ -210,8 +208,8 @@ final class CabalMembersModelTests: XCTestCase {
         for _ in 0..<50 { await Task.yield() }
         await transport.releaseGate(.json(.ok, stale))
 
-        let moved = await waitUntil { model.voting.map(\.id) == ["a", "b"] }
-        XCTAssertTrue(moved, "voting = \(model.voting.map(\.id))")
+        let moved = await waitUntil { model.rows.filter(\.row.canVote).map(\.id) == ["a", "b"] }
+        XCTAssertTrue(moved, "rows = \(model.rows)")
     }
 
     private static func pair(bCanVote: Bool) throws -> String {

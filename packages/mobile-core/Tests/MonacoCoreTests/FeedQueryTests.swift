@@ -18,10 +18,9 @@ final class FeedQueryTests: XCTestCase {
         }
     }
 
-    func testTheMenuListsTheFourScopesInOrder() {
-        XCTAssertEqual(FeedScope.menu, [.network, .mine, .following, .everyone])
-        XCTAssertEqual(
-            FeedScope.menu.map(\.title), ["Your cabals and friends", "Your cabals", "Friends", "Everyone"])
+    func testTheTwoChipsLeadAndTheRestSitInTheMenu() {
+        XCTAssertEqual(FeedScope.chips.map(\.title), ["For you", "Following"])
+        XCTAssertEqual(FeedScope.menu.map(\.title), ["Your cabals", "Everyone"])
     }
 
     func testTheKindListNeverContainsPriceMoveInAnyScope() {

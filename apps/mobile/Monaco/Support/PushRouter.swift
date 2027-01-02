@@ -85,7 +85,7 @@ final class PushRouter {
         case .ledger(let week):
             navigator.presentLedger(week: week)
         case .feedItem(let feedItemID):
-            navigator.open(FeedItemRoute(itemID: feedItemID), in: .feed)
+            navigator.open(FeedItemRoute(itemID: feedItemID), in: .home)
         case .reply(let destination):
             navigator.open(reply: destination)
         case .cabal(let cabalID):
@@ -101,12 +101,18 @@ final class PushRouter {
 
 extension AppNavigator {
     func openChat(cabalID: String) {
-        open(chain: [CabalRoute(id: cabalID, tab: .chat)], in: .cabals)
+        let chat = AnyAppRoute(CabalRoute(id: cabalID, tab: .chat))
+        let routes = Set(CabalTab.allCases.map { AnyAppRoute(CabalRoute(id: cabalID, tab: $0)) })
+        guard let index = cabalsPath.lastIndex(where: routes.contains) else {
+            return open(chain: [CabalRoute(id: cabalID, tab: .chat)], in: .cabals)
+        }
+        selectedTab = .cabals
+        cabalsPath.replaceSubrange(index..., with: [chat])
     }
 
     func open(reply destination: ReplyDestination) {
         guard let proposalID = destination.proposalID else {
-            open(FeedItemRoute(itemID: destination.feedItemID, anchorCommentID: destination.commentID), in: .feed)
+            open(FeedItemRoute(itemID: destination.feedItemID, anchorCommentID: destination.commentID), in: .home)
             return
         }
         let route = ProposalRoute(proposalID: proposalID, focus: .anchor(commentID: destination.commentID))

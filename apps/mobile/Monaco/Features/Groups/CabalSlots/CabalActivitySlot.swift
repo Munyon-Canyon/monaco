@@ -107,8 +107,9 @@ private struct CabalActivityRowView: View {
             .contentShape(Rectangle())
             .overlay(alignment: .bottom) {
                 if !isLast {
-                    MonacoRule().padding(
-                        .leading, MonacoRowLayout(dynamicTypeSize: dynamicTypeSize).separatorLeadingInset)
+                    MonacoRule()
+                        .padding(.leading, MonacoRowLayout(dynamicTypeSize: dynamicTypeSize).separatorLeadingInset)
+                        .padding(.horizontal, MonacoTheme.Space.gutter)
                 }
             }
             .accessibilityElement(children: .combine)

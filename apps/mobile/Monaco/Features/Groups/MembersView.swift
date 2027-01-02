@@ -21,7 +21,7 @@ struct MembersView: View {
         let (cabal, _) = models.prepared(cabalID: cabalID, environment: environment)
         content(cabal)
             .navigationTitle("Members")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .monacoCanvas()
             .task(id: retryTick) {
                 await cabal.load()
@@ -50,38 +50,24 @@ private struct MembersAllList: View {
 
     private enum Item: Identifiable {
         case request(CabalPendingRequest)
-        case header(String, count: Int)
-        case member(CabalMemberEntry, group: CabalMemberGroup)
-        case invite
-        case footer
+        case member(CabalMemberEntry)
 
         var id: String {
             switch self {
             case .request(let request): "request-\(request.id)"
-            case .header(let title, _): "header-\(title)"
-            case .member(let entry, _): "member-\(entry.id)"
-            case .invite: "invite"
-            case .footer: "footer"
+            case .member(let entry): "member-\(entry.id)"
             }
         }
     }
 
     @Environment(AppEnvironment.self) private var environment
+    @Environment(ToastCenter.self) private var toasts
     @Environment(\.hostMainTab) private var hostMainTab
     @State private var showsInvite = false
+    @State private var proposal: CabalRuleProposalModel?
 
     private var items: [Item] {
-        var items = model.requests.map(Item.request)
-        var last: CabalMemberGroup?
-        for entry in model.rows {
-            let group = CabalMemberGroup(entry.row)
-            if group != last, let totals = model.totals {
-                items.append(.header(group.plural, count: CabalMemberCopy.count(group, totals: totals)))
-                last = group
-            }
-            items.append(.member(entry, group: group))
-        }
-        return items + [.invite, .footer]
+        model.requests.map(Item.request) + model.rows.map(Item.member)
     }
 
     var body: some View {
@@ -115,9 +101,44 @@ private struct MembersAllList: View {
                 .accessibilityIdentifier("members-invite-button")
             }
         }
-        .toolbar(.hidden, for: .tabBar)
+        .monacoTabBarHidden()
         .sheet(isPresented: $showsInvite) { CabalInviteSheet(cabal: cabal) }
+        .sheet(item: $proposal) { model in
+            CabalRuleProposalSheet(model: model) { outcome in
+                proposal = nil
+                if case .proposed = outcome {
+                    toasts.show(success: outcome.toast)
+                } else {
+                    toasts.current = MonacoToast(message: outcome.toast)
+                }
+            }
+        }
         .accessibilityIdentifier("members-list")
+    }
+
+    @ViewBuilder
+    private func actions(_ entry: CabalMemberEntry) -> some View {
+        if model.canPropose {
+            let group = CabalMemberGroup(entry.row)
+            Button(CabalMemberCopy.voterAction(group)) {
+                propose(.voter(userID: entry.id, canVote: !group.votes))
+            }
+            .accessibilityIdentifier("cabal-voters-propose-voter")
+            Button(CabalMemberCopy.adminAction(group)) {
+                propose(.admin(userID: entry.id, isAdmin: group != .admin))
+            }
+            .accessibilityIdentifier("cabal-voters-propose-admin")
+            if CabalRuleProposalModel.offersPassCreator(cabal, to: entry.row) {
+                Button(CabalMemberCopy.passCreatorAction) {
+                    propose(.creator(userID: entry.id))
+                }
+                .accessibilityIdentifier("cabal-voters-propose-creator")
+            }
+        }
+    }
+
+    private func propose(_ change: CabalRuleProposalModel.Change) {
+        proposal = CabalRuleProposalModel(cabal: cabal, change: change, api: environment.api)
     }
 
     private func open(_ row: Components.Schemas.CabalMemberRow) {
@@ -135,42 +156,18 @@ private struct MembersAllList: View {
                 request: request, isDeciding: model.deciding.contains(request.id),
                 approve: { Task { await model.approve(request.id) } },
                 decline: { Task { await model.deny(request.id) } })
-        case .header(let title, let count):
-            MonacoSectionHeader(title, count: count)
-                .secondaryCount()
-                .padding(.horizontal, MonacoTheme.Space.gutter)
-        case .member(let entry, _):
+        case .member(let entry):
             Button {
                 open(entry.row)
             } label: {
                 CabalMemberLine(
-                    entry: entry, viewerID: viewerID, subtitle: CabalMemberCopy.voterLine(entry.row),
-                    chevron: true, isLast: entry.id == model.rows.last?.id)
+                    entry: entry, viewerID: viewerID,
+                    subtitle: entry.row.role == .creator ? CabalMemberCopy.roleWord(entry.row) ?? "" : "",
+                    chevron: true, isLast: entry.id == model.rows.last?.id, showsShare: false)
             }
             .buttonStyle(.monacoRow)
+            .contextMenu { actions(entry) }
             .onAppear { Task { await model.loadMore(after: entry) } }
-        case .invite:
-            MonacoCard(style: .inset) {
-                Button {
-                    showsInvite = true
-                } label: {
-                    CabalCardRow(
-                        symbol: "person.badge.plus", tone: MonacoTheme.brand,
-                        title: CabalMemberCopy.inviteTo(CabalHeaderCopy.shortName(cabal.name)),
-                        titleTone: MonacoTheme.brand, detail: nil, isLast: true, trailing: { EmptyView() })
-                }
-                .buttonStyle(.monacoRow)
-            }
-            .padding(.horizontal, MonacoTheme.Space.gutter)
-            .accessibilityIdentifier("members-invite-row")
-        case .footer:
-            Text(CabalMemberCopy.allMembersFooter)
-                .font(MonacoTheme.Typo.caption)
-                .foregroundStyle(MonacoTheme.muted)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, MonacoTheme.Space.gutter)
-                .padding(.vertical, MonacoTheme.Space.m)
-                .accessibilityIdentifier("members-footer")
         }
     }
 }

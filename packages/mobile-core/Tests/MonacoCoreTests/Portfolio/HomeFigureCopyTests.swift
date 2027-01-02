@@ -10,18 +10,6 @@ final class HomeFigureCopyTests: XCTestCase {
         XCTAssertEqual(HomeFigureCopy.netWorth(micros: 500_123_456).cents, ".12")
     }
 
-    func testGreetingIsNilWithoutAName() {
-        XCTAssertNil(HomeFigureCopy.greeting(displayName: nil))
-        XCTAssertNil(HomeFigureCopy.greeting(displayName: ""))
-        XCTAssertNil(HomeFigureCopy.greeting(displayName: "   "))
-    }
-
-    func testGreetingUsesTheFirstWordOfTheName() {
-        XCTAssertEqual(HomeFigureCopy.greeting(displayName: "Mia"), "Welcome, Mia")
-        XCTAssertEqual(HomeFigureCopy.greeting(displayName: "Logan Norman"), "Welcome, Logan")
-        XCTAssertEqual(HomeFigureCopy.greeting(displayName: "  Logan\tNorman  "), "Welcome, Logan")
-    }
-
     func testEveryRangeNamesItsWindow() {
         let words = LeaderboardRange.figurePeriods.map {
             HomeFigureCopy.line(pnlMicros: 1, returnBps: 1, range: $0).words
@@ -103,19 +91,6 @@ final class HomeFigureCopyTests: XCTestCase {
         XCTAssertEqual(LeaderboardRange.threeMonths.generated, .all)
     }
 
-    func testTheSharesLineIsSingularForOneCabalAndPluralOtherwise() {
-        XCTAssertEqual(HomeFigureCopy.inCabals(count: 1), "Your share in 1 cabal")
-        XCTAssertEqual(HomeFigureCopy.inCabals(count: 3), "Your share in 3 cabals")
-        XCTAssertEqual(HomeFigureCopy.cashLine, "Cash \u{00B7} USDC")
-    }
-
-    func testTheSpokenLabelsReadEachRowAsOneFigure() {
-        XCTAssertEqual(
-            HomeFigureCopy.sharesSpoken(count: 3, micros: 11_582_000_000), "Your share in 3 cabals, $11,582.00")
-        XCTAssertEqual(HomeFigureCopy.cashSpoken(micros: 500_000_000), "Cash, $500.00")
-        XCTAssertEqual(HomeFigureCopy.sharesHint, "Opens your balances")
-    }
-
     func testTheTwoPartsAddUpToTheTotalToTheCent() {
         let shares: Int64 = 11_582_000_000
         let cash: Int64 = 500_000_000
@@ -127,5 +102,18 @@ final class HomeFigureCopyTests: XCTestCase {
 
     func testAPartFigureFloorsToTheCent() {
         XCTAssertEqual(HomeFigureCopy.partFigure(micros: 500_129_999), "$500.12")
+    }
+
+    func testProfitKeepsItsSignAndDropsEmptyCents() {
+        XCTAssertEqual(HomeFigureCopy.profit(micros: 456_000_000), .init(whole: "+$456", cents: ""))
+        XCTAssertEqual(HomeFigureCopy.profit(micros: 4_210_350_000), .init(whole: "+$4,210", cents: ".35"))
+        XCTAssertEqual(HomeFigureCopy.profit(micros: -12_500_000), .init(whole: "\u{2212}$12", cents: ".50"))
+        XCTAssertEqual(HomeFigureCopy.profit(micros: 0), .init(whole: "$0", cents: ""))
+    }
+
+    func testProfitTitlesNameTheRange() {
+        XCTAssertEqual(
+            LeaderboardRange.cabalPeriods.map(\.profitTitle),
+            ["Profit this hour", "Profit today", "Profit this week", "Profit this month", "Profit all time"])
     }
 }

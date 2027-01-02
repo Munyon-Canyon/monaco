@@ -43,11 +43,11 @@ final class CabalTreasuryRowsTests: XCTestCase {
             .stock)
     }
 
-    func testAverageCostIsTheCostBasisOverTheUnitsInIntegerMicros() {
+    func testAPositionSaysHowManyShares() {
         let rows = CabalTreasuryRows(.sampleACCapital)
 
-        XCTAssertEqual(rows.positions[0].detail, "38 shares \u{00B7} average $192.95")
-        XCTAssertEqual(rows.positions[1].detail, "24 shares \u{00B7} average $183.30")
+        XCTAssertEqual(rows.positions[0].detail, "38 shares")
+        XCTAssertEqual(rows.positions[1].detail, "24 shares")
     }
 
     func testTheReturnIsPnlOverCostInBasisPoints() {
@@ -113,13 +113,6 @@ final class CabalTreasuryRowsTests: XCTestCase {
             ]))
 
         XCTAssertEqual(rows.positions.map(\.detail), ["1 share", "0.5 shares"])
-    }
-
-    func testTheHistoryLineIsTheMonthMove() {
-        let move = CabalHeaderCopy.Move(percent: "\u{2212}4.1%", direction: .down)
-
-        XCTAssertEqual(CabalTreasuryRows.history(move), "\u{2212}4.1% \u{00B7} 1M")
-        XCTAssertNil(CabalTreasuryRows.history(nil))
     }
 
     func testLogosAttachBySymbol() throws {

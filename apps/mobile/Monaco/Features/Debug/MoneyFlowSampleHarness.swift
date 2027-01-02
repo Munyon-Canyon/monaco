@@ -135,7 +135,7 @@ private struct MoneyFlowContentSample: View {
     private var content: some View {
         switch scenario {
         case .addMoneyUnavailable:
-            DepositChooser(state: .loaded(MoneyFlowContentFixture.balance()), cardStartFailed: true)
+            DepositChooser(cardStartFailed: true)
         case .cardFunding:
             CardFundingContent(screen: .handoff(working: false), onContinue: {}, onBack: {})
         case .cardFundingWorking:

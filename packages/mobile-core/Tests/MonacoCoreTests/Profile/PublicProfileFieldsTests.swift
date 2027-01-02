@@ -30,7 +30,7 @@ final class PublicProfileFieldsTests: XCTestCase {
         XCTAssertEqual(PublicPerformance(profile), .unavailable)
     }
 
-    func testTheModelServesTheBioJoinedDateCabalCountAndReturn() async throws {
+    func testTheModelServesTheBioAndReturn() async throws {
         let profile = Components.Schemas.PublicProfile.sample
         let transport = StubTransport(.json(.ok, try Self.json(profile)))
         let model = UserProfileModel(
@@ -41,8 +41,6 @@ final class PublicProfileFieldsTests: XCTestCase {
         await model.load()
 
         XCTAssertEqual(model.bio, "Poet.\nSan Francisco")
-        XCTAssertEqual(model.joinedAt, Date(timeIntervalSince1970: 1_759_233_600))
-        XCTAssertEqual(model.cabalCount, 3)
         XCTAssertEqual(model.performance, .figure(pnlMicros: 41_250_000, returnBps: 820))
     }
 

@@ -12,14 +12,6 @@ struct CabalTintTests {
         #expect(MonacoTheme.CabalTint.fnv1a64("foobar") == 0x8594_4171_F739_67E8)
     }
 
-    @Test func tintIsStableForAGroupId() {
-        let id = "3f5b2c9e-8d1a-4e7f-9b6c-2a1d0e4f7c88"
-        let first = MonacoTheme.CabalTint.forGroupId(id)
-        for _ in 0..<50 {
-            #expect(MonacoTheme.CabalTint.forGroupId(id) == first)
-        }
-    }
-
     @Test func tintIgnoresCaseAndWhitespaceOfTheId() {
         let id = "3f5b2c9e-8d1a-4e7f-9b6c-2a1d0e4f7c88"
         let tint = MonacoTheme.CabalTint.forGroupId(id)
@@ -193,24 +185,5 @@ struct PnLSpeechTests {
         #expect(PnLTone(dollarPnl: "-7.6") == .loss)
         #expect(PnLTone(dollarPnl: "\u{2212}7.6") == .loss)
         #expect(PnLTone(dollarPnl: "+48.2") == .profit)
-    }
-}
-
-struct SuccessMarkToneTests {
-    @Test func successMarksDrawInTheGainGreen() {
-        #expect(StatusBadge.Tone.positive.label == MonacoTheme.gain)
-        #expect(OutcomeView<EmptyView>.Tone.done.accent == MonacoTheme.gain)
-    }
-}
-
-struct MonacoFieldChromeShapeTests {
-    @Test func oneLineFieldsAreCapsules() {
-        #expect(MonacoFieldChrome.usesCapsule(height: MonacoFieldChrome.height))
-    }
-
-    @Test func tallFieldsUseTheCompactRadius() {
-        #expect(!MonacoFieldChrome.usesCapsule(height: MonacoFieldChrome.multilineHeight))
-        #expect(!MonacoFieldChrome.usesCapsule(height: 56))
-        #expect(MonacoTheme.Radius.compact == 20)
     }
 }

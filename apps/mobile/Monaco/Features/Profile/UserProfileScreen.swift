@@ -27,20 +27,19 @@ struct UserProfileScreen: View {
             if SectionStack<UserProfileContext>.live(sections).isEmpty {
                 NotMigratedView(screen: "Profile")
             } else {
-                SectionStack(context: context, sections: sections)
+                SectionStack(context: context, sections: sections, spacing: MonacoTheme.Space.m)
             }
         }
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
+        .profilePage(title: model?.profile?.displayName ?? context.preview?.displayName ?? "Profile")
+        .monacoTabBarHidden()
         .environment(refresh)
         .environment(cabalsModel)
         .environment(model)
         .toolbar {
             if model?.phase == .loaded {
                 if context.userID != environment.viewer?.userID {
-                    ToolbarItemGroup(placement: .topBarTrailing) {
-                        shareButton
-                        UserProfileMoreMenu().environment(model)
+                    ToolbarItem(placement: .topBarTrailing) {
+                        UserProfileMoreMenu(share: share).environment(model)
                     }
                 } else {
                     ToolbarItem(placement: .topBarTrailing) { shareButton }
@@ -96,8 +95,7 @@ struct UserProfileScreen: View {
 
     private func preparedCabals() -> UserCabalsModel {
         if let cabalsModel, cabalsModel.userID == context.userID { return cabalsModel }
-        let created = UserCabalsModel(
-            userID: context.userID, viewerID: environment.viewer?.userID, api: environment.api)
+        let created = UserCabalsModel(userID: context.userID, api: environment.api)
         cabalsModel = created
         return created
     }

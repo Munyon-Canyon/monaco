@@ -1,69 +1,6 @@
 import Foundation
 
 public enum CabalHeaderCopy {
-    public static let moveRange = "1M"
-
-    public struct Move: Equatable, Sendable {
-        public let percent: String
-        public let direction: PortfolioSummary.Direction
-
-        public var line: String { "\(percent) \u{00B7} \(CabalHeaderCopy.moveRange)" }
-    }
-
-    private static let posix = Locale(identifier: "en_US_POSIX")
-
-    public static let separator = " \u{00B7} "
-    public static let headerFaces = 3
-
-    public static func headerMembers(rows: [CabalMemberRow], viewerID: String?) -> [CabalMemberRow] {
-        let others = rows.filter { $0.member.userId != viewerID }
-        let leads = others.filter { isLead($0.member.role) }
-        return leads + others.filter { !isLead($0.member.role) }
-    }
-
-    public static func peopleNames(names: [String], memberCount: Int32) -> String {
-        switch names.count {
-        case 0:
-            return CabalCopy.memberCount(max(memberCount, 1))
-        case 1:
-            return names[0]
-        default:
-            let others = Int(memberCount) - 2
-            if others <= 0 { return "\(names[0]) and \(names[1])" }
-            return "\(names[0]), \(names[1]) and \(others) \(others == 1 ? "other" : "others")"
-        }
-    }
-
-    public static func peopleLine(
-        names: [String], memberCount: Int32, createdAt: Date, now: Date, calendar: Calendar = .current
-    ) -> String {
-        peopleNames(names: names, memberCount: memberCount) + separator
-            + since(createdAt, now: now, calendar: calendar)
-    }
-
-    private static func isLead(_ role: String) -> Bool { role == "creator" || role == "admin" }
-
-    public static func since(_ createdAt: Date, now: Date, calendar: Calendar = .current) -> String {
-        if calendar.isDate(createdAt, inSameDayAs: now) { return "started today" }
-        let month = SharedFormatters.string(
-            from: createdAt, pattern: .fixed("MMMM"), locale: posix, calendar: calendar)
-        return "since \(month)"
-    }
-
-    public static func move(_ curve: ValueCurve?, createdAt: Date, now: Date, calendar: Calendar = .current) -> Move? {
-        guard let monthAgo = calendar.date(byAdding: .month, value: -1, to: now), createdAt <= monthAgo,
-            let points = curve?.navPoints, points.count >= 2, let first = points.first?.value, first > 0,
-            let last = points.last?.value
-        else { return nil }
-        let delta = last - first
-        let scaled = delta * 10_000
-        let half = first / 2
-        let basisPoints = (scaled >= 0 ? scaled + half : scaled - half) / first
-        return Move(
-            percent: PercentFormatter.format(basisPoints: basisPoints, signed: true, fractionDigits: 1),
-            direction: PortfolioSummary.Direction(pnlMicros: delta))
-    }
-
     public static func compactDollars(_ micros: Int64) -> String {
         let text = UsdAmountFormatter.format(micros: micros)
         return text.hasSuffix(".00") ? String(text.dropLast(3)) : text
@@ -89,5 +26,28 @@ public enum CabalHeaderCopy {
     public static func percent(basisPoints: Int) -> String {
         if basisPoints > 0, basisPoints < 100 { return "<1%" }
         return "\((max(basisPoints, 0) + 50) / 100)%"
+    }
+
+    public struct TreasuryChange: Equatable, Sendable {
+        public let text: String
+        public let direction: PortfolioSummary.Direction
+    }
+
+    public static func treasuryChange(_ curve: ValueCurve?) -> TreasuryChange? {
+        guard let points = curve?.drawnNavPoints, let first = points.first?.value, first > 0,
+            let last = points.last?.value
+        else { return nil }
+        let delta = last - first
+        let scaled = delta * 10_000
+        let half = first / 2
+        let basisPoints = (scaled >= 0 ? scaled + half : scaled - half) / first
+        let direction = PortfolioSummary.Direction(signedMicros: delta)
+        guard let pnl = curve?.change(.pnl), pnl.direction == direction, let amount = pnl.amountText else {
+            return TreasuryChange(
+                text: PercentFormatter.format(basisPoints: basisPoints, signed: true, fractionDigits: 1),
+                direction: direction)
+        }
+        let percent = PercentFormatter.format(basisPoints: abs(basisPoints), signed: false, fractionDigits: 1)
+        return TreasuryChange(text: "\(amount) \u{00B7} \(percent)", direction: direction)
     }
 }

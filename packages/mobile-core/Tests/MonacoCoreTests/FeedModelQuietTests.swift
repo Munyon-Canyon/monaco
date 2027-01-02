@@ -72,6 +72,19 @@ final class FeedModelQuietTests: XCTestCase {
         XCTAssertTrue(model.fromEveryone.isEmpty)
     }
 
+    func testHidingAPostFromEveryoneTakesItOffTheScreen() async throws {
+        let (model, _) = try await loaded([
+            try Self.page([item("old", daysAgo: 9)]), try Self.page(others),
+            .response(status: .noContent, contentType: "application/json", body: Data()),
+        ])
+        let first = try XCTUnwrap(model.fromEveryone.first)
+
+        let receipt = await model.mute(.hide(first))
+
+        XCTAssertNotNil(receipt)
+        XCTAssertFalse(model.fromEveryone.contains { $0.id == first.id })
+    }
+
     func testAHintRefreshesBothLists() async throws {
         let hints = FakeHintStream()
         let (model, transport) = try await loaded(

@@ -51,8 +51,10 @@ final class CatchUpModelTests: XCTestCase {
 
         await model.load()
         guard case .failed = model.state else { return XCTFail("not failed") }
+        XCTAssertNil(model.loadedAt)
         await model.load()
         await model.load()
+        XCTAssertEqual(model.loadedAt, Self.now)
         guard case .loaded = model.state else { return XCTFail("lost the screen") }
     }
 

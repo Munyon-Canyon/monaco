@@ -22,7 +22,7 @@ struct CabalScreenLoadTests {
             Self.potPath: [.json(.ok, try Self.json(Components.Schemas.CabalPot.sampleZero))],
             Self.myCabalsPath: Array(repeating: .json(.ok, "[]"), count: 4),
         ])
-        let screen = CabalScreen(cabalID: "cabal-1", tab: .treasury, sections: Self.cabalReadingSections)
+        let screen = CabalScreen(cabalID: "cabal-1", tab: .portfolio, sections: Self.cabalReadingSections)
         let window = try Self.window(hosting: screen, over: transport)
         defer { TestWindow.close(window) }
 
@@ -42,7 +42,7 @@ struct CabalScreenLoadTests {
             Self.potPath: Array(repeating: .failure(URLError(.notConnectedToInternet)), count: 8),
             Self.myCabalsPath: Array(repeating: .json(.ok, "[]"), count: 4),
         ])
-        let screen = CabalScreen(cabalID: "cabal-1", tab: .treasury, sections: Self.cabalReadingSections)
+        let screen = CabalScreen(cabalID: "cabal-1", tab: .portfolio, sections: Self.cabalReadingSections)
         try AccessibilityTree.setAutomation(enabled: true)
         defer { try? AccessibilityTree.setAutomation(enabled: false) }
         let window = try Self.window(hosting: screen, over: transport)
@@ -62,7 +62,7 @@ struct CabalScreenLoadTests {
     func theHeaderReadsTheCabalThePotTheMonthTheOpenProposalsAndTheLatestClosedOneOnce() async throws {
         let transport = try Self.transport(
             cabal: .sample(role: "member"), pot: .sampleInvested, proposals: [.sample(status: .open)])
-        let screen = CabalScreen(cabalID: "cabal-1", tab: .treasury, sections: Self.headerSections)
+        let screen = CabalScreen(cabalID: "cabal-1", tab: .portfolio, sections: Self.headerSections)
         let window = try Self.window(hosting: screen, over: transport)
         defer { TestWindow.close(window) }
 
@@ -91,33 +91,33 @@ struct CabalScreenLoadTests {
         try AccessibilityTree.setAutomation(enabled: true)
         defer { try? AccessibilityTree.setAutomation(enabled: false) }
         let window = try Self.window(
-            hosting: CabalScreen(cabalID: "cabal-1", tab: .treasury, sections: Self.headerSections), over: transport)
+            hosting: CabalScreen(cabalID: "cabal-1", tab: .portfolio, sections: Self.headerSections), over: transport)
         defer { TestWindow.close(window) }
 
         await ProposalTestWindow.until {
-            AccessibilityTree.identifiers(in: window).contains("cabal-open-proposal-proposal-1")
+            AccessibilityTree.identifiers(in: window).contains("cabal-open-proposal-open-proposal-1")
         }
 
         let identifiers = AccessibilityTree.identifiers(in: window)
-        #expect(identifiers.contains("cabal-open-proposal-proposal-1"), "identifiers: \(identifiers)")
+        #expect(identifiers.contains("cabal-open-proposal-open-proposal-1"), "identifiers: \(identifiers)")
     }
 
-    @Test(.timeLimit(.minutes(1)), arguments: [(canPropose: true, hasPropose: true), (false, false)])
-    func proposeShowsOnlyWhenTheMemberMayPropose(canPropose: Bool, hasPropose: Bool) async throws {
+    @Test(.timeLimit(.minutes(1)), arguments: [true, false])
+    func theStakeCardOffersFundAndLeavesProposeToTheTabBar(canPropose: Bool) async throws {
         var cabal = Components.Schemas.Cabal.sample(role: "member")
         cabal.me?.canPropose = canPropose
         let transport = try Self.transport(cabal: cabal, pot: .sampleInvested, proposals: [])
         try AccessibilityTree.setAutomation(enabled: true)
         defer { try? AccessibilityTree.setAutomation(enabled: false) }
         let window = try Self.window(
-            hosting: CabalScreen(cabalID: "cabal-1", tab: .treasury, sections: Self.headerSections), over: transport)
+            hosting: CabalScreen(cabalID: "cabal-1", tab: .portfolio, sections: Self.headerSections), over: transport)
         defer { TestWindow.close(window) }
 
         await ProposalTestWindow.until { AccessibilityTree.identifiers(in: window).contains("cabal-action-fund") }
         for _ in 0..<500 { await Task.yield() }
 
         let identifiers = AccessibilityTree.identifiers(in: window)
-        #expect(identifiers.contains("cabal-action-propose") == hasPropose, "identifiers: \(identifiers)")
+        #expect(!identifiers.contains("cabal-action-propose"), "identifiers: \(identifiers)")
         #expect(identifiers.contains("cabal-action-fund"), "identifiers: \(identifiers)")
     }
 

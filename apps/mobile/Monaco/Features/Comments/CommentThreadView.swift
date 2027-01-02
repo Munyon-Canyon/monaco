@@ -3,14 +3,9 @@ import MonacoCore
 import SwiftUI
 import UIKit
 
-enum CommentThreadHeaderMetrics {
-    static let top = MonacoTheme.Space.sm
-    static let bottom = MonacoTheme.Space.s
-}
-
 struct CommentThreadView: View {
     let model: CommentsModel
-    var pinsHeader = false
+    var showsHeader = true
     var previewRoots: Int?
     var showsAll: Binding<Bool> = .constant(true)
     @Environment(\.sectionScrollProxy) private var scroll
@@ -51,43 +46,15 @@ struct CommentThreadView: View {
             }
     }
 
-    @ViewBuilder private var thread: some View {
-        if pinsHeader {
-            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                Section {
-                    content
-                } header: {
-                    pinnedHeader
-                }
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
+    private var thread: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if showsHeader {
                 MonacoSectionHeader(CommentsCopy.title, count: model.commentCount)
                     .secondaryCount()
                     .padding(.horizontal, MonacoTheme.Space.gutter)
-                content
             }
+            content
         }
-    }
-
-    private var pinnedHeader: some View {
-        HStack(spacing: MonacoTheme.Space.s) {
-            Text(CommentsCopy.title)
-                .font(MonacoTheme.Typo.section)
-                .foregroundStyle(MonacoTheme.primaryText)
-                .accessibilityAddTraits(.isHeader)
-            if model.commentCount > 0 {
-                Text("\(model.commentCount)")
-                    .font(MonacoTheme.Typo.section.monospacedDigit())
-                    .foregroundStyle(MonacoTheme.secondaryText)
-            }
-        }
-        .padding(.top, CommentThreadHeaderMetrics.top)
-        .padding(.bottom, CommentThreadHeaderMetrics.bottom)
-        .padding(.horizontal, MonacoTheme.Space.gutter)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(MonacoTheme.canvas)
-        .accessibilityIdentifier("comment-thread-header")
     }
 
     @ViewBuilder private var content: some View {
@@ -113,15 +80,23 @@ struct CommentThreadView: View {
 
     private var loaded: some View {
         LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(shownEntries) { entry in
+            let entries = shownEntries
+            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                let isRailed = index + 1 < entries.count && entries[index + 1].continuesThread
                 switch entry {
                 case .row(let row):
-                    commentRow(row)
+                    commentRow(row, showsRail: isRailed)
+                    if !isRailed, index + 1 < entries.count {
+                        MonacoRule().padding(.horizontal, MonacoTheme.Space.gutter)
+                    }
                 case .fold(let rootID, let count, let isExpanded):
                     CommentFoldButton(rootID: rootID, count: count, isExpanded: isExpanded) {
                         if isExpanded { model.collapse(rootID: rootID) } else { model.expand(rootID: rootID) }
                     }
                     .id(entry.id)
+                    if index + 1 < entries.count, !entries[index + 1].continuesThread {
+                        MonacoRule().padding(.horizontal, MonacoTheme.Space.gutter)
+                    }
                 }
             }
             if let roots = previewRoots, !showsAll.wrappedValue {
@@ -150,12 +125,13 @@ extension CommentThreadView {
         return model.previewEntries(roots: roots)
     }
 
-    fileprivate func commentRow(_ row: CommentThreadRow) -> some View {
+    fileprivate func commentRow(_ row: CommentThreadRow, showsRail: Bool) -> some View {
         CommentRow(
             row: row,
             reactions: model.reactions(for: row),
             isHighlighted: model.highlightedID == row.id,
             canReply: !model.canCommentKnown || model.canComment,
+            showsRail: showsRail,
             onReply: { model.presentReplySheet(.comment(row)) },
             onToggleReaction: { emoji in Task { await model.react(emoji, to: row) } },
             onDoubleTap: { Task { await model.doubleTap(row) } },
@@ -163,7 +139,7 @@ extension CommentThreadView {
             onDelete: deleteAction(row),
             onReport: reportAction(row),
             onBlock: blockAction(row),
-            onLongPress: { frame in present(CommentActionsTarget(row: row, frame: frame)) }
+            onLongPress: { frame in withoutAnimation { actions = CommentActionsTarget(row: row, frame: frame) } }
         )
         .id(row.id)
     }
@@ -182,18 +158,6 @@ extension CommentThreadView {
     fileprivate func deleteAction(_ row: CommentThreadRow) -> (() -> Void)? {
         guard row.comment.isMine && !row.isDeleted else { return nil }
         return { deleting = row }
-    }
-
-    fileprivate func present(_ target: CommentActionsTarget) {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) { actions = target }
-    }
-
-    fileprivate func dismissActions() {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) { actions = nil }
     }
 
     fileprivate func runAfterDismiss() {
@@ -217,7 +181,7 @@ extension CommentThreadView {
             onReport: reportAction(row).map { work in { afterDismiss = work } },
             onBlock: blockAction(row).map { work in { afterDismiss = work } },
             onDelete: deleteAction(row).map { work in { afterDismiss = work } },
-            onDismiss: { dismissActions() }
+            onDismiss: { withoutAnimation { actions = nil } }
         )
     }
 
@@ -238,18 +202,18 @@ private struct CommentFoldButton: View {
         Button(action: action) {
             HStack(spacing: MonacoTheme.Space.s) {
                 Text(isExpanded ? CommentsCopy.hideReplies : CommentsCopy.viewReplies(count))
-                    .font(MonacoTheme.Typo.headline)
+                    .font(MonacoTheme.Typo.subhead)
                 Image(monaco: .chevronDown)
                     .font(MonacoTheme.Typo.caption)
                     .rotationEffect(.degrees(isExpanded ? 180 : 0))
             }
-            .foregroundStyle(MonacoTheme.brand)
+            .foregroundStyle(MonacoTheme.secondaryText)
             .frame(minHeight: CommentRowMetrics.replyTarget, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.leading, CommentThreadLayout.textLeading(level: isExpanded ? 1 : 0))
+        .padding(.leading, CommentThreadLayout.textLeading)
         .padding(.trailing, MonacoTheme.Space.gutter)
         .accessibilityLabel(isExpanded ? CommentsCopy.hideReplies : CommentsCopy.viewReplies(count))
         .accessibilityIdentifier("comment-fold-\(rootID)")
@@ -273,8 +237,9 @@ private struct CommentSkeleton: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, MonacoTheme.Space.gutter)
-        .padding(.vertical, MonacoTheme.Space.s)
+        .padding(.vertical, CommentThreadLayout.rowPadding)
     }
 }
 
@@ -312,11 +277,11 @@ private struct CommentAllRepliesLink: View {
         Button(action: action) {
             HStack(spacing: MonacoTheme.Space.s) {
                 Text("All \(count) replies")
-                    .font(MonacoTheme.Typo.headline)
+                    .font(MonacoTheme.Typo.subhead)
                 Image(monaco: .chevron)
                     .font(MonacoTheme.Typo.caption)
             }
-            .foregroundStyle(MonacoTheme.brand)
+            .foregroundStyle(MonacoTheme.secondaryText)
             .frame(minHeight: CommentRowMetrics.replyTarget, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())

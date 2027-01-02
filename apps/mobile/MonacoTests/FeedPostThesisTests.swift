@@ -38,36 +38,10 @@ struct FeedPostThesisTests {
         return host.sizeThatFits(in: CGSize(width: 390, height: CGFloat.greatestFiniteMagnitude)).height
     }
 
-    @Test func aProposalShowsItsTrimmedThesis() throws {
-        let item = try Self.proposal(body: "  \(Self.oneLine)\n")
-        #expect(FeedPostThesis.text(of: item) == Self.oneLine)
-    }
-
-    @Test func aProposalWithoutWordsShowsNoThesis() throws {
-        for body in [nil, "", "  \n "] as [String?] {
-            #expect(FeedPostThesis.text(of: try Self.proposal(body: body)) == nil)
-        }
-    }
-
-    @Test func onlyAProposalShowsAThesis() throws {
-        var item = try Self.proposal(body: Self.oneLine)
-        item.kind = "reply"
-        #expect(FeedPostThesis.text(of: item) == nil)
-    }
-
-    @Test func theThesisIsReadAfterTheHeader() {
-        #expect(
-            FeedPostThesis.spoken("Mia proposed, 2h", thesis: Self.oneLine, joint: ".")
-                == "Mia proposed, 2h. \(Self.oneLine)")
-        #expect(FeedPostThesis.spoken("Mia proposed, 2h", thesis: nil, joint: ".") == "Mia proposed, 2h")
-    }
-
     @Test func aFourLineThesisStopsAtThreeLines() throws {
-        let none = try Self.height(of: Self.proposal(body: nil))
         let one = try Self.height(of: Self.proposal(body: Self.oneLine))
         let four = try Self.height(of: Self.proposal(body: Self.fourLines))
         let capped = try Self.height(of: Self.proposal(body: Self.fourLines + Self.fourLines))
-        #expect(one > none)
         #expect(four > one)
         #expect(capped == four)
     }

@@ -2,7 +2,7 @@ import XCTest
 
 enum HomeDashboardJourney {
     static let id = "home/dashboard"
-    static let version = 13
+    static let version = 14
 
     static func recorder() -> JourneyRecorder {
         JourneyRecorder(journey: id, version: version)
@@ -17,15 +17,6 @@ enum HomeDashboardJourney {
         app.tab("Home").tap()
     }
 
-    static func assertWelcomeAbove(_ total: XCUIElement, _ app: XCUIApplication) {
-        let welcome = app.element("home-welcome")
-        XCTAssertTrue(welcome.waitForExistence(timeout: 15), "S1.1: no home-welcome line within 15 s")
-        XCTAssertTrue(
-            welcome.label.hasPrefix("Welcome, ") && welcome.label.count > "Welcome, ".count,
-            "S1.1: the welcome line reads '\(welcome.label)', not \"Welcome, <first name>\"")
-        XCTAssertLessThan(welcome.frame.minY, total.frame.minY, "S1.1: the welcome line is not above the total")
-    }
-
     static func readsHome(_ app: XCUIApplication, cabalID: String, cabalName: String, recorder: JourneyRecorder) {
         let row = app.element("cabal-row-\(cabalID)")
         let total = app.element("home-portfolio-total")
@@ -34,28 +25,21 @@ enum HomeDashboardJourney {
             openHome(app)
             XCTAssertTrue(total.waitForExistence(timeout: 15), "S1.1: no total in the hero within 15 s")
             XCTAssertTrue(total.label.contains("$"), "S1.1: the hero total reads '\(total.label)', not dollars")
-            assertWelcomeAbove(total, app)
-            XCTAssertTrue(app.element("home-wordmark").exists, "S1.1: no wordmark")
+            XCTAssertTrue(app.element("home-side-portfolio").exists, "S1.1: no Portfolio and Feed switch")
             XCTAssertTrue(app.element("home-notifications-button").exists, "S1.1: no bell")
             let chip = app.element("home-portfolio-chip")
             XCTAssertTrue(chip.waitForExistence(timeout: 15), "S1.1: no home-portfolio-chip return line within 15 s")
             XCTAssertTrue(chip.label.hasSuffix("past month"), "S1.1: return line '\(chip.label)' lacks past month")
         }
 
-        recorder.step("S1.2", "the cash row with Cash, USDC and Deposit") {
-            let cashRow = app.element("home-cash-row")
-            XCTAssertTrue(cashRow.waitForExistence(timeout: 10), "S1.2: no cash row")
-            let texts = cashRow.staticTexts.allElementsBoundByIndex.map(\.label) + [cashRow.label]
-            let reads = { (word: String) in texts.contains { $0.contains(word) } }
-            XCTAssertTrue(reads("Cash") && reads("USDC"), "S1.2: the cash row reads \(texts), no Cash or USDC")
-            XCTAssertFalse(reads("APY") || app.element("home-apy-info").exists, "S1.2: the cash row shows APY")
-            let cash = app.element("platform-balance-value")
-            XCTAssertTrue(
-                (cash.value as? String)?.hasPrefix("$") == true,
-                "S1.2: the cash amount reads '\(cash.value as? String ?? "")', not dollars")
-            let deposit = app.element("home-add-money-link")
-            XCTAssertTrue(deposit.exists, "S1.2: no \"Deposit\" in the cash row")
-            XCTAssertEqual(deposit.label, "Deposit", "S1.2: the deposit button reads '\(deposit.label)'")
+        recorder.step("S1.2", "Deposit and Withdraw") {
+            for (id, title) in [("home-add-money-link", "Deposit"), ("home-withdraw-link", "Withdraw")] {
+                let button = app.element(id)
+                XCTAssertTrue(button.waitForExistence(timeout: 10), "S1.2: no \(id) within 10 s")
+                XCTAssertEqual(button.label, title, "S1.2: \(id) reads '\(button.label)'")
+            }
+            let apy = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'APY'")).firstMatch
+            XCTAssertFalse(apy.exists, "S1.2: Home shows an APY")
         }
 
         recorder.step("S1.3", "Your cabals lists the seeded cabal") {
@@ -80,7 +64,9 @@ enum HomeDashboardJourney {
         recorder.step("S1.5", "the card opens the cabal") {
             ProfileOverviewJourney.reachCabal(app, row)
             row.tap()
-            app.expectCabalOpenedOnChat(cabalName, step: "S1.5")
+            XCTAssertTrue(
+                JoinJourney.waitForLabel(app.element("cabal-header-name"), containing: cabalName, timeout: 15),
+                "S1.5: the cabal did not open on Portfolio within 15 s")
         }
 
         recorder.step("S1.6", "the avatar opens Profile") {
@@ -107,23 +93,14 @@ enum HomeDashboardJourney {
     static func emptyOffersFirstUse(_ app: XCUIApplication, recorder: JourneyRecorder) {
         recorder.step("S2.1", "no cabal shows the empty state") {
             openHome(app)
-            let title = text(app, "There is no place like Monaco.")
+            let title = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'your friends.'")).firstMatch
             app.scrollIntoReach(title)
-            XCTAssertTrue(
-                title.waitForExistence(timeout: 15),
-                "S2.1: no \"There is no place like Monaco.\" within 15 s")
-            XCTAssertTrue(
-                text(app, "Trade with your friends.").exists,
-                "S2.1: no \"Trade with your friends.\"")
+            XCTAssertTrue(title.waitForExistence(timeout: 15), "S2.1: no first-use title within 15 s")
             let start = app.element("home-first-use-start")
             let join = app.element("home-first-use-join")
             XCTAssertTrue(start.exists && start.label == "Start a cabal", "S2.1: no \"Start a cabal\" button")
-            XCTAssertTrue(join.exists && join.label == "Join with a link", "S2.1: no \"Join with a link\" button")
-            XCTAssertEqual(start.frame.midY, join.frame.midY, accuracy: 4, "S2.1: the two buttons are not side by side")
-            XCTAssertLessThan(start.frame.minX, join.frame.minX, "S2.1: Start a cabal is not left of Join with a link")
-            XCTAssertTrue(
-                text(app, "Public cabals").waitForExistence(timeout: 15),
-                "S2.1: no \"Public cabals\" feed preview header within 15 s")
+            XCTAssertTrue(join.exists && join.label == "Join a cabal", "S2.1: no \"Join a cabal\" button")
+            XCTAssertLessThan(start.frame.minY, join.frame.minY, "S2.1: Start a cabal is not above Join a cabal")
         }
 
         recorder.step("S2.2", "Start a cabal opens the create screen") {

@@ -15,14 +15,12 @@ enum HomeSampleScenario: String, CaseIterable {
     case partlyFunded
     case staleStake
     case settlingStake
-    case fVotePick
-    case fVoteHolding
-    case fVoteCommitted
     case fVoteRule
     case fReady
     case fReadyLight
     case fScrolled
-    case feedPreviewEveryone
+    case feedSide
+    case plus
     case fUnfunded
     case fFirstUse
     case fArriving
@@ -39,8 +37,9 @@ enum HomeSampleScenario: String, CaseIterable {
 extension HomeSampleScenario {
     var script: SampleAPIScript {
         switch self {
-        case .populated: HomeSampleData.feedPreviewScript(.yourCabals)
-        case .feedPreviewEveryone: HomeSampleData.feedPreviewScript(.everyone)
+        case .populated: HomeSampleData.feedScript()
+        case .feedSide: HomeSampleData.feedScript()
+        case .plus: HomeSampleData.script(.fAccount, proposals: [])
         case .empty: HomeSampleData.script(.empty, proposals: [])
         case .loading: SampleAPIScript(mode: .hang)
         case .nudgeX: SampleAPIScript()
@@ -54,29 +53,13 @@ extension HomeSampleScenario {
         case .partlyFunded: HomeSampleData.script(.partlyFunded, proposals: [])
         case .staleStake: HomeSampleData.stale(HomeSampleData.script(.loss, proposals: []))
         case .settlingStake: HomeSampleData.settling(HomeSampleData.script(.loss, proposals: []))
-        case .fVotePick, .fVoteHolding, .fVoteCommitted, .fReady, .fReadyLight, .fScrolled:
+        case .fReady, .fReadyLight, .fScrolled:
             HomeSampleData.script(.fAccount, proposals: [.fVote])
         case .fVoteRule: HomeSampleData.script(.loss, proposals: [.fRule])
         case .fUnfunded: HomeSampleData.script(.fUnfunded, proposals: [.fVote])
         case .fFirstUse: HomeSampleData.firstUseScript()
         case .fArriving: HomeSampleData.arriving(HomeSampleData.script(.fAccount, proposals: [.fVote]))
         case .fBalanceFails: HomeSampleData.balanceFails(HomeSampleData.script(.fAccount, proposals: [.fVote]))
-        }
-    }
-
-    var voteCardSetup: (@MainActor (HomeVoteCardModel) -> Void)? {
-        switch self {
-        case .fVotePick: { $0.preview(.picked(.yes)) }
-        case .fVoteHolding: { $0.preview(.holding(.yes, progress: 0.4)) }
-        case .fVoteCommitted:
-            {
-                let outcome = CastOutcome(
-                    choice: .yes, status: .passed, tally: ProposalTally(yes: 5, no: 1, voters: 8, needed: 5),
-                    undoUntil: nil,
-                    myVote: ProposalMyVote(order: 5, of: 8, yesOrder: 5, noOrder: 0, decided: true))
-                $0.preview(.committed(outcome), sharesEstimate: "1.82")
-            }
-        default: nil
         }
     }
 
@@ -130,31 +113,20 @@ enum HomeSampleData {
         return script
     }
 
-    static func feedPreviewScript(_ source: HomeFeedPreviewModel.Source) -> SampleAPIScript {
+    static func feedScript() -> SampleAPIScript {
+        typealias Item = Components.Schemas.FeedItem
         var script = SampleAPIScript()
-        script.homeFeed = feedPreviewItems(source)
+        var proposal = Item.samples[0]
+        proposal.symbol = "NVDAx"
+        proposal.action = "buy"
+        proposal.usdcMicros = 400_000_000
+        proposal.cabalName = "AC Capital"
+        proposal.actorName = "Mia"
+        proposal.createdAt = Date.now.addingTimeInterval(-300)
+        script.homeFeed = [proposal, Item.results[1], Item.results[0], Item.samples[4], Item.results[4]]
         return script
     }
 
-    private static func feedPreviewItems(_ source: HomeFeedPreviewModel.Source) -> [Components.Schemas.FeedItem] {
-        typealias Item = Components.Schemas.FeedItem
-        var proposal = source == .yourCabals ? Item.samples[0] : Item.publicProposals[0]
-        proposal.symbol = source == .yourCabals ? "NVDAx" : "AMZNx"
-        proposal.action = "buy"
-        proposal.usdcMicros = source == .yourCabals ? 400_000_000 : 250_000_000
-        proposal.cabalName = source == .yourCabals ? "AC Capital" : "Degens"
-        proposal.actorName = source == .yourCabals ? "Mia" : "Christelle"
-        proposal.createdAt = Date.now.addingTimeInterval(source == .yourCabals ? -300 : -3_600)
-        guard source == .yourCabals else {
-            var stripe = Item.publicProposals[1]
-            stripe.action = "buy"
-            stripe.usdcMicros = 300_000_000
-            return [proposal, Item.results[1], stripe, Item.results[2]]
-        }
-        return [proposal, Item.results[1], Item.results[0], Item.samples[4], Item.results[4]]
-    }
-
-    @MainActor
     static func script(
         _ figures: Figures, proposals: [Proposal]
     ) -> SampleAPIScript {
@@ -166,6 +138,14 @@ enum HomeSampleData {
         script.ownershipBps = Dictionary(
             uniqueKeysWithValues: cabals.map { ($0.id, ownershipBps(figures, $0)) })
         script.cabalBoard = cabalBoard
+        script.held = figures == .empty ? .sampleEmpty : .sampleAndres
+        var week = Components.Schemas.CabalValueHistory.sampleCurve()
+        week.points = week.points.map { point in
+            var point = point
+            point.navPerShareMicros += point.pnlMicros / 1_000
+            return point
+        }
+        script.valueHistory = week
         script.pendingVotes = proposals.map(pending)
         script.proposals = Dictionary(uniqueKeysWithValues: proposals.map { (pending($0).proposalId, detail($0)) })
         script.assets = [
@@ -331,7 +311,7 @@ enum HomeSampleData {
 
 extension HomeSampleData {
     static func firstUseScript() -> SampleAPIScript {
-        var script = feedPreviewScript(.everyone)
+        var script = SampleAPIScript()
         var portfolio = Components.Schemas.MyPortfolio.sampleEmpty
         portfolio.cashMicros = 500_000_000
         portfolio.netWorthMicros = 500_000_000
@@ -420,14 +400,15 @@ struct HomeSampleHarness: View {
     @ObservedObject var auth: PrivyAuthService
 
     var body: some View {
-        SampleAppFrame(auth: auth, tab: .home, session: session, sheet: sheet, hints: scenario.hints)
+        SampleAppFrame(
+            auth: auth, tab: .home, side: scenario == .feedSide ? .feed : .portfolio, session: session, sheet: sheet,
+            hints: scenario.hints)
     }
 
     private var sheet: (() -> AnyView)? {
         switch scenario {
         case .prePrompt: { AnyView(PushPrePromptSheet(prompt: SamplePushPrePrompt.make())) }
-        case .feedPreviewEveryone:
-            { AnyView(ScrollView { HomeEveryonePreviewSlot.body(for: ()) }.monacoCanvas()) }
+        case .plus: { AnyView(ProposeCabalSheet { _ in }) }
         default: nil
         }
     }

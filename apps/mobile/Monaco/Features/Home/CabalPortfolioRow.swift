@@ -8,25 +8,37 @@ struct CabalPortfolioRow: View {
     var isLast = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var figureWidth: CGFloat = 84
 
     var body: some View {
         NavigationLink(value: AnyAppRoute(CabalRoute(id: row.id))) {
-            MonacoRow(title: row.name, subtitle: row.subtitle(votesText: votesText), isLast: isLast) {
+            MonacoRow(
+                title: row.name, subtitle: UsdAmountFormatter.format(flooredMicros: row.valueMicros), isLast: isLast
+            ) {
                 lead
             } trailing: {
-                VStack(alignment: .trailing, spacing: MonacoTheme.Space.xs) {
-                    MoneyText(micros: row.valueMicros, style: .row)
-                    if row.isFunded, row.note != .settling { returnText }
-                    if let note = row.noteText(now: .now) {
-                        Text(note)
-                            .font(MonacoTheme.Typo.caption)
-                            .foregroundStyle(MonacoTheme.secondaryText)
-                            .accessibilityIdentifier("cabal-row-\(row.id)-note")
+                HStack(spacing: MonacoTheme.Space.m) {
+                    if row.isFunded, !dynamicTypeSize.isAccessibilitySize { CabalWeekLine(cabalID: row.id) }
+                    VStack(alignment: .trailing, spacing: 0) {
+                        if let pnlMicros = row.pnlMicros {
+                            Text(UsdAmountFormatter.format(signedMicros: pnlMicros))
+                                .moneyFigure(.row)
+                                .foregroundStyle(MonacoTheme.ink)
+                            returnText
+                        }
+                        if let note = row.noteText(now: .now) {
+                            Text(note)
+                                .font(MonacoTheme.Typo.caption)
+                                .foregroundStyle(MonacoTheme.secondaryText)
+                                .accessibilityIdentifier("cabal-row-\(row.id)-note")
+                        }
                     }
+                    .frame(minWidth: figureWidth, alignment: .trailing)
                 }
             }
         }
         .buttonStyle(.monacoRow)
+        .accessibilityValue(row.spoken(votesText: votesText))
         .accessibilityIdentifier("cabal-row-\(row.id)")
     }
 
@@ -51,6 +63,30 @@ struct CabalPortfolioRow: View {
 
     @ViewBuilder private var returnText: some View {
         PercentText(percentReturn: row.returnText, style: .caption)
+    }
+}
+
+struct CabalWeekLine: View {
+    let cabalID: String
+    @Environment(AppEnvironment.self) private var environment
+    @State private var model: ValueChartModel?
+
+    var body: some View {
+        Group {
+            if let curve = model?.curve, let series = SparklineSeries(usdcMicros: curve.plotted(.nav).map(\.value)) {
+                Sparkline(series: series, tone: curve.change(.nav)?.direction.pnlTone ?? .flat)
+            } else {
+                Color.clear.frame(width: Sparkline.rowWidth, height: 1)
+            }
+        }
+        .task {
+            guard model == nil else { return }
+            let created = ValueChartModel(
+                subjects: [.cabal(id: cabalID)], ranges: [.oneWeek], range: .oneWeek, api: environment.api,
+                hints: environment.hints)
+            model = created
+            await created.load()
+        }
     }
 }
 

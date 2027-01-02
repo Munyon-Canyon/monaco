@@ -7,15 +7,17 @@ import UIKit
 
 /// `MoneyFont` builds its `@ScaledMetric` bases from `MoneyStyle.baseSize`, so these assertions
 /// are over the numbers that actually render. The values are the redesign's money roles
-/// (`docs/design.md`): hero 44 semibold, home 32, display 28 heavy, large 22 bold, card 20, row and caption 15.
+/// (`designs/tokens.json`): typed amount 52 bold, balances 40 semibold, row 17.
 struct MoneyStyleScalingTests {
     @Test func everyStyleHasItsDesignSize() {
-        #expect(MoneyStyle.hero.baseSize == 44)
-        #expect(MoneyStyle.home.baseSize == 32)
+        #expect(MoneyStyle.entry.baseSize == 88)
+        #expect(MoneyStyle.amount.baseSize == 52)
+        #expect(MoneyStyle.hero.baseSize == 40)
+        #expect(MoneyStyle.home.baseSize == 40)
         #expect(MoneyStyle.display.baseSize == 28)
         #expect(MoneyStyle.large.baseSize == 22)
         #expect(MoneyStyle.card.baseSize == 20)
-        #expect(MoneyStyle.row.baseSize == 15)
+        #expect(MoneyStyle.row.baseSize == 17)
         #expect(MoneyStyle.caption.baseSize == 15)
     }
 
@@ -25,11 +27,12 @@ struct MoneyStyleScalingTests {
         #expect(MoneyStyle.display.textStyle == .title)
         #expect(MoneyStyle.large.textStyle == .title2)
         #expect(MoneyStyle.card.textStyle == .title3)
-        #expect(MoneyStyle.row.textStyle == .subheadline)
+        #expect(MoneyStyle.row.textStyle == .body)
         #expect(MoneyStyle.caption.textStyle == .subheadline)
     }
 
     @Test func weightsMatchTheDesign() {
+        #expect(MoneyStyle.amount.weight == .bold)
         #expect(MoneyStyle.hero.weight == .semibold)
         #expect(MoneyStyle.home.weight == .semibold)
         #expect(MoneyStyle.display.weight == .heavy)
@@ -39,10 +42,11 @@ struct MoneyStyleScalingTests {
         #expect(MoneyStyle.caption.weight == .semibold)
     }
 
-    @Test func onlyTheDisplayFigureSetsTracking() {
+    @Test func theLargeFiguresTightenTheirTrackingAndRowsDoNot() {
         #expect(MoneyStyle.display.tracking == -0.5)
-        #expect(MoneyStyle.home.tracking == 0)
-        #expect(MoneyStyle.hero.tracking == 0)
+        #expect(MoneyStyle.home.tracking == -1.4)
+        #expect(MoneyStyle.hero.tracking == -1.4)
+        #expect(MoneyStyle.row.tracking == 0)
     }
 }
 
@@ -63,15 +67,15 @@ struct FTokenTests {
     @Test func radiiMatchF() {
         #expect(MonacoTheme.Radius.card == 26)
         #expect(MonacoTheme.Radius.cardTight == 26)
-        #expect(MonacoTheme.Radius.button == 10)
+        #expect(MonacoTheme.Radius.button == 14)
         #expect(MonacoTheme.Radius.shareCard == 32)
         #expect(MonacoTheme.Radius.small == 14)
-        #expect(MonacoTheme.Radius.compact == 20)
+        #expect(MonacoTheme.Radius.compact == 26)
         #expect(MonacoTheme.Radius.inner == 14)
-        #expect(MonacoTheme.Radius.art == 18)
+        #expect(MonacoTheme.Radius.art == 14)
         #expect(MonacoTheme.Radius.field == 14)
-        #expect(MonacoTheme.Radius.tile == 6)
-        #expect(MonacoTheme.Radius.squircleFraction == 0.225)
+        #expect(MonacoTheme.Radius.tile == 14)
+        #expect(MonacoTheme.Radius.squircleFraction == 0.318)
     }
 
     @Test func innerRadiusIsConcentric() {
@@ -241,10 +245,10 @@ struct FLargeTextLayoutRuleTests {
     }
 
     @Test func theVotePairStacksAtAccessibility1AndSitsSideBySideBefore() {
-        #expect(VoteHoldButton.height == 44)
-        #expect(Self.fitted(Self.yesNo(), at: .large).height == 44)
-        #expect(Self.fitted(Self.yesNo(), at: .accessibility1).height > 44)
-        #expect(Self.fitted(Self.yesNo(), at: .accessibility5).height > 44)
+        #expect(VoteHoldButton.height == 50)
+        #expect(Self.fitted(Self.yesNo(), at: .large).height == 50)
+        #expect(Self.fitted(Self.yesNo(), at: .accessibility1).height > 50)
+        #expect(Self.fitted(Self.yesNo(), at: .accessibility5).height > 50)
     }
 
     @Test func theStatRowGoesFourToTwoByTwoAtXXLargeAndOnePerRowAtAccessibility1() {
@@ -269,12 +273,6 @@ struct FLargeTextLayoutRuleTests {
         #expect(MonacoSheetDetents.scrollsContent(declared: true, dynamicTypeSize: .large))
     }
 
-    @Test func aToastWrapsWithoutALineLimitAtAccessibilitySizes() {
-        #expect(MonacoToastLayout.lineLimit(.large) == 2)
-        #expect(MonacoToastLayout.lineLimit(.accessibility1) == nil)
-        #expect(MonacoToastLayout.lineLimit(.accessibility5) == nil)
-    }
-
     @Test func theAmountChipsFallIntoTwoByTwoAtAccessibility1() {
         let stacked = DynamicTypeSize.accessibility1.isAccessibilitySize
         #expect(AmountText.presetRows(4, stacked: stacked) == [[0, 1], [2, 3]])
@@ -295,7 +293,7 @@ struct FLargeTextLayoutRuleTests {
         #expect(height < 2 * MonacoUnderlineTabsMetrics.minHeight + 16, "\(height)pt at \(size)")
     }
 
-    @Test(arguments: [MonacoSheetDetents.review, .votes, .result, .fitted])
+    @Test(arguments: [MonacoSheetDetents.review, .votes, .fitted])
     func theSheetHelperAddsLargeFromXxxLarge(sheet: MonacoSheetDetents) {
         let screen: CGFloat = 800
         let regular = sheet.detents(fittedHeight: 200, screenHeight: screen, dynamicTypeSize: .xxLarge)

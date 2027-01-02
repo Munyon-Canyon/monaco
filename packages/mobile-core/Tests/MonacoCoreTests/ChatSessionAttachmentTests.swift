@@ -254,11 +254,6 @@ final class ChatSessionAttachmentTests: XCTestCase {
         guard case .transport = try XCTUnwrap(thesisState.notice).error else { return XCTFail("transport") }
     }
 
-    func testTheCopyIsTheSameWordAsForText() {
-        XCTAssertEqual(GroupChatCopy.attachmentNotSent, "Not sent")
-        XCTAssertEqual(GroupChatCopy.attachmentNotSent, GroupChatCopy.notSent)
-    }
-
     func testRowsExposeTheAttachmentAndTheTextPartOnly() {
         let stock = Schemas.CommentAttachment.stock(
             .init(

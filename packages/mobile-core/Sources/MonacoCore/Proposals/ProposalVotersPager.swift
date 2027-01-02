@@ -37,13 +37,9 @@ public struct ProposalVoterTotals: Equatable, Sendable {
 
     public var voted: Int { yes + no }
 
-    public func counts(sidesVisible: Bool) -> [String] {
-        sidesVisible
+    public func counts(split: Bool) -> [String] {
+        split
             ? ["\(yes) yes", "\(no) no", "\(notVoted) not voted"] : ["\(voted) voted", "\(notVoted) not voted"]
-    }
-
-    public func strip(sidesVisible: Bool) -> String {
-        counts(sidesVisible: sidesVisible).joined(separator: " · ")
     }
 }
 

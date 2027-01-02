@@ -6,7 +6,7 @@ import SwiftUI
 final class AppNavigator {
     var selectedTab: MainTab = .home
     var homePath: [AnyAppRoute] = []
-    var feedPath: [AnyAppRoute] = []
+    var homeSide: HomeSide = .portfolio
     var cabalsPath: [AnyAppRoute] = []
     var stocksPath: [AnyAppRoute] = []
     var profilePath: [AnyAppRoute] = []
@@ -16,11 +16,36 @@ final class AppNavigator {
     var ledger: LedgerRoute?
     var signedOutLanding: InviteLandingRoute?
     var tabBadges: [MainTab: Int] = [:]
+    private var pagesHidingTabBar: Set<TabPage> = []
+
+    private struct TabPage: Hashable {
+        let tab: MainTab
+        let route: AnyAppRoute?
+    }
+
+    var showsTabBar: Bool {
+        !pagesHidingTabBar.contains(TabPage(tab: selectedTab, route: path(for: selectedTab).last))
+    }
+
+    var openCabalID: String? {
+        path(for: selectedTab).last?.value(as: CabalRoute.self)?.id
+    }
+
+    func setTabBarHidden(_ isHidden: Bool, on route: AnyAppRoute?, in tab: MainTab) {
+        let page = TabPage(tab: tab, route: route)
+        if isHidden { pagesHidingTabBar.insert(page) } else { pagesHidingTabBar.remove(page) }
+    }
+
+    func openFeed() {
+        homePath = []
+        homeSide = .feed
+        selectedTab = .home
+    }
 
     func reset() {
         selectedTab = .home
         homePath = []
-        feedPath = []
+        homeSide = .portfolio
         cabalsPath = []
         stocksPath = []
         profilePath = []
@@ -33,7 +58,6 @@ final class AppNavigator {
     func path(for tab: MainTab) -> [AnyAppRoute] {
         switch tab {
         case .home: homePath
-        case .feed: feedPath
         case .cabals: cabalsPath
         case .stocks: stocksPath
         case .profile: profilePath
@@ -125,7 +149,8 @@ final class AppNavigator {
 
     func closeCabal(id: String, in tab: MainTab) {
         let path = binding(for: tab)
-        guard let cabal = path.wrappedValue.lastIndex(of: AnyAppRoute(CabalRoute(id: id))) else { return }
+        let routes = Set(CabalTab.allCases.map { AnyAppRoute(CabalRoute(id: id, tab: $0)) })
+        guard let cabal = path.wrappedValue.lastIndex(where: routes.contains) else { return }
         path.wrappedValue.removeSubrange(cabal...)
     }
 
@@ -133,8 +158,6 @@ final class AppNavigator {
         switch tab {
         case .home:
             Binding(get: { self.homePath }, set: { self.homePath = $0 })
-        case .feed:
-            Binding(get: { self.feedPath }, set: { self.feedPath = $0 })
         case .cabals:
             Binding(get: { self.cabalsPath }, set: { self.cabalsPath = $0 })
         case .stocks:

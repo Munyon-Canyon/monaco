@@ -32,17 +32,13 @@ struct MonacoCard<Content: View>: View {
         self.content = content()
     }
 
-    @Environment(\.displayScale) private var displayScale
-
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: style.radius, style: .continuous)
         content
             .environment(\.monacoKeyRowsInset, style == .inset)
             .padding(.vertical, style.verticalPadding)
             .padding(.horizontal, style.horizontalPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(shape.fill(MonacoTheme.surface))
-            .overlay(shape.strokeBorder(MonacoTheme.border, lineWidth: 1 / displayScale))
+            .monacoMaterial(.solid, in: RoundedRectangle(cornerRadius: style.radius, style: .continuous))
     }
 }
 

@@ -1,0 +1,12 @@
+/* Everything outside the phones. */
+html { --device-scale: .8; --ink: #f5f5f5; --muted: #9b9b9b; --line: #2e2e2e; --mark: #ffb340; }
+body { margin: 0; padding: 32px 24px 80px; background: #111; color: var(--ink); font: 400 14px/20px -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.page-head, .notes { max-width: 900px; } .page-head h1 { margin: 0 0 4px; font: 600 22px/28px -apple-system, system-ui; } .page-head p { margin: 0; color: var(--muted); }
+.toolbar { display: flex; gap: 8px; margin: 16px 0 28px; } .toolbar button { font: 500 12px/18px -apple-system, system-ui; color: inherit; background: none; border: 1px solid var(--line); border-radius: 99px; padding: 4px 12px; cursor: pointer; } .toolbar [aria-pressed="true"] { color: var(--mark); border-color: var(--mark); }
+.board { display: flex; flex-wrap: wrap; gap: 44px 32px; align-items: flex-start; } .board > figure { margin: 0; width: calc(402px * var(--device-scale)); }
+.board > h2 { flex-basis: 100%; margin: 8px 0 -20px; font: 600 17px/22px -apple-system, system-ui; }
+.board > figure > figcaption { min-height: 56px; margin-bottom: 14px; color: var(--muted); font: 400 12px/16px -apple-system, system-ui; } figcaption b { display: block; color: var(--ink); font: 600 14px/20px -apple-system, system-ui; }
+.tag { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--line); color: var(--muted); font: 600 10px/14px -apple-system, system-ui; } .tag.new { background: #46320f; color: var(--mark); }
+.notes { margin-top: 48px; } .notes h3 { margin: 24px 0 8px; font: 600 14px/20px -apple-system, system-ui; } .notes li, .notes td { color: var(--muted); } .notes table { border-collapse: collapse; width: 100%; } .notes th, .notes td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); }
+.show-guesses [data-guess] { outline: 1.5px dashed #ff3bd4; }
+.show-guesses [data-guess]::after { content: attr(data-guess); position: absolute; z-index: 99; font: 600 9px/12px system-ui; background: #ff3bd4; color: #000; padding: 1px 4px; border-radius: 3px; }

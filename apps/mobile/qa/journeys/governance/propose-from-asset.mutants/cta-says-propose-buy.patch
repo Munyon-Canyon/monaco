@@ -1,0 +1,17 @@
+journey: governance/propose-from-asset
+expect-fail: S1
+
+The asset screen's CTA reads "Propose buy", the old wording. S1.1 checks it reads "Buy", so it must fail.
+scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
+diff --git a/apps/mobile/Monaco/Features/Assets/AssetDetailActions.swift b/apps/mobile/Monaco/Features/Assets/AssetDetailActions.swift
+--- a/apps/mobile/Monaco/Features/Assets/AssetDetailActions.swift
++++ b/apps/mobile/Monaco/Features/Assets/AssetDetailActions.swift
+@@ -35,7 +35,7 @@
+     static let sellTitle = "Sell"
+ 
+     static func title(tradable: Bool) -> String {
+-        tradable ? "Buy" : "Unavailable"
++        tradable ? "Propose buy" : "Unavailable"
+     }
+ 
+     static func canBuy(tradable: Bool, quotable: Bool) -> Bool { tradable && quotable }

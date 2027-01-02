@@ -20,6 +20,7 @@ public enum LeaderboardCopy {
     public static let stale = "Rankings paused while valuations update."
     public static let emptyTitle = "No eligible rankings"
     public static let emptyMessage = "No public data for this period."
+    public static let followingEmptyMessage = "Their profit shows up here."
     public static let followingEmptyTitle = "Follow people to see how they do."
     public static let findFriends = "Find friends"
     public static let filteredEmptyTitle = "No matching rankings"

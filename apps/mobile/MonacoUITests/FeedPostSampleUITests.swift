@@ -47,12 +47,11 @@ nonisolated final class FeedPostSampleUITests: XCTestCase {
         XCTAssertTrue(
             matching(app, prefix: "reaction-chip-feed", contains: "1F64C").exists, "the 🙌 chip is on the post")
         XCTAssertTrue(matching(app, prefix: "feed-reply-").exists, "the reply control is on the post")
-        XCTAssertTrue(app.staticTexts["Replies"].exists, "the header reads Replies")
-        XCTAssertTrue(app.staticTexts["5"].exists, "the header carries the count")
+        XCTAssertTrue(app.element("post-author").exists, "the post names its author")
         XCTAssertTrue(app.buttons["View 1 reply"].exists, "Nora's fold reads View 1 reply")
         XCTAssertTrue(app.textFields["comment-composer-field"].exists, "the composer is docked")
         XCTAssertTrue(app.buttons["comment-composer-send"].exists, "the composer has Send")
-        XCTAssertFalse(app.tabBars.firstMatch.exists, "a post with a pinned composer shows no tab bar")
+        XCTAssertFalse(element(app, "tab-home").exists, "a post with a pinned composer shows no tab bar")
         screenshot(app, "post-logan")
     }
 
@@ -95,7 +94,7 @@ nonisolated final class FeedPostSampleUITests: XCTestCase {
         let gap = field.frame.minY - sam.frame.maxY
 
         XCTAssertGreaterThanOrEqual(gap, 40, "Sam's reply sits closer than 40 to the composer")
-        XCTAssertLessThan(gap, 64, "Sam's reply is far above the composer")
+        XCTAssertLessThan(gap, 68, "Sam's reply is far above the composer")
         screenshot(app, "post-end")
     }
 

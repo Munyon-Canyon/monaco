@@ -2,11 +2,11 @@ import XCTest
 
 enum StocksAssetDetailJourney {
     static let id = "stocks/asset-detail"
-    static let version = 19
+    static let version = 21
 
     static let alpha = StocksBrowseJourney.alpha
     static let preIpo = StocksBrowseJourney.preIpo
-    static let ranges = ["1H", "1D", "1W", "1M", "3M", "6M", "All"]
+    static let ranges = ["1D", "1W", "1M", "1Y", "All"]
 
     static func recorder() -> JourneyRecorder {
         JourneyRecorder(journey: id, version: version)
@@ -105,8 +105,8 @@ enum StocksAssetDetailJourney {
 
         recorder.step("S1.3", "read the range chips") {
             XCTAssertTrue(
-                waitForRangeChange(app, "today", timeout: 15),
-                "S1.3: the change line reads '\(rangeChange(app))', not '+$… · …% today'")
+                waitForRangeChange(app, "%", timeout: 15),
+                "S1.3: the change line reads '\(rangeChange(app))', not '+$… · …%'")
             for range in ranges {
                 XCTAssertTrue(rangeChip(app, range).waitForExistence(timeout: 5), "S1.3: no '\(range)' range chip")
             }
@@ -131,18 +131,18 @@ enum StocksAssetDetailJourney {
             XCTAssertTrue(waitForSelected(all, timeout: 10), "S1.6: 'All' is not selected")
         }
 
-        recorder.step("S1.7", "read Propose buy") {
+        recorder.step("S1.7", "read Buy") {
             let buy = app.buttons["asset-detail-propose-buy"]
-            XCTAssertTrue(buy.waitForExistence(timeout: 15), "S1.7: no Propose buy")
+            XCTAssertTrue(buy.waitForExistence(timeout: 15), "S1.7: no Buy")
             app.scrollIntoReach(buy)
-            XCTAssertEqual(buy.label, "Propose buy", "S1.7: the CTA reads '\(buy.label)', not 'Propose buy'")
-            XCTAssertTrue(buy.isEnabled, "S1.7: Propose buy is disabled for a tradable asset")
+            XCTAssertEqual(buy.label, "Buy", "S1.7: the CTA reads '\(buy.label)', not 'Buy'")
+            XCTAssertTrue(buy.isEnabled, "S1.7: Buy is disabled for a tradable asset")
             XCTAssertFalse(
                 app.buttons["asset-detail-propose-sell"].exists,
-                "S1.7: Propose sell shows with no cabal holding \(alpha.ticker)")
+                "S1.7: Sell shows with no cabal holding \(alpha.ticker)")
         }
 
-        recorder.step("S1.8", "tap Propose buy") {
+        recorder.step("S1.8", "tap Buy") {
             app.buttons["asset-detail-propose-buy"].tap()
             let question = "Which cabal should buy \(alpha.ticker)?"
             expectPicker(app, asking: question)
@@ -168,8 +168,8 @@ enum StocksAssetDetailJourney {
         }
         XCTAssertTrue(header.waitForExistence(timeout: 10), "S1.9: no stock header on Amount")
         XCTAssertEqual(
-            header.label, "Buy \(alpha.name)",
-            "S1.9: the Amount header reads '\(header.label)', not 'Buy \(alpha.name)'")
+            header.label, "Buy \(alpha.ticker)",
+            "S1.9: the Amount header reads '\(header.label)', not 'Buy \(alpha.ticker)'")
         app.element("amount-keypad-close").tap()
         XCTAssertTrue(
             app.element("asset-detail-root").waitForExistence(timeout: 10),
@@ -186,13 +186,16 @@ enum StocksAssetDetailJourney {
             openAsset(app, alpha, step: "S2.1")
         }
 
-        recorder.step("S2.2", "scroll to Stats") {
-            scrollTo(app, app.element("asset-stats"), named: "asset-stats", step: "S2.2")
+        recorder.step("S2.2", "open About") {
+            app.element("asset-tab-about").tap()
+            XCTAssertTrue(app.element("asset-about").waitForExistence(timeout: 10), "S2.2: no asset-about")
+            XCTAssertTrue(app.staticTexts["The past year"].exists, "S2.2: no year range")
         }
 
         recorder.step("S2.3", "open the Market stats sheet") {
             let info = app.buttons["asset-stats-info-button"]
-            XCTAssertTrue(info.waitForExistence(timeout: 10), "S2.3: no asset-stats-info-button")
+            scrollTo(app, info, named: "asset-stats-info-button", step: "S2.3")
+            app.scrollIntoReach(info)
             info.tap()
             let title = app.staticTexts["market-stats-sheet-title"]
             XCTAssertTrue(title.waitForExistence(timeout: 10), "S2.3: no market-stats-sheet-title")
@@ -211,7 +214,7 @@ enum StocksAssetDetailJourney {
             }
             app.buttons["market-stats-sheet-close"].tap()
             XCTAssertTrue(
-                app.element("asset-stats").waitForExistence(timeout: 5), "S2.3: asset-stats is gone after closing")
+                app.element("asset-about").waitForExistence(timeout: 5), "S2.3: asset-about is gone after closing")
         }
     }
 
@@ -233,6 +236,7 @@ enum StocksAssetDetailJourney {
         }
 
         recorder.step("S5.2", "see In your cabals") {
+            app.element("asset-tab-about").tap()
             scrollTo(app, app.element("asset-in-your-cabals"), named: "asset-in-your-cabals", step: "S5.2")
             let holding = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "identifier BEGINSWITH 'asset-held-'")).firstMatch
@@ -242,19 +246,19 @@ enum StocksAssetDetailJourney {
                 "S5.2: the held row reads '\(holding.label)', not '<n> shares · <p>% of the treasury'")
         }
 
-        recorder.step("S5.3", "tap Propose a sell") {
+        recorder.step("S5.3", "tap Sell") {
             let sell = app.buttons["asset-detail-propose-sell"]
-            XCTAssertTrue(sell.waitForExistence(timeout: 5), "S5.3: no Propose a sell")
+            XCTAssertTrue(sell.waitForExistence(timeout: 5), "S5.3: no Sell")
             app.scrollIntoReach(sell)
             sell.tap()
             XCTAssertTrue(
                 app.element("propose-amount-screen").waitForExistence(timeout: 10),
-                "S5.3: Propose a sell did not open the Amount screen")
+                "S5.3: Sell did not open the Amount screen")
             let header = app.element("propose-amount-operation")
             XCTAssertTrue(header.waitForExistence(timeout: 10), "S5.3: no stock header on Amount")
             XCTAssertEqual(
-                header.label, "Sell \(alpha.name)",
-                "S5.3: the Amount header reads '\(header.label)', not 'Sell \(alpha.name)'")
+                header.label, "Sell \(alpha.ticker)",
+                "S5.3: the Amount header reads '\(header.label)', not 'Sell \(alpha.ticker)'")
         }
     }
 

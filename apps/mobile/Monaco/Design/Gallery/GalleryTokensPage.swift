@@ -82,7 +82,6 @@ enum GalleryTokenCatalog {
                 GalleryToken(name: "pollVoteWash", color: Theme.pollVoteWash),
                 GalleryToken(name: "unreadDot", color: Theme.unreadDot),
                 GalleryToken(name: "thesisBar", color: Theme.thesisBar),
-                GalleryToken(name: "discussionWash", color: Theme.discussionWash),
             ]),
         GalleryTokenGroup(
             title: "Allocation tints",
@@ -128,12 +127,6 @@ struct GalleryColourRole: Identifiable {
         GalleryColourRole(
             name: "switchOn", color: MonacoTheme.switchOn,
             dark: "forest #1E5C3A · 7.9:1 with white"),
-        GalleryColourRole(
-            name: "chipOn", color: MonacoTheme.chipOn,
-            dark: "white · 21.0:1 on canvas"),
-        GalleryColourRole(
-            name: "onChipOn", color: MonacoTheme.onChipOn,
-            dark: "black on chipOn 21.0:1"),
         GalleryColourRole(
             name: "loss", color: MonacoTheme.lossVivid,
             dark: "6.2:1 · 5.0:1 on cell"),

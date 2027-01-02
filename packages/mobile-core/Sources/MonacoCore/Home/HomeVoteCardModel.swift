@@ -50,6 +50,10 @@ public struct HomePendingVote: Identifiable, Equatable, Sendable {
         self.proposerID = proposerID
     }
 
+    public func whereAndWhen(now: Date) -> String {
+        "\(cabalName) \u{00B7} \(ProposalVoteCopy.timeLeft(until: expiresAt, now: now))"
+    }
+
     public static func callerName(proposerID: String, name: String?, viewerID: String?) -> String? {
         if !proposerID.isEmpty, proposerID == viewerID { return "You" }
         return name

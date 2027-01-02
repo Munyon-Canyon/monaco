@@ -34,11 +34,6 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
     }
 
     @MainActor
-    private func scrollAboveComposer(_ element: XCUIElement) {
-        app.scroll(element, above: self.element("comment-composer-field"))
-    }
-
-    @MainActor
     private func openProposal(from card: XCUIElement) {
         card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1)).withOffset(CGVector(dx: 0, dy: -22)).tap()
     }
@@ -62,7 +57,11 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
         capture("02-proposal-vote")
 
         castVote("yes")
-        XCTAssertTrue(labelled(containing: "Voted Yes").waitForExistence(timeout: 5), "no toast after voting")
+        XCTAssertTrue(element("voted-sheet-title").waitForExistence(timeout: 5), "no sheet after voting")
+        XCTAssertEqual(element("voted-sheet-title").label, "You voted yes", "the sheet names the wrong side")
+        capture("02b-voted-sheet")
+        element("voted-sheet-skip").tap()
+        XCTAssertTrue(labelled(containing: "Voted Yes").waitForExistence(timeout: 5), "no toast after the sheet")
         XCTAssertTrue(
             element("proposal-change-vote").waitForExistence(timeout: 5), "the vote section should offer Change")
         XCTAssertFalse(element("proposal-vote-yes").exists, "the Yes button should be gone once voted")
@@ -82,6 +81,7 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
         XCTAssertTrue(element("comment-row-c2").exists, "the folded reply is missing")
         capture("04-detail-thread")
 
+        element("proposal-reply").tap()
         postFromTheComposer("Count me in if we cap it at $25.")
         capture("05-comment-posted")
 
@@ -93,28 +93,25 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testOpen_voteSitsInTheContent_andTheBottomHoldsOnlyTheComposer() throws {
+    func testOpen_voteStaysDockedAtTheBottom_withReplyInTheTopBar() throws {
         launch("open")
-        XCTAssertTrue(element("comment-composer-field").waitForExistence(timeout: 10), "the composer never drew")
-        XCTAssertFalse(app.tabBars.firstMatch.exists, "a proposal with a pinned composer shows no tab bar")
         let yes = element("proposal-vote-yes")
         let no = element("proposal-vote-no")
         XCTAssertTrue(yes.waitForExistence(timeout: 10), "Yes never drew")
         XCTAssertTrue(no.exists, "No never drew")
+        XCTAssertFalse(element("tab-home").exists, "a proposal with a docked vote shows no tab bar")
+        XCTAssertFalse(element("comment-composer-field").exists, "an open proposal has no reply field of its own")
+        XCTAssertTrue(element("proposal-reply").waitForExistence(timeout: 10), "no Reply in the top bar")
         let before = yes.frame.minY
         XCTAssertEqual(yes.frame.width, no.frame.width, accuracy: 1, "Yes and No should share the row equally")
         XCTAssertEqual(yes.frame.minY, no.frame.minY, accuracy: 1, "Yes and No should sit side by side")
         XCTAssertTrue(
             element("proposal-vote-status").label.contains("of 3 voted"), "votes so far and time left are missing")
-        let field = element("comment-composer-field")
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "the composer never drew")
-        XCTAssertLessThan(yes.frame.maxY, field.frame.minY, "the vote should sit above the composer")
-        scrollAboveComposer(yes)
         capture("30-vote-open")
 
         app.swipeUp()
-        XCTAssertLessThan(yes.frame.minY, before, "the vote should scroll with the content, not float")
-        XCTAssertTrue(field.isHittable, "the composer should stay reachable at the bottom")
+        XCTAssertEqual(yes.frame.minY, before, accuracy: 1, "the vote should stay docked while the page scrolls")
+        XCTAssertTrue(yes.isHittable, "the vote should stay reachable at the bottom")
     }
 
     @MainActor
@@ -123,9 +120,7 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
         let yes = element("proposal-vote-yes")
         let no = element("proposal-vote-no")
         XCTAssertTrue(yes.waitForExistence(timeout: 10), "Yes never drew")
-        scrollAboveComposer(no)
-        XCTAssertLessThan(
-            no.frame.maxY, element("comment-composer-field").frame.minY, "No is under the composer")
+        XCTAssertTrue(no.isHittable, "No is off the screen")
         XCTAssertLessThan(yes.frame.maxY, no.frame.minY, "Yes and No should stack at accessibility sizes")
         XCTAssertEqual(yes.frame.width, no.frame.width, accuracy: 1, "stacked buttons should match widths")
         capture("34-vote-largest-text")
@@ -140,10 +135,9 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
         XCTAssertTrue(element("proposal-change-vote").exists, "Change is missing")
         XCTAssertFalse(element("proposal-vote-yes").exists, "the Yes button should be gone once voted")
         XCTAssertFalse(element("proposal-vote-no").exists, "the No button should be gone once voted")
-        scrollAboveComposer(element("proposal-change-vote"))
         capture("31-vote-voted")
+        app.buttons["Close"].firstMatch.tap()
 
-        app.buttons["Close"].tap()
         element("proposal-change-vote").tap()
         castVote("no")
         XCTAssertTrue(labelled(containing: "Changed to No").waitForExistence(timeout: 5), "no toast after changing")
@@ -166,7 +160,7 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
 
     @MainActor
     func testComposer_whitespaceOnly_keepsPostDisabled() throws {
-        launch("open")
+        launch("rejected")
         let field = element("comment-composer-field")
         XCTAssertTrue(field.waitForExistence(timeout: 10), "the composer never drew")
         XCTAssertTrue(element("comment-thread").waitForExistence(timeout: 10), "the thread never drew")
@@ -180,11 +174,11 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testReadOnlyProposal_showsTallyAndTheViewOnlyLineWithoutVoteButtons() throws {
+    func testReadOnlyProposal_showsTurnoutButNoTotalsOrVoteButtons() throws {
         launch("readOnly")
         let readOnly = element("proposal-vote-readonly")
         XCTAssertTrue(readOnly.waitForExistence(timeout: 10), "the read-only vote block never drew")
-        XCTAssertTrue(readOnly.label.contains("1 yes, 0 no"), "the block reads the wrong tally: \(readOnly.label)")
+        XCTAssertFalse(readOnly.label.contains("yes"), "totals show before the close: \(readOnly.label)")
         XCTAssertTrue(readOnly.label.contains("1 of 3 voted"), "the block should say how many voted: \(readOnly.label)")
         XCTAssertFalse(element("proposal-vote-yes").exists, "a read-only proposal must not offer Yes")
         XCTAssertFalse(element("proposal-vote-no").exists, "a read-only proposal must not offer No")
@@ -196,7 +190,6 @@ nonisolated final class ProposalFeedSampleUITests: XCTestCase {
         launch("open")
         let status = element("proposal-vote-status")
         XCTAssertTrue(status.waitForExistence(timeout: 10), "the status line never drew")
-        scrollAboveComposer(status)
         status.tap()
         XCTAssertTrue(element("proposal-voters").waitForExistence(timeout: 5), "the votes sheet never opened")
         let voters = app.descendants(matching: .any).matching(
@@ -267,25 +260,9 @@ extension ProposalFeedSampleUITests {
     private func castVote(_ side: String) {
         let button = element("proposal-vote-\(side)")
         XCTAssertTrue(button.waitForExistence(timeout: 10), "proposal-vote-\(side) never drew")
-        scrollAboveComposer(button)
         button.tap()
         XCTAssertTrue(element("proposal-vote-hint").waitForExistence(timeout: 5), "the pick never showed the hold hint")
         button.press(forDuration: 1.0)
-    }
-}
-
-extension XCUIApplication {
-    private static let composerBarPadding: CGFloat = 24
-
-    @MainActor
-    fileprivate func scroll(_ element: XCUIElement, above composer: XCUIElement, maxDrags: Int = 6) {
-        var drags = 0
-        while element.frame.maxY > composer.frame.minY - Self.composerBarPadding && drags < maxDrags {
-            let from = windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-            let to = windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
-            from.press(forDuration: 0.1, thenDragTo: to)
-            drags += 1
-        }
     }
 }
 
@@ -324,127 +301,53 @@ nonisolated final class ProposeFlowSampleUITests: XCTestCase {
     }
 
     @MainActor
-    private func assertAboveReview(_ field: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        let review = element("propose-amount-review")
-        XCTAssertTrue(field.isHittable, "reason field is covered", file: file, line: line)
-        XCTAssertLessThanOrEqual(
-            field.frame.maxY, review.frame.minY, "reason field runs under Review", file: file, line: line)
-    }
-
-    @MainActor
-    func testBuy_threeSteps_sendsToCabal() throws {
-        launch("chooserPushed")
-        let buy = element("propose-kind-buy")
-        XCTAssertTrue(buy.waitForExistence(timeout: 10), "the chooser never drew")
-        sleep(1)
-        capture("10-chooser")
-        buy.tap()
-
-        let alphabet = element("propose-buy-stock-GOOGLx")
-        XCTAssertTrue(alphabet.waitForExistence(timeout: 5), "the stock list never drew Alphabet")
-        sleep(1)
-        capture("11-pick-stock")
-        alphabet.tap()
-
-        let preset = app.buttons["$50"]
-        XCTAssertTrue(preset.waitForExistence(timeout: 5), "the amount step never drew its presets")
-        XCTAssertEqual(element("amount-entry-field").label, "Amount", "the figure should be named Amount")
-        XCTAssertEqual(element("amount-entry-field").value as? String, "$0", "the empty figure should read $0")
-        sleep(1)
-        capture("12a-amount-empty")
-        preset.tap()
-        sleep(1)
+    private func sendFromAmount(preset: String, thesis: String) {
+        let chip = app.buttons[preset]
+        XCTAssertTrue(chip.waitForExistence(timeout: 5), "the amount step never drew its presets")
+        XCTAssertEqual(element("amount-keypad-amount").value as? String, "$0", "the empty figure should read $0")
+        chip.tap()
+        let next = element("amount-keypad-action")
+        XCTAssertTrue(next.waitForExistence(timeout: 5), "no Next button")
+        XCTAssertTrue(waitUntilEnabled(next), "Next stayed disabled for a valid amount")
         capture("12-amount")
+        next.tap()
 
-        element("amount-entry-field").typeText("00")
-        XCTAssertTrue(
-            app.staticTexts["Amount exceeds the cash balance."].waitForExistence(timeout: 5),
-            "$5,000 should read as more than the pot has")
-        capture("13-amount-over")
-        preset.tap()
-
-        let thesis = element("propose-amount-reason")
-        XCTAssertTrue(thesis.waitForExistence(timeout: 3), "the reason field never drew")
-        thesis.typeText("Earnings Thursday.")
-        sleep(1)
-        assertAboveReview(thesis)
-        capture("13b-amount-reason")
-
-        let review = element("propose-amount-review")
-        XCTAssertTrue(waitUntilEnabled(review), "Review stayed disabled for a valid amount")
-        review.tap()
+        let field = element("propose-review-thesis-field")
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "the why page never drew")
+        field.tap()
+        field.typeText(thesis)
         let send = element("propose-review-send")
-        XCTAssertTrue(send.waitForExistence(timeout: 5), "the review screen never drew")
-        XCTAssertEqual(send.label, "Send to vote", "the send button should say what it does")
-        XCTAssertTrue(app.staticTexts["Earnings Thursday."].exists, "the thesis should repeat on the receipt")
-        sleep(1)
-        capture("14-review")
+        XCTAssertEqual(send.label, "Slide to send to vote")
+        capture("14-why")
         send.tap()
-
-        let sent = app.staticTexts["Proposal sent"]
-        XCTAssertTrue(sent.waitForExistence(timeout: 5), "no outcome after sending")
+        XCTAssertFalse(app.staticTexts["Proposal sent"].waitForExistence(timeout: 2), "a tap sent the proposal")
+        send.slideToSend()
+        XCTAssertTrue(app.staticTexts["Proposal sent"].waitForExistence(timeout: 5), "no outcome after sending")
         capture("15-sent")
     }
 
     @MainActor
-    func testFlow_keepsSheetFullHeightWhenDragged() throws {
-        launch("amount")
-        let addReason = element("propose-amount-reason")
-        XCTAssertTrue(addReason.waitForExistence(timeout: 10), "the amount step never drew")
-        sleep(1)
-
-        let title = element("propose-amount-operation")
-        XCTAssertTrue(title.exists, "the Buy header never drew")
-        XCTAssertTrue(title.label.hasPrefix("Buy "), "the header reads '\(title.label)'")
-        let before = title.frame.minY
-        title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(
-                forDuration: 0.1,
-                thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
-        sleep(1)
-        capture("16-flow-after-drag")
-        XCTAssertTrue(title.exists, "the screen closed")
-        XCTAssertEqual(title.frame.minY, before, accuracy: 2, "the screen dropped from full height")
-        XCTAssertTrue(addReason.isHittable, "the thesis field slid out of reach")
-        XCTAssertTrue(element("propose-amount-review").isHittable, "Review slid out of reach")
+    func testBuy_threeSteps_sendsToCabal() throws {
+        launch("buyList")
+        let alphabet = element("propose-buy-stock-GOOGLx")
+        XCTAssertTrue(alphabet.waitForExistence(timeout: 10), "the stock list never drew Alphabet")
+        for _ in 0..<4 where !alphabet.isHittable { app.swipeUp() }
+        capture("11-pick-stock")
+        alphabet.tap()
+        sendFromAmount(preset: "10%", thesis: "Earnings Thursday.")
     }
 
     @MainActor
-    func testSell_dollarsToShares_reviewShowsEstimate() throws {
-        launch("chooserPushed")
+    func testSell_threeSteps_sendsToCabal() throws {
+        launch("buyList")
         let sell = element("propose-kind-sell")
-        XCTAssertTrue(sell.waitForExistence(timeout: 10), "the chooser never drew a sell row")
+        XCTAssertTrue(sell.waitForExistence(timeout: 10), "no Buy and Sell switch")
         sell.tap()
-
         let alphabet = element("propose-sell-GOOGLx")
         XCTAssertTrue(alphabet.waitForExistence(timeout: 5), "the sell list never drew Alphabet")
-        sleep(1)
         capture("20-sell-pick")
         alphabet.tap()
-
-        let half = app.buttons["50%"]
-        XCTAssertTrue(half.waitForExistence(timeout: 5), "the sell amount step never drew its presets")
-        half.tap()
-        let thesis = element("propose-amount-reason")
-        XCTAssertTrue(thesis.waitForExistence(timeout: 3), "the reason field never drew")
-        thesis.typeText("Take some profit before earnings.")
-        sleep(1)
-        assertAboveReview(thesis)
-        capture("21-sell-amount")
-
-        let review = element("propose-amount-review")
-        XCTAssertTrue(waitUntilEnabled(review), "Review stayed disabled for a valid sell")
-        review.tap()
-        let send = element("propose-review-send")
-        XCTAssertTrue(send.waitForExistence(timeout: 5), "the review screen never drew")
-        XCTAssertTrue(
-            app.staticTexts["Take some profit before earnings."].exists, "the thesis should repeat on the receipt")
-        XCTAssertTrue(app.staticTexts["Raises"].exists, "a sell review should estimate what it raises")
-        sleep(1)
-        capture("22-sell-review")
-        send.tap()
-        let sent = app.staticTexts["Proposal sent"]
-        XCTAssertTrue(sent.waitForExistence(timeout: 5), "no outcome after sending")
+        sendFromAmount(preset: "50%", thesis: "Take some profit before earnings.")
     }
 }
 
@@ -467,34 +370,9 @@ nonisolated final class ProposeFromStockSampleUITests: XCTestCase {
     @MainActor
     func testStockEntry_reachesTheAmountStepWithTheCash() throws {
         launch("amount")
-        XCTAssertTrue(element("amount-entry-field").waitForExistence(timeout: 10), "the amount step never drew")
-        let helper = element("amount-entry-helper")
-        XCTAssertTrue(helper.waitForExistence(timeout: 10), "the cash helper never drew")
-        XCTAssertTrue(
-            helper.label.hasPrefix("The cabal can spend"),
-            "the helper should say what the cabal can spend: \(helper.label)")
-        XCTAssertTrue(element("propose-amount-cash").exists, "the cash row is missing")
-    }
-
-    @MainActor
-    func testStockEntry_potFails_amountStepStillReachesReview() throws {
-        launch("potFailed")
-
-        let amount = element("amount-entry-field")
-        XCTAssertTrue(amount.waitForExistence(timeout: 10), "the amount step did not open when the pot failed")
-        let total = element("propose-amount-cash")
-        XCTAssertTrue(total.waitForExistence(timeout: 10), "the cash row is missing")
-        XCTAssertTrue(total.label.contains("Unavailable"), "the cash row should say Unavailable: \(total.label)")
-        XCTAssertFalse(
-            app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "The cabal can spend")).firstMatch
-                .exists,
-            "no cash figure should be claimed when the read failed")
-
-        let preset = app.buttons["$50"]
-        XCTAssertTrue(preset.waitForExistence(timeout: 5), "the presets never drew")
-        preset.tap()
-        let review = element("propose-amount-review")
-        let enabled = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: review)
-        XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 10), .completed, "Review stayed disabled")
+        let source = element("amount-keypad-source")
+        XCTAssertTrue(source.waitForExistence(timeout: 10), "the amount step never drew")
+        let cash = expectation(for: NSPredicate(format: "label CONTAINS ' has $'"), evaluatedWith: source)
+        XCTAssertEqual(XCTWaiter().wait(for: [cash], timeout: 10), .completed, "no cash: \(source.label)")
     }
 }

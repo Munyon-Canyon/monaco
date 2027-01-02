@@ -1,19 +1,18 @@
 journey: governance/vote
 expect-fail: S1
 
-The vote status line drops "closes in". S1.2 expects "0 of 3 voted" and "closes in" in proposal-vote-status, so it must fail.
+The vote status line drops the time left. S1.2 expects "0 of 3 voted" and " left" in proposal-vote-status, so it must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
 diff --git a/packages/mobile-core/Sources/MonacoCore/Proposals/ProposalVoteCopy.swift b/packages/mobile-core/Sources/MonacoCore/Proposals/ProposalVoteCopy.swift
-index 501019b05..5e440ae84 100644
 --- a/packages/mobile-core/Sources/MonacoCore/Proposals/ProposalVoteCopy.swift
 +++ b/packages/mobile-core/Sources/MonacoCore/Proposals/ProposalVoteCopy.swift
-@@ -105,7 +105,7 @@ public enum ProposalVoteCopy {
-         let close = closesIn(expiresAt, now: now)
-         let separator = " \u{00B7} "
-         return VoteCardLine(
--            full: (facts + [close.long]).joined(separator: separator),
-+            full: facts.joined(separator: separator),
-             short: (facts + [close.short]).joined(separator: separator))
+@@ -68,7 +68,7 @@
      }
  
+     public static func turnoutLine(tally: ProposalTally, expiresAt: Date, now: Date) -> String {
+-        "\(turnout(tally)) \u{00B7} \(timeLeft(until: expiresAt, now: now))"
++        turnout(tally)
+     }
+ 
+     public static func statusLine(tally: ProposalTally, replies: Int, expiresAt: Date, now: Date) -> String {

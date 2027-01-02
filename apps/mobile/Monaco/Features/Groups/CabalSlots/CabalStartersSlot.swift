@@ -6,8 +6,8 @@ enum CabalStartersSlot: CabalSection {
     static let isLive = true
 
     static func body(for _: CabalContext) -> some View {
-        CabalEmptyReader { isEmpty in
-            if isEmpty {
+        CabalSetupReader { setup in
+            if setup?.hasMoney == true {
                 CabalStartersList()
             } else {
                 Color.clear.frame(height: 0)

@@ -1,22 +1,15 @@
 import MonacoCore
 import SwiftUI
 
-enum HomeScreenMetrics {
-    static let scrolledOffset: CGFloat = 1
-}
-
 struct HomeScreen: View {
     static let sections: [any HomeSection.Type] = [
         HomeFigureSlot.self,
-        HomeTotalPartsSlot.self,
-        HomePendingVotesSlot.self,
         HomeChartSlot.self,
         HomeBalanceSlot.self,
         HomeFirstUseSlot.self,
+        HomePendingVotesSlot.self,
+        HomeStocksSlot.self,
         HomeCabalsSlot.self,
-        HomeLeaderboardSlot.self,
-        HomeEveryonePreviewSlot.self,
-        HomeFeedPreviewSlot.self,
     ]
 
     @Environment(AppEnvironment.self) private var environment
@@ -25,7 +18,6 @@ struct HomeScreen: View {
     @State private var portfolio: PortfolioModel?
     @State private var reads = HomeReads()
     @State private var voteNeeds = HomeVoteNeeds()
-    @State private var scrolled = false
     let sections: [any HomeSection.Type]
 
     init(sections: [any HomeSection.Type] = Self.sections) {
@@ -40,28 +32,11 @@ struct HomeScreen: View {
                 NotMigratedView(screen: "Home")
                     .monacoCanvas()
             } else {
-                HomeSectionStack(sections: sections, scrolled: $scrolled)
+                SectionStack(context: (), sections: sections, spacing: MonacoTheme.Space.sm)
                     .environment(portfolio)
                     .environment(\.homeReads, reads)
                     .environment(\.homeVoteNeeds, voteNeeds)
-                    .environment(\.homeCashEmphasis, portfolio?.summary?.isFirstUse == true ? .quiet : .prominent)
             }
-        }
-        .toolbar {
-            ToolbarItem(placement: scrolled ? .principal : .topBarLeading) {
-                MonacoWordmark(.toolbar, isTitle: true)
-                    .fixedSize()
-                    .accessibilityIdentifier("home-wordmark")
-            }
-            .withoutGlass()
-            ToolbarItem(placement: .topBarTrailing) {
-                HomeBellButton()
-            }
-            .withoutGlass()
-            ToolbarItem(placement: .topBarTrailing) {
-                profileButton
-            }
-            .withoutGlass()
         }
         .task {
             let portfolio = preparedPortfolio()
@@ -100,51 +75,5 @@ struct HomeScreen: View {
         let created = PortfolioModel(api: environment.api, hints: environment.hints)
         portfolio = created
         return created
-    }
-
-    private var profileButton: some View {
-        let profile = environment.sessionStore.profile
-        return Button {
-            environment.navigator.selectedTab = .profile
-        } label: {
-            MonacoAvatar(
-                photoURL: profile?.photoURL?.absoluteString,
-                displayName: profile?.displayName ?? "",
-                size: 32,
-                seed: environment.viewer?.userID
-            )
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Profile")
-        .accessibilityIdentifier("home-profile-button")
-    }
-}
-
-private struct HomeSectionStack: View {
-    let sections: [any ScreenSection<Void>.Type]
-    @Binding var scrolled: Bool
-    @Environment(\.insideMonacoSheet) private var insideSheet
-
-    var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                SectionStackLayout(spacing: MonacoTheme.Space.section) {
-                    ForEach(Array(SectionStack<Void>.live(sections).enumerated()), id: \.offset) { _, section in
-                        AnyView(section.body(for: ()))
-                    }
-                }
-            }
-            .contentMargins(.bottom, MonacoTheme.Space.l, for: .scrollContent)
-            .onScrollGeometryChange(for: Bool.self) {
-                $0.contentOffset.y + $0.contentInsets.top > HomeScreenMetrics.scrolledOffset
-            } action: { _, isScrolled in
-                scrolled = isScrolled
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .environment(\.sectionScrollProxy, proxy)
-            .background { if !insideSheet { MonacoCanvasBackground() } }
-        }
     }
 }

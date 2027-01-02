@@ -89,7 +89,7 @@ struct ChatQuietHeader: View {
             .containerRelativeFrame(.vertical) { length, _ in ChatQuietMetrics.sceneHeight(container: length) }
             .accessibilityHidden(true)
             Text(ChatQuietState.title)
-                .font(Font.title3.weight(.semibold))
+                .font(MonacoTheme.Typo.section)
                 .foregroundStyle(MonacoTheme.primaryText)
                 .multilineTextAlignment(.center)
                 .padding(.top, ChatQuietMetrics.titleTop)

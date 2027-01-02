@@ -2,7 +2,7 @@ import XCTest
 
 enum DemoStoryJourney {
     static let id = "demo/story"
-    static let version = 10
+    static let version = 11
 
     static let screenTimeout: TimeInterval = 15
     static let formTimeout: TimeInterval = 10
@@ -19,7 +19,7 @@ enum DemoStoryJourney {
     }
 
     static func tapAction(_ app: XCUIApplication, _ identifier: String, run: String, step: String) {
-        app.openCabal(named: cabal(run: run))
+        app.openCabal(named: cabal(run: run), tab: "portfolio", step: step)
         let action = app.buttons[identifier]
         app.scrollIntoReach(action)
         XCTAssertTrue(action.waitForExistence(timeout: formTimeout), "\(step): no \(identifier) on the cabal screen")
@@ -87,12 +87,16 @@ enum DemoStoryJourney {
 
     static func fundThePot(_ app: XCUIApplication, run: String, recorder: JourneyRecorder) {
         recorder.step("S2.1", "open the cabal") {
-            app.openCabal(named: cabal(run: run))
+            app.openCabal(named: cabal(run: run), tab: "portfolio", step: "S2.1")
         }
 
         recorder.step("S2.2", "open Fund this cabal") {
-            MoneyFundCabalJourney.openFund(app, step: "S2.2")
-            XCTAssertTrue(app.element("amount-keypad-screen").exists, "S2.2: no amount keypad")
+            let fund = app.buttons["cabal-empty-fund"]
+            app.scrollIntoReach(fund)
+            XCTAssertTrue(fund.waitForExistence(timeout: 15), "S2.2: no Fund on the setup list")
+            fund.tap()
+            XCTAssertTrue(
+                app.element("amount-keypad-screen").waitForExistence(timeout: 15), "S2.2: no amount keypad")
         }
 
         recorder.step("S2.3", "fund $1 into the pot") {
@@ -130,10 +134,10 @@ enum DemoStoryJourney {
 
     static func proposeABuy(_ app: XCUIApplication, run: String, recorder: JourneyRecorder) {
         recorder.step("S4.1", "open Propose") {
-            tapAction(app, "cabal-action-propose", run: run, step: "S4.1")
+            tapAction(app, "tab-propose", run: run, step: "S4.1")
             XCTAssertTrue(
                 app.buttons["propose-kind-buy"].waitForExistence(timeout: formTimeout),
-                "S4.1: no Buy stock row in the Propose sheet")
+                "S4.1: no Buy on the Propose screen")
         }
 
         recorder.step("S4.2", "propose $1 with a thesis and send") {
@@ -151,26 +155,23 @@ enum DemoStoryJourney {
             MoneyFundCabalJourney.typeAmount(app, "1")
             app.buttons["amount-keypad-action"].tap()
             XCTAssertTrue(
-                app.element("propose-review-screen").waitForExistence(timeout: formTimeout), "S4.2: no review sheet")
-            app.buttons["propose-review-send"].tap()
+                app.element("propose-review-screen").waitForExistence(timeout: formTimeout), "S4.2: no why page")
+            GovernanceProposeBuyJourney.slide(app, step: "S4.2")
             XCTAssertTrue(
                 app.staticTexts["Proposal sent"].firstMatch.waitForExistence(timeout: formTimeout),
-                "S4.2: the sheet does not say Proposal sent")
+                "S4.2: the page does not say Proposal sent")
             app.buttons["Close"].firstMatch.tap()
             let card = GovernanceProposeBuyJourney.pendingCard(app)
             app.scrollIntoReach(card)
-            XCTAssertTrue(
-                GovernanceVoteJourney.waitForText(card, "2 yes votes needed", timeout: screenTimeout),
-                "S4.2: no proposal card needing 2 yes votes")
+            XCTAssertTrue(card.waitForExistence(timeout: screenTimeout), "S4.2: the cabal shows no open proposal")
         }
     }
 
     static func voteAndBuy(_ app: XCUIApplication, recorder: JourneyRecorder) {
-        recorder.step("S4.3", "vote yes from Home, then answer the permission sheet") {
-            let card = GovernanceProposeBuyJourney.openHomeCard(app, step: "S4.3")
-            GovernanceVoteJourney.openProposal(card)
-            GovernanceVoteJourney.waitForProposalScreen(app, step: "S4.3")
+        recorder.step("S4.3", "vote yes from Home, skip the voted sheet, then answer the permission sheet") {
+            GovernanceProposeBuyJourney.openProposalFromHome(app, step: "S4.3")
             app.pickAndHold("yes")
+            GovernanceVoteJourney.skipVotedSheet(app, title: "You voted yes", step: "S4.3")
             app.waitForToastGone(timeout: 10)
             XCTAssertTrue(
                 app.answerVotePermissionSheet(turnOn: false, timeout: 20),
@@ -180,15 +181,12 @@ enum DemoStoryJourney {
 
     static func secondVoteBuys(_ app: XCUIApplication, recorder: JourneyRecorder) {
         recorder.step("S4.4", "the second yes makes the majority and the cabal buys") {
-            let card = GovernanceProposeBuyJourney.openHomeCard(app, step: "S4.4")
-            GovernanceVoteJourney.openProposal(card)
-            GovernanceVoteJourney.waitForProposalScreen(app, step: "S4.4")
+            GovernanceProposeBuyJourney.openProposalFromHome(app, step: "S4.4")
             app.pickAndHold("yes")
             XCTAssertTrue(
                 waitForToast(app, startingWith: "Voted Yes. Passed 2", timeout: formTimeout),
                 "S4.4: no toast 'Voted Yes. Passed 2–0.' within 10 s")
-            let filled = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'filled at $'")).firstMatch
-            XCTAssertTrue(filled.waitForExistence(timeout: 120), "S4.4: no status line 'filled at $…' within 120 s")
+            GovernanceProposeBuyJourney.expectFilled(app, tally: "2 of 2 voted", timeout: 120, step: "S4.4")
         }
     }
 
@@ -215,13 +213,14 @@ enum DemoStoryJourney {
     static func cashOut(_ app: XCUIApplication, run: String, recorder: JourneyRecorder) {
         recorder.step("S7.1", "open Cash out") {
             tapAction(app, "cabal-treasury-cash-out", run: run, step: "S7.1")
-            waitForTitle(app, "Cash out", step: "S7.1", blockedBy: "#6576")
+            XCTAssertTrue(
+                app.element("amount-keypad-screen").waitForExistence(timeout: screenTimeout), "S7.1: no Cash out")
             XCTAssertTrue(button(app, "25%").exists, "S7.1: no 25% (known failure, #6576)")
         }
 
         recorder.step("S7.2", "cash out 25%") {
             button(app, "25%").tap()
-            app.buttons["cash-out-submit"].tap()
+            app.buttons["amount-keypad-action"].tap()
             XCTAssertTrue(
                 waitForToast(app, startingWith: "Cashing out", timeout: screenTimeout),
                 "S7.2: no Cashing out toast within 15 s (known failure, #657)"
@@ -230,21 +229,14 @@ enum DemoStoryJourney {
     }
 
     static func seeWhosUp(_ app: XCUIApplication, friend: String, recorder: JourneyRecorder) {
-        recorder.step("S8.1", "Home's leaderboard row opens Leaderboard C") {
+        recorder.step("S8.1", "the Cabals tab opens the Leaderboard") {
             RankingLeaderboardsJourney.openPage(app, step: "S8.1")
         }
 
-        recorder.step("S8.2", "the friend is not ranked yet") {
-            let section = app.element("leaderboard-section-unranked")
-            app.scrollIntoReach(section)
-            XCTAssertTrue(section.waitForExistence(timeout: screenTimeout), "S8.2: no \"Not ranked yet\" section")
-            let row = app.descendants(matching: .any).matching(
-                NSPredicate(format: "identifier BEGINSWITH 'leaderboard-row-' AND label CONTAINS %@", friend)
-            ).firstMatch
-            app.scrollIntoReach(row)
-            XCTAssertTrue(row.waitForExistence(timeout: screenTimeout), "S8.2: no unranked row names \(friend)")
-            XCTAssertTrue(
-                row.label.contains("4 more to rank"), "S8.2: the row reads '\(row.label)', not '4 more to rank'")
+        recorder.step("S8.2", "People shows dollars and percent") {
+            let chip = RankingLeaderboardsJourney.chip(app, "People")
+            chip.tap()
+            RankingLeaderboardsJourney.showsResults(app, step: "S8.2")
         }
     }
 }

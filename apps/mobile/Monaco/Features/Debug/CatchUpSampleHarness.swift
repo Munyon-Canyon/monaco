@@ -5,7 +5,7 @@ import MonacoCore
 import SwiftUI
 
 enum CatchUpSampleScenario: String {
-    case six, loading, error, caughtUp, firstUse, deck, deckScrolled, deckPostReply
+    case six, offline, loading, error, caughtUp, firstUse, deck, deckScrolled, deckPostReply
 
     static let launchArgument = "-MonacoCatchUpSample"
     static let legacyArgument = "-activityFeedHarness"
@@ -25,13 +25,13 @@ enum CatchUpSampleScenario: String {
         case .deck: CatchUpDeckStart(key: "comment:00000000-0000-7000-8000-00000000d001")
         case .deckScrolled: CatchUpDeckStart(key: "comment:00000000-0000-7000-8000-00000000d001", scrolledToEnd: true)
         case .deckPostReply: CatchUpDeckStart(key: "comment:00000000-0000-7000-8000-00000000d003")
-        case .six, .loading, .error, .caughtUp, .firstUse: nil
+        case .six, .offline, .loading, .error, .caughtUp, .firstUse: nil
         }
     }
 
     var state: LoadState<CatchUpScreen> {
         switch self {
-        case .six: .loaded(CatchUpScreen(.six))
+        case .six, .offline: .loaded(CatchUpScreen(.six))
         case .caughtUp: .loaded(CatchUpScreen(.caughtUp))
         case .firstUse: .loaded(CatchUpScreen(.firstUse))
         case .deck, .deckScrolled: .loaded(CatchUpScreen(.deck))
@@ -48,7 +48,8 @@ nonisolated struct CatchUpSampleRoute: AppRoute {
     @MainActor func destination() -> some View {
         let now = Components.Schemas.CatchUp.sampleNow
         return CatchUpView(
-            model: .preview(state: scenario.state, now: now), now: { now }, opensDeckAt: scenario.deckStart)
+            model: .preview(state: scenario.state, now: now, loadedAt: now.addingTimeInterval(-20 * 60)),
+            now: { now }, opensDeckAt: scenario.deckStart, isOffline: scenario == .offline)
     }
 }
 

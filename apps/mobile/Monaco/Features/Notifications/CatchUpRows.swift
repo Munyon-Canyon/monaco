@@ -23,19 +23,26 @@ struct CatchUpSection: View {
     let items: [Components.Schemas.CatchUpItem]
     let now: Date
     let actions: CatchUpRowActions?
+    var openDeck: (() -> Void)?
 
     var body: some View {
         if !items.isEmpty {
-            MonacoSectionHeader(title, count: items.count)
-                .secondaryCount()
+            header
                 .padding(.horizontal, MonacoTheme.Space.gutter)
                 .accessibilityIdentifier("catch-up-section-\(identifier)")
                 .catchUpListRow()
             ForEach(items, id: \.key) { item in
-                CatchUpRow(item: item, now: now, actions: actions, showsRule: item.key != items.last?.key)
-                    .catchUpListRow()
+                CatchUpRow(item: item, now: now, actions: actions).catchUpListRow()
             }
         }
+    }
+
+    private var header: some View {
+        MonacoSectionHeader(
+            title, trailing: openDeck.map { _ in CatchUpCopy.oneByOne }, actionIdentifier: "catch-up-one-by-one",
+            action: openDeck
+        )
+        .linkAction()
     }
 }
 
@@ -43,40 +50,30 @@ struct CatchUpRow: View {
     let item: Components.Schemas.CatchUpItem
     let now: Date
     let actions: CatchUpRowActions?
-    var showsRule = false
+
+    private static let pictureSize: CGFloat = 40
 
     @Environment(\.calendar) private var calendar
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private static let ruleInset = MonacoTheme.Space.gutter + RankedRowMetrics.avatarSize + MonacoTheme.Space.sm
 
     var body: some View {
         if let actions {
             active(actions)
         } else {
-            HStack(alignment: .top, spacing: MonacoTheme.Space.sm) {
-                content(subtitle: CatchUpCopy.clearedSubtitle(item, now: now))
-                Text(CatchUpCopy.relativeTime(item.at, now: now, calendar: calendar))
-                    .font(MonacoTheme.Typo.caption)
-                    .foregroundStyle(MonacoTheme.muted)
+            rowLayout {
+                content
+                picture
             }
-            .padding(.horizontal, MonacoTheme.Space.gutter)
-            .padding(.vertical, RankedRowMetrics.verticalPadding)
-            .frame(minHeight: MonacoRowLayout.minHeight)
-            .overlay(alignment: .bottom) { rule }
+            .modifier(CatchUpRowFrame())
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("catch-up-row-\(item.key)")
         }
     }
 
-    @ViewBuilder private var rule: some View {
-        if showsRule { MonacoRule().padding(.leading, Self.ruleInset) }
-    }
-
     private var rowLayout: AnyLayout {
         dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: MonacoTheme.Space.sm))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: MonacoTheme.Space.sm))
+            : AnyLayout(HStackLayout(spacing: MonacoTheme.Space.sm))
     }
 
     private func active(_ actions: CatchUpRowActions) -> some View {
@@ -84,8 +81,8 @@ struct CatchUpRow: View {
             Button {
                 actions.open(item)
             } label: {
-                content(subtitle: CatchUpCopy.subtitle(item, now: now))
-                    .frame(minHeight: MonacoButtonMetrics.hitTarget, alignment: .top)
+                content
+                    .frame(minHeight: MonacoButtonMetrics.hitTarget)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -93,10 +90,7 @@ struct CatchUpRow: View {
             .accessibilityIdentifier("catch-up-row-\(item.key)")
             trailing(actions)
         }
-        .padding(.horizontal, MonacoTheme.Space.gutter)
-        .padding(.vertical, RankedRowMetrics.verticalPadding)
-        .frame(minHeight: MonacoRowLayout.minHeight)
-        .overlay(alignment: .bottom) { rule }
+        .modifier(CatchUpRowFrame())
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             Button {
                 actions.clear(item)
@@ -108,62 +102,53 @@ struct CatchUpRow: View {
         .accessibilityAction(named: CatchUpCopy.clearAction) { actions.clear(item) }
     }
 
-    private func content(subtitle: String) -> some View {
-        HStack(alignment: .top, spacing: MonacoTheme.Space.sm) {
-            leading
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
-                Text(CatchUpCopy.rowTitle(item))
-                    .font(MonacoTheme.Typo.subheadStrong)
-                    .foregroundStyle(MonacoTheme.ink)
-                Text(subtitle)
-                    .font(MonacoTheme.Typo.caption)
-                    .foregroundStyle(MonacoTheme.muted)
-                if actions != nil { detail }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+    private var content: some View {
+        HStack(spacing: MonacoTheme.Space.sm) {
+            face.accessibilityHidden(true)
+            sentence
+                .monacoPrivate()
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    @ViewBuilder private var detail: some View {
-        if let quote = CatchUpCopy.quote(item) {
-            HStack(spacing: MonacoTheme.Space.s) {
-                Image(monaco: .replyArrow)
-                    .foregroundStyle(MonacoTheme.secondaryText)
-                    .accessibilityHidden(true)
-                (Text(quote.author).font(MonacoTheme.Typo.subheadStrong).foregroundStyle(MonacoTheme.primaryText)
-                    + Text(" ")
-                    + Text(quote.text).font(MonacoTheme.Typo.subhead)
-                    .foregroundStyle(MonacoTheme.secondaryText))
-                    .lineLimit(1)
-                    .monacoPrivate()
-            }
-            .font(MonacoTheme.Typo.caption)
-            .padding(.leading, MonacoTheme.Space.s)
-            .overlay(alignment: .leading) {
-                Rectangle().fill(MonacoTheme.hairline).frame(width: 2)
-            }
-        } else if item.kind == .waitingVote, let proposal = item.proposal {
-            CabalLiveCount(yes: proposal.yes, no: proposal.no)
-        }
-    }
-
-    private var leading: some View {
-        ZStack(alignment: .bottomTrailing) {
-            face
-            if let cabal = CatchUpCopy.badge(item) {
-                CabalMark(groupId: cabal.id, name: cabal.name, size: .inline, pictureUrl: cabal.pictureUrl)
-                    .offset(x: MonacoTheme.Space.xs, y: MonacoTheme.Space.xs)
-            }
-        }
-        .accessibilityHidden(true)
+    private var sentence: some View {
+        let words = CatchUpSentence(item)
+        let time = CatchUpCopy.rowTime(item.at, now: now, calendar: calendar)
+        return
+            (Text(words.name).fontWeight(.semibold) + Text(" \(words.rest) ")
+            + Text(time).foregroundStyle(MonacoTheme.secondaryText))
+            .font(MonacoTheme.Typo.body)
+            .foregroundStyle(MonacoTheme.primaryText)
+            .multilineTextAlignment(.leading)
     }
 
     @ViewBuilder private var face: some View {
-        switch CatchUpCopy.leading(item) {
-        case .person(let id, let name, let photoURL):
-            MonacoAvatar(photoURL: photoURL, displayName: name, size: RankedRowMetrics.avatarSize, seed: id)
-        case .asset(let symbol, let logoURL, let seed):
-            MonacoAvatar(photoURL: logoURL, displayName: symbol, size: RankedRowMetrics.avatarSize, seed: seed)
+        switch item.kind {
+        case .result:
+            CabalMark(
+                groupId: item.cabal?.id ?? "", name: item.cabal?.name ?? "", size: MonacoRowLayout.baseMarkSize,
+                pictureUrl: item.cabal?.pictureUrl)
+        case .waitingVote:
+            avatar(item.proposal?.proposer)
+        case .reply, .mention, .invite:
+            avatar(item.actor)
+        }
+    }
+
+    private func avatar(_ person: Components.Schemas.CatchUpPerson?) -> some View {
+        MonacoAvatar(
+            photoURL: person?.photoUrl, displayName: person?.name ?? "", size: MonacoRowLayout.baseMarkSize,
+            seed: person?.id ?? "")
+    }
+
+    @ViewBuilder private var picture: some View {
+        if item.kind == .result, let proposal = item.proposal, !proposal.symbol.isEmpty {
+            StockMark(
+                symbol: CatchUpCopy.symbol(proposal), size: Self.pictureSize,
+                logoURL: proposal.assetLogoUrl.flatMap(URL.init(string:))
+            )
+            .accessibilityHidden(true)
         }
     }
 
@@ -171,24 +156,22 @@ struct CatchUpRow: View {
         switch item.kind {
         case .waitingVote:
             Button("Vote") { actions.vote(item) }
-                .buttonStyle(.monacoCompact)
-                .frame(minWidth: 44, minHeight: 44)
+                .buttonStyle(.monacoCompactProminent)
                 .accessibilityIdentifier("catch-up-vote-\(item.key)")
         case .invite:
             Button("Join") { actions.join(item) }
                 .buttonStyle(.monacoCompact)
-                .frame(minWidth: 44, minHeight: 44)
                 .accessibilityIdentifier("catch-up-join-\(item.key)")
         case .reply, .mention, .result:
-            VStack(alignment: .trailing, spacing: MonacoTheme.Space.xs) {
-                Text(CatchUpCopy.relativeTime(item.at, now: now, calendar: calendar))
-                    .font(MonacoTheme.Typo.caption)
-                    .foregroundStyle(MonacoTheme.muted)
-                Circle()
-                    .fill(item.unread ? MonacoTheme.unreadDot : Color.clear)
-                    .frame(width: MonacoTheme.Space.s, height: MonacoTheme.Space.s)
-            }
-            .accessibilityHidden(true)
+            picture
         }
+    }
+}
+
+private struct CatchUpRowFrame: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, MonacoTheme.Space.gutter)
+            .padding(.vertical, RankedRowMetrics.verticalPadding)
     }
 }

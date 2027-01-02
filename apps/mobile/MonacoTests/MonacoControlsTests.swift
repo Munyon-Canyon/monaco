@@ -41,18 +41,14 @@ struct MonacoControlsTests {
         return (rows, width, rowCount)
     }
 
-    @Test func theSelectedBarIsAsWideAsItsLabelAndThereIsOneHairline() throws {
+    @Test func theSelectedBarKeepsItsFixedWidthAndThereIsOneHairline() throws {
         let tabs = MonacoUnderlineTabs(["Rules"], selection: .constant("Rules")) { $0 }
         let drawn = try #require(Self.ink(tabs))
         let barRow = drawn.alpha[drawn.height - 2]
         let barWidth = barRow.filter { $0 > 0 }.count
-        let labelWidth = UIHostingController(
-            rootView: Text("Rules").font(MonacoTheme.Typo.section).fixedSize()
-        )
-        .sizeThatFits(in: CGSize(width: 1000, height: 100)).width
         #expect(
-            abs(CGFloat(barWidth) - labelWidth) <= 2,
-            "bar \(barWidth)pt, label \(labelWidth)pt, \(drawn.width)x\(drawn.height)")
+            abs(CGFloat(barWidth) - MonacoUnderlineTabsMetrics.barSize.width) <= 2,
+            "bar \(barWidth)pt, \(drawn.width)x\(drawn.height)")
         let fullRows = drawn.alpha.filter { row in row.allSatisfy { $0 > 0 } }
         #expect(fullRows.count == 1, "\(fullRows.count) full-width rows")
     }
@@ -111,16 +107,9 @@ struct MonacoControlsTests {
         #expect(!MonacoChipBar<String>.fits(5, maxVisible: 4))
     }
 
-    @Test func theOnChipIsWhiteWithABlackLabel() {
-        let on = MonacoChipLabel.colors(isSelected: true, isEnabled: true)
-        #expect(on.fill == MonacoTheme.chipOn)
-        #expect(on.label == MonacoTheme.onChipOn)
-        let off = MonacoChipLabel.colors(isSelected: false, isEnabled: true)
-        #expect(off.fill == MonacoTheme.surfaceSunken)
-        #expect(off.label == MonacoTheme.primaryText)
-        let disabled = MonacoChipLabel.colors(isSelected: true, isEnabled: false)
-        #expect(disabled.fill == MonacoTheme.surfaceSunken)
-        #expect(disabled.label == MonacoTheme.disabledLabel)
+    @Test func aDisabledChipLooksDisabledWhenSelected() {
+        #expect(MonacoChipLabel.labelColor(isSelected: true, isEnabled: true) == MonacoTheme.primaryText)
+        #expect(MonacoChipLabel.labelColor(isSelected: true, isEnabled: false) == MonacoTheme.disabledLabel)
     }
 
     @Test func theInfoSheetClosesWithTheXAndHasNoOkButton() {

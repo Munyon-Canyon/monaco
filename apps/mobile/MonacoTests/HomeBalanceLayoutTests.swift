@@ -22,10 +22,10 @@ struct HomeBalanceLayoutTests {
     ]
 
     @Test(.timeLimit(.minutes(1)), arguments: Phone.allCases)
-    func theTwoButtonsShareOneLineAtEqualWidth(phone: Phone) async throws {
+    func homeDepositAndWithdrawShareOneLineAtEqualWidth(phone: Phone) async throws {
         try ProposeAmountKeypadTests.setAutomation(enabled: true)
         defer { try? ProposeAmountKeypadTests.setAutomation(enabled: false) }
-        let window = try Self.window(HomeBalanceSummary(display: .amount(1_990_000)), size: phone.size)
+        let window = try Self.window(HomeMoneyActions(display: .amount(1_990_000)), size: phone.size)
         defer { TestWindow.close(window) }
 
         let (add, withdraw) = try await Self.buttons(in: window)
@@ -54,26 +54,6 @@ struct HomeBalanceLayoutTests {
             #expect(
                 frame.maxX <= phone.size.width - MonacoTheme.Space.gutter, "\(figure.text) ends at \(frame.maxX)")
         }
-    }
-
-    @Test(.timeLimit(.minutes(1)), arguments: Phone.allCases)
-    func theCashRowKeepsDepositAtTheTrailingGutterWithAFullHitTarget(phone: Phone) async throws {
-        try ProposeAmountKeypadTests.setAutomation(enabled: true)
-        defer { try? ProposeAmountKeypadTests.setAutomation(enabled: false) }
-        let strip = HomeCashRow(display: .amount(500_000_000))
-        let window = try Self.window(strip, size: phone.size)
-        defer { TestWindow.close(window) }
-
-        let deposit = try await Self.element("home-add-money-link", in: window).accessibilityFrame
-        let cashElement = try await Self.element("platform-balance-value", in: window)
-        let cash = cashElement.accessibilityFrame
-        #expect(cashElement.accessibilityValue == "$500.00")
-        #expect(deposit.height >= 44 - 0.001, "Deposit is \(deposit.height)pt tall")
-        #expect(deposit.width >= 82, "Deposit is \(deposit.width)pt wide")
-        #expect(
-            abs(deposit.maxX - (phone.size.width - MonacoTheme.Space.gutter - MonacoTheme.Space.m)) < 0.5,
-            "Deposit ends at \(deposit.maxX), not on the card's trailing padding")
-        #expect(cash.maxX <= deposit.minX, "Cash \(cash.maxX) runs under Deposit \(deposit.minX)")
     }
 
     private static func buttons(in window: UIWindow) async throws -> (add: CGRect, withdraw: CGRect) {

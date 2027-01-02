@@ -20,6 +20,8 @@ nonisolated final class FAppearanceAuditUITests: XCTestCase {
             ["-MonacoGroupDetailSample", "fTreasuryScrolled", "-MonacoSampleScroll", "1"]
         ),
         ("f__03-cabals-tab", ["-MonacoCabalsTabSample", "-MonacoCabalsTabSampleScenario", "fReady"]),
+        ("leaderboard-people", ["-MonacoLeaderboardSample", "people"]),
+        ("leaderboard-cabals", ["-MonacoLeaderboardSample", "cabals"]),
         ("f__03-cabals-tab-menu", ["-MonacoCabalsTabSample", "-MonacoCabalsTabSampleScenario", "fMenu"]),
         ("f__04-composer-menu", ["-composerHarness", "menu"]),
         ("f__04-gif-reply", ["-gifHarness", "bubble"]),
@@ -37,9 +39,6 @@ nonisolated final class FAppearanceAuditUITests: XCTestCase {
         ("f__04-vote-holding", ["-MonacoProposalSample", "voteHolding"]),
         ("f__04-vote-idle", ["-MonacoProposalSample", "voteOrdinary"]),
         ("f__04-vote-picked", ["-MonacoProposalSample", "votePicked"]),
-        ("f__04b-hold-1-pick", ["-MonacoHomeSample", "fVotePick"]),
-        ("f__04b-hold-2-holding", ["-MonacoHomeSample", "fVoteHolding"]),
-        ("f__04b-hold-3-committed", ["-MonacoHomeSample", "fVoteCommitted"]),
         ("f__05-comment-actions", ["-commentThreadHarness", "actions"]),
         ("f__05-emoji-picker", ["-reactionsHarness", "picker"]),
         ("f__05-feed-A", ["-feedHarness", "items"]),
@@ -82,19 +81,10 @@ nonisolated final class FAppearanceAuditUITests: XCTestCase {
         ("f__11-share-sticker-on", ["-MonacoShareSample", "stickerOn"]),
         ("f__12-info-sheet", ["-MonacoParitySample", "info-sheet"]),
         ("f__12-toast", ["-MonacoParitySample", "toast-settled"]),
-        ("f__13-leaderboard-C", ["-MonacoLeaderboardSample", "friendsMonth"]),
-        ("f__13-leaderboard-C-cabals", ["-MonacoLeaderboardSample", "cabalsMonth"]),
-        ("f__13-leaderboard-C-people", ["-MonacoLeaderboardSample", "peopleMonth"]),
-        ("f__13-leaderboard-C-scrolled", ["-MonacoLeaderboardSample", "friendsMonth", "-MonacoSampleScroll", "1"]),
-        (
-            "f__13-leaderboard-C-unranked",
-            ["-MonacoLeaderboardSample", "peopleWeekUnranked", "-MonacoSampleScroll", "1"]
-        ),
         ("f__14-hold-sheet", ["-MonacoProposalSample", "holdYes"]),
         ("f__14-ledger-story", ["-MonacoLedgerSample", "story"]),
         ("f__14-wrap-sheet", ["-MonacoLedgerSample", "week42"]),
         ("f__15-first-fund", ["-MonacoMoneyFlowSample", "firstFund"]),
-        ("f__15-leaderboard-moment", ["-MonacoLeaderboardSample", "leadChange"]),
         ("f__15-passed", ["-MonacoProposalSample", "nvdaPassedMoment"]),
         ("f__16-catch-up", ["-MonacoCatchUpSample", "six"]),
         ("f__16-catch-up-empty", ["-MonacoCatchUpSample", "caughtUp"]),
@@ -105,12 +95,31 @@ nonisolated final class FAppearanceAuditUITests: XCTestCase {
         ("f__19-permission-sheet", ["-MonacoProposalSample", "permissionSheet"]),
     ]
 
-    private static let realExceptions: [(screen: String, label: String, reason: String)] = [
-        (
-            screen: "f__14-hold-sheet", label: "Read the thesis",
-            reason: "the audit cannot sample the sheet background; tint on sheetSurface is 6.19:1 in dark"
-        )
-    ]
+    private static let realExceptions: [(screen: String, label: String, reason: String)] =
+        [
+            (
+                screen: "f__14-hold-sheet", label: "Read the thesis",
+                reason: "the audit cannot sample the sheet background; tint on sheetSurface is 6.19:1 in dark"
+            )
+        ]
+        + ["Portfolio", "Chat", "About"].map {
+            (
+                screen: "f__03-cabal-members-scrolled", label: $0,
+                reason: "the audit cannot sample the pinned tab bar; its tabs measure 9.33:1 and 19.3:1"
+            )
+        }
+        + ["Portfolio", "Posts"].map {
+            (
+                screen: "f__10-profile-own-scrolled", label: $0,
+                reason: "these tabs have scrolled under the top bar, which blurs them"
+            )
+        }
+        + ["Deliver quietly", "Not now"].map {
+            (
+                screen: "f__19-permission-sheet", label: $0,
+                reason: "the audit cannot sample the sheet glass; the text measures 14.9:1"
+            )
+        }
 
     private static func isTokenText(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
         issue.auditType == .contrast && issue.element?.elementType == .staticText
@@ -122,7 +131,7 @@ nonisolated final class FAppearanceAuditUITests: XCTestCase {
 
     @MainActor
     private func audit(prefix: String) async throws {
-        let entries = Self.screens.filter { $0.name.hasPrefix("f__\(prefix)-") }
+        let entries = Self.screens.filter { $0.name.hasPrefix("\(prefix)-") }
         XCTAssertFalse(entries.isEmpty, "no screens listed for \(prefix)")
         for (name, arguments) in entries {
             let app = XCUIApplication()
@@ -148,27 +157,26 @@ nonisolated final class FAppearanceAuditUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheListHoldsAllNinetyFiveScreens() {
-        XCTAssertEqual(Self.screens.count, 95)
-        XCTAssertEqual(Set(Self.screens.map(\.name)).count, 95)
+    func testTheListHoldsAllEightyEightScreens() {
+        XCTAssertEqual(Self.screens.count, 88)
+        XCTAssertEqual(Set(Self.screens.map(\.name)).count, 88)
     }
 
-    @MainActor func test02Frames() async throws { try await audit(prefix: "02") }
-    @MainActor func test03Frames() async throws { try await audit(prefix: "03") }
-    @MainActor func test04Frames() async throws { try await audit(prefix: "04") }
-    @MainActor func test04bFrames() async throws { try await audit(prefix: "04b") }
-    @MainActor func test05Frames() async throws { try await audit(prefix: "05") }
-    @MainActor func test06Frames() async throws { try await audit(prefix: "06") }
-    @MainActor func test07Frames() async throws { try await audit(prefix: "07") }
-    @MainActor func test08Frames() async throws { try await audit(prefix: "08") }
-    @MainActor func test09Frames() async throws { try await audit(prefix: "09") }
-    @MainActor func test10Frames() async throws { try await audit(prefix: "10") }
-    @MainActor func test11Frames() async throws { try await audit(prefix: "11") }
-    @MainActor func test12Frames() async throws { try await audit(prefix: "12") }
-    @MainActor func test13Frames() async throws { try await audit(prefix: "13") }
-    @MainActor func test14Frames() async throws { try await audit(prefix: "14") }
-    @MainActor func test15Frames() async throws { try await audit(prefix: "15") }
-    @MainActor func test16Frames() async throws { try await audit(prefix: "16") }
-    @MainActor func test18Frames() async throws { try await audit(prefix: "18") }
-    @MainActor func test19Frames() async throws { try await audit(prefix: "19") }
+    @MainActor func test02Frames() async throws { try await audit(prefix: "f__02") }
+    @MainActor func test03Frames() async throws { try await audit(prefix: "f__03") }
+    @MainActor func test04Frames() async throws { try await audit(prefix: "f__04") }
+    @MainActor func test05Frames() async throws { try await audit(prefix: "f__05") }
+    @MainActor func test06Frames() async throws { try await audit(prefix: "f__06") }
+    @MainActor func test07Frames() async throws { try await audit(prefix: "f__07") }
+    @MainActor func test08Frames() async throws { try await audit(prefix: "f__08") }
+    @MainActor func test09Frames() async throws { try await audit(prefix: "f__09") }
+    @MainActor func test10Frames() async throws { try await audit(prefix: "f__10") }
+    @MainActor func test11Frames() async throws { try await audit(prefix: "f__11") }
+    @MainActor func test12Frames() async throws { try await audit(prefix: "f__12") }
+    @MainActor func testLeaderboardFrames() async throws { try await audit(prefix: "leaderboard") }
+    @MainActor func test14Frames() async throws { try await audit(prefix: "f__14") }
+    @MainActor func test15Frames() async throws { try await audit(prefix: "f__15") }
+    @MainActor func test16Frames() async throws { try await audit(prefix: "f__16") }
+    @MainActor func test18Frames() async throws { try await audit(prefix: "f__18") }
+    @MainActor func test19Frames() async throws { try await audit(prefix: "f__19") }
 }

@@ -1,8 +1,15 @@
 import SwiftUI
 
-enum PillMetrics {
-    static let horizontal: CGFloat = 6
-    static let vertical: CGFloat = 4
+extension View {
+    fileprivate func outlineLabel(_ stroke: Color) -> some View {
+        labelFrame().overlay { Capsule.monacoPill.strokeBorder(stroke, lineWidth: 1) }
+    }
+
+    fileprivate func labelFrame() -> some View {
+        padding(.vertical, MonacoTheme.Space.xs)
+            .padding(.horizontal, MonacoTheme.Space.sm)
+            .frame(minHeight: MonacoTheme.Size.label)
+    }
 }
 
 struct StatusBadge: View {
@@ -14,14 +21,12 @@ struct StatusBadge: View {
         case attention
         case discussion
 
-        var fill: Color {
+        var stroke: Color? {
             switch self {
-            case .positive: return MonacoTheme.brandSoft
-            case .negative: return MonacoTheme.sellWash
-            case .warn: return MonacoTheme.warningWash
-            case .neutral: return MonacoTheme.surfaceSunken
-            case .attention: return MonacoTheme.voteNeededFill
-            case .discussion: return MonacoTheme.discussionWash
+            case .positive: return MonacoTheme.profitOutline
+            case .negative: return MonacoTheme.lossOutline
+            case .warn, .neutral, .discussion: return MonacoTheme.outline
+            case .attention: return nil
             }
         }
 
@@ -46,14 +51,18 @@ struct StatusBadge: View {
     }
 
     var body: some View {
+        if let stroke = tone.stroke {
+            label.outlineLabel(stroke)
+        } else {
+            label.labelFrame().monacoMaterial(.count, in: .monacoPill)
+        }
+    }
+
+    private var label: some View {
         Text(text)
             .font(MonacoTheme.Typo.captionStrong)
             .foregroundStyle(tone.label)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.vertical, MonacoTheme.Space.xs)
-            .padding(.horizontal, MonacoTheme.Space.s)
-            .background(
-                RoundedRectangle(cornerRadius: MonacoTheme.Radius.badge, style: .continuous).fill(tone.fill))
     }
 }
 
@@ -68,6 +77,14 @@ struct PnLPill: View {
             case .gain: return MonacoTheme.profit
             case .loss: return MonacoTheme.loss
             case .muted: return MonacoTheme.secondaryText
+            }
+        }
+
+        var stroke: Color {
+            switch self {
+            case .gain: return MonacoTheme.profitOutline
+            case .loss: return MonacoTheme.lossOutline
+            case .muted: return MonacoTheme.outline
             }
         }
     }
@@ -91,15 +108,10 @@ struct PnLPill: View {
 
     var body: some View {
         Text(text)
-            .moneyFont(.caption)
+            .font(MonacoTheme.Typo.captionStrong.monospacedDigit())
             .foregroundStyle(tone.color)
             .lineLimit(1)
-            .padding(.vertical, PillMetrics.vertical)
-            .padding(.horizontal, PillMetrics.horizontal)
-            .background(
-                RoundedRectangle(cornerRadius: MonacoTheme.Radius.pill, style: .continuous)
-                    .fill(MonacoTheme.brandSoft)
-            )
+            .outlineLabel(tone.stroke)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spokenText)
     }
@@ -127,13 +139,11 @@ struct EventPill: View {
             }
         }
 
-        var fill: Color {
+        var stroke: Color {
             switch self {
-            case .proposal, .cabal: return StatusBadge.Tone.positive.fill
-            case .buy: return MonacoTheme.buyWash
-            case .sell: return StatusBadge.Tone.negative.fill
-            case .priceMove, .approved: return StatusBadge.Tone.warn.fill
-            case .discussion: return StatusBadge.Tone.discussion.fill
+            case .proposal, .cabal, .buy: return MonacoTheme.profitOutline
+            case .sell: return MonacoTheme.lossOutline
+            case .priceMove, .approved, .discussion: return MonacoTheme.outline
             }
         }
 
@@ -159,9 +169,6 @@ struct EventPill: View {
             .font(MonacoTheme.Typo.captionStrong)
             .foregroundStyle(kind.label)
             .lineLimit(1)
-            .padding(.vertical, PillMetrics.vertical)
-            .padding(.horizontal, PillMetrics.horizontal)
-            .background(
-                RoundedRectangle(cornerRadius: MonacoTheme.Radius.pill, style: .continuous).fill(kind.fill))
+            .outlineLabel(kind.stroke)
     }
 }

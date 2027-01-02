@@ -63,12 +63,20 @@ public enum ProposalVoteHint: Equatable, Sendable {
 public enum ProposalVoteCopy {
     public static let undone = "Vote undone."
 
+    public static func turnout(_ tally: ProposalTally) -> String {
+        "\(tally.yes + tally.no) of \(tally.voters) voted"
+    }
+
+    public static func turnoutLine(tally: ProposalTally, expiresAt: Date, now: Date) -> String {
+        "\(turnout(tally)) \u{00B7} \(timeLeft(until: expiresAt, now: now))"
+    }
+
     public static func statusLine(tally: ProposalTally, replies: Int, expiresAt: Date, now: Date) -> String {
         statusFacts(tally: tally, replies: replies, expiresAt: expiresAt, now: now).joined(separator: " · ")
     }
 
     public static func statusFacts(tally: ProposalTally, replies: Int, expiresAt: Date, now: Date) -> [String] {
-        var facts = ["\(tally.yes + tally.no) of \(tally.voters) voted"]
+        var facts = [turnout(tally)]
         if replies > 0 { facts.append(replies == 1 ? "1 reply" : "\(replies) replies") }
         facts.append(endsIn(expiresAt, now: now))
         return facts
@@ -95,12 +103,16 @@ public enum ProposalVoteCopy {
         return ("closes in \(minutes)m", "\(minutes)m")
     }
 
+    public static func timeLeft(until expiresAt: Date, now: Date) -> String {
+        expiresAt > now ? "\(closesIn(expiresAt, now: now).short) left" : closesIn(expiresAt, now: now).short
+    }
+
     public static func cardLine(
         cabalName: String?, tally: ProposalTally, replies: Int?, expiresAt: Date, now: Date
     ) -> VoteCardLine {
         var facts: [String] = []
         if let cabalName, !cabalName.isEmpty { facts.append(cabalName) }
-        facts.append("\(tally.yes + tally.no) of \(tally.voters) voted")
+        facts.append(turnout(tally))
         if let replies, replies > 0 { facts.append(replies == 1 ? "1 reply" : "\(replies) replies") }
         let close = closesIn(expiresAt, now: now)
         let separator = " \u{00B7} "
@@ -173,7 +185,7 @@ public enum ProposalVoteCopy {
     public static func readOnlyVoterLabel(cabalName _: String) -> String { "Voters from when it opened vote" }
 
     public static func readOnlyAccessibilityLabel(tally: ProposalTally, middle: String) -> String {
-        "\(tally.yes) yes, \(tally.no) no. \(middle). \(tally.yes + tally.no) of \(tally.voters) voted."
+        "\(middle). \(turnout(tally))."
     }
 
     public static func toast(outcome: CastOutcome) -> VoteToast {

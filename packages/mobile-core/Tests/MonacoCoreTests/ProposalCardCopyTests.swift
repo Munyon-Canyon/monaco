@@ -17,12 +17,6 @@ final class ProposalCardCopyTests: XCTestCase {
         XCTAssertEqual(ProposalCardCopy.closes(at: now.addingTimeInterval(47 * 3600), now: now), "Closes in 47h")
     }
 
-    func testVoteCopy() {
-        XCTAssertEqual(ProposalCardCopy.voter("Priya", choice: "yes"), "Priya voted yes")
-        XCTAssertEqual(ProposalCardCopy.voter("Priya", choice: "no"), "Priya voted no")
-        XCTAssertEqual(ProposalCardCopy.voter("Priya", choice: nil), "Priya hasn't voted")
-    }
-
     func testSellAmountUsesSharesOrTokens() {
         XCTAssertEqual(ProposalCardCopy.sellAmount(atomics: "60170000", decimals: 8, kind: .stock), "0.6017 shares")
         XCTAssertEqual(ProposalCardCopy.sellAmount(atomics: "60170000", decimals: 8, kind: .preIpo), "0.6017 tokens")
@@ -147,9 +141,9 @@ final class ProposalCardCopyTests: XCTestCase {
 
     func testFooterForEveryState() {
         let table: [(ProposalState, ProposalCardCopy.FooterIcon, String, ProposalCardCopy.FooterTone)] = [
-            (.open, .chat, "3 yes · 1 no · 4 not voted", .muted),
+            (.open, .chat, "4 of 8 voted", .muted),
             (.voted(.yes), .chat, "3 yes · 1 no · 4 not voted", .muted),
-            (.viewOnly, .chat, "3 yes · 1 no · 4 not voted", .muted),
+            (.viewOnly, .chat, "4 of 8 voted", .muted),
             (.approved, .clock, "Approved by the cabal · Not completed", .warning),
             (.executed, .done, "Trade confirmed · View the original decision", .gain),
             (.expired, .clock, "Voting closed · No trade placed", .muted),

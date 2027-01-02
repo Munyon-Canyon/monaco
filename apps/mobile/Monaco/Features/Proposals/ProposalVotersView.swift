@@ -9,7 +9,9 @@ struct ProposalVotersView: View {
     @Environment(AppEnvironment.self) private var environment: AppEnvironment?
     @State private var voters: ProposalVotersPager?
 
-    private var sidesVisible: Bool { model?.value?.sidesVisible ?? false }
+    private var isOpen: Bool { model?.value?.summary.status == .open }
+    private var sidesVisible: Bool { !isOpen && model?.value?.sidesVisible == true }
+    private var showsTotals: Bool { model?.summary?.shownTally != nil }
 
     private func makeSides(_ voters: ProposalVotersPager) -> ProposalSides {
         ProposalSides.make(
@@ -79,7 +81,7 @@ struct ProposalVotersView: View {
             dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: MonacoTheme.Space.xs))
             : AnyLayout(HStackLayout(spacing: MonacoTheme.Space.s))
-        let counts = totals.counts(sidesVisible: sidesVisible)
+        let counts = totals.counts(split: showsTotals)
         return VStack(spacing: MonacoTheme.Space.s) {
             layout {
                 ForEach(Array(counts.enumerated()), id: \.offset) { index, text in
@@ -97,7 +99,7 @@ struct ProposalVotersView: View {
                     .fill(MonacoTheme.canvas)
             )
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(totals.strip(sidesVisible: sidesVisible))
+            .accessibilityLabel(counts.joined(separator: " \u{00B7} "))
             .padding(.horizontal, MonacoTheme.Space.gutter)
             if !sidesVisible {
                 Text(privacyCaption)
@@ -113,8 +115,9 @@ struct ProposalVotersView: View {
     }
 
     private var privacyCaption: String {
-        let isOpen = model?.summary?.state(now: .now).isOpen == true
-        return "Who voted which way stays private in this cabal." + (isOpen ? " Counts are live." : "")
+        isOpen
+            ? "Who voted which way stays hidden while voting is open."
+            : "Who voted which way stays private in this cabal."
     }
 
     private func badge(_ side: ProposalSides.Side) -> StatusBadge {

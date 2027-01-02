@@ -30,8 +30,4 @@ struct HomePortfolioSlotsTests {
         #expect(labels == ["1H", "1D", "1W", "1M", "3M", "6M", "All"])
         #expect(names.suffix(3) == ["Past 3 months", "Past 6 months", "All time"])
     }
-
-    @Test func theCashRowDepositEmphasisDefaultsToProminent() {
-        #expect(EnvironmentValues().homeCashEmphasis == .prominent)
-    }
 }

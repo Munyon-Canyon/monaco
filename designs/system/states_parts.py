@@ -1,0 +1,26 @@
+cases=lambda *c:'<div class="cases">'+''.join(f'<div class="case{" on" if i==0 else ""}">{h}</div>' for i,h in enumerate(c))+'</div>'
+dome=lambda k,i:f'<i class="ball {k}">{sf(i,30)}</i>'
+say=lambda t,m,btn='',top='':f'<div class="say">{top}<div class="t-title">{t}</div><div class="t-body c2">{m}</div>{btn}</div>'
+sk=lambda w,h:f'<i class="sk" style="width:{w}px;height:{h}px"></i>'
+skrow='<div class="cabal">'+'<i class="sk tile"></i><span class="grow">'+sk(118,16)+sk(74,13)+'</span><span class="end">'+sk(64,18)+sk(44,13)+'</span></div>'
+rows=row(crest("cover-26"),"AC Capital","35% yours","$7,000","+4.7%","up")+row(crest("cover-23"),"Tech Titans","12% yours","$2,710","−1.7%","down")+row(crest("cover-13"),"Degens","8% yours","$1,872","+11.2%","up")
+fig("List",pick('seg',("Ready","Loading","Empty","Error"),0,'data-show')+'<div class="card2">'+cases(rows,skrow*3,say("No cabals yet","Trade with your friends.",b('go','Start a cabal')),say("Couldn’t load this","Nothing was changed.",b('','Try again','data-retry')))+'</div>')
+# the result of a trade or a transfer is a small badge; what it happened to leads
+badge=lambda a,i,k='':f'<span class="onlogo">{a}<i class="dome {k}">{sf(i,10)}</i></span>'
+coin=f'<i class="dome tile calm">{sf("dollarsign",17)}</i>'
+bal=lambda m,d,k,c:f'<div class="pad"><div class="t-subhead c2">Your money</div><div class="t-money-home">{m}</div><div class="t-headline {k}">{d}</div></div><div class="plot" data-chart="{c}"></div>'
+fig("Balance and chart",pick('seg',("Up","Down","New","Loading"),0,'data-show')+'<div class="card2 lit">'+cases(bal("$12,082.00","+$241.10 · 2.0%","up","up"),bal("$12,082.00","−$241.10 · 2.0%","down","down"),bal("$0.00","Deposit to start","c2","new"),'<div class="pad">'+sk(170,28)+sk(120,18)+'</div><div class="plot" data-chart="load"></div>')+'</div>')
+fig("Button, start to finish",pick('seg',("Works","Fails"),0,'id="run"')+'<div class="stage"><div class="in">'+b('go','<span class="lbl">Deposit $100</span>','id="dep2"')+'</div></div>')
+t=lambda c,i,l,x='':f'<div class="tst st"><i class="dome {c}">{sf(i,13)}</i><span class="t-headline">{l}</span>{x}</div>'
+fig("Toasts",stage(t('','checkmark','Deposited $100')+t('','checkmark','Voted Yes. 6th of 8.','<button type="button" class="undo">Undo</button>')+t('bad','exclamationmark','Couldn’t deposit. Try again.')+t('calm','wifi.slash','You’re offline')))
+fig("Money result",pick('seg',("On its way","Done","Failed"),0,'data-show')+'<div class="stage">'+orb().replace('"Stage"','"Edge"')+'<div class="in">'+cases(say("Deposit on its way","$100 · You can close this.",b('','Close'),dome('calm spinring','clock')),say("Deposit received","$100 is ready to use.",b('go','Fund this cabal'),dome('','checkmark')),say("Deposit failed","Your $100 didn’t move.",b('red','Try again'),dome('bad','exclamationmark')))+'</div></div>')
+tx=lambda a,i,k,n,s,m,mk='',x='':f'<div class="cabal">{badge(a,i,k)}<span class="grow"><span class="t-headline">{n}</span><span class="t-subhead {mk or "c2"}">{s}</span></span>{x or f"""<span class="end"><span class="t-money-row">{m}</span></span>"""}</div>'
+fig("Transactions",'<div class="card2">'+tx(coin,'arrow.down','calm','Deposit','Pending','$100')+tx(tk('NVDA'),'checkmark','','Bought NVDA','1.82 shares','$400')+tx(tk('AAPL'),'exclamationmark','bad','Buy AAPL','Didn’t go through','','down',b('sm red','Retry'))+'</div>')
+ta=lambda y,n:f'<div class="tally" style="--yes:{y*12.5};--no:{n*12.5}"></div>'
+res=lambda k,i,h,s,y,n,btn:f'<div class="res"><i class="dome tile {k}">{sf(i,17)}</i><span class="grow"><span class="t-headline">{h}</span><span class="t-subhead c2">{s}</span></span></div>{ta(y,n)}{btn}'
+side=lambda l,n,who:f'<div><span class="vn">{n}</span> <span class="t-headline">{l}</span><div class="vf">{"".join(face(w,28) for w in who)}</div></div>'
+outcome=lambda h,s,y,n,btn:f'<div class="res"><span class="grow"><span class="t-section">{h}</span><span class="t-subhead c2">{s}</span></span>{btn}</div><div class="vsides">{side("Yes",len(y),y)}{side("No",len(n),n)}</div>'
+Y=("priya","rex","madison","dev","wen")
+fig("Vote result",pick('seg',("Voted","Passed","No","Expired","Stuck"),0,'data-show')+'<div class="pn k">'+cases(f'<div class="t-headline">You voted yes</div>{ta(4,2)}<div class="line2 vl"><span class="t-subhead c2">6 of 8 voted · 4h left</span>{b("sm","Change")}</div>',outcome('Passed','filled at $219.40',Y,("madison",),b('sm','Share')),outcome('Didn’t pass','needed 5 · no trade',Y[:2],Y[1:5],b('sm','Propose again')),outcome('Expired','closed before 5 yes · no trade',Y[:3],Y[3:4],b('sm','Propose again')),outcome('Passed','The trade didn’t go through',Y,("madison",),b('sm red','Retry')))+'</div>')
+no=lambda i,k,h,s,x='':f'<div class="cabal note"><i class="dome tile {k}">{sf(i,17)}</i><span class="grow"><span class="t-headline">{h}</span><span class="t-subhead c2">{s}</span></span>{x}</div>'
+fig("When you can’t",'<div class="card2">'+no('pause.fill','calm','Trading is paused','You can still vote')+no('dollarsign','calm','Not enough cash','You have $50 of $100',b('sm go','Deposit'))+no('person.fill','calm','Only voters can propose','Ask the creator')+no('lock.fill','bad','Monaco closed this cabal','Your share is going to your cash')+'</div>')

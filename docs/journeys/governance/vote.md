@@ -1,7 +1,7 @@
 ---
 id: governance/vote
 title: Vote on a proposal
-version: 10
+version: 11
 milestone: M13
 requires: [auth/sign-in]
 actors: [A, B]
@@ -13,7 +13,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/GovernanceVoteJourney.swift, apps/
 
 Two members of a cabal vote on a buy that a third member proposed. A picks and holds from Home, changes the ballot, and B takes a first ballot back with Undo before the vote that settles it. The rules are [Proposals](../../architecture/proposals.md).
 
-A vote is a pick, then a 0.6 s hold: a short tap casts nothing. The counts are live in every state and neither side is highlighted before a pick. The vote that reaches the threshold marks the proposal Passed on the spot, with no Undo and no Change. Before settlement an ordinary first ballot toasts with Undo and the open card reads "You voted Yes" with Change; a change toasts "Changed to No." with no Undo. Nobody sees who voted which way on an open proposal; a cabal can turn on "Show who voted what after a vote closes" and then its closed proposals show the sides row. The push permission sheet "Hear how votes end?" follows the first vote's toast once per install.
+A vote is a pick, then a 0.6 s hold: a short tap casts nothing. Until a member votes they see how many voted, never the yes and no counts, and neither side is highlighted before a pick. The vote that reaches the threshold marks the proposal Passed on the spot, with no Undo and no Change. Before settlement an ordinary first ballot on the Proposal screen opens a sheet that asks why. The toast with Undo shows once that sheet closes, and the dock then shows both counts with Change. A change opens no sheet and toasts "Changed to No." with no Undo. Nobody sees who voted which way on an open proposal; a cabal can turn on "Show who voted what after a vote closes" and then its closed proposals show the faces under each count. The push permission sheet "Hear how votes end?" follows the first vote's toast once per install.
 
 The format of this doc is in [App journeys](../README.md).
 
@@ -36,14 +36,14 @@ The setup seeds the proposal, so this journey does not depend on the propose scr
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S1.1 | A | tap | the Home tab | | "Your vote" shows the proposal with `home-vote-yes-<proposalID>` and `home-vote-no-<proposalID>` within 15 s. Both show the live count "0" and neither is highlighted |
-| S1.2 | A | tap | the card's row (`home-vote-open-<proposalID>`) | | The Proposal screen shows `proposal-crest-line` (the asker's first name and the cabal chip), `proposal-facts` (the setup's proposal is priced, so it reads the estimate and "of treasury"), the thesis "QA vote {QA.run}", `proposal-vote-status` reading "0 of 3 voted" and "closes in", `proposal-vote-yes` reading "Yes, 0 votes", `proposal-vote-no` reading "No, 0 votes" and `proposal-remind` "Remind me at close" within 15 s |
-| S1.3 | A | tap | `proposal-vote-yes`, and let go before 0.6 s | | Nothing is cast: the counts still read "Yes, 0 votes" and "No, 0 votes" after 2 s, and no toast shows |
-| S1.4 | A | tap, then hold | `proposal-vote-yes` | | Within 10 s `proposal-vote-yes` reads "Voted Yes, 1 vote", the status line reads "1 of 3 voted" and "closes in", the toast reads "Voted Yes. 1st of 3." with "Undo", and `proposal-remind` is gone. While the toast shows, `push-pre-prompt` does not. A leaves the toast alone. Within 10 s of the toast closing `push-pre-prompt` shows "Hear how votes end?", and "Not now" dismisses it. This step never taps Undo |
-| S1.5 | A | tap, then pick and hold | `proposal-change-vote` "Change", then `proposal-vote-no`, then Change and `proposal-vote-yes` | | The card reads "You voted Yes" with `proposal-change-vote`. After the first change the tally reads "Yes, 0 votes" / "Voted No, 1 vote" within 10 s, the toast reads "Changed to No." with no `monaco-toast-action`, and "Change" shows again. After the second it reads "Voted Yes, 1 vote" / "No, 0 votes" and "Changed to Yes." with no Undo. The permission sheet does not show again |
-| S1.6 | B | open the cabal, then tap | the Cabals tab, then the cabal named `{cabalName}`, then `cabal-open-proposal-open-<proposalID>` | | The tally reads "1 vote" / "0 votes" and the status line "1 of 3 voted" and "closes in" within 15 s. There is no votes list with names: `proposal-votes-see-all` does not exist |
-| S1.7 | B | pick and hold, then tap | `proposal-vote-no`, then the toast's "Undo" while it shows | | Within 10 s `proposal-vote-no` reads "Voted No, 1 vote" and the toast reads "Voted No. 2nd of 3." with "Undo". After Undo, within 10 s the tally reads "1 vote" / "0 votes", the toast reads "Vote undone.", both buttons can be picked and `proposal-change-vote` does not exist. No permission sheet shows |
-| S1.8 | B | pick and hold | `proposal-vote-yes` | | Within 10 s the toast reads "Voted Yes. Passed 2–0." with no `monaco-toast-action`, and the closed result card (`proposal-result`) shows "Passed 2–0" with `proposal-result-tally` reading "2 of 3 voted". The vote buttons are gone: `proposal-vote-yes` and `proposal-change-vote` do not exist. `monaco-toast-banner` reads "Your vote decided it." (the spoken words for the seal glyph) |
+| S1.1 | A | tap | the Home tab | | "Your vote" shows the proposal with `home-vote-yes-<proposalID>` and `home-vote-no-<proposalID>` within 15 s. They read "Yes" and "No" with no count, and neither is highlighted |
+| S1.2 | A | tap | the card's row (`home-vote-open-<proposalID>`) | | The Proposal screen shows `proposal-crest-line` (the asker's first name and the cabal), `proposal-facts` (the setup's proposal is priced, so it reads the estimate and "of treasury"), the reason "QA vote {QA.run}", `proposal-vote-status` reading "0 of 3 voted" and " left", `proposal-vote-yes` and `proposal-vote-no` with no count, and `proposal-remind` "Remind me at close" within 15 s |
+| S1.3 | A | tap | `proposal-vote-yes`, and let go before 0.6 s | | Nothing is cast: after 2 s no toast shows, `voted-sheet` does not exist, and `proposal-vote-yes` is still on screen |
+| S1.4 | A | tap, then hold | `proposal-vote-yes`, then `voted-sheet-skip` | | Within 10 s `voted-sheet-title` reads "You voted yes", and no toast shows while that sheet is up. After "Skip", the toast reads "Voted Yes. 1st of 3." with "Undo", `proposal-voted` reads "You voted Yes. 1 yes, 0 no.", the status line reads "1 of 3 voted", and `proposal-remind` is gone. While the toast shows, `push-pre-prompt` does not. A leaves the toast alone. Within 10 s of the toast closing `push-pre-prompt` shows "Hear how votes end?", and "Not now" dismisses it. This step never taps Undo |
+| S1.5 | A | tap, then pick and hold | `proposal-change-vote` "Change", then `proposal-vote-no`, then Change and `proposal-vote-yes` | | After the first change `proposal-voted` reads "You voted No. 0 yes, 1 no." within 10 s, the toast reads "Changed to No." with no `monaco-toast-action`, `voted-sheet` does not exist, and `proposal-change-vote` shows again. After the second it reads "You voted Yes. 1 yes, 0 no." and "Changed to Yes." with no Undo. The permission sheet does not show again |
+| S1.6 | B | open the cabal, then tap | the Cabals tab, then the cabal named `{cabalName}`, then `cabal-open-proposal-open-<proposalID>` | | The status line reads "1 of 3 voted" and " left" within 15 s, and `proposal-vote-yes` and `proposal-vote-no` show no count, because B has not voted. There is no votes list with names: `proposal-votes-see-all` does not exist |
+| S1.7 | B | pick and hold, then tap | `proposal-vote-no`, then `voted-sheet-skip`, then the toast's "Undo" while it shows | | Within 10 s `voted-sheet-title` reads "You voted no". After "Skip", `proposal-voted` reads "You voted No. 1 yes, 1 no." and the toast reads "Voted No. 2nd of 3." with "Undo". After Undo, within 10 s the toast reads "Vote undone.", the status line reads "1 of 3 voted", `proposal-vote-yes` and `proposal-vote-no` show no count again, and `proposal-change-vote` does not exist. No permission sheet shows |
+| S1.8 | B | pick and hold | `proposal-vote-yes` | | Within 10 s the toast reads "Voted Yes. Passed 2–0." with no `monaco-toast-action` and no `voted-sheet`, and the closed result card (`proposal-result`) shows "Passed" with `proposal-result-tally` reading "2 of 3 voted". The vote buttons are gone: `proposal-vote-yes` and `proposal-change-vote` do not exist. `monaco-toast-banner` reads "Your vote decided it." (the spoken words for the seal glyph) |
 | S1.9 | A | relaunch, then tap | the Home tab | | Within 15 s "Your vote" no longer offers the proposal for a vote (`home-vote-yes-<proposalID>` does not exist). If Home still shows it, opening it shows no `proposal-change-vote` |
 
 ### S2 Vote from the cabal page
@@ -52,7 +52,7 @@ The setup seeds the proposal, so this journey does not depend on the propose scr
 | --- | --- | --- | --- | --- | --- |
 | S2.1 | A | open the cabal | the Cabals tab, then the cabal named `{cabalName}` | | `cabal-header-name` reads `{cabalName}` and `cabal-open-proposal-<proposalID>` is the vote card above the tabs and shows `cabal-open-proposal-yes-<proposalID>` within 15 s |
 | S2.2 | A | tap | `cabal-open-proposal-open-<proposalID>`, the card's header | | The Proposal screen shows `proposal-crest-line` within 15 s |
-| S2.3 | A | pick and hold | `proposal-vote-yes` | | The toast reads "Voted Yes." with "Undo" within 10 s, and `proposal-change-vote` shows |
+| S2.3 | A | pick and hold | `proposal-vote-yes`, then `voted-sheet-skip` | | `voted-sheet-title` reads "You voted yes" within 10 s. After "Skip" the toast reads "Voted Yes." with "Undo", and `proposal-change-vote` shows |
 
 ### S3 All proposals
 
@@ -65,7 +65,7 @@ The setup seeds the proposal, so this journey does not depend on the propose scr
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S4.1 | A | open | the rule-on cabal's closed proposal from All proposals, Closed (`proposal-row-<closedProposalID>`) | | Within 15 s the closed tally shows "✓ 2" at one end and "1 ✕" at the other, and `proposal-sides` names "you" and QA host on the ✓ line and B on the ✕ line |
+| S4.1 | A | open | the rule-on cabal's closed proposal from All proposals, Closed (`proposal-row-<closedProposalID>`) | | Within 15 s `proposal-result-tally` reads "✓ 2" and "1 ✕", and `proposal-sides` names "you" and QA host under Yes and B under No |
 | S4.2 | A | open | the rule-off cabal's closed proposal (`proposal-row-<offProposalID>`) | | The closed result shows the counts and `proposal-sides` does not exist |
 
 ## Ground truth

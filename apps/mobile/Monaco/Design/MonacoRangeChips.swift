@@ -2,7 +2,6 @@ import MonacoCore
 import SwiftUI
 
 struct MonacoChipLabel: ViewModifier {
-    static let capsuleHeight: CGFloat = 36
     static let symbolGap: CGFloat = 4
 
     let isSelected: Bool
@@ -23,21 +22,26 @@ struct MonacoChipLabel: ViewModifier {
             content
         }
         .font(MonacoTheme.Typo.subheadStrong)
-        .foregroundStyle(Self.colors(isSelected: isSelected, isEnabled: isEnabled).label)
+        .foregroundStyle(Self.labelColor(isSelected: isSelected, isEnabled: isEnabled))
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .padding(.horizontal, horizontalPadding)
-        .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: Self.capsuleHeight)
-        .background(Capsule().fill(Self.colors(isSelected: isSelected, isEnabled: isEnabled).fill))
-        .frame(minHeight: MonacoButtonMetrics.hitTarget)
+        .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: MonacoButtonMetrics.hitTarget)
+        .background { if isSelected { MonacoLens() } }
+        .monacoMaterial(.chip, in: .monacoPill)
         .contentShape(Rectangle())
         .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85), value: isSelected)
     }
 
-    static func colors(isSelected: Bool, isEnabled: Bool) -> (fill: Color, label: Color) {
-        if !isEnabled { return (MonacoTheme.surfaceSunken, MonacoTheme.disabledLabel) }
-        return isSelected
-            ? (MonacoTheme.chipOn, MonacoTheme.onChipOn) : (MonacoTheme.surfaceSunken, MonacoTheme.primaryText)
+    static func labelColor(isSelected: Bool, isEnabled: Bool) -> Color {
+        guard isEnabled else { return MonacoTheme.disabledLabel }
+        return isSelected ? MonacoTheme.primaryText : MonacoTheme.controlText
+    }
+}
+
+struct MonacoLens: View {
+    var body: some View {
+        Color.clear.monacoMaterial(.lens, in: .monacoPill)
     }
 }
 
@@ -102,6 +106,7 @@ struct MonacoPlainLabelRow<Item: Hashable>: View {
         HStack(spacing: equalWidth ? 0 : spacing) {
             ForEach(items, id: \.self) { item in plainLabel(item, fillsWidth: equalWidth) }
         }
+        .modifier(MonacoRangeTrack(isOn: equalWidth))
     }
 
     private func wrapped(rows: Int) -> some View {
@@ -142,19 +147,25 @@ struct MonacoPlainLabelRow<Item: Hashable>: View {
             onSelect(item)
         } label: {
             Text(label(item))
-                .font(isSelected ? MonacoTheme.Typo.subheadStrong : MonacoTheme.Typo.subhead)
-                .foregroundStyle(isSelected ? MonacoTheme.primaryText : MonacoTheme.secondaryText)
+                .font(isSelected || equalWidth ? MonacoTheme.Typo.subheadStrong : MonacoTheme.Typo.subhead)
+                .foregroundStyle(
+                    isSelected
+                        ? MonacoTheme.primaryText : equalWidth ? MonacoTheme.controlText : MonacoTheme.secondaryText
+                )
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, MonacoPlainLabelMetrics.capsulePadding)
                 .frame(minHeight: MonacoPlainLabelMetrics.capsuleHeight)
-                .background(Capsule().fill(isSelected ? MonacoTheme.surfaceSunken : Color.clear))
+                .background(
+                    Capsule.monacoPill.fill(isSelected && !equalWidth ? MonacoTheme.surfaceSunken : Color.clear)
+                )
                 .padding(.horizontal, -MonacoPlainLabelMetrics.capsulePadding)
                 .frame(
                     minWidth: minLabelWidth,
                     maxWidth: fillsWidth ? .infinity : nil,
                     minHeight: MonacoButtonMetrics.hitTarget
                 )
+                .background { if isSelected && equalWidth { MonacoLens() } }
                 .padding(.horizontal, hitOutset)
                 .contentShape(Rectangle())
                 .padding(.horizontal, -hitOutset)
@@ -163,6 +174,19 @@ struct MonacoPlainLabelRow<Item: Hashable>: View {
         .accessibilityLabel(accessibilityName(item))
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .accessibilityIdentifier(identifier(item))
+    }
+}
+
+private struct MonacoRangeTrack: ViewModifier {
+    let isOn: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isOn {
+            content.padding(MonacoSegmentedMetrics.inset).monacoCarved(in: .monacoPill)
+        } else {
+            content
+        }
     }
 }
 
@@ -206,7 +230,7 @@ struct MonacoRangeChipsSkeleton: View {
                     .frame(maxWidth: .infinity)
             }
         }
-        .frame(minHeight: MonacoButtonMetrics.hitTarget)
+        .frame(minHeight: MonacoSegmentedMetrics.minHeight)
         .accessibilityHidden(true)
     }
 }

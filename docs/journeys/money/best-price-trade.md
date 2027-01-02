@@ -1,7 +1,7 @@
 ---
 id: money/best-price-trade
 title: Buy at the best price
-version: 5
+version: 6
 milestone: M24
 requires: [auth/sign-in]
 actors: [A]
@@ -18,6 +18,8 @@ A funds a cabal where they are the only voter, proposes a $1.00 buy of Apple, an
 Apple is the stock because it has the most enabled listings at launch: Solana (two issuers), Ethereum and Base ([Stock listings](../../how-to/stock-listings.md)). Which one wins changes with the market, so the steps check that the trade completes, not which venue wins. [Verify multichain money](../../how-to/verify-multichain.md) records a run where an EVM venue wins.
 
 The format of this doc is in [App journeys](../README.md).
+
+Version 6 (approved layouts, step 11): Cash out is the shared amount keypad, so its button is `amount-keypad-action`.
 
 ## Preconditions
 
@@ -41,17 +43,17 @@ The format of this doc is in [App journeys](../README.md).
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S2.1 | A | tap, tap, type, then tap | `cabal-action-propose`, `propose-kind-buy`, `monaco-search-field`, then the `propose-buy-stock-<symbol>` row for AAPL | `AAPL` | `propose-amount-screen` shows within 10 s |
-| S2.2 | A | tap, then tap | `amount-keypad-1`, then `amount-keypad-action` | `1` | `propose-review-screen` shows within 10 s with the asset row `propose-review-header` reading "Buy at the market price" and "of treasury", the cabal row reading " cash · " and " to vote", `propose-review-thesis` reading "Share your thesis" and the facts line `propose-review-facts` reading "About {n} shares" then "at {price}" and "1 of 1 to pass" (A is the cabal's only voter). The old grid is gone |
-| S2.3 | A | tap, then tap | `propose-review-send`, then Close | | `propose-review-sent` shows and the flow closes back to the cabal screen within 10 s |
+| S2.1 | A | tap, tap, type, then tap | `tab-propose`, `propose-kind-buy`, `monaco-search-field`, then the `propose-buy-stock-<symbol>` row for AAPL | `AAPL` | `propose-amount-screen` shows within 10 s |
+| S2.2 | A | tap, then tap | `amount-keypad-1`, then `amount-keypad-action` | `1` | `propose-review-screen` shows within 10 s. Its trade row `propose-review-header` reads "Buy AAPL", `{cabalName}` and the shares, and the reason box `propose-review-thesis-field` shows |
+| S2.3 | A | slide, then tap | `propose-review-send`, then Close | | `propose-review-sent` shows and the flow closes back to the cabal screen within 10 s |
 
 ### S3 Vote it through
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S3.1 | A | tap, then tap | the Home tab, then the `proposal-card-<id>` for AAPL | | The Proposal screen shows within 15 s |
-| S3.2 | A | pick and hold | `proposal-vote-yes` (`pickAndHold("yes")`) | | The only voter's yes settles it: the toast "Voted Yes. Passed 1–0." shows within 10 s with no Undo action |
-| S3.3 | A | wait | `proposal-vote-status` | | The status line reads "Passed 1–0" and "filled at $" within 900 s (it reads "buying …" first) |
+| S3.1 | A | tap, then tap | the Home tab, then `home-vote-open-<id>` for AAPL | | The Proposal screen shows within 15 s |
+| S3.2 | A | pick and hold | `proposal-vote-yes` (`pickAndHold("yes")`) | | The only voter's yes settles it, so no voted sheet shows: the toast "Voted Yes. Passed 1–0." shows within 10 s with no Undo action |
+| S3.3 | A | wait | `proposal-result-caption` | | The result reads "filled at $" within 900 s (it reads "in progress" first), and `proposal-result-tally` reads "1 of 1 voted". |
 
 ### S4 See the trade
 
@@ -64,7 +66,7 @@ The format of this doc is in [App journeys](../README.md).
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S5.1 | A | tap, tap, then tap | `cabal-treasury-cash-out`, "All", then `cash-out-submit` | | A toast starting "Cashing out $" shows within 10 s, then one starting "Cashed out $" within 900 s, and `cabal-pot-value` reads "$0.00" within 60 s. Selling Apple may bridge back from another chain |
+| S5.1 | A | tap, tap, then tap | `cabal-treasury-cash-out`, "All", then `amount-keypad-action` | | A toast starting "Cashing out $" shows within 10 s, then one starting "Cashed out $" within 900 s, and `cabal-pot-value` reads "$0.00" within 60 s. Selling Apple may bridge back from another chain |
 | S5.2 | A | run | `MoneyWithdrawJourney.withdrawAll` | `{QA.refund_address}` | The steps of `money/withdraw` pass, ending with a toast starting "Withdrawing $" |
 | S5.3 | A | wait | the Home tab | | A toast starting "Withdrawal complete: $" shows within 120 s, and `platform-balance-value` reads "$0.00" within 60 s |
 

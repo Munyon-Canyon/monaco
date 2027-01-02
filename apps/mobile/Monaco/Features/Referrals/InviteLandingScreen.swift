@@ -261,9 +261,8 @@ private struct InviteLandingProposal: View {
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                     }
                 }
-                VoteTallyBar(yes: proposal.yes, no: proposal.no, eligible: max(eligible, proposal.yes + proposal.no))
-                VoteTallyEnds(
-                    yes: proposal.yes, no: proposal.no, middle: proposal.voteNote, identifierPrefix: "invite-landing")
+                VoteTallyBar(yes: nil, no: nil, eligible: eligible)
+                VoteTallyEnds(yes: nil, no: nil, middle: proposal.voteNote, identifierPrefix: "invite-landing")
                 Text(proposal.detail)
                     .font(MonacoTheme.Typo.caption)
                     .foregroundStyle(MonacoTheme.secondaryText)

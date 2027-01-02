@@ -58,10 +58,12 @@ struct AssetInYourCabals: View {
         MonacoRow(title: row.title, subtitle: row.subtitle, subtitleLineLimit: 3, isLast: isLast) {
             cover(id: row.cabalID, name: row.cabalName, pictureURL: row.pictureURL)
         } trailing: {
-            CabalLiveCount(yes: row.yes, no: row.no)
+            if let totals = row.totals { CabalLiveCount(yes: totals.yes, no: totals.no) }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([row.title, row.subtitle, row.trailing].joined(separator: ", "))
+        .accessibilityLabel(
+            [row.title, row.subtitle, row.totals.map { "\($0.yes) yes, \($0.no) no" }]
+                .compactMap { $0 }.joined(separator: ", "))
     }
 
     private func cover(id: String, name: String, pictureURL: String?) -> some View {

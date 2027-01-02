@@ -8,44 +8,15 @@ import Testing
 struct FeedEventTests {
     private typealias Item = Components.Schemas.FeedItem
 
-    @Test func aPostDrawsTheLogoTheFeedSends() {
-        var item = Item.samples[0]
-        item.assetLogoUrl = " https://cdn.example/AAPLx.png "
-        #expect(item.assetLogoURL == URL(string: "https://cdn.example/AAPLx.png"))
-        item.assetLogoUrl = nil
-        #expect(item.assetLogoURL == nil)
-        item.assetLogoUrl = ""
-        #expect(item.assetLogoURL == nil)
-    }
-
     @Test func thePostColumnStartsWhereTheGutterAvatarAndGapEnd() {
         #expect(FeedPostMetrics.gutter == MonacoTheme.Space.gutter)
-        #expect(FeedPostMetrics.lead == MonacoAvatarSize.feed.rawValue)
-        #expect(FeedPostMetrics.textColumn == 60)
+        #expect(FeedPostMetrics.lead == 40)
+        #expect(FeedPostMetrics.textColumn == 68)
     }
 
     @Test func aDestinationMapsToItsOneRoute() {
         #expect(FeedDestination.proposal(proposalID: "p1").route == AnyAppRoute(ProposalRoute(proposalID: "p1")))
         #expect(FeedDestination.post(itemID: "i1").route == AnyAppRoute(FeedItemRoute(itemID: "i1")))
-    }
-
-    @Test func aProposalAndAJoinOpenWhereTheRuleSays() {
-        let proposal = Item.samples[0]
-        #expect(proposal.opensRoute == AnyAppRoute(ProposalRoute(proposalID: proposal.refId)))
-        let join = Item.samples[4]
-        #expect(join.opensRoute == AnyAppRoute(CabalRoute(id: Item.sampleCabalID)))
-    }
-
-    @Test func aReturnReadsAsOneMonthAndAHiddenOneAsPrivate() throws {
-        let shown = try #require(FeedReturnFacts(.percent("+8.2%")))
-        #expect(shown.text == "+8.2% · 1M")
-        #expect(shown.spoken == "Personal return up 8.2 percent for one month")
-        #expect(!shown.isPrivate)
-        let hidden = try #require(FeedReturnFacts(.hidden))
-        #expect(hidden.text == "P&L private")
-        #expect(hidden.spoken == "Personal performance private")
-        #expect(hidden.isPrivate)
-        #expect(FeedReturnFacts(nil) == nil)
     }
 }
 

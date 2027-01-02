@@ -62,7 +62,7 @@ struct ChatMomentRow: View {
         .accessibilityIdentifier(identifier)
     }
 
-    static let titleFont = Font.footnote.weight(.semibold)
+    static let titleFont = MonacoTheme.Typo.captionStrong
 
     @ViewBuilder private var subtitle: some View {
         if let detail = lines.detail {

@@ -1,17 +1,19 @@
 journey: feed/react-and-reply
 expect-fail: S4
 
-The Feed card menu's Report loses its identifier, so a member cannot find it. S4.1 waits for feed-report, so it must fail.
+The feed never offers Report. S4.1 waits for feed-action-report, so it must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
+diff --git a/apps/mobile/Monaco/Features/Feed/FeedView.swift b/apps/mobile/Monaco/Features/Feed/FeedView.swift
+index 2f424f0bf..0f4bf165c 100644
 --- a/apps/mobile/Monaco/Features/Feed/FeedView.swift
 +++ b/apps/mobile/Monaco/Features/Feed/FeedView.swift
-@@ -264,7 +264,7 @@
-             } label: {
-                 Label("Report", systemImage: "exclamationmark.bubble")
-             }
--            .accessibilityIdentifier("feed-report")
-+            .accessibilityIdentifier("feed-flag")
+@@ -380,7 +380,7 @@ extension FeedScreen {
+         ]
+         if let report = model.reportTarget(for: item) {
+             actions.append(
+-                PeekAction(id: "feed-action-report", title: "Report", icon: .report, isDestructive: true) {
++                PeekAction(id: "feed-action-flag", title: "Report", icon: .report, isDestructive: true) {
+                     reporting = ReportTarget(kind: report.kind, targetID: report.targetID)
+                 })
          }
-         if let person = model.blockTarget(for: item) {
-             Button(role: .destructive) {

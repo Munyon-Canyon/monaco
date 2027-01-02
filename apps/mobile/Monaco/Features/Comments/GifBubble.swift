@@ -69,7 +69,7 @@ struct GifBubble: View {
         .accessibilityAction { isViewing = true }
         .accessibilityIdentifier("gif-bubble-\(commentID)")
         .overlay {
-            if motion.isReduced && runs == 0 {
+            if hasStill && motion.isReduced && runs == 0 {
                 GifPlayButton(id: commentID) { runs += 1 }
             }
         }

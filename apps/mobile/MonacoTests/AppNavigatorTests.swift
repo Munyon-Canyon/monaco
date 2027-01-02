@@ -111,6 +111,42 @@ struct AppNavigatorTests {
             navigator.cabalsPath == [AnyAppRoute(CabalRoute(id: "c-1")), AnyAppRoute(FundRoute(cabalID: "c-1"))])
     }
 
+    @Test func openingTheFeedShowsItOverWhateverHomeHadOpen() {
+        let navigator = AppNavigator()
+        navigator.open(ProbeRoute(marker: "catch up"), in: .home)
+        navigator.selectedTab = .stocks
+
+        navigator.openFeed()
+
+        #expect(navigator.selectedTab == .home)
+        #expect(navigator.homeSide == .feed)
+        #expect(navigator.homePath.isEmpty)
+    }
+
+    @Test func theTabBarHidesOnlyWhileThePageThatHidesItIsOnTop() {
+        let navigator = AppNavigator()
+        let chat = ProbeRoute(marker: "chat")
+        navigator.open(chat, in: .cabals)
+        navigator.setTabBarHidden(true, on: AnyAppRoute(chat), in: .cabals)
+        #expect(!navigator.showsTabBar)
+
+        navigator.selectedTab = .home
+        #expect(navigator.showsTabBar)
+
+        navigator.selectedTab = .cabals
+        navigator.cabalsPath = []
+        #expect(navigator.showsTabBar)
+    }
+
+    @Test func proposeStartsFromTheCabalOnTopAndFromNoneElsewhere() {
+        let navigator = AppNavigator()
+        #expect(navigator.openCabalID == nil)
+        navigator.open(CabalRoute(id: "c-1"), in: .cabals)
+        #expect(navigator.openCabalID == "c-1")
+        navigator.open(ProbeRoute(marker: "stock"), in: .cabals)
+        #expect(navigator.openCabalID == nil)
+    }
+
     @Test func tappingTheTabThatIsShowingPopsItToItsRoot() {
         let navigator = AppNavigator()
         navigator.open(ProbeRoute(marker: "cabal"), in: .cabals)

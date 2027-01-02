@@ -8,7 +8,6 @@ extension PortfolioSummary {
 public enum HomeReadSlot: CaseIterable, Sendable {
     case portfolio
     case balance
-    case board
 }
 
 public enum HomeReadStatus: Equatable, Sendable {
@@ -21,14 +20,6 @@ public enum HomeReadStatus: Equatable, Sendable {
         switch state {
         case .idle, .loading: self = .pending
         case .loaded: self = .settled
-        case .failed(let error): self.init(failure: error)
-        }
-    }
-
-    public init(_ phase: LeaderboardLoader.Phase) {
-        switch phase {
-        case .loading: self = .pending
-        case .empty, .loaded: self = .settled
         case .failed(let error): self.init(failure: error)
         }
     }

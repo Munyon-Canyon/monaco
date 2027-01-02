@@ -1,15 +1,17 @@
 import MonacoAPI
 import MonacoCore
 import SwiftUI
-import UIKit
 
 enum SettingsRow: CaseIterable, Identifiable {
-    case notifications, editProfile, findFriends, inviteFriends, viewAsOthers, activity, withdraw, blockedPeople
-    case advanced, contactSupport, signOutEverywhere, signOut, deleteAccount
+    case notifications, privacy, cash, withdraw, activity, findFriends, inviteFriends, contactSupport, signOut
+    case viewAsOthers, blockedPeople, advanced, signOutEverywhere, deleteAccount
 
-    static let accountRows: [SettingsRow] = [
-        .editProfile, .findFriends, .inviteFriends, .viewAsOthers, .activity, .withdraw, .blockedPeople, .advanced,
-        .contactSupport, .signOutEverywhere, .signOut,
+    static let groups: [[SettingsRow]] = [
+        [.notifications, .privacy], [.cash, .withdraw, .activity],
+        [.findFriends, .inviteFriends, .contactSupport, .signOut],
+    ]
+    static let privacyGroups: [[SettingsRow]] = [
+        [.viewAsOthers, .blockedPeople], [.advanced, .signOutEverywhere], [.deleteAccount],
     ]
 
     var id: Self { self }
@@ -17,71 +19,56 @@ enum SettingsRow: CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .notifications: "Notifications"
-        case .editProfile: "Edit profile"
+        case .privacy: "Privacy"
+        case .cash: "Cash"
+        case .withdraw: "Withdraw"
+        case .activity: "History"
         case .findFriends: "Find friends"
         case .inviteFriends: "Invite friends"
+        case .contactSupport: "Get help"
+        case .signOut: "Sign out"
         case .viewAsOthers: "View as others"
-        case .activity: "Account activity"
-        case .withdraw: "Withdraw"
         case .blockedPeople: "Blocked people"
         case .advanced: "Block explorers"
-        case .contactSupport: "Contact support"
         case .signOutEverywhere: "Sign out of all devices"
-        case .signOut: "Sign out"
         case .deleteAccount: "Delete account"
-        }
-    }
-
-    var subtitle: String? {
-        switch self {
-        case .notifications: nil
-        case .editProfile: "Name, photo and optional bio"
-        case .findFriends: "Search people and contacts"
-        case .inviteFriends: "Share your invite link"
-        case .viewAsOthers: "See your profile as others do"
-        case .activity: "Transfers and receipts"
-        case .withdraw: "Send cash to an external wallet"
-        case .blockedPeople: "People you've blocked"
-        case .advanced: "Open transactions on a block explorer"
-        case .contactSupport: SettingsCopy.supportEmail
-        case .signOutEverywhere: "End every session, including a lost phone"
-        case .signOut: "Return to sign-in"
-        case .deleteAccount: "Cash out and withdraw first, then close your account"
         }
     }
 
     var systemImage: String {
         switch self {
-        case .notifications: "bell"
-        case .editProfile: "person"
-        case .findFriends: "person.2"
-        case .inviteFriends: "square.and.arrow.up"
-        case .viewAsOthers: "eye"
-        case .activity: "doc.text"
+        case .notifications: "bell.fill"
+        case .privacy: "hand.raised.fill"
+        case .cash: MonacoIcon.card.symbol
         case .withdraw: "arrow.up.right"
-        case .blockedPeople: "hand.raised"
-        case .advanced: "link"
-        case .contactSupport: "envelope"
-        case .signOutEverywhere: "iphone.slash"
+        case .activity: MonacoIcon.clock.symbol
+        case .findFriends: "person.2.fill"
+        case .inviteFriends: MonacoIcon.invite.symbol
+        case .contactSupport: "envelope.fill"
         case .signOut: "rectangle.portrait.and.arrow.right"
-        case .deleteAccount: "trash"
+        case .viewAsOthers: MonacoIcon.eye.symbol
+        case .blockedPeople: "nosign"
+        case .advanced: MonacoIcon.link.symbol
+        case .signOutEverywhere: "iphone.slash"
+        case .deleteAccount: MonacoIcon.trash.symbol
         }
     }
 
     var identifier: String {
         switch self {
         case .notifications: "settings-notifications"
-        case .editProfile: "settings-edit-profile"
+        case .privacy: "settings-privacy"
+        case .cash: "settings-cash"
+        case .withdraw: "settings-withdraw"
+        case .activity: "settings-activity"
         case .findFriends: "profile-find-friends"
         case .inviteFriends: "profile-invite-row"
+        case .contactSupport: "settings-contact-support"
+        case .signOut: "profileSignOutButton"
         case .viewAsOthers: "profile-view-as-others"
-        case .activity: "settings-activity"
-        case .withdraw: "settings-withdraw"
         case .blockedPeople: "settings-blocked-people"
         case .advanced: "settings-advanced"
-        case .contactSupport: "settings-contact-support"
         case .signOutEverywhere: "settings-sign-out-everywhere"
-        case .signOut: "profileSignOutButton"
         case .deleteAccount: "settings-delete-account"
         }
     }
@@ -95,6 +82,7 @@ enum SettingsCopy {
     static let signOutMessage =
         "You can sign back in with your existing account. This does not withdraw funds or leave your cabals."
     static let stayLabel = "Stay signed in"
+    static let yourProfile = "Your profile"
     static let saving = "Saving…"
     static let errorTitle = "Couldn't load this view"
     static let errorMessage =
@@ -113,69 +101,82 @@ enum SettingsCopy {
 }
 
 enum SettingsScreenState: Equatable {
-    case ready, saving, error, signOut, signOutEverywhere
+    case ready, saving, error, signOut, signOutEverywhere, privacy, notifications
 
     static func from(words: [String]) -> SettingsScreenState {
         if words.contains("saving") { return .saving }
         if words.contains("error") { return .error }
         if words.contains("signOutEverywhere") { return .signOutEverywhere }
         if words.contains("signOut") { return .signOut }
+        if words.contains("privacy") { return .privacy }
+        if words.contains("categories") { return .notifications }
         return .ready
     }
 }
 
 struct SettingsView: View {
     @Environment(AppEnvironment.self) private var environment
-    @Environment(ToastCenter.self) private var toasts
+    @State private var own: OwnProfileModel?
 
     var body: some View {
         SettingsList(
-            authorization: LiveNotificationAuthorizing(), register: environment.registerForPush,
+            authorization: LiveNotificationAuthorizing(),
             signOut: { await environment.signOut() },
-            signOutEverywhere: { await environment.signOutEverywhere() },
-            preferences: { NotificationPreferencesModel(api: environment.api) },
-            showError: { toasts.show($0) }, viewerID: environment.viewer?.userID,
-            open: { route in environment.navigator.open(route, in: environment.navigator.selectedTab) })
+            person: own?.card, handle: environment.viewer?.handle, seed: environment.viewer?.userID ?? "",
+            cashMicros: environment.balance.balance?.availableMicros,
+            open: { route in environment.navigator.open(route, in: environment.navigator.selectedTab) }
+        )
+        .task(id: environment.viewer?.userID) {
+            guard let userID = environment.viewer?.userID else { return }
+            let kept = own.flatMap { $0.userID == userID ? $0 : nil }
+            let model =
+                kept ?? OwnProfileModel(api: environment.api, hints: environment.hints, viewerID: userID)
+            own = model
+            if model.phase != .loaded { await model.load() }
+            await model.observe()
+        }
+        .task { await environment.balance.loadIfNeeded() }
+        .onScreenVisibilityChange { visible in
+            own?.setVisible(visible)
+            if visible, own?.phase == .loaded { Task { await own?.load() } }
+        }
     }
 }
 
 struct SettingsList: View {
     let authorization: any NotificationAuthorizing
-    let register: () -> Void
     let signOut: () async -> Void
-    let signOutEverywhere: () async -> Bool
-    let showError: (APIError) -> Void
-    let viewerID: String?
+    let person: OwnProfileCard?
+    let handle: String?
+    let seed: String
+    let cashMicros: Int64?
     let open: (any AppRoute) -> Void
+
+    private static let faceSize: CGFloat = 64
 
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @State private var status: PushAuthorization?
     @State private var phase: SettingsScreenState
-    @State private var isSigningOut = false
-    @State private var preferences: NotificationPreferencesModel?
-    @AccessibilityFocusState private var panelTitleFocused: Bool
 
     init(
         authorization: any NotificationAuthorizing,
-        register: @escaping () -> Void,
         signOut: @escaping () async -> Void = {},
-        signOutEverywhere: @escaping () async -> Bool = { true },
         state: SettingsScreenState = .ready,
-        preferences: () -> NotificationPreferencesModel? = { nil },
-        showError: @escaping (APIError) -> Void = { _ in },
-        viewerID: String? = nil,
+        person: OwnProfileCard? = nil,
+        handle: String? = nil,
+        seed: String = "",
+        cashMicros: Int64? = nil,
         open: @escaping (any AppRoute) -> Void
     ) {
         self.authorization = authorization
-        self.register = register
         self.signOut = signOut
-        self.signOutEverywhere = signOutEverywhere
-        self.showError = showError
-        self.viewerID = viewerID
+        self.person = person
+        self.handle = handle
+        self.seed = seed
+        self.cashMicros = cashMicros
         self.open = open
         _phase = State(initialValue: state)
-        _preferences = State(initialValue: preferences())
     }
 
     var body: some View {
@@ -193,23 +194,14 @@ struct SettingsList: View {
                     .accessibilityIdentifier("settings-saving")
             }
         }
-        .task {
-            await readNotifications()
-            await preferences?.load()
-        }
+        .onAppear { Task { await readNotifications() } }
         .onChange(of: scenePhase) { _, newPhase in
-            guard newPhase == .active else { return }
-            Task {
-                await readNotifications()
-                await preferences?.load()
-            }
+            if newPhase == .active { Task { await readNotifications() } }
         }
     }
 
     @ViewBuilder private var content: some View {
         switch phase {
-        case .ready, .saving:
-            sections
         case .error:
             EmptyState(
                 title: SettingsCopy.errorTitle,
@@ -220,280 +212,105 @@ struct SettingsList: View {
                 action: { phase = .ready }
             )
         case .signOut:
-            signOutPanel
-        case .signOutEverywhere:
-            signOutEverywherePanel
+            SettingsConfirmPanel(
+                title: SettingsCopy.signOutTitle, message: SettingsCopy.signOutMessage,
+                confirm: SettingsCopy.signOut, identifier: "profile-sign-out", stay: { phase = .ready },
+                action: signOut)
+        case .ready, .saving, .signOutEverywhere, .privacy, .notifications:
+            sections
         }
     }
 
     private var sections: some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.section) {
-            VStack(alignment: .leading, spacing: 0) {
-                MonacoSectionHeader("Notifications")
-                    .padding(.horizontal, MonacoTheme.Space.gutter)
-                notifications
-            }
-            VStack(alignment: .leading, spacing: 0) {
-                MonacoSectionHeader("Account")
-                    .padding(.horizontal, MonacoTheme.Space.gutter)
-                MonacoGroupedList {
-                    ForEach(SettingsRow.accountRows.filter { $0 != .viewAsOthers || viewerID != nil }) { row in
-                        link(for: row)
+        VStack(spacing: MonacoTheme.Space.section) {
+            me
+            ForEach(SettingsRow.groups, id: \.self) { group in
+                MonacoMenuGroup {
+                    ForEach(group) { row in
+                        Button {
+                            tap(row)
+                        } label: {
+                            label(for: row)
+                        }
+                        .buttonStyle(.monacoRow)
+                        .accessibilityIdentifier(row.identifier)
                     }
                 }
-            }
-            VStack(alignment: .leading, spacing: 0) {
-                MonacoSectionHeader("Privacy")
-                    .padding(.horizontal, MonacoTheme.Space.gutter)
-                MonacoGroupedList {
-                    AnalyticsToggleRow()
-                }
-            }
-            MonacoGroupedList {
-                link(for: .deleteAccount)
             }
             Text(SettingsCopy.version(info: Bundle.main.infoDictionary ?? [:]))
                 .font(MonacoTheme.Typo.caption)
                 .foregroundStyle(MonacoTheme.muted)
-                .frame(maxWidth: .infinity)
                 .multilineTextAlignment(.center)
                 .accessibilityIdentifier("settings-version")
         }
-        .padding(.vertical, MonacoTheme.Space.m)
+        .padding(.horizontal, MonacoTheme.Space.gutter)
+        .padding(.vertical, MonacoTheme.Space.s)
     }
 
-    private var notifications: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            MonacoGroupedList {
-                Button {
-                    Task { await tapNotifications() }
-                } label: {
-                    MonacoRow(
-                        title: SettingsRow.notifications.title,
-                        subtitle: status.map { $0 == .authorized ? "On" : "Off" },
-                        chevron: true,
-                        isLast: preferences == nil,
-                        leading: { SunkenGlyphMark(systemImage: SettingsRow.notifications.systemImage) }
-                    )
+    private var me: some View {
+        Button {
+            open(EditProfileRoute())
+        } label: {
+            HStack(spacing: MonacoTheme.Space.sm) {
+                MonacoAvatar(
+                    photoURL: person?.photoURL?.absoluteString, displayName: person?.displayName ?? "",
+                    size: Self.faceSize, seed: seed)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(person?.displayName ?? SettingsCopy.yourProfile)
+                        .font(MonacoTheme.Typo.title)
+                        .foregroundStyle(MonacoTheme.primaryText)
+                        .lineLimit(2)
+                    if let handle = person?.handle ?? handle {
+                        Text("@\(handle)")
+                            .font(MonacoTheme.Typo.subhead)
+                            .foregroundStyle(MonacoTheme.secondaryText)
+                    }
                 }
-                .buttonStyle(.monacoRow)
-                .accessibilityIdentifier(SettingsRow.notifications.identifier)
-                if let preferences {
-                    categoryRow(
-                        "Decision requests", subtitle: "Votes and important state changes",
-                        identifier: "settings-category-decisions", category: .decisionRequests,
-                        preferences: preferences)
-                    categoryRow(
-                        "Replies and mentions", subtitle: "Updates directed at you",
-                        identifier: "settings-category-replies", category: .repliesAndMentions,
-                        preferences: preferences, isLast: true)
-                }
+                .monacoPrivate()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                MonacoRowChevron()
             }
+            .padding(.horizontal, MonacoTheme.Space.xs)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Edit profile")
+        .accessibilityIdentifier("settings-edit-profile")
+    }
+
+    @ViewBuilder private func label(for row: SettingsRow) -> some View {
+        switch row {
+        case .notifications:
+            MonacoMenuRow(
+                title: row.title, systemImage: row.systemImage,
+                value: status.map { $0 == .authorized ? "On" : "Off" })
+        case .cash:
+            MonacoMenuRow(
+                title: row.title, systemImage: row.systemImage,
+                value: cashMicros.map { UsdAmountFormatter.format(flooredMicros: $0) }, isPrivate: true)
+        default:
+            MonacoMenuRow(title: row.title, systemImage: row.systemImage)
+        }
+    }
+
+    private func tap(_ row: SettingsRow) {
+        switch row {
+        case .notifications: open(NotificationSettingsRoute())
+        case .privacy: open(PrivacySettingsRoute())
+        case .cash: open(BalancesRoute())
+        case .withdraw: open(WithdrawRoute())
+        case .activity: open(AccountActivityRoute())
+        case .findFriends: open(FriendsRoute())
+        case .inviteFriends: open(InviteRoute())
+        case .contactSupport: openURL(SettingsCopy.supportURL)
+        case .signOut: phase = .signOut
+        case .viewAsOthers, .blockedPeople, .advanced, .signOutEverywhere, .deleteAccount: break
         }
     }
 
     private func readNotifications() async {
         status = await authorization.status()
-    }
-
-    private func tapNotifications() async {
-        switch await authorization.status() {
-        case .notDetermined:
-            if await authorization.request() { register() }
-            await readNotifications()
-        case .denied, .authorized:
-            guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return }
-            openURL(url)
-        }
-    }
-}
-
-extension SettingsList {
-    private func categoryRow(
-        _ title: String, subtitle: String, identifier: String, category: NotificationCategory,
-        preferences: NotificationPreferencesModel, isLast: Bool = false
-    ) -> some View {
-        HStack(spacing: MonacoTheme.Space.sm) {
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
-                Text(title)
-                    .font(MonacoTheme.Typo.headline)
-                    .foregroundStyle(MonacoTheme.primaryText)
-                Text(subtitle)
-                    .font(MonacoTheme.Typo.caption)
-                    .foregroundStyle(MonacoTheme.secondaryText)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Toggle(
-                title,
-                isOn: Binding(
-                    get: { preferences.choices?[category] ?? false },
-                    set: { enabled in Task { await save(category, enabled, in: preferences) } })
-            )
-            .labelsHidden()
-            .tint(MonacoTheme.brandFill)
-            .disabled(!preferences.canChange)
-            .accessibilityIdentifier("\(identifier)-switch")
-        }
-        .padding(.horizontal, MonacoTheme.Space.gutter)
-        .padding(.vertical, MonacoTheme.Space.sm)
-        .frame(minHeight: MonacoRowLayout.minHeight)
-        .overlay(alignment: .bottom) {
-            if !isLast {
-                MonacoRule().padding(.horizontal, MonacoTheme.Space.gutter)
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(identifier)
-    }
-
-    private func save(
-        _ category: NotificationCategory, _ enabled: Bool, in preferences: NotificationPreferencesModel
-    ) async {
-        if let error = await preferences.set(category, to: enabled) { showError(error) }
-    }
-
-    private var signOutPanel: some View {
-        confirmationPanel(
-            title: SettingsCopy.signOutTitle, message: SettingsCopy.signOutMessage, confirm: SettingsCopy.signOut,
-            identifier: "profile-sign-out"
-        ) {
-            await signOut()
-            return true
-        }
-    }
-
-    private var signOutEverywherePanel: some View {
-        confirmationPanel(
-            title: SettingsCopy.signOutEverywhereTitle, message: SettingsCopy.signOutEverywhereMessage,
-            confirm: SettingsCopy.signOutEverywhere, identifier: "profile-sign-out-everywhere"
-        ) {
-            let ended = await signOutEverywhere()
-            if !ended { showError(.transport(URLError(.notConnectedToInternet))) }
-            return ended
-        }
-    }
-
-    private func confirmationPanel(
-        title: String, message: String, confirm: String, identifier: String,
-        action: @escaping () async -> Bool
-    ) -> some View {
-        MonacoCard {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(title)
-                    .font(MonacoTheme.Typo.section)
-                    .foregroundStyle(MonacoTheme.primaryText)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityFocused($panelTitleFocused)
-                    .accessibilityIdentifier("\(identifier)-title")
-                Text(message)
-                    .font(MonacoTheme.Typo.subhead)
-                    .foregroundStyle(MonacoTheme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, MonacoTheme.Space.sm)
-                VStack(spacing: MonacoTheme.Space.sm) {
-                    Button {
-                        guard !isSigningOut else { return }
-                        isSigningOut = true
-                        Task {
-                            let ended = await action()
-                            isSigningOut = false
-                            if !ended { phase = .ready }
-                        }
-                    } label: {
-                        SubmitLabel(isWorking: isSigningOut, idle: confirm, working: "Signing out…")
-                    }
-                    .buttonStyle(.monacoPrimary)
-                    .disabled(isSigningOut)
-                    .accessibilityIdentifier("\(identifier)-confirm")
-                    Button(SettingsCopy.stayLabel) {
-                        phase = .ready
-                    }
-                    .buttonStyle(.monacoOutline)
-                    .disabled(isSigningOut)
-                    .accessibilityIdentifier("\(identifier)-cancel")
-                }
-                .padding(.top, MonacoTheme.Space.l)
-            }
-            .padding(MonacoTheme.Space.s)
-        }
-        .padding(.horizontal, MonacoTheme.Space.gutter)
-        .padding(.top, MonacoTheme.Space.m)
-        .onAppear { panelTitleFocused = true }
-    }
-
-    private func route(for row: SettingsRow) -> (any AppRoute)? {
-        switch row {
-        case .editProfile: EditProfileRoute()
-        case .findFriends: FriendsRoute()
-        case .inviteFriends: InviteRoute()
-        case .viewAsOthers: viewerID.map { UserProfileRoute(userID: $0) }
-        case .activity: AccountActivityRoute()
-        case .withdraw: WithdrawRoute()
-        case .blockedPeople: BlockedPeopleRoute()
-        case .deleteAccount: DeleteAccountRoute()
-        case .notifications, .advanced, .contactSupport, .signOutEverywhere, .signOut: nil
-        }
-    }
-
-    @ViewBuilder private func link(for row: SettingsRow) -> some View {
-        let isLast = row == SettingsRow.accountRows.last || row == .deleteAccount
-        switch row {
-        case .notifications:
-            EmptyView()
-        case .advanced:
-            NavigationLink {
-                AdvancedSettingsView()
-            } label: {
-                label(for: row, isLast: isLast)
-            }
-            .buttonStyle(.monacoRow)
-            .accessibilityIdentifier(row.identifier)
-        case .contactSupport:
-            Button {
-                openURL(SettingsCopy.supportURL)
-            } label: {
-                label(for: row, isLast: isLast)
-            }
-            .buttonStyle(.monacoRow)
-            .accessibilityIdentifier(row.identifier)
-        case .signOutEverywhere:
-            Button {
-                phase = .signOutEverywhere
-            } label: {
-                label(for: row, isLast: isLast)
-            }
-            .buttonStyle(.monacoRow)
-            .disabled(isSigningOut)
-            .accessibilityIdentifier(row.identifier)
-        case .signOut:
-            Button {
-                phase = .signOut
-            } label: {
-                label(for: row, isLast: isLast)
-            }
-            .buttonStyle(.monacoRow)
-            .disabled(isSigningOut)
-            .accessibilityIdentifier(row.identifier)
-        default:
-            Button {
-                if let route = route(for: row) { open(route) }
-            } label: {
-                label(for: row, isLast: isLast)
-            }
-            .buttonStyle(.monacoRow)
-            .accessibilityIdentifier(row.identifier)
-        }
-    }
-
-    private func label(for row: SettingsRow, isLast: Bool) -> some View {
-        MonacoRow(
-            title: row.title,
-            titleColor: row == .deleteAccount ? MonacoTheme.destructive : MonacoTheme.primaryText,
-            subtitle: row.subtitle,
-            chevron: row != .signOut && row != .signOutEverywhere && row != .deleteAccount,
-            isLast: isLast,
-            leading: { SunkenGlyphMark(systemImage: row.systemImage) }
-        )
     }
 }
 
@@ -508,7 +325,7 @@ private struct FixedAuthorization: NotificationAuthorizing {
 
 #Preview {
     NavigationStack {
-        SettingsList(authorization: FixedAuthorization(current: .authorized), register: {}) { _ in }
+        SettingsList(authorization: FixedAuthorization(current: .authorized)) { _ in }
     }
 }
 
@@ -517,28 +334,46 @@ final class SettingsSampleHarnessEntry: SampleHarnessEntry {
     override class func root(arguments: [String], auth _: PrivyAuthService) -> AnyView? {
         guard let flag = arguments.firstIndex(of: "-settingsHarness") else { return nil }
         let words = arguments.dropFirst(flag + 1).prefix(2)
-        let state = SettingsScreenState.from(words: Array(words))
         return AnyView(
             SettingsHarnessScreen(
-                authorized: words.contains("on"), state: state, showsCategorySwitches: words.contains("categories")))
+                authorized: words.contains("on"), state: SettingsScreenState.from(words: Array(words))))
     }
 }
 
 private struct SettingsHarnessScreen: View {
     let authorized: Bool
     let state: SettingsScreenState
-    let showsCategorySwitches: Bool
     @State private var path: [AnyAppRoute] = []
+    @State private var preferences = NotificationPreferencesModel.preview()
+
+    private var authorization: FixedAuthorization {
+        FixedAuthorization(current: authorized ? .authorized : .denied)
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
+            root.navigationDestination(for: AnyAppRoute.self) { $0.destination() }
+        }
+    }
+
+    @ViewBuilder private var root: some View {
+        switch state {
+        case .notifications:
+            NotificationSettingsList(
+                authorization: authorization, register: {}, preferences: preferences, showError: { _ in })
+        case .privacy, .signOutEverywhere:
+            PrivacySettingsList(
+                viewerID: "sample-me", isConfirming: state == .signOutEverywhere, signOutEverywhere: { true },
+                showError: { _ in }, open: { path.append(AnyAppRoute($0)) })
+        case .ready, .saving, .error, .signOut:
             SettingsList(
-                authorization: FixedAuthorization(current: authorized ? .authorized : .denied), register: {},
-                state: state, preferences: { showsCategorySwitches ? .preview() : nil }, viewerID: "sample-me"
+                authorization: authorization, state: state,
+                person: OwnProfileCard(
+                    displayName: "Logan", handle: "logan", bio: nil, photoURL: nil),
+                seed: "sample-me", cashMicros: 500_000_000
             ) {
                 path.append(AnyAppRoute($0))
             }
-            .navigationDestination(for: AnyAppRoute.self) { $0.destination() }
         }
     }
 }

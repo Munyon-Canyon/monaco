@@ -6,8 +6,10 @@ struct GalleryControlsPage: View {
     var body: some View {
         GalleryPage(title: "Controls") {
             GalleryBoardControlSamples()
+            GalleryProfitFigureSample()
             GalleryVoteSamples()
             GalleryButtonSamples()
+            GallerySlideSamples()
             GalleryCompactSamples()
             GalleryDockSamples()
             GallerySelectionSamples()
@@ -37,6 +39,17 @@ struct GalleryButtonRow<Style: ButtonStyle>: View {
                 }
                 .buttonStyle(style)
                 .disabled(true)
+            }
+        }
+    }
+}
+
+private struct GallerySlideSamples: View {
+    var body: some View {
+        GalleryGroup(title: "Slide to send") {
+            VStack(spacing: MonacoTheme.Space.s) {
+                MonacoSlideToSend(title: "Slide to send to vote") { try? await Task.sleep(for: .seconds(2)) }
+                MonacoSlideToSend(title: "Slide to send to vote") {}.disabled(true)
             }
         }
     }
@@ -181,13 +194,24 @@ struct GalleryUsageRow<Content: View>: View {
     }
 }
 
+private struct GalleryProfitFigureSample: View {
+    var body: some View {
+        GalleryUsageRow(title: "Profit figure", note: "one person's profit for a period · percent in a filled pill") {
+            MonacoProfitFigure(
+                title: "Profit this month", micros: 456_000_000, returnBps: 410, identifier: "gallery-profit")
+            MonacoProfitFigure(
+                title: "Profit this week", micros: -212_400_000, returnBps: -190, identifier: "gallery-loss")
+        }
+    }
+}
+
 struct GalleryBoardControlSamples: View {
-    private static let tabs = ["Treasury", "Rules", "Members", "Voters"]
+    private static let tabs = ["Portfolio", "Chat", "About"]
     private static let ranges = ["1H", "1D", "1W", "1M", "3M", "6M", "All"]
     private static let periods = ["Week", "Month", "All time"]
     private static let filters = ["All", "Watchlist", "Pre-IPO", "Held"]
 
-    @State private var tab = "Treasury"
+    @State private var tab = "Portfolio"
     @State private var range = "1M"
     @State private var period = "Month"
     @State private var filter = "All"
@@ -207,11 +231,27 @@ struct GalleryBoardControlSamples: View {
         VStack(alignment: .leading, spacing: MonacoTheme.Space.l) {
             GalleryUsageRow(title: "Underline tabs", note: "sibling sections of one screen · max 1 row") {
                 MonacoUnderlineTabs(
-                    Self.tabs, selection: $tab, count: { $0 == "Members" ? 8 : nil },
-                    dot: { $0 == "Voters" },
+                    Self.tabs, selection: $tab, dot: { $0 == "Chat" },
                     identifier: { "gallery-tab-\($0)" }
                 ) { $0 }
                 .monacoBleed()
+            }
+            GalleryUsageRow(title: "Setup steps", note: "a new cabal's first steps · one current step") {
+                MonacoStepList(
+                    steps: [1, 2, 3, 4], done: [1], current: 2,
+                    title: { ["Start a cabal", "Invite friends", "Put money in", "Propose a stock"][$0 - 1] }
+                ) { _ in
+                    Button("Invite") {}.buttonStyle(.monacoCompactProminent)
+                }
+            }
+            GalleryUsageRow(title: "Result badge", note: "a done or failed trade on its stock mark") {
+                HStack(spacing: MonacoTheme.Space.l) {
+                    StockMark(symbol: "NVDAx", size: MonacoRowLayout.baseMarkSize).monacoResultBadge(isDone: true)
+                    StockMark(symbol: "TSLAx", size: MonacoRowLayout.baseMarkSize).monacoResultBadge(isDone: false)
+                }
+            }
+            GalleryUsageRow(title: "Section header link", note: "a text link beside a section title") {
+                MonacoSectionHeader("Members", trailing: "Invite") {}.linkAction()
             }
             GalleryUsageRow(
                 title: "Chart ranges · periods",
@@ -257,7 +297,7 @@ struct GalleryBoardControlSamples: View {
 
     private func voteCard(
         _ suffix: String, line: VoteCardLine, yes: VoteHoldPhase = .idle, no: VoteHoldPhase = .idle,
-        counts: (yes: Int, no: Int) = (4, 1)
+        counts: (yes: Int, no: Int)? = nil
     ) -> some View {
         GalleryVoteCard(suffix: "usage-\(suffix)", line: line, yes: yes, no: no, counts: counts)
     }
@@ -339,20 +379,9 @@ struct GalleryBoardControlSamples: View {
             ) {
                 RemindControl(isOn: false, onTitle: "Reminder set") {}
             }
-            GalleryUsageRow(
-                title: "Ranked row",
-                note:
-                    "decision 2: the rate over its record, turnout as the sub-line; under five resolved votes, no rank"
-            ) {
-                VStack(spacing: 0) {
-                    RankedRow(
-                        rank: .ranked(8, movement: 1), name: "Andres", isYou: true, subtitle: "Voted 11 of 11",
-                        figure: "78%", detail: "7 of 9 right"
-                    ) { avatar("Andres") }
-                    RankedRow(
-                        rank: .unranked, name: "Rosa", isYou: false, subtitle: "2 resolved · voted 3 of 4",
-                        figure: "3 more", detail: "to rank"
-                    ) { avatar("Rosa") }
+            GalleryUsageRow(title: "Ranked row", note: "rankings show dollars and percent, never right calls") {
+                RankedRow(rank: 8, name: "Andres", isYou: true, pnl: "+$456", percent: "+4.1%", direction: .up) {
+                    avatar("Andres")
                 }
                 .monacoBleed()
             }
@@ -438,7 +467,7 @@ struct GalleryVoteSamples: View {
                     .environment(\.colorScheme, .dark)
                 GalleryCase(caption: "Live pair: press and hold for 0.6 s, lift early to cancel") {
                     VotePair(
-                        yes: 4, no: 1, selection: $live, isEnabled: true, identifierPrefix: "gallery",
+                        yes: nil, no: nil, selection: $live, isEnabled: true, identifierPrefix: "gallery",
                         onCommit: { _ in
                             Task {
                                 try? await Task.sleep(for: .milliseconds(500))
@@ -457,27 +486,23 @@ private struct GalleryVoteCard: View {
     let line: VoteCardLine
     var yes: VoteHoldPhase = .idle
     var no: VoteHoldPhase = .idle
-    var counts: (yes: Int, no: Int) = (4, 1)
+    var counts: (yes: Int, no: Int)? = nil
 
     var body: some View {
         VoteCard(
             title: "Buy NVDA \u{00B7} $400", mark: .stock(symbol: "NVDA", name: "NVIDIA", logoURL: nil),
-            line: line, yes: counts.yes, no: counts.no, eligible: 8,
+            line: line, yes: counts?.yes, no: counts?.no, eligible: 8,
             identifierPrefix: "gallery", identifierSuffix: suffix, onOpen: {},
             actions: {
                 VoteHoldRow(
-                    yes: VoteHoldButton(side: .yes, count: counts.yes, phase: yes),
-                    no: VoteHoldButton(side: .no, count: counts.no, phase: no))
+                    yes: VoteHoldButton(side: .yes, count: counts?.yes, phase: yes),
+                    no: VoteHoldButton(side: .no, count: counts?.no, phase: no))
             }
         )
     }
 }
 
 private struct GalleryVoteStates: View {
-    private static let people: [MonacoAvatar.Source] = ["Mia", "Christelle", "Logan", "Sam", "You"].map {
-        MonacoAvatar.Source(id: $0, displayName: $0, photoURL: nil)
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
             GalleryCase(caption: "The shared vote card: Home and Cabals, the cabal's page, after a Yes, the Feed") {
@@ -520,9 +545,9 @@ private struct GalleryVoteStates: View {
                         yes: .committed, no: .dimmed, counts: (5, 1))
                 }
             }
-            GalleryCase(caption: "Closed, passed: ends, winner in label colour") {
+            GalleryCase(caption: "Closed, passed: yes from the left, no from the right") {
                 VStack(alignment: .leading, spacing: MonacoTheme.Space.sm) {
-                    VoteTallyBar(yes: 4, no: 1, eligible: 6, winner: .yes)
+                    VoteTallyBar(yes: 4, no: 1, eligible: 6)
                     VoteTallyEnds(
                         yes: 4, no: 1, middle: "5 of 6 voted", identifierPrefix: "gallery", identifierSuffix: "closed")
                     VoteStatusLine(
@@ -540,23 +565,14 @@ private struct GalleryVoteStates: View {
             }
             GalleryCase(caption: "Open card a non-member sees: no pair, no Remind") {
                 VStack(alignment: .leading, spacing: MonacoTheme.Space.sm) {
-                    VoteTallyBar(yes: 3, no: 0, eligible: 7)
+                    VoteTallyBar(yes: nil, no: nil, eligible: 7)
                     VoteTallyEnds(
-                        yes: 3, no: 0, middle: "Pilates members vote", identifierPrefix: "gallery",
+                        yes: nil, no: nil, middle: "Pilates members vote", identifierPrefix: "gallery",
                         identifierSuffix: "public")
                     VoteStatusLine(
                         result: nil, facts: ["3 of 7 voted", "2 replies", "closes in 23h"], identifierPrefix: "gallery",
                         identifierSuffix: "public")
                 }
-            }
-            GalleryCase(caption: "Sides row") {
-                VoteSidesRow(
-                    lines: [
-                        .init(side: .yes, avatars: Self.people, text: "Mia, Christelle, Logan, Sam, you"),
-                        .init(side: .no, avatars: [Self.people[1]], text: "Kai"),
-                        .init(
-                            side: nil, avatars: [Self.people[2], Self.people[3]], text: "Jordan and Priya did not vote"),
-                    ], identifierPrefix: "gallery")
             }
         }
     }

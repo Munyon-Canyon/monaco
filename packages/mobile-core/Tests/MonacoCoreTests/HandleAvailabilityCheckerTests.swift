@@ -246,6 +246,8 @@ final class HandleSessionAPITests: XCTestCase {
     func testThePreviewAnswersEachHarnessScenario() async throws {
         let available = try await SessionAPI.handlePreview(.available).handleAvailability("qa_handle_1")
         XCTAssertEqual(available, .available("qa_handle_1"))
+        let taken = try await SessionAPI.handlePreview(.taken).handleAvailability("qa_handle_1")
+        XCTAssertEqual(taken, .unavailable("qa_handle_1", .taken))
         let beforeSaving = try await SessionAPI.handlePreview(.saving).handleAvailability("qa_handle_1")
         XCTAssertEqual(beforeSaving, .available("qa_handle_1"))
 

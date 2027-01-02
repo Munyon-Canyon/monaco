@@ -12,35 +12,35 @@ final class HomeErrorPlanTests: XCTestCase {
     }
 
     func testEveryReadOfflineShowsOneSharedRowAndNoSlotRow() {
-        let plan = Self.plan([.portfolio: .offline, .balance: .offline, .board: .offline])
+        let plan = Self.plan([.portfolio: .offline, .balance: .offline])
 
         XCTAssertTrue(plan.showsSharedRow)
         XCTAssertTrue(HomeReadSlot.allCases.allSatisfy { !plan.showsOwnRow($0) })
     }
 
     func testOneReadFailingWhileOthersLoadShowsOnlyThatSlotsRow() {
-        let plan = Self.plan([.portfolio: .settled, .balance: .offline, .board: .pending])
+        let plan = Self.plan([.portfolio: .settled, .balance: .offline])
 
         XCTAssertFalse(plan.showsSharedRow)
         XCTAssertEqual(HomeReadSlot.allCases.filter(plan.showsOwnRow), [.balance])
     }
 
     func testOneReadFailingWhileOthersSucceedShowsOnlyThatSlotsRow() {
-        let plan = Self.plan([.portfolio: .failed, .balance: .settled, .board: .settled])
+        let plan = Self.plan([.portfolio: .failed, .balance: .settled])
 
         XCTAssertFalse(plan.showsSharedRow)
         XCTAssertEqual(HomeReadSlot.allCases.filter(plan.showsOwnRow), [.portfolio])
     }
 
     func testDifferentFailuresKeepTheirOwnRows() {
-        let plan = Self.plan([.portfolio: .offline, .balance: .failed, .board: .offline])
+        let plan = Self.plan([.portfolio: .offline, .balance: .failed])
 
         XCTAssertFalse(plan.showsSharedRow)
         XCTAssertTrue(HomeReadSlot.allCases.allSatisfy { plan.showsOwnRow($0) })
     }
 
     func testASlotThatHasNotReportedBlocksTheSharedRow() {
-        let plan = Self.plan([.portfolio: .offline, .balance: .offline])
+        let plan = Self.plan([.balance: .offline])
 
         XCTAssertFalse(plan.showsSharedRow)
     }
@@ -51,7 +51,5 @@ final class HomeErrorPlanTests: XCTestCase {
         XCTAssertEqual(HomeReadStatus(LoadState<Int>.failed(.decoding("bad"))), .failed)
         XCTAssertEqual(HomeReadStatus(LoadState<Int>.loading), .pending)
         XCTAssertEqual(HomeReadStatus(LoadState<Int>.loaded(1)), .settled)
-        XCTAssertEqual(HomeReadStatus(LeaderboardLoader.Phase.failed(.transport(URLError(.timedOut)))), .offline)
-        XCTAssertEqual(HomeReadStatus(LeaderboardLoader.Phase.empty), .settled)
     }
 }

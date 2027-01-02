@@ -4,20 +4,17 @@ import SwiftUI
 import UIKit
 
 enum CommentThreadLayout {
-    static let avatarSize: CGFloat = MonacoAvatarSize.feed.rawValue
-    static let indentWidth: CGFloat = avatarSize + MonacoTheme.Space.sm
-
-    static func avatarLeading(level: Int) -> CGFloat {
-        MonacoTheme.Space.gutter + CGFloat(max(level, 0)) * indentWidth
-    }
-
-    static func textLeading(level: Int) -> CGFloat {
-        avatarLeading(level: level) + avatarSize + MonacoTheme.Space.sm
-    }
+    static let avatarSize: CGFloat = 40
+    static let rowPadding: CGFloat = 14
+    static let lineSpacing: CGFloat = 2
+    static let actionRowBottom: CGFloat = 18
+    static let railWidth: CGFloat = 2
+    static let textLeading: CGFloat = MonacoTheme.Space.gutter + avatarSize + MonacoTheme.Space.sm
 }
 
 enum CommentRowMetrics {
     static let replyTarget: CGFloat = 44
+    static let composerHeight: CGFloat = 50
 
     static func replyOverhang(lineHeight: CGFloat) -> CGFloat {
         max(0, (replyTarget - lineHeight) / 2)
@@ -28,15 +25,13 @@ enum CommentRowMetrics {
     }
 }
 
-private final class RowFrameBox {
-    var frame: CGRect = .zero
-}
-
 struct CommentRow: View {
     let row: CommentThreadRow
     var reactions: [Components.Schemas.Reaction]?
     var isHighlighted = false
     var canReply = true
+    var showsRail = false
+    var showsActions = true
     let onReply: () -> Void
     var onToggleReaction: (String) -> Void = { _ in }
     var onDoubleTap: () -> Void = {}
@@ -46,12 +41,11 @@ struct CommentRow: View {
     var onBlock: (() -> Void)?
     var onLongPress: ((CGRect) -> Void)?
 
-    @State private var frameBox = RowFrameBox()
     @ScaledMetric(relativeTo: .callout) private var nameLineHeight: CGFloat = 20
 
     private var canLongPress: Bool { !row.isDeleted && !row.isSystem }
 
-    private var level: Int { row.indentLevel }
+    private var hasActions: Bool { showsActions && row.canReact }
 
     private var shownReactions: [Components.Schemas.Reaction] { reactions ?? row.reactions }
 
@@ -73,39 +67,32 @@ struct CommentRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: MonacoTheme.Space.sm) {
             avatar
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
+            VStack(alignment: .leading, spacing: 0) {
                 byline
                 if let quote = row.quote {
                     CommentQuote(quote: quote, rowID: row.id) { onJump(quote) }
+                        .padding(.vertical, MonacoTheme.Space.xs)
                 }
                 if showsBody { bodyText }
-                if let attachment = row.attachment { AttachmentBubble(commentID: row.id, attachment: attachment) }
-                if row.canReact { reactionRow }
+                if let attachment = row.attachment {
+                    AttachmentBubble(commentID: row.id, attachment: attachment)
+                        .padding(.top, MonacoTheme.Space.s)
+                }
+                if hasActions { actionRow.padding(.top, MonacoTheme.Space.xs) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.leading, CommentThreadLayout.avatarLeading(level: level))
-        .padding(.trailing, MonacoTheme.Space.gutter)
-        .padding(.top, MonacoTheme.Space.s)
-        .padding(.bottom, row.canReact ? 0 : MonacoTheme.Space.m)
+        .padding(.horizontal, MonacoTheme.Space.gutter)
+        .padding(.top, CommentThreadLayout.rowPadding)
+        .padding(.bottom, hasActions ? CommentThreadLayout.actionRowBottom : CommentThreadLayout.rowPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(alignment: .topLeading) { if showsRail { rail } }
         .background(isHighlighted ? MonacoTheme.surfaceSunken : Color.clear)
         .animation(.easeOut(duration: 0.2), value: isHighlighted)
         .frame(minHeight: CommentRowMetrics.replyTarget, alignment: .top)
         .contentShape(Rectangle())
-        .onGeometryChange(for: CGRect.self) {
-            $0.frame(in: .global)
-        } action: {
-            frameBox.frame = $0
-        }
         .onTapGesture(count: 2) { if row.canReact { onDoubleTap() } }
-        .highPriorityGesture(
-            LongPressGesture().onEnded { _ in
-                guard canLongPress, let onLongPress else { return }
-                Haptics.tap()
-                onLongPress(frameBox.frame)
-            }
-        )
+        .peekOnHold(isEnabled: canLongPress && onLongPress != nil) { onLongPress?($0) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(row.spoken(age: time))
         .accessibilityIdentifier("comment-row-\(row.id)")
@@ -113,6 +100,16 @@ struct CommentRow: View {
             CommentActions(
                 row: row, canReply: canReply, onReply: onReply, onReact: onDoubleTap, onJump: onJump,
                 onReport: onReport, onBlock: onBlock, onDelete: onDelete))
+    }
+
+    private var rail: some View {
+        Capsule()
+            .fill(MonacoTheme.border)
+            .frame(width: CommentThreadLayout.railWidth)
+            .padding(.leading, MonacoTheme.Space.gutter + CommentThreadLayout.avatarSize / 2 - 1)
+            .padding(.top, CommentThreadLayout.rowPadding + CommentThreadLayout.avatarSize + MonacoTheme.Space.xs)
+            .padding(.bottom, MonacoTheme.Space.xs - CommentThreadLayout.rowPadding)
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder private var avatar: some View {
@@ -171,20 +168,19 @@ struct CommentRow: View {
     private var bodyText: some View {
         Text(row.text)
             .font(MonacoTheme.Typo.body)
+            .lineSpacing(CommentThreadLayout.lineSpacing)
             .foregroundStyle(row.isDeleted ? MonacoTheme.secondaryText : MonacoTheme.bodyText)
             .fixedSize(horizontal: false, vertical: true)
+            .accessibilityRespondsToUserInteraction(false)
             .accessibilityIdentifier("comment-body-\(row.id)")
             .monacoPrivate()
     }
 
-    private var reactionRow: some View {
-        ReactionRow(
-            target: .comment(row.id), reactions: shownReactions, opensTrayOnLongPress: false, size: .compact,
-            onToggle: onToggleReaction
-        ) {
-            if canReply { replyButton }
-        }
-        .padding(.top, -MonacoTheme.Space.s)
+    private var actionRow: some View {
+        PostActionRow(
+            target: .comment(row.id), reactions: shownReactions,
+            replyIdentifier: canReply ? "comment-reply-\(row.id)" : nil, onToggle: onToggleReaction, onReply: onReply
+        ) { EmptyView() }
     }
 
     @ViewBuilder private func authorLink(
@@ -210,21 +206,6 @@ struct CommentRow: View {
         }
     }
 
-    private var replyButton: some View {
-        Button(action: onReply) {
-            Text(CommentsCopy.reply)
-                .font(MonacoTheme.Typo.subhead)
-                .foregroundStyle(MonacoTheme.brand)
-                .frame(
-                    minWidth: CommentRowMetrics.replyTarget, minHeight: CommentRowMetrics.replyTarget,
-                    alignment: .leading
-                )
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(CommentsCopy.reply)
-        .accessibilityIdentifier("comment-reply-\(row.id)")
-    }
 }
 
 private struct CommentActions: ViewModifier {

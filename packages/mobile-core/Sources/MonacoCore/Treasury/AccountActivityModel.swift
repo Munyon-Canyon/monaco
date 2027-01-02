@@ -12,8 +12,10 @@ public final class AccountActivityModel {
         case loaded
     }
 
-    public enum Filter: Hashable, Sendable {
+    public enum Filter: CaseIterable, Hashable, Sendable {
         case all
+        case incoming
+        case outgoing
         case pending
     }
 
@@ -58,6 +60,8 @@ public final class AccountActivityModel {
     public var visibleRows: [AccountActivityRow] {
         switch filter {
         case .all: rows
+        case .incoming: rows.filter(\.isIncoming)
+        case .outgoing: rows.filter { !$0.isIncoming }
         case .pending: rows.filter { $0.status == .pending }
         }
     }
@@ -70,7 +74,7 @@ public final class AccountActivityModel {
     }
 
     public var isFilterEmpty: Bool {
-        filter == .pending && !rows.isEmpty && visibleRows.isEmpty && pager.phase == .exhausted
+        filter != .all && !rows.isEmpty && visibleRows.isEmpty && pager.phase == .exhausted
     }
 
     public var isLoadingMore: Bool { pager.phase == .loadingMore }
@@ -97,11 +101,16 @@ public final class AccountActivityModel {
     }
 
     public func loadMore() async {
-        await pager.loadMore()
+        let shown = visibleRows.count
+        repeat {
+            let before = rows.count
+            await pager.loadMore()
+            if rows.count == before { break }
+        } while visibleRows.count == shown && hasMore && !Task.isCancelled
     }
 
     public func fillFilter() async {
-        while filter == .pending, visibleRows.isEmpty, hasMore, !Task.isCancelled {
+        while filter != .all, visibleRows.isEmpty, hasMore, !Task.isCancelled {
             let before = rows.count
             await pager.loadMore()
             if rows.count == before, hasMore { break }

@@ -12,16 +12,6 @@ struct CabalHeaderTapsTests {
         #expect(!CabalHeaderSlot.canChangePicture(.sample(role: nil)))
     }
 
-    @Test func coverHeightIs136() {
-        #expect(CabalPageMetrics.coverHeight == 136)
-    }
-
-    @Test func insetCoverUsesCardRadiusAndNoScrim() {
-        #expect(CabalCover<EmptyView>.cornerRadius(for: .heroInset) == MonacoTheme.Radius.card)
-        #expect(CabalCover<EmptyView>.overlay(for: .heroInset, reduceTransparency: false) == nil)
-        #expect(CabalCover<EmptyView>.overlay(for: .heroInset, reduceTransparency: true) == nil)
-    }
-
     @Test func foldedTitleLabelReadsShortNameAndMemberCount() {
         let eight = CabalFoldedTitle.accessibilityLabel(name: "AC Capital Group", memberCount: 8)
         let one = CabalFoldedTitle.accessibilityLabel(name: "AC Capital", memberCount: 1)

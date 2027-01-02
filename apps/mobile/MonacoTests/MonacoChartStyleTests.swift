@@ -21,12 +21,13 @@ enum CurveFixture {
 }
 
 struct CurveChartHost: View {
-    var height: CGFloat = CurveScrubChart.defaultHeight
+    var height: CGFloat = MonacoTheme.Size.chart
     @State private var selection: Int?
 
     var body: some View {
         CurveScrubChart(
-            curve: CurveFixture.curve(), plot: .pnl, range: .oneMonth, height: height, selection: $selection,
+            curve: CurveFixture.curve(), plot: .pnl, range: .oneMonth, height: height, showsDateRange: true,
+            selection: $selection,
             identifier: "curve-host"
         )
     }
@@ -59,11 +60,6 @@ struct MonacoChartStyleTests {
     private static func labels(_ bars: [PlottedBar], _ window: ChartWindow) -> (first: String, last: String)? {
         MonacoChartDateRow.labels(
             bars: bars, window: window, intervalSeconds: 86_400, locale: english, timeZone: utc)
-    }
-
-    @Test func theLineKeepsTheDesignsStrokeAndEndDot() {
-        #expect(MonacoLineStyle.stroke.lineWidth == 1.7)
-        #expect(MonacoLineStyle.endDotRadius == 3.5)
     }
 
     @Test func theDateRowNamesTheFirstAndLastBarOnShow() {
@@ -107,11 +103,6 @@ struct MonacoChartStyleTests {
         #expect(Self.labels([], window) == nil)
     }
 
-    @Test func theChartDefaultsToTheFullHeightWithASmallVariant() {
-        #expect(CurveScrubChart.defaultHeight == 170)
-        #expect(CurveScrubChart.smallHeight == 148)
-    }
-
     @Test func aLongDatePairWrapsInsteadOfTruncatingAtTheLargestTextSize() {
         let long = "Thursday, September 18, 2026 at 3:00 PM"
         let wrapped = Self.height(of: MonacoChartDateRow(first: long, last: long), size: .accessibility5)
@@ -129,6 +120,25 @@ struct MonacoChartStyleTests {
 
         #expect(normal == 104)
         #expect(large > normal)
+    }
+
+    @Test func theRibbonKeepsRealTimeBetweenPoints() {
+        let start = Date.now
+        let points = [(0.0, 0), (30, 100), (100, 100)].map {
+            CurvePoint(at: start.addingTimeInterval($0.0), value: Int64($0.1))
+        }
+
+        let heights = MonacoRibbonHeights.sampled(points, count: 101).values
+
+        #expect(abs(heights[15] - 0.5) < 0.001)
+        #expect(heights[30] == 1 && heights[100] == 1)
+    }
+
+    @Test func aFlatOrEmptyRibbonHasNoFalseMove() {
+        let flat = [CurvePoint(at: .now.addingTimeInterval(-60), value: 5), CurvePoint(at: .now, value: 5)]
+
+        #expect(Set(MonacoRibbonHeights.sampled(flat).values) == [0.5])
+        #expect(MonacoRibbonHeights.sampled([]).values.isEmpty)
     }
 
     @Test func theTooltipShowsTheSignedAmountAndFallsBackToThePercent() {

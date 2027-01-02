@@ -2,7 +2,7 @@ import XCTest
 
 enum MoneyBestPriceTradeJourney {
     static let id = "money/best-price-trade"
-    static let version = 5
+    static let version = 6
 
     static let screenTimeout: TimeInterval = 15
     static let checkTimeout: TimeInterval = 10
@@ -32,7 +32,7 @@ enum MoneyBestPriceTradeJourney {
             MoneyFundCabalJourney.typeAmount(app, "1")
             GovernanceProposeBuyJourney.tap(app, "amount-keypad-action", step: "S2.2")
             GovernanceProposeBuyJourney.expectReview(
-                app, cabal: cabal, step: "S2.2", toPass: "1 of 1 to pass")
+                app, cabal: cabal, title: "Buy AAPL", step: "S2.2")
         }
 
         recorder.step("S2.3", "send to the cabal") {
@@ -41,11 +41,8 @@ enum MoneyBestPriceTradeJourney {
     }
 
     static func voteThrough(_ app: XCUIApplication, recorder: JourneyRecorder) {
-        recorder.step("S3.1", "Home lists the buy under Your vote") {
-            let card = GovernanceProposeBuyJourney.openHomeCard(app, step: "S3.1")
-            GovernanceVoteJourney.expectText(card, symbol, step: "S3.1")
-            GovernanceVoteJourney.openProposal(card)
-            GovernanceVoteJourney.waitForProposalScreen(app, step: "S3.1")
+        recorder.step("S3.1", "Home lists the buy and opens it") {
+            GovernanceProposeBuyJourney.openProposalFromHome(app, reading: symbol, step: "S3.1")
         }
 
         recorder.step("S3.2", "pick yes and hold") {
@@ -54,9 +51,9 @@ enum MoneyBestPriceTradeJourney {
                 app, "Voted Yes. Passed 1–0.", withUndo: false, step: "S3.2")
         }
 
-        recorder.step("S3.3", "the status line reads filled") {
-            GovernanceProposeBuyJourney.expectStatusLine(
-                app, passed: "Passed 1–0", timeout: routedTimeout, step: "S3.3")
+        recorder.step("S3.3", "the result reads filled") {
+            GovernanceProposeBuyJourney.expectFilled(
+                app, tally: "1 of 1 voted", timeout: routedTimeout, step: "S3.3")
         }
     }
 
@@ -94,9 +91,10 @@ enum MoneyBestPriceTradeJourney {
             app.scrollIntoReach(action)
             XCTAssertTrue(action.waitForExistence(timeout: screenTimeout), "S5.1: no Cash out action")
             action.tap()
-            XCTAssertTrue(app.navigationBars["Cash out"].waitForExistence(timeout: checkTimeout), "S5.1: no Cash out")
+            XCTAssertTrue(
+                app.element("amount-keypad-screen").waitForExistence(timeout: checkTimeout), "S5.1: no Cash out")
             GovernanceProposeBuyJourney.tapLabel(app, "All", step: "S5.1")
-            let submit = app.buttons["cash-out-submit"]
+            let submit = app.buttons["amount-keypad-action"]
             XCTAssertTrue(
                 JoinJourney.waitForLabel(submit, containing: "Cash out $", timeout: screenTimeout) && submit.isEnabled,
                 "S5.1: the submit does not read Cash out $… and enable: \(submit.label)"

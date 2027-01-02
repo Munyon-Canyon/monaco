@@ -13,22 +13,17 @@ struct DepositView: View {
 
     var body: some View {
         DepositChooser(
-            state: environment.balance.state,
             networks: DepositAddressesSource.offered(
                 addresses?.state ?? .idle, solanaAddress: environment.sessionStore.profile?.memberWalletAddress),
             cardStartFailed: Self.cardStartFailed(environment.cardDeposit.state),
             cardRoute: CardFundingRoute(prefillMicros: prefillMicros, cabalID: cabalID),
-            onRetryBalance: { Task { await environment.balance.load() } },
             onChoose: { environment.navigator.continueDeposit(with: $0) }
         )
-        .monacoSheet(title: "Deposit", titleIdentifier: "deposit-sheet-title", detents: .votes, showsClose: true)
+        .monacoFittedSheet(title: "Deposit", titleIdentifier: "deposit-sheet-title", showsClose: true)
         .task(id: environment.sessionStore.profile?.userID) {
             let source = DepositAddressesSource(api: environment.api)
             addresses = source
             await source.load()
-        }
-        .task {
-            await environment.balance.load()
         }
     }
 
@@ -39,24 +34,19 @@ struct DepositView: View {
 }
 
 struct DepositChooser: View {
-    let state: LoadState<AccountBalance>
     var networks = [DepositNetwork(id: DepositNetwork.solanaID, address: "")]
     var cardStartFailed = false
     var cardRoute = CardFundingRoute(prefillMicros: nil, cabalID: nil)
-    var onRetryBalance: () -> Void = {}
     var onChoose: (AnyAppRoute) -> Void = { _ in }
 
     static let cardTitle = "Card or Apple Pay"
-    static let cardHint = "Continue to the deposit provider"
-    static let cryptoTitle = "Send crypto"
     static let unavailableNotice = "Some funding methods may be unavailable in your location or account state."
-    static let arrivalNotice = "Money arrives in your cash balance. Funding a cabal is a separate step."
 
-    static func cryptoHint(_ networks: [DepositNetwork]) -> String {
+    static func cryptoTitle(_ networks: [DepositNetwork]) -> String {
         let names = networks.map(\.displayName)
-        guard let last = names.last else { return "Send USDC" }
-        guard names.count > 1 else { return "Send USDC on \(last)" }
-        return names.dropLast().joined(separator: ", ") + " or " + last
+        guard let last = names.last else { return "USDC" }
+        guard names.count > 1 else { return "USDC on \(last)" }
+        return "USDC on \(names.dropLast().joined(separator: ", ")) or \(last)"
     }
 
     static func cryptoRoute(_ networks: [DepositNetwork]) -> AnyAppRoute {
@@ -67,99 +57,51 @@ struct DepositChooser: View {
     enum Row: Hashable { case onramp, crypto }
     static let order: [Row] = [.onramp, .crypto]
 
-    private var display: HomeBalanceDisplay { .resolve(state) }
-
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                hero
-                    .padding(.horizontal, MonacoTheme.Space.gutter)
-                    .padding(.top, MonacoTheme.Space.m)
-                if case .failed = state {
-                    MonacoErrorRow(thing: "your balance", identifier: "deposit-balance-error", retry: onRetryBalance)
-                }
-                MonacoSectionHeader("Deposit method")
-                    .padding(.horizontal, MonacoTheme.Space.gutter)
-                    .padding(.top, MonacoTheme.Space.section)
-                    .padding(.bottom, MonacoTheme.Space.s)
-                MonacoGroupedList {
-                    ForEach(Self.order, id: \.self) { row in
-                        switch row {
-                        case .onramp: onrampRow
-                        case .crypto: cryptoRow
-                        }
+        VStack(spacing: MonacoTheme.Space.sm) {
+            VStack(spacing: 0) {
+                ForEach(Self.order, id: \.self) { row in
+                    switch row {
+                    case .onramp:
+                        method(
+                            Self.cardTitle, icon: .card, route: AnyAppRoute(cardRoute),
+                            identifier: "deposit-card-row")
+                        MonacoRule()
+                    case .crypto:
+                        method(
+                            Self.cryptoTitle(networks), icon: .wallet, route: Self.cryptoRoute(networks),
+                            identifier: "deposit-crypto-row")
                     }
                 }
-                VStack(spacing: MonacoTheme.Space.sm) {
-                    if cardStartFailed {
-                        MonacoNotice(.warn, message: Self.unavailableNotice)
-                            .accessibilityIdentifier("deposit-unavailable-notice")
-                    }
-                    MonacoNotice(.info, message: Self.arrivalNotice)
-                }
-                .padding(.horizontal, MonacoTheme.Space.gutter)
-                .padding(.vertical, MonacoTheme.Space.sm)
             }
-            .padding(.bottom, MonacoTheme.Space.l)
-        }
-    }
-
-    private var hero: some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
-            Text("Your cash")
-                .font(MonacoTheme.Typo.captionStrong)
-                .foregroundStyle(MonacoTheme.muted)
-            switch display {
-            case .loading:
-                SkeletonBlock(width: 132, height: 36)
-                    .accessibilityIdentifier("platform-balance-loading")
-            case .amount(let micros):
-                MoneyText(micros: UsdAmountFormatter.flooredToCents(micros), style: .large)
-                    .foregroundStyle(MonacoTheme.ink)
-                    .accessibilityIdentifier("deposit-screen-balance-value")
-            case .unavailable:
-                Text("—")
-                    .moneyFont(.large)
-                    .foregroundStyle(MonacoTheme.muted)
-                    .accessibilityLabel("Account balance unavailable")
-                    .accessibilityIdentifier("platform-balance-unavailable")
+            if cardStartFailed {
+                MonacoNotice(.warn, message: Self.unavailableNotice)
+                    .accessibilityIdentifier("deposit-unavailable-notice")
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, MonacoTheme.Space.gutter)
+        .padding(.bottom, MonacoTheme.Space.m)
     }
 
-    private var onrampRow: some View {
+    private func method(_ title: String, icon: MonacoIcon, route: AnyAppRoute, identifier: String) -> some View {
         Button {
-            onChoose(AnyAppRoute(cardRoute))
+            onChoose(route)
         } label: {
-            MonacoRow(title: Self.cardTitle, subtitle: Self.cardHint, chevron: true) {
-                SunkenGlyphMark(systemImage: "creditcard")
+            HStack(spacing: MonacoTheme.Space.sm) {
+                SunkenGlyphMark(icon: icon)
+                Text(title)
+                    .font(MonacoTheme.Typo.headline)
+                    .foregroundStyle(MonacoTheme.primaryText)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                MonacoRowChevron()
             }
+            .padding(.vertical, MonacoTheme.Space.sm)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.monacoRow)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Self.cardTitle)
-        .accessibilityHint(Self.cardHint)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("deposit-card-row")
-    }
-
-    private var cryptoRow: some View {
-        Button {
-            onChoose(Self.cryptoRoute(networks))
-        } label: {
-            MonacoRow(title: Self.cryptoTitle, subtitle: "USDC on a supported network", chevron: true, isLast: true) {
-                SunkenGlyphMark(systemImage: "wallet.bifold")
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.monacoRow)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Self.cryptoTitle)
-        .accessibilityHint(Self.cryptoHint(networks))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("deposit-crypto-row")
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
     }
 }
 

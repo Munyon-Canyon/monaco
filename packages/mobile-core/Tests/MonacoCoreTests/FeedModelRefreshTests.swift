@@ -3,6 +3,7 @@ import MonacoAPI
 import MonacoCore
 import MonacoTestClock
 import MonacoTestSupport
+import Synchronization
 import XCTest
 
 @MainActor
@@ -73,6 +74,47 @@ final class FeedModelRefreshTests: XCTestCase {
         for _ in 0..<50 { await Task.yield() }
         let sent = await transport.sent.count
         XCTAssertEqual(sent, 2)
+    }
+
+    func testComingBackToTheFeedKeepsTheOlderPagesAlreadyLoaded() async throws {
+        let items = Self.items(prefix: "post", count: 3)
+        let (model, _, _) = try await observed([
+            .json(.ok, try Self.page([items[1]], next: "c1")),
+            .json(.ok, try Self.page([items[2]])),
+            .json(.ok, try Self.page([items[0], items[1]], next: "c1b")),
+        ])
+        await model.loadMore()
+
+        await model.load()
+
+        XCTAssertEqual(model.items.map(\.id), items.map(\.id))
+    }
+
+    func testAFailedRefreshKeepsTheTimeOfTheLastGoodRead() async throws {
+        let first = Date(timeIntervalSince1970: 1_000)
+        let clock = Mutex(first)
+        let transport = StubTransport(scripted: [
+            .json(.ok, try Self.page(samples)), .failure(URLError(.notConnectedToInternet)),
+        ])
+        let model = FeedModel(
+            api: APIClient(serverURL: testServerURL, tokens: StubTokenProvider(token: "token-1"), transport: transport),
+            viewerID: nil, hints: FakeHintStream(), clock: TestClock(), now: { clock.withLock { $0 } })
+        await model.load()
+        clock.withLock { $0 = first.addingTimeInterval(600) }
+
+        await model.refresh()
+
+        XCTAssertEqual(model.loadedAt, first)
+        XCTAssertEqual(model.items.count, samples.count)
+    }
+
+    func testASentReplyCountsOnItsOwnPostOnly() async throws {
+        let items = Self.items(prefix: "post", count: 2)
+        let (model, _, _) = try await observed([.json(.ok, try Self.page(items))])
+
+        model.didReply(to: items[1].id)
+
+        XCTAssertEqual(model.items.map(\.replyCount), [items[0].replyCount, items[1].replyCount + 1])
     }
 
     private func observed(

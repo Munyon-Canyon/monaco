@@ -47,7 +47,6 @@ final class ProposalSidesTests: XCTestCase {
         XCTAssertEqual(sides.no.map(\.name), ["Kai"])
         XCTAssertEqual(sides.notVoted.map(\.name), ["Jordan", "Priya"])
         XCTAssertTrue(sides.votedHidden.isEmpty)
-        XCTAssertEqual(sides.strip, "2 yes · 1 no · 2 not voted")
     }
 
     func testEqualCastTimesFallBackToName() {
@@ -65,7 +64,6 @@ final class ProposalSidesTests: XCTestCase {
         XCTAssertTrue(sides.no.isEmpty)
         XCTAssertEqual(sides.votedHidden.map(\.name), ["Kai", "Mia"])
         XCTAssertEqual(sides.notVoted.map(\.name), ["Jordan"])
-        XCTAssertEqual(sides.strip, "3 voted · 1 not voted")
         XCTAssertEqual(
             sides.rows.map(\.side), [.yes, .voted, .voted, .notVoted])
     }

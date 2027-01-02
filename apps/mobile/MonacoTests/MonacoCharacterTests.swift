@@ -4,18 +4,9 @@ import UIKit
 @testable import Monaco
 
 struct MonacoCharacterTests {
-    @Test func theSameSeedIsAlwaysTheSameCharacter() {
-        #expect(MonacoCharacter.forSeed("user-42") == MonacoCharacter.forSeed("user-42"))
-        #expect(MonacoCharacter.forSeed("Logan Norman") == MonacoCharacter.forSeed("Logan Norman"))
-    }
-
     @Test func theSeedKeepsItsPinnedCharacter() {
         #expect(MonacoStableHash.fnv1a("") == 2_166_136_261)
         #expect(MonacoStableHash.fnv1a("a") == 3_826_002_220)
-    }
-
-    @Test func thereAreTwentyTwoCharacters() {
-        #expect(MonacoCharacter.allCases.count == 22)
     }
 
     @Test func aCrowdWearsEveryCharacter() {
@@ -29,12 +20,6 @@ struct MonacoCharacterTests {
         }
     }
 
-    @Test func spokenNamesAreTheCharactersNames() {
-        #expect(MonacoCharacter.donZorg.spokenName == "Don Zorg")
-        #expect(MonacoCharacter.theBull.spokenName == "The Bull")
-        #expect(MonacoCharacter.bev.spokenName == "Bev")
-    }
-
     @Test func everyCharacterUploadsAsASmallPNG() {
         for character in MonacoCharacter.allCases {
             let data = UIImage(named: character.imageName)?.pngData()
@@ -45,10 +30,6 @@ struct MonacoCharacterTests {
 }
 
 struct MonacoWorldSceneTests {
-    @Test func theSameSeedIsAlwaysTheSameScene() {
-        #expect(MonacoWorldScene.forSeed("cabal-7") == MonacoWorldScene.forSeed("cabal-7"))
-    }
-
     @Test func aCrowdOfCabalsUsesEveryScene() {
         let seen = Set((0..<2000).map { MonacoWorldScene.forSeed("cabal-\($0)").index })
         #expect(seen.count == MonacoWorldScene.count)

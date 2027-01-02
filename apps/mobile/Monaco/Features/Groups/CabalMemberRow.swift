@@ -8,6 +8,7 @@ struct CabalMemberLine: View {
     let subtitle: String
     var chevron = false
     var isLast = false
+    var showsShare = true
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -22,7 +23,7 @@ struct CabalMemberLine: View {
                     title: name, subtitle: subtitle, subtitleLineLimit: dynamicTypeSize >= .xxLarge ? 6 : 2,
                     chevron: chevron, isLast: isLast, isPrivate: true,
                     leading: { CabalMemberPhoto(row: row, name: name) },
-                    trailing: { share(row) }
+                    trailing: { if showsShare { share(row) } }
                 )
             }
         }
@@ -50,7 +51,7 @@ struct CabalMemberLine: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if chevron { MonacoRowChevron() }
             }
-            share(row)
+            if showsShare { share(row) }
             if !subtitle.isEmpty {
                 Text(subtitle)
                     .font(MonacoTheme.Typo.caption)
@@ -78,6 +79,7 @@ struct CabalMemberLink: View {
     var chevron = false
     var isLast = false
     var hint: String?
+    var showsShare = true
 
     var body: some View {
         let row = entry.row
@@ -87,7 +89,9 @@ struct CabalMemberLink: View {
                     userID: row.userId,
                     preview: UserPreview(displayName: row.displayName, handle: row.handle, photoURL: row.photoUrl)))
         ) {
-            CabalMemberLine(entry: entry, viewerID: viewerID, subtitle: subtitle, chevron: chevron, isLast: isLast)
+            CabalMemberLine(
+                entry: entry, viewerID: viewerID, subtitle: subtitle, chevron: chevron, isLast: isLast,
+                showsShare: showsShare)
         }
         .buttonStyle(.monacoRow)
         .accessibilityHint(hint ?? "")
@@ -103,12 +107,12 @@ struct CabalMemberPhoto: View {
     var body: some View {
         MonacoAvatar(photoURL: row.photoUrl, displayName: name, size: MonacoRowLayout.baseMarkSize, seed: row.userId)
             .overlay(alignment: dynamicTypeSize.isAccessibilitySize ? .topTrailing : .top) {
-                if row.crown {
+                if row.role == .creator {
                     Image(systemName: "crown.fill")
                         .font(MonacoTheme.Typo.captionStrong)
                         .foregroundStyle(MonacoTheme.goldGlyph)
                         .offset(y: dynamicTypeSize.isAccessibilitySize ? 0 : -MonacoTheme.Space.s)
-                        .accessibilityLabel("Month leader")
+                        .accessibilityLabel("Creator")
                         .accessibilityIdentifier("cabal-member-crown-\(row.userId)")
                 }
             }

@@ -65,6 +65,10 @@ public enum CabalCopy {
         "Your existing information hasn’t been changed. Try again when your connection is available."
     public static let depositTerm = "Deposit"
     public static let fundTerm = "Fund this cabal"
+
+    public static func yours(basisPoints: Int) -> String {
+        "\(CabalHeaderCopy.percent(basisPoints: basisPoints)) yours"
+    }
     public static let cashOutTerm = "Cash out"
     public static let withdrawTerm = "Withdraw"
     public static let moneyTerms = [depositTerm, fundTerm, cashOutTerm, withdrawTerm]
@@ -76,14 +80,11 @@ public enum CabalCopy {
     public static let fundToPot = "Shared pot"
     public static let fundNeedsCash = "Not enough cash. Reduce the amount or deposit to your cash."
     public static let depositToCash = "Deposit to your cash"
-    public static let noShareNotice = "You’re a member. Your share is $0.00 until you fund this cabal."
-
     public static func fundAction(amount: String) -> String { "Fund \(amount)" }
 
     public static func fundActivityTitle(cabalName: String) -> String { "Funding \(cabalName)" }
 
     public static func cashAfterFunding(_ amount: String) -> String { "Cash after funding \(amount)" }
-    public static let onlyVotersCaption = "Only voters can propose"
     public static let cashOutUnavailable = "Cash out unavailable: no funded share"
     public static let noReturnYet = "No return yet"
     public static let linkCopied = "Link copied."

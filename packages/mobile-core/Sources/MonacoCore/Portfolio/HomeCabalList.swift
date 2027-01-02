@@ -8,6 +8,7 @@ public struct HomeCabalRow: Equatable, Sendable, Identifiable {
     public let ownershipText: String
     public let valueMicros: Int64
     public let returnBps: Int64?
+    public let pnlMicros: Int64?
     public let isFunded: Bool
     public let note: StakeValueNote?
 
@@ -23,6 +24,7 @@ public struct HomeCabalRow: Equatable, Sendable, Identifiable {
             valueMicros: row.valueMicros, arrivingMicros: row.arrivingMicros, isStale: row.isStale,
             valuedAt: row.valuedAt)
         returnBps = isFunded && note != .settling ? row.returnBps : nil
+        pnlMicros = isFunded && note != .settling ? row.pnlMicros : nil
     }
 
     public var returnText: String? { returnBps.map { PortfolioSummary.percent($0) } }

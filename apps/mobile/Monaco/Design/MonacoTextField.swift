@@ -27,6 +27,7 @@ struct MonacoFieldChrome: ViewModifier {
     let focus: () -> Void
 
     static let height: CGFloat = 48
+    static let largeHeight: CGFloat = 56
     static let multilineHeight: CGFloat = 92
     static let borderWidth: CGFloat = 1
 
@@ -73,6 +74,83 @@ extension View {
         modifier(
             MonacoFieldChrome(
                 isFocused: isFocused, isInvalid: isInvalid, isOutlined: isOutlined, minHeight: minHeight, focus: focus))
+    }
+}
+
+extension View {
+    func monacoWell(
+        _ shape: some InsettableShape, isFocused: Bool, isInvalid: Bool = false
+    ) -> some View {
+        modifier(MonacoWell(shape: shape, isFocused: isFocused, isInvalid: isInvalid))
+    }
+
+    func monacoLargeField(isFocused: Bool, isInvalid: Bool = false, focus: @escaping () -> Void) -> some View {
+        font(MonacoTheme.Typo.input)
+            .foregroundStyle(MonacoTheme.ink)
+            .tint(MonacoTheme.ink)
+            .padding(.leading, MonacoTheme.Space.m)
+            .padding(.trailing, MonacoTheme.Space.s)
+            .frame(minHeight: MonacoFieldChrome.largeHeight)
+            .contentShape(Rectangle())
+            .simultaneousGesture(TapGesture().onEnded { focus() })
+            .monacoWell(.monacoPill, isFocused: isFocused, isInvalid: isInvalid)
+    }
+}
+
+private struct MonacoWell<S: InsettableShape>: ViewModifier {
+    let shape: S
+    let isFocused: Bool
+    let isInvalid: Bool
+
+    private static var ring: CGFloat { 1.5 }
+    private static var glow: CGFloat { 11 }
+    private static var glowOpacity: Double { 0.28 }
+
+    private var stroke: Color? {
+        if isInvalid { return MonacoTheme.loss }
+        return isFocused ? MonacoTheme.orb[0] : nil
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .monacoCarved(in: shape)
+            .overlay {
+                if let stroke {
+                    shape.strokeBorder(stroke, lineWidth: Self.ring)
+                        .shadow(color: isInvalid ? .clear : stroke.opacity(Self.glowOpacity), radius: Self.glow)
+                        .allowsHitTesting(false)
+                }
+            }
+            .animation(.easeOut(duration: MonacoTheme.Motion.press), value: isFocused)
+            .animation(.easeOut(duration: MonacoTheme.Motion.press), value: isInvalid)
+    }
+}
+
+struct MonacoFieldCheck: View {
+    private static let diameter: CGFloat = 24
+
+    var body: some View {
+        MonacoDome(size: Self.diameter, isGo: true) {
+            Image(monaco: .check).font(.system(size: 11, weight: .bold))
+        }
+    }
+}
+
+struct MonacoClearButton: View {
+    let action: () -> Void
+
+    private static let diameter: CGFloat = 34
+
+    var body: some View {
+        Button(action: action) {
+            MonacoDome(size: Self.diameter) {
+                Image(monaco: .close).font(.system(size: 11, weight: .semibold))
+            }
+            .frame(width: MonacoButtonMetrics.hitTarget, height: MonacoButtonMetrics.hitTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Clear")
     }
 }
 

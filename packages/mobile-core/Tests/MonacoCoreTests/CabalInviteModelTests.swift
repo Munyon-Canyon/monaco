@@ -26,8 +26,6 @@ final class CabalInviteModelTests: XCTestCase {
         let proposal = try XCTUnwrap(preview.proposal)
         XCTAssertEqual(proposal.title, "Buy NVDA \u{00B7} $400")
         XCTAssertEqual(proposal.detail, "5 of 8 voted \u{00B7} 6 replies \u{00B7} 4h")
-        XCTAssertEqual(proposal.yes, 4)
-        XCTAssertEqual(proposal.no, 1)
         XCTAssertEqual(proposal.expiresAt, Self.expiry)
     }
 
@@ -165,24 +163,22 @@ final class CabalInviteModelTests: XCTestCase {
         observer.cancel()
     }
 
-    func testAVoteWhileTheSheetIsOpenMovesTheSplit() async throws {
+    func testAVoteWhileTheSheetIsOpenMovesTheTurnout() async throws {
         var after = Components.Schemas.ReferralCabal.sample
         after.openProposal?.yes = 5
         after.openProposal?.voted = 6
         let (model, _, stream) = try make([.sample, after])
         await model.load()
-        XCTAssertEqual(model.preview?.proposal?.yes, 4)
-        XCTAssertEqual(model.preview?.proposal?.no, 1)
+        XCTAssertEqual(model.preview?.proposal?.detail, "5 of 8 voted \u{00B7} 6 replies \u{00B7} 4h")
         let observer = Task { await model.observe() }
         await stream.waitForSubscribers(4)
 
         await stream.send(.changed(.cabal(Self.cabalID), what: "proposal_updated", id: "1"))
 
-        let moved = await waitUntil { model.preview?.proposal?.yes == 5 }
+        let moved = await waitUntil {
+            model.preview?.proposal?.detail == "6 of 8 voted \u{00B7} 6 replies \u{00B7} 4h"
+        }
         XCTAssertTrue(moved)
-        XCTAssertEqual(model.preview?.proposal?.yes, 5)
-        XCTAssertEqual(model.preview?.proposal?.no, 1)
-        XCTAssertEqual(model.preview?.proposal?.detail, "6 of 8 voted \u{00B7} 6 replies \u{00B7} 4h")
         observer.cancel()
     }
 

@@ -1,7 +1,7 @@
 ---
 id: demo/story
 title: The demo story
-version: 10
+version: 11
 milestone: M8.5
 requires: [auth/sign-in, cabals/create-cabal, stocks/asset-detail]
 actors: [A, B]
@@ -21,6 +21,8 @@ Old app (`c838bd24`): each beat's tap path is the one its own journey cites. Sig
 Each scenario starts from state its setup script seeds, so one blocked beat does not hide the beats after it. A step that calls another journey's entry point records that journey's own step ids inside this step.
 
 The format of this doc is in [App journeys](../README.md).
+
+Version 11 (approved layouts, step 11): Cash out is the shared amount keypad, so its button is `amount-keypad-action`.
 
 ## Preconditions
 
@@ -51,7 +53,7 @@ Beat 6.
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
 | S2.1 | B | tap, type, then tap | `openCabal(named:)` | `QA story {QA.run}` | `cabal-header-name` reads `QA story {QA.run}` within 15 s (old app: Cabals list row; screens.md Cabal screen) |
-| S2.2 | B | tap | `cabal-action-fund` | | `amount-keypad-screen` shows within 15 s (beat 6 "Fund the pot"; screens.md Fund this cabal) |
+| S2.2 | B | tap | `cabal-empty-fund` | | `amount-keypad-screen` shows within 15 s (beat 6 "Fund the pot"; screens.md Fund this cabal) |
 | S2.3 | B | type, tap, then tap | `amount-keypad-1`, `amount-keypad-action`, then `amount-keypad-close` | `1` | `amount-keypad-settled` reads "$1 to QA story {QA.run}" within 120 s and the line reads "Added just now" (#6576) (screens.md Fund this cabal) |
 
 ### S3 Browse stocks and Pre-IPO
@@ -70,10 +72,10 @@ Beats 11 to 13.
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S4.1 | B | open, then tap | `QA story {QA.run}` (`openCabal(named:)`), then `cabal-action-propose` | | The Propose sheet shows `propose-kind-buy` "Buy stock" within 10 s (beat 11 "Propose a buy"; screens.md Propose chooser) |
-| S4.2 | B | tap, type, then tap | `propose-kind-buy`, the GOOGL row, the amount `1` on the keypad, `amount-keypad-action`, then `propose-review-send` | | The sheet reads "Proposal sent"; after Close the cabal's proposal card reads "2 yes votes needed" within 15 s (screens.md Review sheet and proposal card) |
-| S4.3 | A | tap, then hold | the Home tab's `proposal-card-<id>`, then `pickAndHold("yes")` | | The toast ends, then the permission sheet "Hear how votes end?" shows and the test answers "Not now" (`answerVotePermissionSheet(turnOn: false)`) within 20 s (beat 12 "Everyone votes"; screens.md `HomePendingVotesSlot` and the proposal screen) |
-| S4.4 | B | tap, then hold | the Home tab's `proposal-card-<id>`, then `pickAndHold("yes")` | | The toast "Voted Yes. Passed 2–0." shows, and the status line reads "filled at $…" within 120 s (beat 13, majority wins and the cabal buys; screens.md `ProposalDetailSlot`) |
+| S4.1 | B | open, then tap | `QA story {QA.run}` (`openCabal(named:)`), then `tab-propose` | | The stock picker shows `propose-kind-buy` within 10 s (beat 11 "Propose a buy"; screens.md Propose) |
+| S4.2 | B | tap, type, tap, then slide | `propose-kind-buy`, the GOOGL row, the amount `1` on the keypad, `amount-keypad-action`, then `propose-review-send` | | The page reads "Proposal sent"; after Close the cabal's Portfolio tab shows the proposal (`cabal-open-proposal-open-<id>`) within 15 s (screens.md Propose and proposal card) |
+| S4.3 | A | tap, hold, then tap | the Home tab's `home-vote-open-<id>`, then `pickAndHold("yes")`, then `voted-sheet-skip` | | `voted-sheet-title` reads "You voted yes" within 10 s. After "Skip" the toast ends, then the permission sheet "Hear how votes end?" shows and the test answers "Not now" (`answerVotePermissionSheet(turnOn: false)`) within 20 s (beat 12 "Everyone votes"; screens.md `HomePendingVotesSlot` and the proposal screen) |
+| S4.4 | B | tap, then hold | the Home tab's `home-vote-open-<id>`, then `pickAndHold("yes")` | | The toast "Voted Yes. Passed 2–0." shows with no voted sheet, and `proposal-result-caption` reads "filled at $…" within 120 s (beat 13, majority wins and the cabal buys; screens.md `ProposalDetailSlot`) |
 
 ### S5 Talk it over
 
@@ -90,8 +92,8 @@ Beat 21.
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S7.1 | A | open, then tap | `QA story {QA.run}`, then `cabal-treasury-cash-out` | | The title "Cash out" and the 25% / 50% / All keys show within 10 s (beat 21 "Cash out any time"; old app: `CashOutView`; screens.md Cash out) |
-| S7.2 | A | tap, then tap | "25%", then `cash-out-submit` | | A toast starting "Cashing out" within 15 s (screens.md Cash out: “Cashing out $50.03. The final amount is known when it settles”) |
+| S7.1 | A | open, then tap | `QA story {QA.run}`, then `cabal-treasury-cash-out` | | `amount-keypad-screen` and the 25% / 50% / 75% / All keys show within 10 s (beat 21 "Cash out any time"; old app: `CashOutView`; screens.md Cash out) |
+| S7.2 | A | tap, then tap | "25%", then `amount-keypad-action` | | A toast starting "Cashing out" within 15 s (screens.md Cash out: “Cashing out $50.03. The final amount is known when it settles”) |
 
 ### S8 See who's up
 
@@ -99,8 +101,8 @@ Beat 22.
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S8.1 | A | tap | the Home tab, then `home-leaderboard-row` | | `leaderboard-page` shows within 15 s (beat 22, See who's up; Leaderboard C) |
-| S8.2 | A | scroll, then wait | `leaderboard-section-unranked`, then B's `leaderboard-row-<id>` | | B, with one resolved vote, shows under "Not ranked yet" reading "4 more to rank" with Week selected within 15 s (#6514; `ranking/leaderboards` S1.4 asserts the same rows) |
+| S8.1 | A | tap | the Cabals tab, then `cabals-top-leaderboard` | | `leaderboard-page` shows within 15 s (beat 22, See who's up) |
+| S8.2 | A | tap | the "People" chip | | Every `leaderboard-row-<id>` reads dollars and "percent", or `leaderboard-empty` shows, within 15 s (`ranking/leaderboards` S2.1) |
 
 ## Ground truth
 

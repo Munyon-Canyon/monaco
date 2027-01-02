@@ -66,7 +66,6 @@ struct MonacoToastBanner: View {
     @ScaledMetric(relativeTo: .subheadline) private var glyphSize: CGFloat = MonacoToastLayout.glyphSize
     @MonacoReduceTransparency private var reduceTransparency
     @Environment(\.displayScale) private var displayScale
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var gate = MonacoToastActionGate()
 
     private var symbol: String {
@@ -88,7 +87,6 @@ struct MonacoToastBanner: View {
                 .font(MonacoTheme.Typo.subheadStrong)
                 .foregroundStyle(MonacoTheme.toastLabel)
                 .multilineTextAlignment(.leading)
-                .lineLimit(MonacoToastLayout.lineLimit(dynamicTypeSize))
                 .fixedSize(horizontal: false, vertical: true)
                 .toastFocus(focus)
             if let link {
@@ -152,7 +150,7 @@ private struct MonacoToastSurface: ViewModifier {
                 .background(Capsule().fill(MonacoTheme.toastFill))
                 .overlay { hairline }
         } else if #available(iOS 26, *) {
-            content.glassEffect(.regular, in: .capsule)
+            content.glassEffect(.regular.tint(MonacoTheme.toastFill.opacity(0.9)), in: .capsule)
         } else {
             content
                 .background(Capsule().fill(.regularMaterial))
@@ -189,10 +187,6 @@ enum MonacoToastLayout {
     static let alignment: Alignment = .top
 
     static let minimumHeight: CGFloat = 44
-
-    static func lineLimit(_ dynamicTypeSize: DynamicTypeSize) -> Int? {
-        dynamicTypeSize.isAccessibilitySize ? nil : 2
-    }
 
     static let glyphSize: CGFloat = 17
     /// How far the capsule slides in from above.

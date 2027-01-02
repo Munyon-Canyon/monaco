@@ -9,7 +9,7 @@ struct StocksTabView: View {
     @State private var held: HeldModel?
     @State private var screenVisible = true
     @State private var query: String
-    @State private var searching: Bool
+    @State private var hidesTabBar = false
     private let makeModel: @MainActor (AppEnvironment) -> MonacoCore.StocksTabModel
     private let makeHeld: @MainActor (AppEnvironment) -> HeldModel
 
@@ -23,7 +23,6 @@ struct StocksTabView: View {
         makeHeld: @escaping @MainActor (AppEnvironment) -> HeldModel = StocksTabView.liveHeld
     ) {
         _query = State(initialValue: query)
-        _searching = State(initialValue: !query.isEmpty)
         self.makeModel = makeModel
         self.makeHeld = makeHeld
     }
@@ -32,28 +31,24 @@ struct StocksTabView: View {
         ZStack {
             if let model, let held {
                 StocksTabScreen(
-                    model: model, held: held, query: $query, searching: $searching, open: openAsset,
+                    model: model, held: held, query: $query, hidesTabBar: $hidesTabBar, open: openAsset,
                     openSymbol: openSymbol,
-                    openWatchlist: { environment.navigator.open(WatchlistRoute(), in: .stocks) },
-                    openStocks: { environment.navigator.open(MarketsListRoute(order: .name), in: .stocks) },
-                    openMovers: { environment.navigator.open(MarketsListRoute(order: .movers), in: .stocks) })
+                    openWatchlist: { environment.navigator.open(WatchlistRoute(), in: .stocks) })
             } else {
                 ScrollView { MarketsLoading() }
             }
         }
         .monacoTopLevelHeader(title: StocksTab.title)
-        .toolbar(searching ? .hidden : .automatic, for: .navigationBar)
-        .toolbar(searching ? .hidden : .automatic, for: .tabBar)
+        .toolbar(query.isEmpty ? .automatic : .hidden, for: .navigationBar)
+        .monacoTabBarHidden(hidesTabBar)
         .toolbar {
-            if !searching {
+            if query.isEmpty, let model {
                 ToolbarItem(placement: .topBarTrailing) {
-                    MonacoGlassButton(
-                        systemImage: MonacoIcon.star.symbol, accessibilityLabel: "Your watchlist", style: .quiet,
-                        placement: .toolbar
-                    ) {
-                        environment.navigator.open(WatchlistRoute(), in: .stocks)
+                    MarketsMenu(browse: model.browse) { next in
+                        Task { await model.show(next) }
+                    } openList: { order in
+                        environment.navigator.open(MarketsListRoute(order: order), in: .stocks)
                     }
-                    .accessibilityIdentifier("markets-watchlist-manage")
                 }
             }
         }
@@ -142,34 +137,19 @@ struct StocksTabView: View {
 }
 
 private struct StocksTabScreen: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let model: MonacoCore.StocksTabModel
     let held: HeldModel
     @Binding var query: String
-    @Binding var searching: Bool
+    @Binding var hidesTabBar: Bool
     let open: (MarketAsset) -> Void
     let openSymbol: (String) -> Void
     let openWatchlist: () -> Void
-    let openStocks: () -> Void
-    let openMovers: () -> Void
 
     @State private var showsPreIpoInfo = false
+    @State private var foundNothing = false
     @FocusState private var fieldFocused: Bool
 
-    private enum Stage {
-        case loading, failed, browse
-    }
-
-    private var stage: Stage {
-        guard !searching, model.browse != .held, model.preIpo.rows.isEmpty, model.watchlistRows.isEmpty else {
-            return .browse
-        }
-        switch model.preIpo.phase {
-        case .idle, .loading: return .loading
-        case .failed: return .failed
-        case .loaded: return .browse
-        }
-    }
+    private var isSearching: Bool { !query.isEmpty }
 
     var body: some View {
         content
@@ -177,49 +157,27 @@ private struct StocksTabScreen: View {
             .monacoCanvas()
             .foregroundStyle(MonacoTheme.primaryText)
             .onChange(of: query) { _, value in model.setQuery(value) }
-            .onChange(of: fieldFocused) { _, focused in
-                if focused { searching = true }
+            .onChange(of: isSearching && (fieldFocused || !foundNothing), initial: true) { _, hides in
+                hidesTabBar = hides
             }
             .sheet(isPresented: $showsPreIpoInfo) { MarketsPreIpoInfoSheet() }
     }
 
-    private var searchRow: some View {
-        HStack(spacing: MonacoTheme.Space.m) {
-            MonacoSearchField(
-                placeholder: dynamicTypeSize >= .xxxLarge ? "Search" : "Stocks and Pre-IPO",
-                text: $query,
-                showsClear: false
-            )
-            .focused($fieldFocused)
-            if searching {
-                Button {
-                    var focused = fieldFocused
-                    MarketsSearchCancel.apply(query: &query, searching: &searching, focused: &focused)
-                    fieldFocused = focused
-                } label: {
-                    Text("Cancel")
-                        .font(MonacoTheme.Typo.body)
-                        .foregroundStyle(MonacoTheme.link)
-                        .frame(minHeight: MonacoSearchFieldMetrics.minHeight)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier(MarketsSearchCancel.identifier)
-            }
-        }
-        .padding(.horizontal, MonacoTheme.Space.gutter)
-        .padding(.bottom, MonacoTheme.Space.s)
-    }
-
     @ViewBuilder private var content: some View {
-        switch stage {
-        case .failed:
+        if !isSearching, case .failed = pagePhase {
             AssetsLoadFailure(identifier: "assets-failed") { Task { await model.loadMarkets() } }
-        case .loading, .browse:
+        } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    searchRow
-                    results
+                    MonacoSearchField(placeholder: "Search stocks", text: $query)
+                        .focused($fieldFocused)
+                        .padding(.horizontal, MonacoTheme.Space.gutter)
+                        .padding(.top, isSearching ? MonacoTheme.Space.s : 0)
+                    if isSearching {
+                        MarketsSearch(model: model, query: query, foundNothing: $foundNothing, open: open)
+                    } else {
+                        browse.padding(.top, MonacoTheme.Space.s)
+                    }
                 }
                 .padding(.bottom, MonacoTheme.Space.homeClear)
             }
@@ -231,95 +189,63 @@ private struct StocksTabScreen: View {
                     await model.loadMarkets()
                 }
             }
-            .accessibilityIdentifier(searching ? "assets-grid-search" : "assets-grid")
+            .accessibilityIdentifier(isSearching ? "assets-grid-search" : "assets-grid")
         }
     }
 
-    @ViewBuilder private var results: some View {
-        if searching {
-            MarketsSearch(model: model, open: open)
-        } else if stage == .loading {
-            MarketsLoading()
-        } else {
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.section) {
-                header
-                sections
-            }
-            .padding(.top, MonacoTheme.Space.s)
-        }
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
-            MarketsChips(selected: model.browse) { next in Task { await model.show(next) } }
-            if let minutes = model.staleMinutes {
-                MonacoNotice(.warn, message: MarketStaleness.pricesDelayed(minutes: minutes))
-                    .accessibilityIdentifier("markets-stale")
-                    .padding(.horizontal, MonacoTheme.Space.gutter)
-            }
-        }
-    }
-
-    @ViewBuilder private var sections: some View {
+    private var pagePhase: MonacoCore.StocksTabModel.Phase {
         switch model.browse {
-        case .all: allSections
-        case .watchlist: watchlistChip
-        case .preIpo: preIpoChip
+        case .all: model.all.rows.isEmpty ? model.all.phase : .loaded
+        case .preIpo: model.preIpo.rows.isEmpty ? model.preIpo.phase : .loaded
+        case .watchlist, .held: .loaded
+        }
+    }
+
+    @ViewBuilder private var browse: some View {
+        switch model.browse {
+        case .all where pagePhase != .loaded: MarketsLoading()
+        case .all: everything
+        case .watchlist:
+            MarketsWatchlistSection(
+                model: model, rows: model.watchlistRows, open: open, openSymbol: openSymbol, manage: openWatchlist)
+        case .preIpo where pagePhase != .loaded:
+            MonacoRowSkeleton(rows: 6, markShape: .squircle(size: MarketsRowMetrics.logo))
+        case .preIpo: preIpo
         case .held: MarketsHeldList(model: held, openSymbol: openSymbol)
         }
     }
 
-    @ViewBuilder private var allSections: some View {
-        if model.watchlistRows.isEmpty, model.stocksPreview.isEmpty, model.preIpo.phase == .loaded,
-            model.preIpo.rows.isEmpty
-        {
-            EmptyState(title: "No stocks to show", systemImage: "chart.line.uptrend.xyaxis")
+    @ViewBuilder private var everything: some View {
+        if model.all.rows.isEmpty {
+            EmptyState(title: "No stocks to show", systemImage: MonacoIcon.markets.symbol)
                 .accessibilityIdentifier("assets-empty")
-        }
-        MarketsWatchlistSection(
-            model: model, rows: model.watchlistPreview, open: open, openSymbol: openSymbol,
-            seeAll: { Task { await model.show(.watchlist) } }, manage: openWatchlist)
-        if !model.stocksPreview.isEmpty {
-            MarketsStocksSection(rows: model.stocksPreview, open: open, seeAll: openStocks)
-        }
-        if !model.preIpoPreview.isEmpty {
-            MarketsPreIpoSection(
-                rows: model.preIpoPreview, open: open, seeAll: { Task { await model.show(.preIpo) } },
-                info: { showsPreIpoInfo = true })
-        }
-        if !model.moverPreview.isEmpty {
-            MarketsMovingToday(movers: model.moverPreview, open: open, seeAll: openMovers)
+        } else {
+            VStack(alignment: .leading, spacing: MonacoTheme.Space.l) {
+                if !model.stocksPreview.isEmpty {
+                    MarketsTileRail(
+                        title: "Popular", identifier: "markets-popular", assets: model.stocksPreview, open: open)
+                }
+                if !model.moverPreview.isEmpty {
+                    MarketsTileRail(
+                        title: "Big movers today", identifier: "markets-mover", assets: model.moverPreview, open: open)
+                }
+                MarketsStocksSection(rows: model.all.rows, open: open, onLastAppear: loadMore)
+            }
         }
     }
 
-    private var watchlistChip: some View {
-        MarketsWatchlistSection(
-            model: model, rows: model.watchlistRows, showsSeeAll: false, open: open, openSymbol: openSymbol,
-            seeAll: {}, manage: openWatchlist)
-    }
-
-    @ViewBuilder private var preIpoChip: some View {
+    @ViewBuilder private var preIpo: some View {
         if model.preIpo.rows.isEmpty {
-            EmptyState(title: "No Pre-IPO companies yet", systemImage: "chart.line.uptrend.xyaxis")
+            EmptyState(title: "No Pre-IPO companies yet", systemImage: MonacoIcon.markets.symbol)
                 .accessibilityIdentifier("assets-empty")
         } else {
             MarketsPreIpoSection(
-                rows: model.preIpo.rows, showsSeeAll: false, open: open, seeAll: {},
-                info: { showsPreIpoInfo = true },
-                onLastAppear: {
-                    guard model.hasMore else { return }
-                    Task { await model.loadMore() }
-                })
+                rows: model.preIpo.rows, open: open, info: { showsPreIpoInfo = true }, onLastAppear: loadMore)
         }
     }
-}
 
-enum MarketsSearchCancel {
-    static let identifier = "markets-search-cancel"
-
-    static func apply(query: inout String, searching: inout Bool, focused: inout Bool) {
-        query = ""
-        focused = false
-        searching = false
+    private func loadMore() {
+        guard model.hasMore else { return }
+        Task { await model.loadMore() }
     }
 }

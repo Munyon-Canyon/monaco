@@ -1,18 +1,20 @@
 import SwiftUI
 
 enum MonacoSegmentedMetrics {
-    static let inset: CGFloat = 3
-    static let spacing: CGFloat = 2
-    static let minHeight: CGFloat = 42
-    static let hitOutset: CGFloat = 4
-    static let thumbRadius: CGFloat = 6
+    static let inset: CGFloat = 4
+    static let spacing: CGFloat = 0
+    static let minHeight = MonacoTheme.Size.segment + 2 * inset
     static let stackedOptionLimit = 3
 }
 
 struct MonacoSegmentedLayout: Equatable {
     let minHeight: CGFloat
+    var inset = MonacoSegmentedMetrics.inset
+    var width: CGFloat?
+    var hitOutset: CGFloat = 0
 
     static let standard = MonacoSegmentedLayout(minHeight: MonacoSegmentedMetrics.minHeight)
+    static let toolbar = MonacoSegmentedLayout(minHeight: 38, inset: 3, width: 196, hitOutset: 6)
 }
 
 struct MonacoSegmented<T: Hashable>: View {
@@ -42,11 +44,10 @@ struct MonacoSegmented<T: Hashable>: View {
 
     var body: some View {
         segments
-            .padding(MonacoSegmentedMetrics.inset)
-            .frame(maxWidth: .infinity, minHeight: layout.minHeight)
-            .background(
-                RoundedRectangle(cornerRadius: MonacoTheme.Radius.small, style: .continuous)
-                    .fill(MonacoTheme.surfaceSunken))
+            .padding(layout.inset)
+            .frame(minWidth: layout.width, maxWidth: layout.width ?? .infinity, minHeight: layout.minHeight)
+            .modifier(MonacoSegmentedTrack(isGlass: layout == .toolbar))
+            .dynamicTypeSize(...(layout == .toolbar ? .xLarge : .accessibility5))
     }
 
     @ViewBuilder private var segments: some View {
@@ -87,23 +88,33 @@ struct MonacoSegmented<T: Hashable>: View {
                 .minimumScaleFactor(0.8)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: keepsWidth, vertical: false)
-                .foregroundStyle(isSelected ? MonacoTheme.primaryText : MonacoTheme.secondaryText)
+                .foregroundStyle(isSelected ? MonacoTheme.primaryText : MonacoTheme.controlText)
                 .padding(.horizontal, MonacoTheme.Space.sm)
                 .padding(.vertical, MonacoTheme.Space.xs)
-                .frame(maxWidth: .infinity, minHeight: layout.minHeight - 2 * MonacoSegmentedMetrics.inset)
+                .frame(maxWidth: .infinity, minHeight: layout.minHeight - 2 * layout.inset)
                 .background {
                     if isSelected {
-                        RoundedRectangle(cornerRadius: MonacoSegmentedMetrics.thumbRadius, style: .continuous)
-                            .fill(MonacoTheme.surface)
-                            .matchedGeometryEffect(id: "thumb", in: thumb)
+                        MonacoLens().matchedGeometryEffect(id: "thumb", in: thumb)
                     }
                 }
-                .contentShape(Rectangle().inset(by: -MonacoSegmentedMetrics.hitOutset))
+                .contentShape(Rectangle().inset(by: -layout.hitOutset))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityName?(option) ?? label(option))
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .segmentIdentifier(identifier?(option))
+    }
+}
+
+private struct MonacoSegmentedTrack: ViewModifier {
+    let isGlass: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if isGlass {
+            content.monacoMaterial(.glass, in: .monacoPill)
+        } else {
+            content.monacoCarved(in: RoundedRectangle(cornerRadius: MonacoTheme.Radius.card, style: .continuous))
+        }
     }
 }
 

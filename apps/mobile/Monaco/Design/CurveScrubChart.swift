@@ -2,88 +2,53 @@ import MonacoCore
 import SwiftUI
 
 struct CurveScrubChart: View {
-    static let defaultHeight: CGFloat = 170
-    static let smallHeight: CGFloat = 148
-
     let curve: ValueCurve
     let plot: ValueCurve.Plot
     let range: LeaderboardRange
-    var height: CGFloat = CurveScrubChart.defaultHeight
-    var showsDateRange = true
+    var height: CGFloat = MonacoTheme.Size.chart
+    var showsDateRange = false
     @Binding var selection: Int?
     let identifier: String
-
-    private var points: [CurvePoint] {
-        let plotted = curve.plotted(plot)
-        guard plotted.count == 1, let only = plotted.first else { return plotted }
-        return [CurvePoint(at: only.at.addingTimeInterval(-1), value: only.value), only]
-    }
-
-    private var tint: Color {
-        switch curve.change(plot)?.direction ?? .flat {
-        case .up: MonacoTheme.profitVivid
-        case .down: MonacoTheme.lossVivid
-        case .flat: MonacoTheme.secondaryText
-        }
-    }
-
-    private static func units(_ micros: Int64) -> Double {
-        NSDecimalNumber(value: micros).dividing(by: NSDecimalNumber(value: 1_000_000)).doubleValue
-    }
 
     static func tooltipAmount(_ change: ValueCurve.Change?) -> String? {
         change?.amountText ?? change?.percentText
     }
 
-    private func change(at index: Int) -> ValueCurve.Change? {
-        curve.change(plot, to: min(index, curve.plotted(plot).count - 1))
+    var body: some View {
+        let points = curve.plotted(plot)
+        VStack(spacing: 0) {
+            MonacoRibbonChart(
+                points: points, direction: curve.change(plot)?.direction ?? .flat,
+                label: { Self.tooltipAmount(curve.change(plot, to: $0)) }, selection: $selection
+            )
+            .frame(height: height)
+            if showsDateRange, let dates { MonacoChartDateRow(first: dates.first, last: dates.last) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(range.accessibilityName) performance history")
+        .accessibilityValue(spokenValue(points.count))
+        .accessibilityAdjustableAction {
+            selection = MonacoScrubStep.next(from: selection, forward: $0 == .increment, count: points.count)
+        }
+        .accessibilityIdentifier(identifier)
     }
 
-    var body: some View {
-        let points = points
-        let bars = points.map { point -> PlottedBar in
-            let value = Self.units(point.value)
-            return PlottedBar(date: point.at, open: value, high: value, low: value, close: value)
-        }
-        let domain = ValueCurve.fittedDomain(points)
-        MonacoCandleChart(
-            bars: bars,
-            intervalSeconds: curve.slotSeconds,
-            style: .line,
-            tint: tint,
-            lastPrice: nil,
-            isLive: range == .oneHour || range == .oneDay,
-            fixedDomain: Self.units(domain.lowerBound)...Self.units(domain.upperBound),
-            showsLastPriceRule: false,
-            showsEndDot: true,
-            selectionStyle: .tooltipPill,
-            showsDateRange: showsDateRange,
-            resetKey: range.rawValue,
-            hasOlder: false,
-            initialVisibleBars: bars.count,
-            tooltipAmount: { Self.tooltipAmount(change(at: $0)) },
-            gutter: 0,
-            height: height,
-            selection: $selection,
-            onNeedOlder: {},
-            summary: "\(range.accessibilityName) performance history",
-            nearestIndex: { date in
-                points.indices.min {
-                    abs(points[$0].at.timeIntervalSince(date)) < abs(points[$1].at.timeIntervalSince(date))
-                }
-            },
-            describeBar: { index in
-                let moved = change(at: index)
-                return [moved?.amountText, moved?.percentText].compactMap { $0 }.joined(separator: " ")
-            },
-            accessibilityIdentifier: identifier
-        )
+    private var dates: (first: String, last: String)? {
+        let bars = curve.chartBars
+        let window = ChartWindow.initial(bars: bars, intervalSeconds: curve.slotSeconds, visibleBars: bars.count)
+        return MonacoChartDateRow.labels(bars: bars, window: window, intervalSeconds: curve.slotSeconds)
+    }
+
+    private func spokenValue(_ count: Int) -> String {
+        guard count > 0 else { return "No price history" }
+        let change = curve.change(plot, to: min(selection ?? count - 1, count - 1))
+        return [change?.amountText, change?.percentText].compactMap { $0 }.joined(separator: " ")
     }
 }
 
 struct CurveScrubChartFrame<Content: View>: View {
-    var height: CGFloat = CurveScrubChart.defaultHeight
-    var showsDateRange = true
+    var height: CGFloat = MonacoTheme.Size.chart
+    var showsDateRange = false
     @ViewBuilder var content: Content
 
     var body: some View {

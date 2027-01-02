@@ -157,6 +157,7 @@ public final class ProposalDetailModel {
     public private(set) var value: ProposalDetail? { didSet { syncRemind() } }
     public private(set) var members: [ProposalMember] = []
     public private(set) var asset: ProposalAsset?
+    public private(set) var priceCurve: [CurvePoint]?
     public private(set) var errorMessage: String?
     public private(set) var didWithdraw = false
     public private(set) var isRetrying = false
@@ -242,6 +243,17 @@ public final class ProposalDetailModel {
         }
     }
 
+    public var priceDirection: PortfolioSummary.Direction {
+        guard let first = priceCurve?.first, let last = priceCurve?.last else { return .flat }
+        return PortfolioSummary.Direction(signedMicros: last.value - first.value)
+    }
+
+    public func loadPriceCurve() async {
+        guard let summary = value?.summary, !summary.isRule, priceCurve?.isEmpty != false else { return }
+        let points = try? await repository.priceCurve(symbol: summary.symbol)
+        if points != nil || !Task.isCancelled { priceCurve = points ?? [] }
+    }
+
     private func loadPriceMove(for summary: ProposalSummary) async {
         guard summary.swap?.isPriceMoved == true else {
             priceMove = nil
@@ -309,6 +321,11 @@ public final class ProposalDetailModel {
         return until > now
     }
 
+    public func sides(viewerID: String?) -> ProposalSides? {
+        guard let value, value.sidesVisible, value.summary.status != .open else { return nil }
+        return .make(voters: value.voters, members: members, viewerID: viewerID ?? "", sidesVisible: true)
+    }
+
     public func viewerRole(viewerID: String?) -> ProposalViewerRole {
         if value?.summary.canVote == true { return .voter }
         guard let viewerID, members.contains(where: { $0.id == viewerID }) else { return .nonMember }
@@ -323,13 +340,6 @@ public final class ProposalDetailModel {
     }
 
     public var statusLine: String? { value == nil ? nil : statusFacts.joined(separator: " · ") }
-
-    public func cardLine(now: Date) -> VoteCardLine? {
-        guard let value else { return nil }
-        return ProposalVoteCopy.cardLine(
-            cabalName: nil, tally: summary?.tally ?? value.summary.tally, replies: value.replyCount,
-            expiresAt: value.summary.expiresAt, now: now)
-    }
 
     public var settledFacts: [String]? {
         guard let vote = lastVote, vote.settled, let summary = value?.summary else { return nil }

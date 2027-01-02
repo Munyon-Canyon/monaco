@@ -386,16 +386,16 @@ extension XCUIApplication {
     }
 
     func tab(_ title: String) -> XCUIElement {
-        tabBars.buttons[title]
+        buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tab-' AND label == %@", title)).firstMatch
     }
 
     func revealTabBar(maxBacks: Int = 4) {
         for _ in 0..<maxBacks {
-            guard !tabBars.firstMatch.exists else { return }
+            guard !tab("Home").exists else { return }
             let back = navigationBars.buttons["BackButton"].firstMatch
             guard back.exists else { return }
             back.tap()
-            _ = tabBars.firstMatch.waitForExistence(timeout: 2)
+            _ = tab("Home").waitForExistence(timeout: 2)
         }
     }
 
@@ -553,27 +553,20 @@ extension XCUIApplication {
     }
 
     func isAboveTabBar(_ element: XCUIElement) -> Bool {
-        let bar = tabBars.firstMatch
+        let bar = tab("Home")
         let top = bar.exists && !bar.frame.isEmpty ? bar.frame.minY : windows.firstMatch.frame.height * 0.85
         return element.frame.maxY <= top
     }
 
     func revealInGrid(_ tile: XCUIElement, maxSwipes: Int = 8) -> Bool {
-        var swipes = 0
-        var seen = visibleGridTileIDs()
-        while !(tile.exists && tile.isHittable && isAboveTabBar(tile)) && swipes < maxSwipes {
-            swipeUp()
-            swipes += 1
-            let now = visibleGridTileIDs()
-            if now == seen { break }
-            seen = now
+        let window = windows.firstMatch.frame
+        func isReachable() -> Bool {
+            tile.exists && tile.isHittable && window.contains(CGPoint(x: tile.frame.midX, y: tile.frame.midY))
         }
-        return tile.exists && tile.isHittable && isAboveTabBar(tile)
-    }
-
-    func visibleGridTileIDs() -> [String] {
-        buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'cabals-tile-'"))
-            .allElementsBoundByIndex.map(\.identifier)
+        for _ in 0..<maxSwipes where tile.exists && !isReachable() {
+            element("cabals-grid").swipeLeft()
+        }
+        return isReachable()
     }
 
     func openCabalTab(_ name: String, timeout: TimeInterval = 10, step: String = "journey") {

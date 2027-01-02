@@ -39,10 +39,13 @@ nonisolated final class ShareCardSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheCabalScreenOpensTheShareScreenInOneTap() throws {
+    func testTheCabalMenuOpensTheShareScreen() throws {
         let app = launch(["-MonacoGroupDetailSample", "ready"])
+        let more = app.buttons["cabal-more-button"]
+        XCTAssertTrue(more.waitForExistence(timeout: 30), "no More button on a member's cabal")
+        more.tap()
         let button = app.buttons["cabal-share-button"]
-        XCTAssertTrue(button.waitForExistence(timeout: 30), "no share button on a member's cabal")
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "More has no Share on a member's cabal")
         button.tap()
         let screen = element(app, "share-screen")
         XCTAssertTrue(screen.waitForExistence(timeout: 30), "the cabal Share did not open the share screen")
@@ -58,13 +61,13 @@ nonisolated final class ShareCardSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testProfileOpensTheShareScreenInOneTap() throws {
-        let app = launch(["-MonacoProfileSample", "ready"])
+    func testYouAndFriendsOpensTheShareScreenInOneTap() throws {
+        let app = launch(["-MonacoProfileSample", "race"])
         let button = app.buttons["profile-share-button"]
-        XCTAssertTrue(button.waitForExistence(timeout: 30), "no share button on Profile")
+        XCTAssertTrue(button.waitForExistence(timeout: 30), "no share button on You and friends")
         attach(app.screenshot(), "share-profile-button")
         button.tap()
         let screen = element(app, "share-screen")
-        XCTAssertTrue(screen.waitForExistence(timeout: 30), "the Profile Share did not open the share screen")
+        XCTAssertTrue(screen.waitForExistence(timeout: 30), "Share did not open the share screen")
     }
 }

@@ -18,7 +18,7 @@ public enum ShareVoteBuilder {
         let voted = "\(tally.yes + tally.no) of \(tally.voters) voted"
         let spoken =
             "\(crest.name), vote to \(verb.lowercased()) \(symbol) for \(amount), \(name) proposed, "
-            + "\(tally.yes) yes, \(tally.no) no, \(voted)."
+            + "\(voted)."
         return ShareCardSpec(
             header: .init(
                 mark: .crest(crest), title: crest.name, subtitle: "\(name) proposed \u{00B7} \(endsIn)",
@@ -28,7 +28,6 @@ public enum ShareVoteBuilder {
             figure: .init(main: amount, secondary: nil, context: share, tone: .neutral),
             stats: [
                 .init(label: "Price", value: ShareProposalText.price(proposal.stats.priceMicros)),
-                .init(label: "Votes", value: "\(tally.yes) yes \u{00B7} \(tally.no) no"),
                 .init(label: "Voted", value: "\(tally.yes + tally.no) of \(tally.voters)"),
             ],
             code: eyes.code ? code?.uppercased() : nil,

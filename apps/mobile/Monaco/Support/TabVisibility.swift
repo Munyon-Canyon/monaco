@@ -9,6 +9,8 @@ private struct HostMainTabKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    @Entry var isPageShowing = true
+
     var selectedMainTab: MainTab? {
         get { self[SelectedMainTabKey.self] }
         set { self[SelectedMainTabKey.self] = newValue }
@@ -32,6 +34,7 @@ private struct ScreenVisibilityChange: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.selectedMainTab) private var selectedMainTab
     @Environment(\.hostMainTab) private var hostMainTab
+    @Environment(\.isPageShowing) private var isPageShowing
     @State private var appeared = false
 
     func body(content: Content) -> some View {
@@ -53,10 +56,13 @@ private struct ScreenVisibilityChange: ViewModifier {
             .onChange(of: hostMainTab) { _, _ in
                 action(isOnScreen)
             }
+            .onChange(of: isPageShowing) { _, _ in
+                action(isOnScreen)
+            }
     }
 
     private var isOnScreen: Bool {
-        guard appeared, scenePhase == .active else { return false }
+        guard appeared, isPageShowing, scenePhase == .active else { return false }
         guard let hostMainTab, let selectedMainTab else { return true }
         return hostMainTab == selectedMainTab
     }

@@ -74,9 +74,9 @@ nonisolated final class CommentActionsSampleUITests: XCTestCase {
         let body = element(app, "comment-body-aapl-nora")
         XCTAssertTrue(body.waitForExistence(timeout: 15), "Nora's comment is drawn")
         body.doubleTap()
-        let chip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'red heart, 2 reactions'")).firstMatch
-        XCTAssertTrue(chip.waitForExistence(timeout: 10), "the viewer's heart joins Nora's one")
-        XCTAssertTrue(chip.label.contains("yours"), "the chip is the viewer's, so selected")
+        let like = element(app, "comment-row-aapl-nora").buttons["2 likes"]
+        XCTAssertTrue(like.waitForExistence(timeout: 10), "the viewer's heart joins Nora's one")
+        XCTAssertTrue(like.isSelected, "the heart is the viewer's, so selected")
     }
 
     @MainActor

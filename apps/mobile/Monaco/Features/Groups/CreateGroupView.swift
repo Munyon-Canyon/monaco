@@ -4,44 +4,33 @@ import PhotosUI
 import SwiftUI
 
 enum CabalRulesCopy {
-    static let screenTitle = "Start a cabal"
-    static let namePlaceholder = "Cabal name"
-    static let nameHint = "Pick a name your friends will recognize."
+    static let namePlaceholder = "Name your cabal"
+    static let nameLabel = "Cabal name"
     static let createPickedCaption = "Only you vote until you add people in Cabal settings."
-    static let createShowsThreshold = false
-    static let sectionTitle = "The rules"
     static let joinTitle = "Who can join"
     static let votersTitle = "Who votes"
     static let thresholdTitle = "To pass"
     static let expiryTitle = "Votes stay open"
-    static let create = "Create cabal"
+    static let moreThanHalf = "More than half"
+    static let coverChange = "Change"
+    static let create = "Create"
     static let creating = "Creating…"
     static let created = "Cabal created."
-    static let nameLabel = "Cabal name"
-    static let createNamePlaceholder = "A name your friends will recognize"
-    static let coverTitle = "Cover image"
-    static let coverAdd = "Add a cover photo"
-    static let coverHelper = "Choose a cover your cabal will recognize."
-    static let joinHelper = "Let people join, or review their requests."
-    static let votersHelper = "Choose who participates in cabal decisions."
-    static let expiryHelper = "A proposal that hasn't passed closes at this deadline."
-    static let votersPickTitle = "Choose voters"
-    static let votersPickSubtitle = "Only you vote until you add people in Cabal details."
-    static let creatingTitle = "Creating your cabal"
-    static let creatingMessage = "Saving the cabal name and decision rules."
     static let createdWithoutCover = "Cabal created. The cover didn't upload. Add it from Cabal details."
     static let createFailed = "Couldn't create your cabal. Your choices are still here."
 
+    static func passes(_ threshold: CabalThreshold) -> String {
+        threshold == .majority ? moreThanHalf : threshold.label
+    }
+
     static var auditedStrings: [String] {
         [
-            screenTitle, namePlaceholder, nameHint, sectionTitle, joinTitle, votersTitle, thresholdTitle, expiryTitle,
-            create, creating, created, createPickedCaption, nameLabel, createNamePlaceholder, coverTitle, coverAdd,
-            coverHelper, joinHelper, votersHelper, expiryHelper, votersPickTitle, votersPickSubtitle, creatingTitle,
-            creatingMessage, createdWithoutCover, createFailed,
+            namePlaceholder, nameLabel, createPickedCaption, joinTitle, votersTitle, thresholdTitle, expiryTitle,
+            coverChange, create, creating, created, createdWithoutCover, createFailed,
         ]
             + CabalJoinPolicy.allCases.flatMap { [$0.label, $0.caption] }
             + CabalVoterMode.allCases.flatMap { [$0.label, $0.caption] }
-            + CabalThreshold.allCases.flatMap { [$0.label, $0.caption] }
+            + CabalThreshold.allCases.flatMap { [passes($0), $0.caption] }
             + CabalProposalExpiry.allCases.flatMap { [$0.label, $0.caption] }
             + [CreateCabalForm.NameProblem.tooShort, .tooLong, .invalid].compactMap(\.message)
     }
@@ -63,9 +52,15 @@ struct CreateGroupView: View {
     @State private var submission = IdempotentSubmission()
     @State private var isCreating: Bool
     @State private var submitFailed: Bool
-    @State private var cover: PhotosPickerItem?
+    @State private var pickedCover: PhotosPickerItem?
     @State private var coverImage: UIImage?
     @State private var coverUpload: ProfilePhotoUploadPreparer.Prepared?
+    @State private var barTop: CGFloat = 0
+    @FocusState private var isNaming: Bool
+
+    private static let coverSeed = "new-cabal"
+    private static let changeBottom: CGFloat = 96
+    private static let dome: CGFloat = 44
 
     init(
         actions: CabalsActionSource? = nil,
@@ -91,51 +86,38 @@ struct CreateGroupView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if isCreating {
-                    OutcomeView(
-                        tone: .pending, title: CabalRulesCopy.creatingTitle, message: CabalRulesCopy.creatingMessage
-                    )
-                    .padding(.bottom, MonacoTheme.Space.l)
-                    .accessibilityIdentifier("create-group-creating")
+            VStack(spacing: MonacoTheme.Space.sm) {
+                cover
+                    .padding(.top, -barTop)
+                nameField
+                    .padding(.top, -CabalBannerMetrics.tallNameOverlap)
+                rules
+                if form.voterMode == .picked {
+                    Text(CabalRulesCopy.createPickedCaption)
+                        .font(MonacoTheme.Typo.subhead)
+                        .foregroundStyle(MonacoTheme.secondaryText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, MonacoTheme.Space.gutter)
+                        .accessibilityIdentifier("create-rule-voters-pick")
                 }
-                VStack(alignment: .leading, spacing: MonacoTheme.Space.l) {
-                    nameField
-                    coverPicker
-                    ruleBlock(
-                        title: CabalRulesCopy.joinTitle, helper: CabalRulesCopy.joinHelper,
-                        options: CabalJoinPolicy.allCases, selection: $form.joinPolicy, identifier: "create-rule-join"
-                    ) { $0.label }
-                    ruleBlock(
-                        title: CabalRulesCopy.votersTitle, helper: CabalRulesCopy.votersHelper,
-                        options: CabalVoterMode.allCases, selection: $form.voterMode, identifier: "create-rule-voters"
-                    ) { $0.label }
-                    if form.voterMode == .picked {
-                        chooseVoters
-                            .padding(.top, -MonacoTheme.Space.sm)
-                    }
-                    ruleBlock(
-                        title: CabalRulesCopy.expiryTitle, helper: CabalRulesCopy.expiryHelper,
-                        options: CabalProposalExpiry.allCases, selection: $form.expiry,
-                        identifier: "create-rule-expiry"
-                    ) { $0.label }
-                    MonacoNotice(.info, message: form.threshold.caption)
-                        .accessibilityIdentifier("create-group-threshold-notice")
-                    if submitFailed {
-                        MonacoNotice(.error, message: CabalRulesCopy.createFailed)
-                            .accessibilityIdentifier("create-group-failed")
-                    }
+                if submitFailed {
+                    MonacoNotice(.error, message: CabalRulesCopy.createFailed)
+                        .padding(.horizontal, MonacoTheme.Space.gutter)
+                        .accessibilityIdentifier("create-group-failed")
                 }
-                .disabled(isCreating)
             }
-            .padding(.horizontal, MonacoTheme.Space.gutter)
-            .padding(.top, MonacoTheme.Space.m)
-            .padding(.bottom, MonacoTheme.Space.xl)
+            .disabled(isCreating)
+            .padding(.bottom, MonacoTheme.Space.m)
         }
         .scrollDismissesKeyboard(.interactively)
         .monacoCanvas()
-        .navigationTitle(CabalRulesCopy.screenTitle)
         .navigationBarTitleDisplayMode(.inline)
+        .monacoTabBarHidden()
+        .onGeometryChange(for: CGFloat.self) {
+            $0.safeAreaInsets.top
+        } action: {
+            barTop = $0
+        }
         .safeAreaInset(edge: .bottom) {
             BottomCTA {
                 Button {
@@ -148,104 +130,112 @@ struct CreateGroupView: View {
                 .accessibilityIdentifier("create-group-submit")
             }
         }
+        .onAppear { isNaming = autofocus }
         .onChange(of: form) { _, _ in
             submission = IdempotentSubmission()
             submitFailed = false
         }
-        .onChange(of: cover) { _, item in
+        .onChange(of: pickedCover) { _, item in
             guard let item else { return }
             Task { await prepareCover(item) }
         }
     }
 
+    private var cover: some View {
+        CabalCover(cabalId: Self.coverSeed, tint: .forGroupId(Self.coverSeed), pictureURL: nil, style: .bannerTall)
+            .showing(coverImage)
+            .overlay(alignment: .bottomTrailing) {
+                PhotosPicker(selection: $pickedCover, matching: .images, photoLibrary: .shared()) {
+                    Label(CabalRulesCopy.coverChange, systemImage: MonacoIcon.camera.symbol)
+                }
+                .buttonStyle(.monacoCompact)
+                .contextMenu {
+                    if coverImage != nil {
+                        Button(role: .destructive) {
+                            removeCover()
+                        } label: {
+                            Label("Remove photo", systemImage: MonacoIcon.trash.symbol)
+                        }
+                    }
+                }
+                .padding(.trailing, MonacoTheme.Space.gutter)
+                .padding(.bottom, Self.changeBottom)
+                .accessibilityLabel("Change cover, \(coverImage == nil ? "none" : "chosen")")
+                .accessibilityIdentifier("create-cover-picker")
+            }
+    }
+
     private var nameField: some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-            MonacoTextField(
-                CabalRulesCopy.createNamePlaceholder,
-                text: $form.name,
-                isInvalid: isHardProblem,
-                isOutlined: true,
-                autofocus: autofocus,
-                capitalization: .words,
-                autocorrects: false,
-                label: CabalRulesCopy.nameLabel
+        VStack(spacing: MonacoTheme.Space.xs) {
+            TextField(
+                "", text: $form.name,
+                prompt: Text(CabalRulesCopy.namePlaceholder).foregroundStyle(MonacoTheme.secondaryText)
             )
+            .font(MonacoTheme.Typo.nameplate)
+            .foregroundStyle(MonacoTheme.primaryText)
+            .tint(MonacoTheme.primaryText)
+            .multilineTextAlignment(.center)
+            .textInputAutocapitalization(.words)
+            .autocorrectionDisabled()
             .submitLabel(.done)
+            .focused($isNaming)
+            .onSubmit { isNaming = false }
+            .minimumScaleFactor(0.5)
+            .accessibilityLabel(CabalRulesCopy.nameLabel)
             .accessibilityIdentifier("create-group-name")
             if let problem = nameProblemMessage {
                 Text(problem)
-                    .font(MonacoTheme.Typo.caption)
+                    .font(MonacoTheme.Typo.subhead)
                     .foregroundStyle(isHardProblem ? MonacoTheme.loss : MonacoTheme.secondaryText)
                     .accessibilityIdentifier("create-group-name-problem")
-            } else {
-                Text(CabalRulesCopy.nameHint)
-                    .font(MonacoTheme.Typo.caption)
+            }
+        }
+        .padding(.horizontal, MonacoTheme.Space.gutter)
+    }
+
+    private var rules: some View {
+        VStack(spacing: 0) {
+            rule(
+                CabalRulesCopy.joinTitle, icon: .lock, options: CabalJoinPolicy.allCases, selection: $form.joinPolicy,
+                identifier: "create-rule-join"
+            ) { $0.label }
+            rule(
+                CabalRulesCopy.votersTitle, icon: .pair, options: CabalVoterMode.allCases, selection: $form.voterMode,
+                identifier: "create-rule-voters"
+            ) { $0.label }
+            rule(
+                CabalRulesCopy.thresholdTitle, icon: .check, options: CabalThreshold.allCases,
+                selection: $form.threshold, identifier: "create-rule-threshold", label: CabalRulesCopy.passes)
+            rule(
+                CabalRulesCopy.expiryTitle, icon: .clock, options: CabalProposalExpiry.allCases,
+                selection: $form.expiry, identifier: "create-rule-expiry", isLast: true
+            ) { $0.label }
+        }
+    }
+
+    private func rule<Option: Hashable>(
+        _ title: String, icon: MonacoIcon, options: [Option], selection: Binding<Option>, identifier: String,
+        isLast: Bool = false, label: @escaping (Option) -> String
+    ) -> some View {
+        Menu {
+            Picker(title, selection: selection) {
+                ForEach(options, id: \.self) { Text(label($0)).tag($0) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            MonacoRow(title: title, chevron: true, isLast: isLast) {
+                MonacoDome(size: Self.dome) { Image(monaco: icon).font(MonacoTheme.Typo.headline) }
+                    .accessibilityHidden(true)
+            } trailing: {
+                Text(label(selection.wrappedValue))
+                    .font(MonacoTheme.Typo.body)
                     .foregroundStyle(MonacoTheme.secondaryText)
             }
         }
-    }
-
-    private var coverPicker: some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-            Text(CabalRulesCopy.coverTitle)
-                .font(MonacoTheme.Typo.captionStrong)
-                .foregroundStyle(MonacoTheme.primaryText)
-            let preview = coverImage
-            PhotosPicker(selection: $cover, matching: .images, photoLibrary: .shared()) {
-                CreateCoverPreview(image: preview)
-            }
-            .buttonStyle(.plain)
-            .contextMenu {
-                if coverImage != nil {
-                    Button(role: .destructive) {
-                        removeCover()
-                    } label: {
-                        Label("Remove photo", systemImage: MonacoIcon.trash.symbol)
-                    }
-                }
-            }
-            .accessibilityLabel("Cover image, \(coverImage == nil ? "none" : "chosen")")
-            .accessibilityIdentifier("create-cover-picker")
-            Text(CabalRulesCopy.coverHelper)
-                .font(MonacoTheme.Typo.caption)
-                .foregroundStyle(MonacoTheme.secondaryText)
-        }
-    }
-
-    private func ruleBlock<Option: Hashable>(
-        title: String, helper: String, options: [Option], selection: Binding<Option>, identifier: String,
-        label: @escaping (Option) -> String
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title)
-                .font(MonacoTheme.Typo.headline)
-                .foregroundStyle(MonacoTheme.primaryText)
-                .accessibilityAddTraits(.isHeader)
-            Text(helper)
-                .font(MonacoTheme.Typo.caption)
-                .foregroundStyle(MonacoTheme.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, MonacoTheme.Space.xs)
-            CreateRuleChoice(options: options, selection: selection, label: label)
-                .padding(.top, MonacoTheme.Space.sm)
-        }
-        .accessibilityElement(children: .contain)
+        .buttonStyle(.monacoRow)
+        .accessibilityLabel(title)
+        .accessibilityValue(label(selection.wrappedValue))
         .accessibilityIdentifier(identifier)
-    }
-
-    private var chooseVoters: some View {
-        MonacoRow(
-            title: CabalRulesCopy.votersPickTitle, subtitle: CabalRulesCopy.votersPickSubtitle, isLast: true
-        ) {
-            Image(systemName: "person.3")
-                .font(MonacoTheme.Typo.headline)
-                .foregroundStyle(MonacoTheme.brand)
-                .frame(width: MonacoRowLayout.baseMarkSize, height: MonacoRowLayout.baseMarkSize)
-                .background(Circle().fill(MonacoTheme.brandSoft))
-                .accessibilityHidden(true)
-        }
-        .monacoBleed()
-        .accessibilityIdentifier("create-rule-voters-pick")
     }
 
     private var nameProblemMessage: String? {
@@ -258,7 +248,7 @@ struct CreateGroupView: View {
     }
 
     private func prepareCover(_ item: PhotosPickerItem) async {
-        defer { cover = nil }
+        defer { pickedCover = nil }
         guard let data = try? await item.loadTransferable(type: Data.self) else {
             toasts?.current = MonacoToast(message: "Couldn't read that picture.", isSuccess: false)
             return
@@ -313,98 +303,9 @@ struct CreateGroupView: View {
 
     private func showCreated(_ cabal: Components.Schemas.Cabal) {
         guard let navigator = environment?.navigator else { return }
-        let created: AnyAppRoute = AnyAppRoute(CabalRoute(id: cabal.id, tab: .treasury))
+        let created: AnyAppRoute = AnyAppRoute(CabalRoute(id: cabal.id, tab: .portfolio))
         navigator.selectedTab = .cabals
         navigator.cabalsPath = navigator.cabalsPath.filter { $0 != AnyAppRoute(CreateCabalRoute()) } + [created]
-    }
-}
-
-private struct CreateCoverPreview: View {
-    let image: UIImage?
-
-    private static let height: CGFloat = 110
-    private static let checkSize: CGFloat = 25
-
-    var body: some View {
-        ZStack(alignment: .bottomTrailing) {
-            if let image {
-                Color.clear
-                    .overlay { Image(uiImage: image).resizable().scaledToFill() }
-                    .clipped()
-                MonacoTheme.coverOverlay
-                Image(systemName: MonacoIcon.check.symbol)
-                    .font(MonacoTheme.Typo.captionStrong)
-                    .foregroundStyle(MonacoTheme.onBrand)
-                    .frame(width: Self.checkSize, height: Self.checkSize)
-                    .background(Circle().fill(MonacoTheme.primaryButtonFill))
-                    .padding(.trailing, MonacoTheme.Space.sm)
-                    .padding(.bottom, MonacoTheme.Space.sm)
-            } else {
-                MonacoTheme.brandSoft
-                VStack(spacing: MonacoTheme.Space.xs) {
-                    Image(systemName: "photo")
-                        .font(MonacoTheme.Typo.headline)
-                    Text(CabalRulesCopy.coverAdd)
-                        .font(MonacoTheme.Typo.captionStrong)
-                }
-                .foregroundStyle(MonacoTheme.brand)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: Self.height)
-        .clipShape(RoundedRectangle(cornerRadius: MonacoTheme.Radius.search, style: .continuous))
-        .contentShape(Rectangle())
-    }
-}
-
-private struct CreateRuleChoice<Option: Hashable>: View {
-    let options: [Option]
-    @Binding var selection: Option
-    let label: (Option) -> String
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(spacing: MonacoTheme.Space.s) {
-                ForEach(options, id: \.self) { option in
-                    stacked(option)
-                }
-            }
-        } else {
-            MonacoSegmented(options, selection: $selection, label: label)
-        }
-    }
-
-    private func stacked(_ option: Option) -> some View {
-        let isSelected = option == selection
-        return Button {
-            guard !isSelected else { return }
-            Haptics.selection()
-            selection = option
-        } label: {
-            HStack(spacing: MonacoTheme.Space.s) {
-                Text(label(option))
-                    .font(MonacoTheme.Typo.calloutStrong)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if isSelected {
-                    Image(systemName: MonacoIcon.check.symbol)
-                        .font(MonacoTheme.Typo.calloutStrong)
-                        .accessibilityHidden(true)
-                }
-            }
-            .foregroundStyle(isSelected ? MonacoTheme.onChipOn : MonacoTheme.primaryText)
-            .padding(.horizontal, MonacoTheme.Space.sm)
-            .padding(.vertical, MonacoTheme.Space.s)
-            .frame(minHeight: 44)
-            .background(Capsule().fill(isSelected ? MonacoTheme.chipOn : MonacoTheme.surfaceSunken))
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 }
 

@@ -147,6 +147,9 @@ jobs:
         with:
           fetch-depth: ${{ inputs.stage == 'staging' && 2 || 0 }}
 
+      - name: Check the generated design tokens
+        run: python3 scripts/design/tokens.py --check
+
       - name: Test the growth check
         run: python3 scripts/test_check_legacy_growth.py
 

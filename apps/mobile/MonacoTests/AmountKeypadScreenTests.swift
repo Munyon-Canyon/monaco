@@ -13,7 +13,7 @@ private struct KeypadHarness: View {
     var body: some View {
         AmountKeypadScreen(
             amountText: $text, state: state,
-            line: AmountKeypadLine(text: "From your cash. Your share goes from 35% to 36%.", info: withInfo ? {} : nil),
+            line: AmountKeypadLine(text: "Your share goes from 35% to 36%", info: withInfo ? {} : nil),
             max: 500,
             action: AmountKeypadAction(title: "Fund $250", settledTitle: "$250 to AC Capital", perform: {}),
             onClose: {},
@@ -166,7 +166,7 @@ struct AmountKeypadScreenTests {
     @Test(.timeLimit(.minutes(1))) func theHeroKeepsAWholeLineUnderATallHeaderAtAccessibility5() async throws {
         try await Self.shown(.typed, text: "250", size: .accessibility5, tallHeader: true) { nodes, _ in
             let hero = try #require(nodes.first { Self.identifier($0) == "amount-keypad-amount" })
-            let heroLine = MoneyStyle.hero.baseSize * 1.2
+            let heroLine = MoneyStyle.amount.baseSize * 1.2
             #expect(hero.accessibilityFrame.height >= heroLine, "\(hero.accessibilityFrame)")
         }
     }
@@ -198,12 +198,12 @@ struct AmountKeypadScreenTests {
             }
             let one = try #require(frames["amount-keypad-1"])
             let four = try #require(frames["amount-keypad-4"])
-            #expect(abs(four.minY - one.minY - 60) < 0.5, "\(one) \(four)")
+            #expect(abs(four.minY - one.minY - 62) < 0.5, "\(one) \(four)")
             for id in Self.presetIDs {
                 let chip = try #require(frames[id], "\(id) missing")
                 #expect(chip.height >= 44, "\(id) is \(chip)")
             }
-            #expect(AmountKeypadMetrics.keyHeight - 2 * AmountKeypadMetrics.pressedInset == 52)
+            #expect(AmountKeypadMetrics.keyHeight - 2 * AmountKeypadMetrics.pressedInset == 54)
         }
     }
 }

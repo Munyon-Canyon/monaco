@@ -254,3 +254,29 @@ public final class LeaderboardLoader {
         }
     }
 }
+
+public struct FriendsPlace: Equatable, Sendable {
+    public let rank: Int
+    public let total: Int?
+
+    public var text: String {
+        let place = ProfileCopy.ordinal(rank)
+        return total.map { "\(place) of \($0)" } ?? place
+    }
+}
+
+extension LeaderboardLoader {
+    public static func friends(
+        range: LeaderboardRange = .oneMonth, api: APIClient, hints: any HintSource
+    ) -> LeaderboardLoader {
+        var filters = LeaderboardFilters.standard
+        filters.sort = .pnlAmount
+        return LeaderboardLoader(
+            board: .people, range: range, filter: .friends, filters: filters, api: api, hints: hints)
+    }
+
+    public var friendsPlace: FriendsPlace? {
+        guard phase == .loaded, let me = pinnedMe ?? rows.first(where: \.isViewer) else { return nil }
+        return FriendsPlace(rank: me.rank, total: hasMore || pinnedMe != nil ? nil : rows.count)
+    }
+}

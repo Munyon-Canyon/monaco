@@ -7,6 +7,21 @@ enum SectionHeaderMetrics {
     static let bottomSpacing = MonacoTheme.Space.titleGap
 }
 
+struct MonacoLinkLabel: View {
+    let title: String
+
+    var body: some View {
+        HStack(spacing: MonacoTheme.Space.xs) {
+            Text(title)
+            Image(systemName: "chevron.right").font(MonacoTheme.Typo.captionStrong)
+        }
+        .font(MonacoTheme.Typo.headline)
+        .foregroundStyle(MonacoTheme.primaryText)
+        .frame(minHeight: MonacoButtonMetrics.hitTarget)
+        .contentShape(Rectangle())
+    }
+}
+
 /// Sentence-case section title with an optional trailing text button ("See all").
 struct MonacoSectionHeader: View {
     private let title: String
@@ -27,6 +42,7 @@ struct MonacoSectionHeader: View {
     private var titleSuffixSpoken: String?
     private var infoAction: (() -> Void)?
     private var infoIdentifier: String?
+    private var actionIsLink = false
 
     init(
         _ title: String, count: Int? = nil, trailing: String? = nil, actionIdentifier: String? = nil,
@@ -49,6 +65,12 @@ struct MonacoSectionHeader: View {
         var copy = self
         copy.titleSuffix = text
         copy.titleSuffixSpoken = spoken
+        return copy
+    }
+
+    func linkAction() -> Self {
+        var copy = self
+        copy.actionIsLink = true
         return copy
     }
 
@@ -84,10 +106,10 @@ struct MonacoSectionHeader: View {
                 } else {
                     Text("\(count)")
                         .font(MonacoTheme.Typo.captionStrong.monospacedDigit())
-                        .foregroundStyle(MonacoTheme.brand)
+                        .foregroundStyle(MonacoTheme.voteNeededLabel)
                         .padding(.horizontal, count > 9 ? MonacoTheme.Space.xs : 0)
                         .frame(minWidth: countSize, minHeight: countSize)
-                        .background(Capsule().fill(MonacoTheme.brandSoft))
+                        .monacoMaterial(.count, in: .monacoPill)
                         .accessibilityLabel("\(count)")
                 }
             }
@@ -122,17 +144,15 @@ struct MonacoSectionHeader: View {
             }
             if !stacks { Spacer(minLength: MonacoTheme.Space.s) }
             if let trailing {
-                if let action {
-                    Button(action: action) {
-                        Text(trailing)
-                            .font(MonacoTheme.Typo.captionStrong)
-                            .lineLimit(stacks ? nil : 1)
-                            .foregroundStyle(MonacoTheme.brand)
-                            .frame(minHeight: SectionHeaderMetrics.hitHeight)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier(actionIdentifier ?? "")
+                if let action, actionIsLink {
+                    Button(action: action) { MonacoLinkLabel(title: trailing) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(trailing)
+                        .accessibilityIdentifier(actionIdentifier ?? "")
+                } else if let action {
+                    Button(trailing, action: action)
+                        .buttonStyle(.monacoCompact)
+                        .accessibilityIdentifier(actionIdentifier ?? "")
                 } else {
                     Text(trailing)
                         .font(MonacoTheme.Typo.caption)
@@ -308,7 +328,7 @@ struct MonacoRowLabels<Extra: View>: View {
     @ViewBuilder var extra: Extra
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(title)
                 .font(titleFont)
                 .foregroundStyle(titleColor)
@@ -317,7 +337,7 @@ struct MonacoRowLabels<Extra: View>: View {
             extra
             if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)
-                    .font(MonacoTheme.Typo.caption)
+                    .font(MonacoTheme.Typo.subhead)
                     .foregroundStyle(subtitleColor)
                     .lineLimit(subtitleLineLimit ?? layout.subtitleLineLimit)
                     .truncationMode(.tail)
@@ -371,12 +391,12 @@ struct MonacoRowLayout: Equatable {
 
     static let baseMarkSize: CGFloat = 44
 
-    static let minHeight: CGFloat = 60
+    static let minHeight = MonacoTheme.Size.row
 
     static let chevronSize: CGFloat = 16
 
-    /// The rule spans the row's content width, from the left gutter to the right one.
-    var separatorLeadingInset: CGFloat { 0 }
+    /// From the gutter to the labels, so the rule starts under the name.
+    var separatorLeadingInset: CGFloat { isStacked ? 0 : Self.baseMarkSize + MonacoTheme.Space.sm }
 
     /// The inset for a row that still starts its rule under the labels, such as the stock and
     /// board rows: derived from the mark size rather than written down.
@@ -418,7 +438,9 @@ extension MonacoRow where Trailing == EmptyView {
 struct MonacoRowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(configuration.isPressed ? MonacoTheme.surfaceSunken : Color.clear)
+            .background(
+                configuration.isPressed ? MonacoTheme.surfaceSunken : .clear,
+                in: RoundedRectangle(cornerRadius: MonacoTheme.Radius.inner, style: .continuous))
     }
 }
 
@@ -437,6 +459,13 @@ struct MonacoRowSkeleton: View {
     var rows: Int = 3
     var markShape: MarkShape = .tile
     var hasTrailing: Bool = true
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var separatorLeadingInset: CGFloat {
+        if case .none = markShape { return 0 }
+        return MonacoRowLayout(dynamicTypeSize: dynamicTypeSize).separatorLeadingInset
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -459,7 +488,9 @@ struct MonacoRowSkeleton: View {
                 .frame(minHeight: MonacoRowLayout.minHeight)
                 .overlay(alignment: .bottom) {
                     if index < rows - 1 {
-                        MonacoRule().padding(.horizontal, MonacoTheme.Space.gutter)
+                        MonacoRule()
+                            .padding(.leading, separatorLeadingInset)
+                            .padding(.horizontal, MonacoTheme.Space.gutter)
                     }
                 }
             }
@@ -527,7 +558,7 @@ struct EmptyState: View {
             message: "Check your connection and try again.",
             actionTitle: "Try again",
             actionIdentifier: identifier,
-            systemImage: "wifi.exclamationmark",
+            systemImage: MonacoIcon.offline.symbol,
             action: retry
         )
     }
@@ -647,7 +678,7 @@ struct MonacoErrorRow: View {
     private var card: some View {
         MonacoCard {
             VStack(spacing: MonacoTheme.Space.s) {
-                Image(systemName: "wifi.exclamationmark")
+                Image(monaco: .offline)
                     .font(.system(size: cardGlyph, weight: .semibold))
                     .foregroundStyle(MonacoTheme.secondaryText)
                     .accessibilityHidden(true)

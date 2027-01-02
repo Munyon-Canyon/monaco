@@ -9,26 +9,22 @@ struct ScreenMapOrderTests {
     @Test func homeFollowsTheScreenMap() {
         #expect(
             names(HomeScreen.sections) == [
-                "HomeFigureSlot", "HomeTotalPartsSlot", "HomePendingVotesSlot", "HomeChartSlot", "HomeBalanceSlot",
-                "HomeFirstUseSlot", "HomeCabalsSlot", "HomeLeaderboardSlot", "HomeEveryonePreviewSlot",
-                "HomeFeedPreviewSlot",
+                "HomeFigureSlot", "HomeChartSlot", "HomeBalanceSlot", "HomeFirstUseSlot", "HomePendingVotesSlot",
+                "HomeStocksSlot", "HomeCabalsSlot",
             ])
     }
 
     @Test func cabalsTabFollowsTheScreenMap() {
         #expect(
             names(CabalsTabScreen.sections) == [
-                "CabalsJoinSlot", "CabalsVoteSlot", "CabalsUpNextSlot", "CabalsGridSlot", "CabalsTopSlot",
-                "CabalsShareListSlot",
+                "CabalsJoinSlot", "CabalsGridSlot", "CabalsTopSlot",
             ])
     }
 
     @Test func cabalScreenFollowsTheScreenMap() {
         #expect(
             names(CabalScreen.sections) == [
-                "CabalHeaderSlot", "CabalClosedSlot", "CabalPauseSlot", "CabalJoinSlot", "CabalPotSlot",
-                "CabalEmptySlot",
-                "CabalActionsSlot", "CabalProposalsSlot", "CabalStartersSlot", "CabalTabs",
+                "CabalHeaderSlot", "CabalClosedSlot", "CabalPauseSlot", "CabalJoinSlot", "CabalTabs",
             ])
     }
 
@@ -43,7 +39,7 @@ struct ScreenMapOrderTests {
     @Test func profileFollowsTheScreenMap() {
         #expect(
             names(ProfileScreen.sections) == [
-                "ProfileCardSlot", "ProfileStandingSlot", "ProfileCashSlot", "ProfileTabsSlot",
+                "ProfileIdentitySlot", "ProfileTabsSlot",
             ])
     }
 

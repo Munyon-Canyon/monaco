@@ -63,8 +63,8 @@ struct MonacoCompactButtonLayoutTests {
         #expect(fitted(.monacoOutline, at: .large).height >= MonacoButtonMetrics.minimumHeight)
     }
 
-    @Test func theCompactButtonsAreThirtyTwoPointsVisibleOnAFortyFourPointTarget() {
-        #expect(MonacoButtonMetrics.compactHeight == 32)
+    @Test func theCompactButtonsFillTheirFortyFourPointTarget() {
+        #expect(MonacoButtonMetrics.compactHeight == 44)
         #expect(MonacoButtonMetrics.hitTarget == 44)
         #expect(fitted(.monacoCompact, at: .large).height == MonacoButtonMetrics.hitTarget)
         #expect(fitted(.monacoCompactProminent, at: .large).height == MonacoButtonMetrics.hitTarget)
@@ -106,8 +106,8 @@ struct MonacoSegmentedLayoutTests {
         return host.sizeThatFits(in: CGSize(width: width, height: CGFloat.greatestFiniteMagnitude)).height
     }
 
-    @Test func theTrackIsAtLeastFortyTwoPointsTall() {
-        #expect(controlHeight(["Email", "Text"], width: 320, size: .large) >= MonacoSegmentedMetrics.minHeight)
+    @Test func theTrackIsAtLeastFiftyTwoPointsTall() {
+        #expect(controlHeight(["Email", "Text"], width: 320, size: .large) >= 52)
     }
 
     @Test func aLongLabelWrapsInsteadOfTruncatingAtAccessibilitySizes() {
@@ -145,5 +145,48 @@ struct BottomCTAStackingTests {
             Button("Propose sell") {}.buttonStyle(.monacoSecondary)
         }
         #expect(pair == alone)
+    }
+}
+
+@MainActor
+struct MonacoPartLayoutTests {
+    private func fitted(_ view: some View, at size: DynamicTypeSize = .large) -> CGSize {
+        UIHostingController(rootView: view.environment(\.dynamicTypeSize, size))
+            .sizeThatFits(in: CGSize(width: 390, height: CGFloat.greatestFiniteMagnitude))
+    }
+
+    private var tabBar: some View {
+        MonacoTabBar(
+            items: [MainTab.home, .cabals, .stocks, .profile].map {
+                .init(tab: $0, title: $0.title, systemImage: $0.systemImage)
+            },
+            selection: .constant(.home)
+        ) {
+            MonacoGlassButton(systemImage: "plus", accessibilityLabel: "Propose", style: .go, size: .large) {}
+        }
+    }
+
+    @Test(arguments: [DynamicTypeSize.large, .accessibility5])
+    func theTabBarAndItsRoundButtonFitThePhoneAtOneHeight(size: DynamicTypeSize) {
+        #expect(fitted(tabBar, at: size) == CGSize(width: 390, height: 62))
+    }
+
+    @Test func aMaterialsShadowAddsNothingToTheLayout() {
+        let plain = Text("Your share").padding()
+        #expect(fitted(plain.monacoMaterial(.solid, in: .monacoPill)) == fitted(plain))
+        #expect(fitted(plain.monacoMaterial(.go, in: .monacoPill, depth: 3)) == fitted(plain))
+    }
+
+    @Test func aCardGrowsWithItsTextAndStaysInsideThePhone() {
+        let card = MonacoCard { Text("Your share is $311.50 of the cabal").frame(maxWidth: .infinity) }
+        #expect(fitted(card, at: .accessibility5).height > fitted(card).height)
+        #expect(fitted(card, at: .accessibility5).width == 390)
+    }
+
+    @Test(arguments: [DynamicTypeSize.large, .accessibility5])
+    func aRoundGlassButtonIsNeverSmallerThanAThumb(size: DynamicTypeSize) {
+        let button = MonacoGlassButton(systemImage: "xmark", accessibilityLabel: "Close", size: .compact) {}
+        #expect(fitted(button, at: size).width >= 44)
+        #expect(fitted(button, at: size).height >= 44)
     }
 }

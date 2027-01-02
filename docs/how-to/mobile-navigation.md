@@ -89,21 +89,24 @@ ahead of their tickets:
 
 ## Add a tab root
 
-`Shell/MainTab.swift` lists all five product tabs: `home, feed, cabals, stocks, profile`. Each
+`Shell/MainTab.swift` lists the four product tabs: `home, cabals, stocks, profile`. Each
 tab's label, icon, accessibility id and root view come from a `TabContent` conformance in the
-feature's own file, for example `Features/Feed/FeedTab.swift`:
+feature's own file, for example `Features/Groups/CabalsTab.swift`:
 
 ```swift
-enum FeedTab: TabContent {
-    static let title = "Feed"
-    static let systemImage = "newspaper"
-    static let accessibilityIdentifier = "tab-feed"
+enum CabalsTab: TabContent {
+    static let title = "Cabals"
+    static let systemImage = "person.2"
+    static let accessibilityIdentifier = "tab-cabals"
 
     static func root() -> some View {
-        NotMigratedView(screen: "Feed")
+        CabalsTabRoot()
     }
 }
 ```
+
+Feed is the second side of Home (`HomeSide`); open it with `navigator.openFeed()`. A screen that hides
+the tab bar applies `.monacoTabBarHidden()`.
 
 `Shell/MainTabView.swift` loops over `MainTab.allCases` and never names a feature view type. A
 tab lights up by replacing its `root()` body in its own file.

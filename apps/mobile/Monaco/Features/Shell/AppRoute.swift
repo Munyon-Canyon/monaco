@@ -20,6 +20,8 @@ struct AnyAppRoute: Hashable, Sendable {
         AnyHashable(route).hash(into: &hasher)
     }
 
+    func value<Route: AppRoute>(as _: Route.Type) -> Route? { route as? Route }
+
     func `is`<Route: AppRoute>(_ type: Route.Type) -> Bool { route is Route }
 
     @MainActor func destination() -> AnyView {

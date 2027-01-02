@@ -1,7 +1,7 @@
 ---
 id: money/activity
 title: Account activity
-version: 5
+version: 6
 milestone: M12
 requires: [auth/sign-in]
 actors: [A]
@@ -17,6 +17,8 @@ Old app (`c838bd24`): the per-cabal `Groups/TransactionDetailView.swift` list ->
 
 The format of this doc is in [App journeys](../README.md).
 
+Version 6 (approved layouts, step 11): the list is titled "History" with the chips All, In, Out and Pending, and amounts drop zero cents. The receipt has no title, and its status is the line under the amount.
+
 ## Preconditions
 
 | Id | What must be true |
@@ -31,16 +33,16 @@ The format of this doc is in [App journeys](../README.md).
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S1.1 | A | tap, tap, then scroll to and tap | the Profile tab, `profile-settings-row`, then `settings-activity` | | The screen titled "Account activity" shows `account-activity-row-<deposit-txn>`, which reads "Deposit received" and "$1.23", within 15 s (old app: `TransactionDetailView.swift` list) |
-| S1.2 | A | tap | `account-activity-row-<deposit-txn>` | | The receipt titled "Transaction receipt" shows `account-txn-receipt-amount` with "$1.23", `account-txn-receipt-status` with "Done", `account-txn-receipt-time`, and `account-txn-receipt-solscan` "View on explorer" within 10 s (old app: the receipt's Solscan link) |
-| S1.3 | A | tap | the "Account activity" Back button | | The receipt pops and `account-activity-row-<deposit-txn>` shows within 5 s |
+| S1.1 | A | tap, tap, then scroll to and tap | the Profile tab, `profile-settings-row`, then `settings-activity` | | The screen titled "History" shows `account-activity-row-<deposit-txn>`, which reads "Deposit" and "$1.23", within 15 s (old app: `TransactionDetailView.swift` list) |
+| S1.2 | A | tap | `account-activity-row-<deposit-txn>` | | The receipt shows `account-txn-receipt-amount` with "$1.23", `account-txn-receipt-status` with "Landed in your cash", `account-txn-receipt-time`, and `account-txn-receipt-solscan` "View on explorer" within 10 s (old app: the receipt's Solscan link) |
+| S1.3 | A | tap | the Back button | | The receipt pops and `account-activity-row-<deposit-txn>` shows within 5 s |
 
 ### S2 Open a cabal move
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S2.1 | A | tap, tap, then scroll to and tap | the Profile tab, `profile-settings-row`, then `settings-activity` | | A row "Funding QA activity {QA.run}" shows within 15 s |
-| S2.2 | A | tap | the row "Funding QA activity {QA.run}" | | The receipt shows `account-txn-receipt-cabal` with "QA activity {QA.run}" within 10 s |
+| S2.1 | A | tap, tap, then scroll to and tap | the Profile tab, `profile-settings-row`, then `settings-activity` | | A row "Funded QA activity {QA.run}" shows within 15 s |
+| S2.2 | A | tap | the row "Funded QA activity {QA.run}" | | The receipt shows `account-txn-receipt-cabal` with "QA activity {QA.run}" within 10 s |
 | S2.3 | A | tap | `account-txn-receipt-cabal` | | The cabal screen shows, and its title (`cabal-inline-title` on Chat, or `cabal-header-name`) reads `QA activity {QA.run}` within 15 s (old app: open the cabal from the receipt) |
 
 ### S3 See a withdrawal

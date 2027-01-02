@@ -148,7 +148,7 @@ struct GroupCashView: View {
         if isOpen {
             dismiss()
         } else {
-            navigator.open(CabalRoute(id: cabalID, tab: .treasury), in: navigator.selectedTab)
+            navigator.open(CabalRoute(id: cabalID, tab: .portfolio), in: navigator.selectedTab)
         }
     }
 }

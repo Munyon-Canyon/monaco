@@ -15,6 +15,7 @@ struct ProposeAmountScreen: View {
     private let cabalID: String
     private let onChangeCabal: ((Int64) -> Void)?
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.dismiss) private var dismiss
     @State private var showsReview = false
     @State private var model: ProposeAmountModel
     @State private var reviewMemory = MonacoCore.ProposeReviewMemory()
@@ -39,7 +40,7 @@ struct ProposeAmountScreen: View {
                 initialAmountMicros: initialAmountMicros))
     }
 
-    static let markSize: CGFloat = 32
+    static let markSize: CGFloat = 48
 
     private var displayName: String { AssetDisplayName.format(catalogName: stock.name, kind: stock.assetKind) }
     private var operation: String { model.trade.isSell ? "Sell" : "Buy" }
@@ -54,6 +55,7 @@ struct ProposeAmountScreen: View {
             }
         }
         .monacoCanvas()
+        .monacoTabBarHidden()
         .task { await model.load() }
         .task { await model.prefetchBestChain() }
         .task { await applySeed() }
@@ -72,7 +74,7 @@ struct ProposeAmountScreen: View {
         AmountKeypadScreen(
             amountText: $amountText,
             state: AmountKeypadState(model.keypadState),
-            line: (model.message(assetName: stock.name) ?? model.keypadLine).map { AmountKeypadLine(text: $0) },
+            line: line.map { AmountKeypadLine(text: $0) },
             presets: presets,
             max: max,
             action: AmountKeypadAction(
@@ -81,72 +83,88 @@ struct ProposeAmountScreen: View {
             ) {
                 if model.previewFailed { model.retryPreview() } else { review() }
             },
-            onClose: { environment.navigator.closeProposeFlow(in: environment.navigator.selectedTab) },
-            onSource: onChangeCabal.map { change in { change(model.amountMicros) } },
-            source: { sourcePill },
+            onClose: { dismiss() },
             header: { header }
         )
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationBarBackButtonHidden()
         .onChange(of: amountText) { _, value in
             model.setAmount(micros: AmountText.micros(value) ?? 0)
         }
-        .sheet(isPresented: $showsReview) {
+        .navigationDestination(isPresented: $showsReview) {
             if let preview = model.preview {
-                reviewSheet(preview)
+                ProposeReviewScreen(
+                    service: MonacoCore.LiveProposeService(api: environment.api), cabalID: cabalID,
+                    draft: model.draft, preview: preview, trade: model.trade, buyName: displayName,
+                    bestChain: model.previewBestChain, logoURL: stock.logoURL, memory: reviewMemory,
+                    sendsOnAppear: seed.sendsReview)
             }
         }
     }
 
-    @ViewBuilder private var sourcePill: some View {
-        CabalMark(
-            groupId: cabalID, name: context.name ?? "", size: Self.markSize, pictureUrl: context.pictureURL)
-        Text(context.name ?? " ")
-            .font(MonacoTheme.Typo.headline)
-            .foregroundStyle(MonacoTheme.primaryText)
-            .monacoPrivate()
-        Text(sourceDetail)
-            .font(MonacoTheme.Typo.subhead)
-            .foregroundStyle(MonacoTheme.secondaryText)
-            .monacoPrivate()
-    }
-
-    private var sourceDetail: String {
-        if case .sell(let holding) = model.trade { return "\(holding.heldQuantity) held" }
-        return model.spendableCashMicros.map(FundSourceCopy.cash(micros:)) ?? ""
+    private var line: String? {
+        if case .invalid = model.keypadState { return nil }
+        return model.message(assetName: stock.name) ?? model.keypadLine
     }
 
     private var header: some View {
-        VStack(spacing: MonacoTheme.Space.m) {
-            HStack(spacing: MonacoTheme.Space.s) {
+        VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
+            HStack(spacing: MonacoTheme.Space.sm) {
                 StockMark(
                     symbol: stock.symbol, displayName: stock.name, assetKind: stock.assetKind, size: Self.markSize,
                     logoURL: stock.logoURL)
-                Text("\(operation) \(displayName)")
-                    .font(MonacoTheme.Typo.headline).foregroundStyle(MonacoTheme.primaryText)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("\(operation) \(AssetSymbolFormatter.display(stock.symbol, kind: stock.assetKind))")
+                        .font(MonacoTheme.Typo.headline).foregroundStyle(MonacoTheme.primaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("propose-amount-operation")
+                    source
+                }
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(operation) \(displayName)")
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityIdentifier("propose-amount-operation")
             if case .sell(let holding) = model.trade, holding.locations.count > 1 {
                 ProposeLocationSection(holding: holding, choose: model.chooseLocation)
             }
         }
     }
 
-    private func reviewSheet(_ preview: MonacoCore.ProposePreview) -> ProposeReviewSheet {
-        var sheet = ProposeReviewSheet(
-            service: MonacoCore.LiveProposeService(api: environment.api), cabalID: cabalID,
-            draft: model.draft, preview: preview, trade: model.trade,
-            buyName: displayName, bestChain: model.previewBestChain, logoURL: stock.logoURL,
-            memory: reviewMemory, sendsOnAppear: seed.sendsReview)
+    @ViewBuilder private var source: some View {
         if let onChangeCabal {
-            sheet.onChangeCabal = {
-                showsReview = false
+            Button {
                 onChangeCabal(model.amountMicros)
+            } label: {
+                HStack(spacing: MonacoTheme.Space.xs) {
+                    sourceLine
+                    Image(systemName: "chevron.down").font(MonacoTheme.Typo.tab)
+                        .foregroundStyle(MonacoTheme.secondaryText)
+                }
+                .frame(minHeight: MonacoTheme.Size.buttonSmall)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .padding(.vertical, -MonacoTheme.Space.sm)
+            .accessibilityHint("Changes the cabal")
+            .accessibilityIdentifier("amount-keypad-source")
+        } else {
+            sourceLine
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("amount-keypad-source")
         }
-        return sheet
+    }
+
+    private var sourceLine: some View {
+        Text(context.name.map { ProposeFlowCopy.cabalHas($0, sourceDetail) } ?? sourceDetail ?? " ")
+            .font(MonacoTheme.Typo.subhead)
+            .foregroundStyle(MonacoTheme.secondaryText)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .monacoPrivate()
+    }
+
+    private var sourceDetail: String? {
+        if case .sell(let holding) = model.trade { return holding.heldQuantity }
+        return model.spendableCashMicros.map { UsdAmountFormatter.format(flooredMicros: $0) }
     }
 
     private func applySeed() async {
@@ -165,9 +183,10 @@ struct ProposeAmountScreen: View {
     }
 
     private var presets: [AmountPreset] {
-        model.trade.isSell
-            ? [.fraction(0.25, label: "25%"), .fraction(0.5, label: "50%"), .fraction(1, label: "All")]
-            : [.dollars(25), .dollars(50), .dollars(100), .fraction(1, label: "Max")]
+        [
+            .fraction(0.1, label: "10%"), .fraction(0.25, label: "25%"), .fraction(0.5, label: "50%"),
+            .fraction(1, label: model.trade.isSell ? "All" : "Max"),
+        ]
     }
 
     private var max: Decimal? { model.maxMicros.flatMap(ProposeMath.usd(fromMicros:)) }

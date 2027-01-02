@@ -108,10 +108,20 @@ struct GalleryToolbarSamples: View {
 }
 
 struct GalleryTabBarSamples: View {
+    @State private var selection: MainTab = .home
+
+    private var bar: some View {
+        MainTabBar(selection: $selection, badges: [.cabals: 1]) {}
+            .frame(height: MonacoTheme.Size.tabBar + 2 * MonacoTheme.Size.tabBarMargin)
+    }
+
     var body: some View {
         GalleryGroup(title: "Tab bar") {
-            GalleryCase(caption: "Five tabs, Cabals badge 1") {
-                GalleryTabBarSample()
+            GalleryCase(caption: "Four tabs with Propose, Cabals badge 1") {
+                bar
+            }
+            GalleryCase(caption: "Reduce Transparency") {
+                bar.environment(\.monacoReduceTransparencyOverride, true)
             }
         }
     }
@@ -156,7 +166,7 @@ enum GallerySheetKind: String, CaseIterable, Identifiable {
         switch self {
         case .review: .review
         case .votes: .votes
-        case .result: .result
+        case .result: .fitted
         }
     }
 }

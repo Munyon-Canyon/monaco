@@ -4,6 +4,7 @@ import SwiftUI
 struct GallerySurfacesPage: View {
     var body: some View {
         GalleryPage(title: "Surfaces") {
+            GalleryMaterialSamples()
             GalleryCardSamples()
             GalleryRowSamples()
             GalleryHeaderSamples()
@@ -13,6 +14,30 @@ struct GallerySurfacesPage: View {
             GalleryOutcomeSamples()
             GallerySkeletonSamples()
         }
+    }
+}
+
+struct GalleryMaterialSamples: View {
+    var body: some View {
+        GalleryGroup(title: "Materials") {
+            samples
+            GalleryCaption("Reduce Transparency")
+            samples.environment(\.monacoReduceTransparencyOverride, true)
+        }
+    }
+
+    private var samples: some View {
+        let shape = RoundedRectangle(cornerRadius: MonacoTheme.Radius.card, style: .continuous)
+        return GalleryGrid(minimum: 150) {
+            tile("Lit glass").monacoMaterial(.glass, in: shape)
+            tile("Solid").monacoMaterial(.solid, in: shape)
+            tile("Raised").monacoMaterial(.raised, in: shape)
+            tile("Carved").monacoCarved(in: shape)
+        }
+    }
+
+    private func tile(_ name: String) -> some View {
+        Text(name).font(MonacoTheme.Typo.headline).frame(maxWidth: .infinity, minHeight: 84)
     }
 }
 
