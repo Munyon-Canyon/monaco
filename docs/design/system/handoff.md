@@ -39,6 +39,7 @@ Read before coding: [build-plan.md](build-plan.md), `AGENTS.md`, `docs/design/sy
 | 4. A cabal | Done | `logan/feat/layouts-cabal` |
 | 5. The proposal | Done | `logan/feat/layouts-proposal` |
 | 7. Cabals, leaderboard, joining | Done | `logan/feat/layouts-cabals-tab` |
+| 9. Profiles | Done | `logan/feat/layouts-profile` |
 | 11. Money | Done | `logan/feat/layouts-money` |
 
 **Step 1.** App built. MonacoContrastTests passed, 20 of 20. Looked at on the simulator. Commit check passed.

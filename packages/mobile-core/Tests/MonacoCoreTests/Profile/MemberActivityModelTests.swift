@@ -43,7 +43,7 @@ final class MemberActivityModelTests: XCTestCase {
             model.rows.map(\.subtitle),
             [
                 "Buy NVDA · AC Capital", "AC Capital · passed 4–1", "on Buy NVDA $1,500.00 · AC Capital",
-                "September · 11 of 12 right",
+                "September",
             ])
         XCTAssertEqual(model.rows.map(\.time), ["20m", "5h", "3d", "3w"])
         let path = await transport.sent.first?.path

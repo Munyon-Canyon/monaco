@@ -1,18 +1,18 @@
 journey: profile/nudge
 expect-fail: S4
 
-The handle is a dead button. S4.1 expects the handle editor, so S4 must fail.
+Edit is a dead button. S4.1 expects the handle editor, so S4 must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
-diff --git a/apps/mobile/Monaco/Features/Profile/ProfileCardSlot.swift b/apps/mobile/Monaco/Features/Profile/ProfileCardSlot.swift
---- a/apps/mobile/Monaco/Features/Profile/ProfileCardSlot.swift
-+++ b/apps/mobile/Monaco/Features/Profile/ProfileCardSlot.swift
-@@ -73,7 +73,7 @@
-                 toasts.current = $0
-                 if $0.isSuccess { Task { await model.load() } }
-             }
--            NavigationLink(value: AnyAppRoute(EditProfileRoute())) {
-+            Button {} label: {
-                 names(card)
-             }
-             .buttonStyle(.plain)
+diff --git a/apps/mobile/Monaco/Features/Profile/ProfileIdentitySlot.swift b/apps/mobile/Monaco/Features/Profile/ProfileIdentitySlot.swift
+--- a/apps/mobile/Monaco/Features/Profile/ProfileIdentitySlot.swift
++++ b/apps/mobile/Monaco/Features/Profile/ProfileIdentitySlot.swift
+@@ -37,7 +37,7 @@
+                         if $0.isSuccess { Task { await own.load() } }
+                     }
+                 } action: {
+-                    NavigationLink("Edit", value: AnyAppRoute(EditProfileRoute()))
++                    Button("Edit") {}
+                         .buttonStyle(.monacoCompact)
+                         .accessibilityLabel("Edit profile")
+                         .accessibilityIdentifier("profile-edit-button")

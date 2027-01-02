@@ -2,7 +2,7 @@ import XCTest
 
 enum ProfileFollowListsJourney {
     static let id = "profile/follow-lists"
-    static let version = 2
+    static let version = 3
 
     static let memberName = "Bartholomez"
 
@@ -33,8 +33,10 @@ enum ProfileFollowListsJourney {
 
         recorder.step(tapLink, "open \(title)") {
             app.element(link).tap()
-            XCTAssertTrue(
-                app.navigationBars[title].waitForExistence(timeout: 10), "\(tapLink): the '\(title)' list did not open")
+            let tab = app.element("follow-list-tab-\(title.lowercased())")
+            XCTAssertTrue(tab.waitForExistence(timeout: 10), "\(tapLink): the follow list did not open")
+            XCTAssertEqual(tab.label, title, "\(tapLink): the tab reads '\(tab.label)', not '\(title)'")
+            XCTAssertTrue(tab.isSelected, "\(tapLink): the list did not open on '\(title)'")
         }
 
         recorder.step(read, "find the member in \(title)") {

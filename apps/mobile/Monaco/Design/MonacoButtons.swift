@@ -166,13 +166,19 @@ struct MonacoStopButtonStyle: ButtonStyle {
 
 struct MonacoCompactButtonStyle: ButtonStyle {
     var isProminent = false
+    var isQuiet = false
+
+    private var label: Color {
+        if isProminent { return MonacoTheme.primaryButtonLabel }
+        return isQuiet ? MonacoTheme.secondaryText : MonacoTheme.secondaryButtonLabel
+    }
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.modifier(
             MonacoButtonChrome(
                 material: isProminent ? .go : .glass,
                 disabledMaterial: isProminent ? .goOff : .glassOff,
-                label: isProminent ? MonacoTheme.primaryButtonLabel : MonacoTheme.secondaryButtonLabel,
+                label: label,
                 isPressed: configuration.isPressed, kind: isProminent ? .deposit : .small))
     }
 }
@@ -199,6 +205,7 @@ extension ButtonStyle where Self == MonacoStopButtonStyle {
 
 extension ButtonStyle where Self == MonacoCompactButtonStyle {
     static var monacoCompact: MonacoCompactButtonStyle { MonacoCompactButtonStyle() }
+    static var monacoCompactQuiet: MonacoCompactButtonStyle { MonacoCompactButtonStyle(isQuiet: true) }
     static var monacoCompactProminent: MonacoCompactButtonStyle { MonacoCompactButtonStyle(isProminent: true) }
 }
 

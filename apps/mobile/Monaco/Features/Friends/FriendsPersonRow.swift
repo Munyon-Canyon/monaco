@@ -49,7 +49,9 @@ struct FriendsPersonRow: View {
     }
 
     let person: FriendsPerson
+    var title: String?
     var accessory: Accessory = .plain
+    var chevron = true
     var isLast = false
 
     private var isInteractive: Bool {
@@ -60,9 +62,9 @@ struct FriendsPersonRow: View {
     var body: some View {
         NavigationLink(value: AnyAppRoute(UserProfileRoute(userID: person.id, preview: person.preview))) {
             MonacoRow(
-                title: person.name,
+                title: title ?? person.name,
                 subtitle: "@\(person.handle)",
-                chevron: true,
+                chevron: chevron,
                 isLast: isLast,
                 trailingIsInteractive: isInteractive,
                 isPrivate: true,

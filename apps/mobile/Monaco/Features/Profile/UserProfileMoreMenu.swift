@@ -27,6 +27,8 @@ struct UserProfileMoreMenu: View {
         var role: ButtonRole? { self == .block ? .destructive : nil }
     }
 
+    let share: () -> Void
+
     @Environment(UserProfileModel.self) private var profile: UserProfileModel?
     @Environment(AppEnvironment.self) private var environment
     @Environment(ToastCenter.self) private var toasts
@@ -58,6 +60,10 @@ struct UserProfileMoreMenu: View {
 
     private var menu: some View {
         Menu {
+            Button(action: share) {
+                Label("Share profile", systemImage: MonacoIcon.share.symbol)
+            }
+            .accessibilityIdentifier("user-profile-share")
             Button {
                 if let profile { reporting = ReportTarget(kind: .user, targetID: profile.userID) }
             } label: {
