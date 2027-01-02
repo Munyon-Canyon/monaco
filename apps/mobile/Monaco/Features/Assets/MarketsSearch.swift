@@ -78,6 +78,8 @@ struct MarketsSearch: View {
                         label: \.title)
                     results
                 }
+            } else {
+                Color.clear.frame(height: 0)
             }
         }
         .padding(.top, MonacoTheme.Space.sm)

@@ -80,7 +80,7 @@ struct ProposalPassedSheet: View {
             Text(moment.trade)
                 .font(MonacoTheme.Typo.title)
                 .fixedSize(horizontal: false, vertical: true)
-                .monacoPrivate()
+                .monacoPrivateFigure()
                 .accessibilityIdentifier("proposal-passed-trade")
             if !moment.yesVoters.isEmpty {
                 MonacoFaceStack(
