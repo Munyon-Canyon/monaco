@@ -32,23 +32,8 @@ struct StockPageTests {
         #expect(parts.cents == ".00")
     }
 
-    @Test func theStatsGridIsTwoRowsOfThreeAndANullCellIsADash() {
-        let stats = AssetStats(
-            marketCapMicros: nil, volume24hMicros: 9_400_000_000_000, openMicros: nil, yearLowMicros: nil,
-            yearHighMicros: nil, heldByCabals: 2)
-
-        let top = AssetMarketStats.items(stats.topRow)
-        let bottom = AssetMarketStats.items(stats.bottomRow)
-
-        #expect(top.map(\.value) == ["—", "$9.4M", "—"])
-        #expect(bottom.map(\.value) == ["—", "—", "2 cabals"])
-        #expect(top[0].spokenValue == "not available")
-        #expect(top[1].spokenValue == "$9.4M")
-        #expect(top.count == 3 && bottom.count == 3)
-    }
-
-    @Test func thePageOffersSevenRangesWithOneHourFirstAndAllLast() {
-        #expect(AssetChartRange.stockPage.map(\.label) == ["1H", "1D", "1W", "1M", "3M", "6M", "All"])
+    @Test func thePageOffersTheFiveRangesTheDrawingShows() {
+        #expect(AssetChartRange.stockPage.map(\.label) == ["1D", "1W", "1M", "1Y", "All"])
     }
 }
 

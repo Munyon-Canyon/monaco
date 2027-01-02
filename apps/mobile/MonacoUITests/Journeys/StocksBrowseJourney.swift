@@ -2,9 +2,9 @@ import XCTest
 
 enum StocksBrowseJourney {
     static let id = "stocks/browse"
-    static let version = 8
+    static let version = 9
 
-    static let searchPlaceholder = "Stocks and Pre-IPO"
+    static let searchPlaceholder = "Search stocks"
     static let alpha = SeededAsset(symbol: "JRNYAx", ticker: "JRNYA", name: "Journey Alpha", price: "$123.45")
     static let preIpo = SeededAsset(symbol: "JRNYPx", ticker: "JRNYPx", name: "Journey Private", price: "$50.00")
     static let zulu = SeededAsset(symbol: "JRNYZx", ticker: "JRNYZ", name: "Journey Zulu", price: "$10.00")
@@ -35,10 +35,10 @@ enum StocksBrowseJourney {
         app.element(asset.preIpoRowID)
     }
 
-    static let chips = ["All", "Watchlist", "Pre-IPO", "Held"]
+    static let filters = ["All", "Watchlist", "Pre-IPO", "Held"]
 
-    static func chip(_ app: XCUIApplication, _ title: String) -> XCUIElement {
-        app.element("markets-chip-\(title)")
+    static func menu(_ app: XCUIApplication) -> XCUIElement {
+        app.element("markets-menu")
     }
 
     static func openStocks(_ app: XCUIApplication, step: String) {
@@ -93,31 +93,37 @@ enum StocksBrowseJourney {
     }
 
     static func cancelSearch(_ app: XCUIApplication, step: String) {
-        let cancel = app.element("markets-search-cancel")
-        XCTAssertTrue(cancel.waitForExistence(timeout: 10), "\(step): no markets-search-cancel while searching")
-        cancel.tap()
+        let clear = app.buttons["Clear search"]
+        XCTAssertTrue(clear.waitForExistence(timeout: 10), "\(step): no clear button while searching")
+        clear.tap()
     }
 
-    static func chooseChip(_ app: XCUIApplication, _ title: String, step: String) {
-        let target = chip(app, title)
-        XCTAssertTrue(target.waitForExistence(timeout: 15), "\(step): no markets-chip-\(title) within 15 s")
-        target.tap()
-        let selected = NSPredicate(format: "isSelected == true")
-        let waiter = XCTNSPredicateExpectation(predicate: selected, object: target)
-        XCTAssertEqual(XCTWaiter().wait(for: [waiter], timeout: 10), .completed, "\(step): '\(title)' is not selected")
+    static func choose(_ app: XCUIApplication, _ title: String, step: String) {
+        XCTAssertTrue(menu(app).waitForExistence(timeout: 15), "\(step): no markets-menu within 15 s")
+        menu(app).tap()
+        let option = app.buttons[title].firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: 10), "\(step): the menu has no '\(title)'")
+        option.tap()
+        let chosen = NSPredicate(format: "value == %@", title)
+        let waiter = XCTNSPredicateExpectation(predicate: chosen, object: menu(app))
+        XCTAssertEqual(XCTWaiter().wait(for: [waiter], timeout: 10), .completed, "\(step): '\(title)' is not chosen")
     }
 
-    static func browseChips(_ app: XCUIApplication, recorder: JourneyRecorder) {
+    static func browseFilters(_ app: XCUIApplication, recorder: JourneyRecorder) {
         recorder.step("S1.1", "open the Markets tab") {
             openStocks(app, step: "S1.1")
             let field = searchField(app)
             XCTAssertTrue(field.waitForExistence(timeout: 15), "S1.1: no search field on the Markets tab")
             XCTAssertEqual(
                 field.placeholderValue, searchPlaceholder, "S1.1: the search field's placeholder is not the spec's")
-            for title in chips {
-                XCTAssertTrue(chip(app, title).waitForExistence(timeout: 10), "S1.1: no markets-chip-\(title)")
+            XCTAssertTrue(menu(app).waitForExistence(timeout: 10), "S1.1: no markets-menu")
+            XCTAssertEqual(menu(app).value as? String, "All", "S1.1: 'All' is not chosen")
+            menu(app).tap()
+            for title in filters {
+                XCTAssertTrue(
+                    app.buttons[title].firstMatch.waitForExistence(timeout: 10), "S1.1: the menu has no '\(title)'")
             }
-            XCTAssertTrue(chip(app, "All").isSelected, "S1.1: 'All' is not selected")
+            app.buttons["All"].firstMatch.tap()
         }
 
         recorder.step("S1.2", "search for the seeded rows") {
@@ -130,7 +136,7 @@ enum StocksBrowseJourney {
 
         recorder.step("S1.3", "choose Pre-IPO") {
             cancelSearch(app, step: "S1.3")
-            chooseChip(app, "Pre-IPO", step: "S1.3")
+            choose(app, "Pre-IPO", step: "S1.3")
             let row = preIpoRow(app, preIpo)
             XCTAssertTrue(row.waitForExistence(timeout: 10), "S1.3: no \(preIpo.preIpoRowID) under Pre-IPO")
             XCTAssertTrue(row.label.contains(preIpo.name), "S1.3: the row reads '\(row.label)', not '\(preIpo.name)'")
@@ -152,7 +158,7 @@ enum StocksBrowseJourney {
         }
 
         recorder.step("S1.4", "search pages to the last row") {
-            chooseChip(app, "All", step: "S1.4")
+            choose(app, "All", step: "S1.4")
             replaceQuery(app, with: "Journey")
             XCTAssertTrue(scrollTo(app, row(app, zulu), timeout: 30), "S1.4: no \(zulu.rowID) within 30 s")
             assertRowReads(app, zulu, price: false, step: "S1.4")
@@ -160,7 +166,7 @@ enum StocksBrowseJourney {
 
         recorder.step("S1.5", "choose Held with no holding") {
             cancelSearch(app, step: "S1.5")
-            chooseChip(app, "Held", step: "S1.5")
+            choose(app, "Held", step: "S1.5")
             let empty = app.element("markets-held-empty")
             XCTAssertTrue(
                 empty.waitForExistence(timeout: 10), "S1.5: no markets-held-empty for a member with no holding"
@@ -173,7 +179,7 @@ enum StocksBrowseJourney {
 
         recorder.step("S2.1", "search by name") {
             openStocks(app, step: "S2.1")
-            chooseChip(app, "All", step: "S2.1")
+            choose(app, "All", step: "S2.1")
             let field = searchField(app)
             XCTAssertTrue(field.waitForExistence(timeout: 15), "S2.1: no search field on the Markets tab")
             replaceQuery(app, with: alpha.name)
@@ -186,22 +192,23 @@ enum StocksBrowseJourney {
             let empty = app.element("assets-empty")
             XCTAssertTrue(empty.waitForExistence(timeout: 10), "S2.2: no empty result for '\(nonsense)'")
             XCTAssertTrue(
-                empty.label.hasPrefix("No results for"), "S2.2: the empty result reads '\(empty.label)', not the spec's"
+                empty.label.hasPrefix("No “\(nonsense)”"),
+                "S2.2: the empty result reads '\(empty.label)', not the spec's"
             )
         }
 
         recorder.step("S2.3", "clear the search") {
             cancelSearch(app, step: "S2.3")
             XCTAssertTrue(app.element("assets-empty").waitForNonExistence(timeout: 10), "S2.3: the empty result stayed")
-            XCTAssertTrue(chip(app, "All").waitForExistence(timeout: 10), "S2.3: the chips did not come back")
-            XCTAssertTrue(chip(app, "All").isSelected, "S2.3: 'All' is not selected after clearing")
+            XCTAssertTrue(menu(app).waitForExistence(timeout: 10), "S2.3: the menu did not come back")
+            XCTAssertEqual(menu(app).value as? String, "All", "S2.3: 'All' is not chosen after clearing")
         }
     }
 
     static func pullToRefresh(_ app: XCUIApplication, recorder: JourneyRecorder) {
         recorder.step("S3.1", "open the Pre-IPO list") {
             openStocks(app, step: "S3.1")
-            chooseChip(app, "Pre-IPO", step: "S3.1")
+            choose(app, "Pre-IPO", step: "S3.1")
             XCTAssertTrue(
                 preIpoRow(app, preIpo).waitForExistence(timeout: 15), "S3.1: no \(preIpo.preIpoRowID) under Pre-IPO")
         }

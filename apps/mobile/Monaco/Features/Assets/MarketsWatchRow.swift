@@ -3,6 +3,7 @@ import SwiftUI
 
 struct MarketsWatchRow: View {
     let asset: MarketAsset
+    var title: String?
     let subline: String
     var isLast = false
     let identifier: String
@@ -10,12 +11,7 @@ struct MarketsWatchRow: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var name: String { AssetDisplayName.format(catalogName: asset.name, kind: asset.kind) }
-
-    private var tone: PnLTone {
-        guard let basisPoints = asset.changeBasisPoints, basisPoints != 0 else { return .flat }
-        return basisPoints > 0 ? .profit : .loss
-    }
+    private var name: String { title ?? AssetDisplayName.format(catalogName: asset.name, kind: asset.kind) }
 
     var body: some View {
         Button {
@@ -31,14 +27,14 @@ struct MarketsWatchRow: View {
                     .foregroundStyle(MonacoTheme.primaryText)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(subline)
-                    .font(MonacoTheme.Typo.caption)
+                    .font(MonacoTheme.Typo.subhead)
                     .foregroundStyle(MonacoTheme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             } trailing: {
                 if let series = asset.sparkline, !dynamicTypeSize.isAccessibilitySize {
                     Sparkline(
-                        series: series, tone: tone, width: MarketsRowMetrics.sparklineWidth,
-                        height: MarketsRowMetrics.sparklineHeight)
+                        series: series, tone: asset.dayTone, width: MarketsRowMetrics.sparkline.width,
+                        height: MarketsRowMetrics.sparkline.height)
                 }
                 figures
             }
@@ -55,10 +51,22 @@ struct MarketsWatchRow: View {
                 Text("—").font(MonacoTheme.Typo.headline).foregroundStyle(MonacoTheme.secondaryText)
             }
             if let basisPoints = asset.changeBasisPoints {
-                PercentText(basisPoints: basisPoints, style: .caption)
+                MarketsDayChange(basisPoints: basisPoints).font(MonacoTheme.Typo.subhead.monospacedDigit())
             } else {
-                Text("—").font(MonacoTheme.Typo.caption).foregroundStyle(MonacoTheme.secondaryText)
+                Text("—").font(MonacoTheme.Typo.subhead).foregroundStyle(MonacoTheme.secondaryText)
             }
         }
+    }
+}
+
+struct MarketsDayChange: View {
+    let basisPoints: Int64
+
+    var body: some View {
+        let text = PercentFormatter.format(basisPoints: basisPoints, signed: true)
+        Text(text)
+            .foregroundStyle(MonacoTheme.signed(text))
+            .lineLimit(1)
+            .accessibilityLabel(PnLSpeech.percent(text))
     }
 }
