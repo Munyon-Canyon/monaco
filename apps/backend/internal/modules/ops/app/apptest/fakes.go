@@ -40,6 +40,12 @@ func (People) IsAdmin(ctx context.Context, q db.Querier, id uuid.UUID) (bool, er
 	return isAdmin, errs.Wrap(err, "read admin flag")
 }
 
+func (People) HasAdmin(ctx context.Context, q db.Querier) (bool, error) {
+	var hasAdmin bool
+	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT FROM users WHERE is_admin)`).Scan(&hasAdmin)
+	return hasAdmin, errs.Wrap(err, "look for an admin")
+}
+
 func (People) SetAdmin(ctx context.Context, tx *db.Tx, id uuid.UUID, isAdmin bool) error {
 	_, err := tx.Exec(ctx, `UPDATE users SET is_admin = $2 WHERE id = $1`, id, isAdmin)
 	return errs.Wrap(err, "set admin flag")

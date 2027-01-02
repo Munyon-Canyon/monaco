@@ -61,6 +61,11 @@ func (Users) IsAdmin(ctx context.Context, q db.Querier, id uuid.UUID) (bool, err
 	return len(rows) == 1 && rows[0].IsAdmin, errs.Wrap(err, "read admin flag")
 }
 
+func (Users) HasAdmin(ctx context.Context, q db.Querier) (bool, error) {
+	hasAdmin, err := store.New(q).HasAdmin(ctx)
+	return hasAdmin, errs.Wrap(err, "look for an admin")
+}
+
 func (Users) SetAdmin(ctx context.Context, tx *db.Tx, id uuid.UUID, isAdmin bool) error {
 	changed, err := store.New(tx).SetAdmin(ctx, store.SetAdminParams{ID: id, IsAdmin: isAdmin})
 	if err != nil {

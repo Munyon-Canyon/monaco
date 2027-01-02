@@ -40,13 +40,22 @@ func (a App) SetMinIOSBuild(ctx context.Context, order MinBuildOrder) error {
 	if err != nil {
 		return errs.Wrap(err, "encode app config")
 	}
+	unset, err := json.Marshal(Config{})
+	if err != nil {
+		return errs.Wrap(err, "encode app config")
+	}
 	return a.UoW.Do(ctx, func(tx *db.Tx) error {
 		reason, err := a.authorize(ctx, tx, order.AdminID, order.Reason)
 		if err != nil {
 			return err
 		}
+		if err := store.New(tx).InsertSettingIfUnset(ctx, store.InsertSettingIfUnsetParams{
+			Name: store.OpsSettingNameAppConfig, Value: unset,
+		}); err != nil {
+			return errs.Wrap(err, "insert the default app config")
+		}
 		before, err := store.New(tx).LockSetting(ctx, store.OpsSettingNameAppConfig)
-		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		if err != nil {
 			return errs.Wrap(err, "lock app config")
 		}
 		isChanged, err := setSetting(ctx, tx, store.OpsSettingNameAppConfig, after, order.AdminID)

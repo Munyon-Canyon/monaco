@@ -15,6 +15,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
+	"github.com/monaco/monaco/apps/backend/internal/testkit"
 )
 
 func TestARepeatedRedriveRequestRunsOnceAndRecordsWhatFailed(t *testing.T) {
@@ -206,13 +207,14 @@ func TestOnlyAnAdminSetsTheMinimumBuildAndEachChangeIsRecordedOnce(t *testing.T)
 		t.Errorf("the app reads %v", got.MinIOSBuild)
 	}
 	actions := w.actions()
-	if len(actions) != 2 || actions[0].Before != nil || !strings.Contains(string(actions[1].Before), "7") ||
+	if len(actions) != 2 || !strings.Contains(string(actions[0].Before), "0") ||
+		!strings.Contains(string(actions[1].Before), "7") ||
 		!strings.Contains(string(actions[1].After), "9") {
 		t.Errorf("recorded %+v", actions)
 	}
 }
 
-func TestAdminRightsComeFromAnAdminOrFromTheOperatorNamingThemself(t *testing.T) {
+func TestOnlyAnAdminChangesAdminRightsOnceOneExists(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
 	order := func(who, handle, reason string) app.AdminOrder {
@@ -226,7 +228,7 @@ func TestAdminRightsComeFromAnAdminOrFromTheOperatorNamingThemself(t *testing.T)
 	) != identity.AdminForbidden {
 		t.Errorf("a member revoked an admin: %v", err)
 	}
-	if err := w.module.GrantAdmin(t.Context(), order("ana", "ana", "")); errs.CodeOf(err) != identity.ReasonRequired {
+	if err := w.module.GrantAdmin(t.Context(), order("admin", "ana", "")); errs.CodeOf(err) != identity.ReasonRequired {
 		t.Errorf("a grant without a reason: %v", err)
 	}
 	if err := w.module.GrantAdmin(
@@ -237,7 +239,15 @@ func TestAdminRightsComeFromAnAdminOrFromTheOperatorNamingThemself(t *testing.T)
 	) != identity.UserNotFound {
 		t.Errorf("a grant to nobody: %v", err)
 	}
-	w.must(w.module.GrantAdmin(t.Context(), order("ana", "ana", "first admin")))
+	if err := w.module.GrantAdmin(
+		t.Context(),
+		order("ana", "ana", "me too"),
+	); errs.CodeOf(
+		err,
+	) != identity.AdminForbidden {
+		t.Errorf("a member made themself admin: %v", err)
+	}
+	w.must(w.module.GrantAdmin(t.Context(), order("admin", "ana", "second operator")))
 	w.must(w.module.GrantAdmin(t.Context(), order("admin", "ana", "again")))
 	w.must(w.module.RevokeAdmin(t.Context(), order("ana", "admin", "left")))
 	var admins []string
@@ -280,4 +290,47 @@ func TestOfManyOperatorsPausingEverythingOneChangesItAndResumeLiftsItOnce(t *tes
 		t.Fatal("the resume did not lift the pause exactly once")
 	}
 	requireOn(false)
+}
+
+func TestRacingOperatorsLeaveAnAuditTrailThatMatchesWhatHappened(t *testing.T) {
+	t.Parallel()
+	w := newWorldOn(t, testkit.FreshDB(t))
+	_, err := w.uow.Exec(t.Context(), `CREATE FUNCTION slow() RETURNS trigger LANGUAGE plpgsql AS
+			'BEGIN PERFORM pg_sleep(0.1); RETURN NEW; END';
+		CREATE TRIGGER slow BEFORE UPDATE ON users FOR EACH ROW EXECUTE FUNCTION slow();
+		CREATE TRIGGER slow BEFORE INSERT ON ops_settings FOR EACH ROW EXECUTE FUNCTION slow()`)
+	w.must(err)
+	var wg sync.WaitGroup
+	for i := range 2 {
+		wg.Go(func() {
+			if err := w.module.GrantAdmin(t.Context(), app.AdminOrder{
+				OperatorID: w.people["admin"], Handle: "ana", Reason: "help",
+			}); err != nil {
+				t.Error(err)
+			}
+		})
+		wg.Go(func() {
+			if err := w.module.SetMinIOSBuild(t.Context(), app.MinBuildOrder{
+				AdminID: w.people["admin"], MinIOSBuild: int64(i + 1), Reason: "old",
+			}); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	wg.Wait()
+	grants, lastBuild := 0, `{"min_ios_build": 0}`
+	actions := w.actions()
+	for _, action := range actions {
+		if action.Action == "admin_grant" {
+			grants++
+			continue
+		}
+		if string(action.Before) != lastBuild {
+			t.Errorf("a change from %s is recorded as from %s", lastBuild, action.Before)
+		}
+		lastBuild = string(action.After)
+	}
+	if grants != 1 || len(actions) != 3 {
+		t.Errorf("%d grants among %+v", grants, actions)
+	}
 }

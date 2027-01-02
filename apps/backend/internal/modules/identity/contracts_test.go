@@ -290,3 +290,16 @@ func TestOtherModulesRefuseTheTokenOfADeletedAccount(t *testing.T) {
 		}
 	}
 }
+
+func TestHasAdminTurnsTrueWithTheFirstAdmin(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	w.signUp("ana")
+	if hasAdmin, err := w.module.Users.HasAdmin(t.Context(), w.uow); err != nil || hasAdmin {
+		t.Fatalf("with no admin it says %v, %v", hasAdmin, err)
+	}
+	w.signUpAdmin()
+	if hasAdmin, err := w.module.Users.HasAdmin(t.Context(), w.uow); err != nil || !hasAdmin {
+		t.Fatalf("with an admin it says %v, %v", hasAdmin, err)
+	}
+}

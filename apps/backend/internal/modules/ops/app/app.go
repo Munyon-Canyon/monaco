@@ -14,6 +14,7 @@ import (
 
 type Operators interface {
 	identity.Admins
+	identity.AdminCensus
 	ByHandle(ctx context.Context, q db.Querier, handle string) (identity.Profile, error)
 }
 

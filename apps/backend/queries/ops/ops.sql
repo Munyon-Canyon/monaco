@@ -11,6 +11,9 @@ ORDER BY created_at DESC, id DESC LIMIT @max_rows;
 -- name: GetSetting :one
 SELECT value FROM ops_settings WHERE name = @name;
 
+-- name: InsertSettingIfUnset :exec
+INSERT INTO ops_settings (name, value) VALUES (@name, @value) ON CONFLICT (name) DO NOTHING;
+
 -- name: LockSetting :one
 SELECT value FROM ops_settings WHERE name = @name FOR UPDATE;
 

@@ -30,13 +30,10 @@ func (a App) setAdmin(ctx context.Context, order AdminOrder, action string, isAd
 		if err != nil {
 			return errs.Wrap(err, "find "+order.Handle)
 		}
-		isFirstAdmin := isAdmin && person.ID == order.OperatorID
-		if !isFirstAdmin {
-			if _, err := a.authorize(ctx, tx, order.OperatorID, order.Reason); err != nil {
-				return err
-			}
+		if err := tx.Lock(ctx, db.UserLock, person.ID); err != nil {
+			return err
 		}
-		reason, err := requireReason(order.Reason)
+		reason, err := a.authorizeAdminChange(ctx, tx, order, isAdmin && person.ID == order.OperatorID)
 		if err != nil {
 			return err
 		}
@@ -51,4 +48,17 @@ func (a App) setAdmin(ctx context.Context, order AdminOrder, action string, isAd
 			Action: action, TargetType: "user", TargetID: person.ID.String(), Reason: reason,
 		})
 	})
+}
+
+func (a App) authorizeAdminChange(
+	ctx context.Context, tx *db.Tx, order AdminOrder, isSelfGrant bool,
+) (string, error) {
+	hasAdmin, err := a.Users.HasAdmin(ctx, tx)
+	if err != nil {
+		return "", err
+	}
+	if isSelfGrant && !hasAdmin {
+		return requireReason(order.Reason)
+	}
+	return a.authorize(ctx, tx, order.OperatorID, order.Reason)
 }

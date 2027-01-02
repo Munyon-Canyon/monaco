@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/ops"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ops/app/apptest"
@@ -48,8 +49,13 @@ type reply struct {
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
+	return newWorldOn(t, testkit.DB(t))
+}
+
+func newWorldOn(t *testing.T, pool *pgxpool.Pool) *world {
+	t.Helper()
 	w := &world{
-		t: t, uow: db.New(testkit.DB(t)), people: map[string]uuid.UUID{},
+		t: t, uow: db.New(pool), people: map[string]uuid.UUID{},
 		bus: &apptest.Bus{}, posthog: &apptest.PostHog{}, logs: &bytes.Buffer{},
 	}
 	for _, handle := range []string{"admin", "ana"} {

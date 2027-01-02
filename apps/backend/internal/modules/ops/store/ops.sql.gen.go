@@ -72,6 +72,20 @@ func (q *Queries) InsertAdminAction(ctx context.Context, arg InsertAdminActionPa
 	return result.RowsAffected(), nil
 }
 
+const insertSettingIfUnset = `-- name: InsertSettingIfUnset :exec
+INSERT INTO ops_settings (name, value) VALUES ($1, $2) ON CONFLICT (name) DO NOTHING
+`
+
+type InsertSettingIfUnsetParams struct {
+	Name  OpsSettingName
+	Value []byte
+}
+
+func (q *Queries) InsertSettingIfUnset(ctx context.Context, arg InsertSettingIfUnsetParams) error {
+	_, err := q.db.Exec(ctx, insertSettingIfUnset, arg.Name, arg.Value)
+	return err
+}
+
 const listAdminActions = `-- name: ListAdminActions :many
 SELECT id, event_id, actor_id, action, target_type, target_id, reason, before, after, created_at FROM admin_actions
 WHERE (created_at, id) < ($1::timestamptz, $2::uuid)

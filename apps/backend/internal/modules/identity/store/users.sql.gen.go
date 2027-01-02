@@ -115,6 +115,17 @@ func (q *Queries) GetUserByPrivyID(ctx context.Context, privyUserID string) (Get
 	return i, err
 }
 
+const hasAdmin = `-- name: HasAdmin :one
+SELECT EXISTS (SELECT FROM users WHERE is_admin)
+`
+
+func (q *Queries) HasAdmin(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, hasAdmin)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const insertUser = `-- name: InsertUser :one
 INSERT INTO users (privy_user_id) VALUES ($1)
 ON CONFLICT (privy_user_id) DO NOTHING
