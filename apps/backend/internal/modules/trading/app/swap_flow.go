@@ -2,10 +2,12 @@ package app
 
 import (
 	"context"
+	"math/big"
 	"strings"
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
@@ -41,34 +43,38 @@ func (f swapFlow) Sign(ctx context.Context, op ledger.Op) (ledger.SignedTx, erro
 	if err != nil {
 		return ledger.SignedTx{}, jupiterError(err, "build swap")
 	}
-	if err := f.requireSafe(ctx, op, quote, unsigned, pot.Address); err != nil {
+	if err := f.requireSafe(ctx, op, detail.SlippageBps, quote.OutAmount, unsigned, pot.Address); err != nil {
 		return ledger.SignedTx{}, err
 	}
 	return f.Signer.SignSwap(ctx, pot, unsigned)
 }
 
 func (f swapFlow) requireSafe(
-	ctx context.Context, op ledger.Op, quote jupiter.Quote, unsigned []byte, pot string,
+	ctx context.Context, op ledger.Op, slippageBps int32, quoted *big.Int, unsigned []byte, pot string,
 ) error {
+	input, output := f.mints(op.Side, op.Asset)
 	terms, err := f.Jupiter.DecodeSwap(unsigned)
 	if err != nil {
 		return errs.WrapCode(err, errs.Conflict, contract.SwapFailed, "decode swap")
 	}
 	isOurs := terms.Owner == pot && terms.OutputOwner == pot &&
-		terms.InputMint == quote.InputMint && terms.OutputMint == quote.OutputMint
+		terms.InputMint == input && terms.OutputMint == output
 	if !isOurs || terms.InputAmount.Cmp(inputOf(op).Big()) != 0 {
 		return errs.NewCode(errs.Conflict, contract.SwapFailed, "jupiter built a different swap")
 	}
-	prices, err := f.freshPrices(ctx, f.UoW, []string{op.Asset})
+	prices, err := f.listedPrices(ctx, f.UoW, []string{op.Asset})
 	if err != nil {
 		return err
 	}
-	price := prices[op.Asset]
+	price, isListed := prices[op.Asset]
+	if !isListed {
+		return errs.NewCode(errs.Conflict, contract.SwapFailed, "the stock is no longer listed")
+	}
 	atMarket := price.ValueOf(terms.InputAmount)
 	if op.Side == ledger.Buy {
 		atMarket = price.UnitsFor(terms.InputAmount)
 	}
-	if terms.MinOutput.Cmp(domain.MinOutput(quote.OutAmount, atMarket, quote.SlippageBps)) < 0 {
+	if terms.MinOutput.Cmp(domain.MinOutput(quoted, atMarket, slippageBps)) < 0 {
 		return errs.NewCode(errs.Conflict, contract.PriceMoved, "the swap may pay out too little")
 	}
 	return nil
@@ -93,7 +99,8 @@ func (f swapFlow) Landed(ctx context.Context, tx *db.Tx, op ledger.Op, landing l
 	if err != nil || !isMoved {
 		return err
 	}
-	return f.Cabals.PauseForStuckSwap(ctx, tx, op.CabalID)
+	_, err = f.Lifecycle.Pause(ctx, tx, op.CabalID, cabal.PausedByStuckSwap)
+	return err
 }
 
 func (f swapFlow) Failed(ctx context.Context, tx *db.Tx, op ledger.Op, result ledger.ChainResult) error {

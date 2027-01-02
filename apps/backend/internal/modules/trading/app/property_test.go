@@ -48,7 +48,7 @@ func (w *world) randomStep(random *rand.Rand) {
 	case 2:
 		w.chain.stray = true
 	}
-	w.cabal.isPaused = false
+	w.resume()
 	side := ledger.Buy
 	if random.IntN(2) == 0 {
 		side = ledger.Sell

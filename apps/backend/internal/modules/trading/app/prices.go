@@ -13,11 +13,14 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 )
 
-func (a App) freshPrices(ctx context.Context, q db.Querier, mints []string) (map[string]domain.Price, error) {
+func (a App) listedPrices(ctx context.Context, q db.Querier, mints []string) (map[string]domain.Price, error) {
 	assets := make([]market.Asset, 0, len(mints))
 	ids := make([]uuid.UUID, 0, len(mints))
 	for _, mint := range mints {
 		asset, err := a.Mints.ByMint(ctx, q, mint)
+		if errs.CodeOf(err) == market.AssetNotFound {
+			continue
+		}
 		if err != nil {
 			return nil, err
 		}

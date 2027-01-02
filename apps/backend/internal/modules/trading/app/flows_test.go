@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/app"
@@ -113,7 +114,7 @@ func TestFlow11ExecuteTrade(t *testing.T) {
 			return w.blockedBuy(3_000)
 		},
 		"CabalPaused": func(w *world) string {
-			w.cabal.isPaused = true
+			w.pause()
 			return w.blockedBuy(3_000)
 		},
 		"InsufficientFunds": func(w *world) string { return w.blockedBuy(10_001) },
@@ -180,7 +181,6 @@ func TestFlow12RetryTrade(t *testing.T) {
 		"SwapNotFound": func(w *world) string { return w.retryCode(w.ana, w.ana) },
 		"NotCabalMember": func(w *world) string {
 			eve := w.signUp("eve")
-			w.cabal.members[eve] = false
 			return w.retryCode(eve, w.failedSwap())
 		},
 		"SwapNotRetryable": func(w *world) string {
@@ -223,8 +223,8 @@ func TestFlow48ForceResolveSwap(t *testing.T) {
 	testOutcomes(t, "48", map[string]func(w *world) string{
 		"ok": func(w *world) string {
 			swap := w.stuckSwap()
-			if w.cabal.pauses != 1 {
-				w.t.Fatalf("the cabal was paused %d times", w.cabal.pauses)
+			if reasons := w.pauseReasons(); !slices.Equal(reasons, []cabal.PauseReason{cabal.PausedByStuckSwap}) {
+				w.t.Fatalf("the cabal is paused for %v", reasons)
 			}
 			got := w.resolve(swap, ledger.Confirmed)
 			w.requireStatus(swap, ledger.Confirmed)

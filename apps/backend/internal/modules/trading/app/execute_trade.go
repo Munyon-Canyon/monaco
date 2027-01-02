@@ -2,10 +2,14 @@ package app
 
 import (
 	"context"
+	"maps"
 	"math/big"
+	"slices"
+	"time"
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
@@ -47,7 +51,7 @@ func (a App) ExecuteTrade(ctx context.Context, tx *db.Tx, event events.Event) er
 	if err != nil {
 		return err
 	}
-	judged, err := a.judge(ctx, tx, proposal, asset)
+	judged, err := a.judge(ctx, tx, proposal, asset, a.Now())
 	if err != nil {
 		return err
 	}
@@ -87,7 +91,7 @@ func (a App) resumeWaiting(ctx context.Context, opID uuid.UUID) error {
 		if err != nil {
 			return err
 		}
-		judged, err := a.judge(ctx, tx, proposal, asset)
+		judged, err := a.judge(ctx, tx, proposal, asset, op.CreatedAt)
 		if err != nil || judged.status == ledger.Waiting {
 			return err
 		}
@@ -99,11 +103,13 @@ func (a App) resumeWaiting(ctx context.Context, opID uuid.UUID) error {
 	})
 }
 
-func (a App) judge(ctx context.Context, tx *db.Tx, proposal Proposal, asset market.Asset) (verdict, error) {
+func (a App) judge(
+	ctx context.Context, tx *db.Tx, proposal Proposal, asset market.Asset, openedAt time.Time,
+) (verdict, error) {
 	detail := domain.SwapDetail{SlippageBps: proposal.SlippageBps, MaxTradeBps: proposal.MaxTradeBps}
 	isBusy, err := a.isPotBusy(ctx, tx, proposal.CabalID)
 	if err != nil || isBusy {
-		return verdict{ledger.Waiting, detail}, err
+		return verdict{status: ledger.Waiting, detail: detail}, err
 	}
 	refusal, err := a.refusal(ctx, tx, order{
 		proposal.CabalID, asset, proposal.Side, proposal.Amount, proposal.MaxTradeBps,
@@ -111,14 +117,14 @@ func (a App) judge(ctx context.Context, tx *db.Tx, proposal Proposal, asset mark
 	switch {
 	case err != nil:
 		return verdict{}, err
-	case refusal == contract.PriceUnavailable:
-		return verdict{ledger.Waiting, detail}, nil
+	case refusal == contract.PriceUnavailable && !domain.IsPricingOverdue(openedAt, a.Now()):
+		return verdict{status: ledger.Waiting, detail: detail}, nil
 	case refusal != "":
 		detail.Code = refusal
-		return verdict{ledger.Blocked, detail}, nil
+		return verdict{status: ledger.Blocked, detail: detail}, nil
 	}
 	detail.ReservedAt = a.Now()
-	return verdict{ledger.Created, detail}, nil
+	return verdict{status: ledger.Created, detail: detail}, nil
 }
 
 func (a App) isPotBusy(ctx context.Context, tx *db.Tx, cabalID uuid.UUID) (bool, error) {
@@ -138,11 +144,11 @@ func (a App) refusal(ctx context.Context, tx *db.Tx, o order) (errs.Code, error)
 	if err != nil {
 		return "", err
 	}
-	isActive, err := a.Cabals.IsActive(ctx, tx, o.cabalID)
+	pot, err := a.Cabals.Cabal(ctx, tx, o.cabalID)
 	if err != nil {
 		return "", err
 	}
-	if isPaused || !isActive {
+	if isPaused || pot.Status != cabal.Active {
 		return contract.CabalPaused, nil
 	}
 	if code := untradable(o.asset); code != "" {
@@ -179,21 +185,11 @@ func (a App) capRefusal(ctx context.Context, tx *db.Tx, o order, input string) (
 	if err != nil {
 		return "", err
 	}
-	held := map[string]*big.Int{}
-	var mints []string
-	for _, b := range balances {
-		if b.Account != ledger.Treasury && b.Account != ledger.Venue {
-			continue
-		}
-		if held[b.Asset] == nil {
-			held[b.Asset] = new(big.Int)
-			if b.Asset != a.Money.USDCMint {
-				mints = append(mints, b.Asset)
-			}
-		}
-		held[b.Asset].Add(held[b.Asset], b.Amount.Big())
-	}
-	prices, err := a.freshPrices(ctx, tx, mints)
+	held := potHoldings(balances)
+	mints := slices.DeleteFunc(slices.Collect(maps.Keys(held)), func(mint string) bool {
+		return mint == a.Money.USDCMint
+	})
+	prices, err := a.listedPrices(ctx, tx, mints)
 	if errs.CodeOf(err) == contract.PriceUnavailable {
 		return contract.PriceUnavailable, nil
 	}
@@ -201,13 +197,29 @@ func (a App) capRefusal(ctx context.Context, tx *db.Tx, o order, input string) (
 		return "", err
 	}
 	pot := new(big.Int)
-	for mint, units := range held {
-		pot.Add(pot, prices[mint].ValueOf(units))
+	for mint, price := range prices {
+		if units := held[mint]; units != nil {
+			pot.Add(pot, price.ValueOf(units))
+		}
 	}
 	if domain.IsOverCap(prices[input].ValueOf(o.input.Big()), pot, o.maxTradeBps) {
 		return contract.InsufficientFunds, nil
 	}
 	return "", nil
+}
+
+func potHoldings(balances []ledger.Balance) map[string]*big.Int {
+	held := map[string]*big.Int{}
+	for _, b := range balances {
+		if b.Account != ledger.Treasury && b.Account != ledger.Venue {
+			continue
+		}
+		if held[b.Asset] == nil {
+			held[b.Asset] = new(big.Int)
+		}
+		held[b.Asset].Add(held[b.Asset], b.Amount.Big())
+	}
+	return held
 }
 
 func (a App) begin(ctx context.Context, tx *db.Tx, op ledger.Op, judged verdict) error {

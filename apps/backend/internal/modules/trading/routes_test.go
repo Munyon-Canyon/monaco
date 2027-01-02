@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/monaco/monaco/apps/backend/internal/modules/cabal"
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ledger"
 	ledgercontract "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
@@ -20,12 +21,6 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/idem"
 	"github.com/monaco/monaco/apps/backend/internal/testkit"
 )
-
-type everyoneIsAMember struct{ app.Cabals }
-
-func (everyoneIsAMember) IsMember(context.Context, db.Querier, uuid.UUID, uuid.UUID) (bool, error) {
-	return true, nil
-}
 
 func TestTheRetryRouteSpeaksTheAPISpec(t *testing.T) {
 	t.Parallel()
@@ -37,17 +32,24 @@ func TestTheRetryRouteSpeaksTheAPISpec(t *testing.T) {
 		}
 		return id
 	}
+	var at time.Time
+	if err := uow.QueryRow(ctx, `SELECT now()`).Scan(&at); err != nil {
+		t.Fatal(err)
+	}
+	now := func() time.Time { return at }
 	ana := insert(`INSERT INTO users (privy_user_id) VALUES ('ana') RETURNING id`)
 	pot := insert(`INSERT INTO cabals
 		(name, creator_id, join_code, join_mode, voter_mode, threshold, proposal_expiry_seconds)
 		VALUES ('pot', $1, 'ABCDEFGH', 'open', 'all', 'majority', 3600) RETURNING id`, ana)
+	insert(`INSERT INTO cabal_members (cabal_id, user_id, status, joined_at)
+		VALUES ($1, $2, 'active', now()) RETURNING user_id`, pot, ana)
 	asset := insert(`INSERT INTO assets (symbol, mint, decimals, display_name, issuer_tradable)
 		VALUES ('TSLAx', 'TSLAx', 8, 'Tesla', true) RETURNING id`)
 	proposal := insert(`INSERT INTO proposals (cabal_id, proposer_id, side, asset_id, amount, quote_out_amount,
 		quoted_at, threshold_votes, voter_count, slippage_bps, max_trade_bps, expires_at)
 		VALUES ($1, $2, 'buy', $3, 10, 1, now(), 1, 1, 100, 10000, now()) RETURNING id`, pot, ana, asset)
 
-	book := ledger.New(uow, nil, time.Now)
+	book := ledger.New(uow, nil, now)
 	open := func(key string, status ledgercontract.OpStatus) (op ledgercontract.Op) {
 		t.Helper()
 		if err := uow.Do(ctx, func(tx *db.Tx) (err error) {
@@ -65,9 +67,12 @@ func TestTheRetryRouteSpeaksTheAPISpec(t *testing.T) {
 	retried := open("retry:"+failed.ID.String(), ledgercontract.Created)
 
 	routes := trading.New(app.App{
-		UoW: uow, Money: app.Money{Store: book.Store, Reader: book.Reader}, Cabals: everyoneIsAMember{},
-		People: identity.New(identity.Deps{UoW: uow, Now: time.Now}).Users,
-		Log:    slog.New(slog.DiscardHandler), Now: time.Now,
+		UoW:     uow,
+		Money:   app.Money{Store: book.Store, Reader: book.Reader},
+		Members: cabal.New(cabal.Deps{UoW: uow, Now: now}).Members,
+		People:  identity.New(identity.Deps{UoW: uow, Now: now}).Users,
+		Log:     slog.New(slog.DiscardHandler),
+		Now:     now,
 	}, func(context.Context, string) (uuid.UUID, error) { return ana, nil }).Routes
 	mux := http.NewServeMux()
 	for pattern, handler := range routes {

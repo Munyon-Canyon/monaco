@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"maps"
 	"math/big"
 	"slices"
 	"time"
@@ -15,6 +16,7 @@ const (
 	maxPriceAge     = 150 * time.Second
 	signingPatience = 10 * time.Minute
 	landingPatience = 10 * time.Minute
+	pricingPatience = time.Hour
 )
 
 type SwapDetail struct {
@@ -80,6 +82,8 @@ func IsSigningOverdue(reservedAt, now time.Time) bool { return now.Sub(reservedA
 
 func IsLandingOverdue(submittedAt, now time.Time) bool { return now.Sub(submittedAt) > landingPatience }
 
+func IsPricingOverdue(openedAt, now time.Time) bool { return now.Sub(openedAt) >= pricingPatience }
+
 func IsFinalSigningFailure(code errs.Code) bool {
 	return slices.Contains([]errs.Code{contract.NoRoute, contract.PriceMoved, contract.SwapFailed}, code)
 }
@@ -97,6 +101,7 @@ type Fill struct {
 
 func ReadFill(moves []Move, inputMint, outputMint string) Fill {
 	fill := Fill{Spent: new(big.Int), Received: new(big.Int)}
+	strays := map[string]*big.Int{}
 	for _, move := range moves {
 		switch move.Mint {
 		case inputMint:
@@ -104,9 +109,15 @@ func ReadFill(moves []Move, inputMint, outputMint string) Fill {
 		case outputMint:
 			fill.Received.Add(fill.Received, move.Amount)
 		default:
-			if move.Amount.Sign() != 0 {
-				fill.Strays = append(fill.Strays, move)
+			if strays[move.Mint] == nil {
+				strays[move.Mint] = new(big.Int)
 			}
+			strays[move.Mint].Add(strays[move.Mint], move.Amount)
+		}
+	}
+	for _, mint := range slices.Sorted(maps.Keys(strays)) {
+		if strays[mint].Sign() != 0 {
+			fill.Strays = append(fill.Strays, Move{mint, strays[mint]})
 		}
 	}
 	return fill

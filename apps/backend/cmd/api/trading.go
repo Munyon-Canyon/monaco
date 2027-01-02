@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/monaco/monaco/apps/backend/internal/modules/cabal"
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity"
 	identitycontract "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ledger"
@@ -22,7 +23,7 @@ import (
 
 const usdcMint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 
-func newTrading(uow *db.UnitOfWork, people identity.Module, log *slog.Logger) trading.Module {
+func newTrading(uow *db.UnitOfWork, people identity.Module, cabals cabal.Module, log *slog.Logger) trading.Module {
 	var missing unbuiltTrading
 	stocks := market.New(market.Deps{UoW: uow, Log: log, Now: time.Now})
 	book := ledger.New(uow, missing, time.Now)
@@ -32,7 +33,9 @@ func newTrading(uow *db.UnitOfWork, people identity.Module, log *slog.Logger) tr
 			Store: book.Store, Reader: book.Reader, Cycle: book.Cycle, Chain: missing, USDCMint: usdcMint,
 		},
 		Proposals: missing,
-		Cabals:    missing,
+		Cabals:    cabals.Cabals,
+		Members:   cabals.Members,
+		Lifecycle: cabals.Lifecycle,
 		Assets:    stocks.Assets,
 		Prices:    stocks.Prices,
 		Mints:     missing,
@@ -50,26 +53,6 @@ type unbuiltTrading struct{}
 
 func (unbuiltTrading) ForExecution(context.Context, *db.Tx, uuid.UUID) (app.Proposal, error) {
 	return app.Proposal{}, notBuilt("governance")
-}
-
-func (unbuiltTrading) IsMember(context.Context, db.Querier, uuid.UUID, uuid.UUID) (bool, error) {
-	return false, notBuilt("cabal")
-}
-
-func (unbuiltTrading) IsPaused(context.Context, db.Querier, uuid.UUID) (bool, error) {
-	return true, notBuilt("cabal")
-}
-
-func (unbuiltTrading) IsActive(context.Context, db.Querier, uuid.UUID) (bool, error) {
-	return false, notBuilt("cabal")
-}
-
-func (unbuiltTrading) SlippageBps(context.Context, db.Querier, uuid.UUID) (int32, error) {
-	return 0, notBuilt("cabal")
-}
-
-func (unbuiltTrading) PauseForStuckSwap(context.Context, *db.Tx, uuid.UUID) error {
-	return notBuilt("cabal")
 }
 
 func (unbuiltTrading) ByMint(context.Context, db.Querier, string) (marketcontract.Asset, error) {

@@ -13,6 +13,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/monaco/monaco/apps/backend/internal/modules/cabal"
+	cabalcontract "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ledger"
 	ledgercontract "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
@@ -40,7 +42,7 @@ type world struct {
 	uow     *db.UnitOfWork
 	chain   *chain
 	jupiter *jupitertest.Swaps
-	cabal   *cabal
+	cabals  cabal.Module
 	market  *stocks
 	book    ledger.Module
 	people  identity.Module
@@ -64,13 +66,14 @@ func newWorld(t *testing.T) *world {
 	w.must(w.uow.QueryRow(t.Context(), `SELECT now()`).Scan(&w.clock))
 	w.chain = newChain(w.jupiter)
 	w.market = &stocks{w: w, ids: map[uuid.UUID]string{}, state: map[string]market.Tradability{}}
-	w.cabal = &cabal{members: map[uuid.UUID]bool{}}
 	w.people = identity.New(identity.Deps{UoW: w.uow, Now: w.now})
+	w.cabals = cabal.New(cabal.Deps{UoW: w.uow, People: w.people.Users, GlobalPause: running{}, Now: w.now})
 	w.restart()
 	w.ana = w.signUp("ana")
 	w.pot = w.insert(`INSERT INTO cabals
 		(name, creator_id, join_code, join_mode, voter_mode, threshold, proposal_expiry_seconds)
 		VALUES ('pot', $1, 'ABCDEFGH', 'open', 'all', 'majority', 3600) RETURNING id`, w.ana)
+	w.join(w.ana)
 	w.do(func(tx *db.Tx) error {
 		return w.people.Wallets.AttachPotWallet(
 			t.Context(),
@@ -97,7 +100,9 @@ func (w *world) restart() {
 			Store: w.book.Store, Reader: w.book.Reader, Cycle: w.book.Cycle, Chain: w.chain, USDCMint: usdc,
 		},
 		Proposals: governance{},
-		Cabals:    w.cabal,
+		Cabals:    w.cabals.Cabals,
+		Members:   w.cabals.Members,
+		Lifecycle: w.cabals.Lifecycle,
 		Assets:    w.market,
 		Prices:    w.market,
 		Mints:     w.market,
@@ -152,7 +157,6 @@ func (w *world) exec(sql string, args ...any) {
 func (w *world) signUp(name string) uuid.UUID {
 	w.t.Helper()
 	id := w.insert(`INSERT INTO users (privy_user_id) VALUES ($1) RETURNING id`, name)
-	w.cabal.members[id] = true
 	return id
 }
 
@@ -294,7 +298,7 @@ func (w *world) events() []string {
 	w.t.Helper()
 	var types []string
 	w.must(w.uow.QueryRow(w.t.Context(), `SELECT coalesce(array_agg(type ORDER BY occurred_at, type), '{}')
-		FROM events WHERE type NOT LIKE 'user.%'`).Scan(&types))
+		FROM events WHERE type NOT LIKE ALL ('{user.%,cabal.%}')`).Scan(&types))
 	return types
 }
 
@@ -361,6 +365,45 @@ func (w *world) children(cashOutID uuid.UUID) map[string]ledgercontract.Op {
 	return children
 }
 
+func (w *world) join(userID uuid.UUID) {
+	w.t.Helper()
+	w.exec(`INSERT INTO cabal_members (cabal_id, user_id, status, joined_at) VALUES ($1, $2, 'active', now())`,
+		w.pot, userID)
+}
+
+func (w *world) pause() {
+	w.t.Helper()
+	w.do(func(tx *db.Tx) error {
+		_, err := w.cabals.Lifecycle.Pause(w.t.Context(), tx, w.pot, cabalcontract.PausedByOps)
+		return err
+	})
+}
+
+func (w *world) resume() {
+	w.t.Helper()
+	w.do(func(tx *db.Tx) error {
+		for _, reason := range []cabalcontract.PauseReason{cabalcontract.PausedByOps, cabalcontract.PausedByStuckSwap} {
+			if _, err := w.cabals.Lifecycle.ClearPause(w.t.Context(), tx, w.pot, reason); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func (w *world) pauseReasons() []cabalcontract.PauseReason {
+	w.t.Helper()
+	pot, err := w.cabals.Cabals.Cabal(w.t.Context(), w.uow, w.pot)
+	w.must(err)
+	return pot.PauseReasons
+}
+
+type running struct{}
+
+func (running) IsOn(context.Context, db.Querier) (bool, error) { return false, nil }
+
+func (running) Set(context.Context, *db.Tx, bool, uuid.UUID) (bool, error) { return false, nil }
+
 type governance struct{}
 
 func (governance) ForExecution(ctx context.Context, tx *db.Tx, id uuid.UUID) (app.Proposal, error) {
@@ -374,33 +417,6 @@ func (governance) ForExecution(ctx context.Context, tx *db.Tx, id uuid.UUID) (ap
 	}
 	p.Amount, err = ledgercontract.ParseAmount(amount)
 	return p, err
-}
-
-type cabal struct {
-	members  map[uuid.UUID]bool
-	isPaused bool
-	isBanned bool
-	pauses   int
-}
-
-func (c *cabal) IsMember(_ context.Context, _ db.Querier, _, userID uuid.UUID) (bool, error) {
-	return c.members[userID], nil
-}
-
-func (c *cabal) IsPaused(context.Context, db.Querier, uuid.UUID) (bool, error) {
-	return c.isPaused, nil
-}
-
-func (c *cabal) IsActive(context.Context, db.Querier, uuid.UUID) (bool, error) {
-	return !c.isBanned, nil
-}
-
-func (*cabal) SlippageBps(context.Context, db.Querier, uuid.UUID) (int32, error) { return 100, nil }
-
-func (c *cabal) PauseForStuckSwap(context.Context, *db.Tx, uuid.UUID) error {
-	c.isPaused = true
-	c.pauses++
-	return nil
 }
 
 type stocks struct {
@@ -428,7 +444,7 @@ func (s *stocks) ByMint(ctx context.Context, q db.Querier, mint string) (market.
 			return s.Asset(ctx, q, id)
 		}
 	}
-	return market.Asset{}, errs.New(errs.NotFound, "no asset has mint "+mint)
+	return market.Asset{}, errs.NewCode(errs.NotFound, market.AssetNotFound, "no asset has mint "+mint)
 }
 
 func (*stocks) BySymbol(context.Context, db.Querier, string) (market.Asset, error) {

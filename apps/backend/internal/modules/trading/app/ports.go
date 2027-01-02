@@ -26,14 +26,6 @@ type Proposals interface {
 	ForExecution(ctx context.Context, tx *db.Tx, proposalID uuid.UUID) (Proposal, error)
 }
 
-type Cabals interface {
-	IsMember(ctx context.Context, q db.Querier, cabalID, userID uuid.UUID) (bool, error)
-	IsPaused(ctx context.Context, q db.Querier, cabalID uuid.UUID) (bool, error)
-	IsActive(ctx context.Context, q db.Querier, cabalID uuid.UUID) (bool, error)
-	SlippageBps(ctx context.Context, q db.Querier, cabalID uuid.UUID) (int32, error)
-	PauseForStuckSwap(ctx context.Context, tx *db.Tx, cabalID uuid.UUID) error
-}
-
 type Mints interface {
 	ByMint(ctx context.Context, q db.Querier, mint string) (market.Asset, error)
 }

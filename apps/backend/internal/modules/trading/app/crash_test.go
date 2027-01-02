@@ -37,13 +37,18 @@ func (w *world) polling(start func(ctx context.Context) error) func(ctx context.
 func crashCases() map[string]crashCase {
 	trade := func(w *world) func(ctx context.Context) error {
 		proposal := w.propose(ledger.Buy, 3_000, 10_000)
-		return w.polling(func(ctx context.Context) error { return w.pass(ctx, proposal) })
+		return w.polling(func(ctx context.Context) error {
+			if err := w.pass(ctx, proposal); err != nil {
+				return err
+			}
+			return faultpoint.Hit(ctx, faultpoint.AfterPublish)
+		})
 	}
 	return map[string]crashCase{
 		"flow 11": {
 			points: []faultpoint.Point{
 				faultpoint.AfterCreate, faultpoint.AfterSign, faultpoint.AfterBroadcast,
-				faultpoint.AfterExecute, faultpoint.BeforeCommit,
+				faultpoint.AfterExecute, faultpoint.BeforeCommit, faultpoint.AfterPublish,
 			},
 			prepare: trade,
 		},

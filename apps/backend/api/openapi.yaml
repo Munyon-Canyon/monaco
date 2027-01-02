@@ -189,6 +189,274 @@ paths:
         '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
         '429': { $ref: '#/components/responses/Error', description: RateLimited }
         '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/cabals:
+    post:
+      operationId: createCabal
+      summary: Create a cabal, its pot wallet and its join code
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/NewCabal' }
+      responses:
+        '200': { $ref: '#/components/responses/Cabal' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: Unauthorized for a banned person }
+        '409': { $ref: '#/components/responses/Error', description: RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/cabals/{id}:
+    patch:
+      operationId: updateCabal
+      summary: Change the name or the rules. Creator only. Open proposals keep their rules.
+      parameters:
+        - $ref: '#/components/parameters/CabalID'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/CabalEdit' }
+      responses:
+        '200': { $ref: '#/components/responses/Cabal' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: NotCabalCreator }
+        '404': { $ref: '#/components/responses/Error', description: CabalNotFound }
+        '409': { $ref: '#/components/responses/Error', description: RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/cabals/{id}/picture:
+    put:
+      operationId: setCabalPicture
+      summary: Set a picture of at most 1 MiB and 4096 pixels a side. Creator only.
+      parameters:
+        - $ref: '#/components/parameters/CabalID'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          image/jpeg: {}
+          image/png: {}
+      responses:
+        '200': { $ref: '#/components/responses/Cabal' }
+        '400': { $ref: '#/components/responses/Error', description: PhotoInvalid or InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: NotCabalCreator }
+        '404': { $ref: '#/components/responses/Error', description: CabalNotFound }
+        '409': { $ref: '#/components/responses/Error', description: RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: StorageUnavailable or PrivyUnavailable }
+    delete:
+      operationId: removeCabalPicture
+      summary: Remove the picture. Creator only.
+      parameters:
+        - $ref: '#/components/parameters/CabalID'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200': { $ref: '#/components/responses/Cabal' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: NotCabalCreator }
+        '404': { $ref: '#/components/responses/Error', description: CabalNotFound }
+        '409': { $ref: '#/components/responses/Error', description: RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/cabals/{id}/invites:
+    post:
+      operationId: inviteMember
+      summary: Invite a person by handle for seven days. Creator only.
+      parameters:
+        - $ref: '#/components/parameters/CabalID'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [handle]
+              properties:
+                handle: { type: string }
+      responses:
+        '204': { description: The invite is open }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: NotCabalCreator }
+        '404': { $ref: '#/components/responses/Error', description: CabalNotFound or UserNotFound }
+        '409': { $ref: '#/components/responses/Error', description: 'CabalBanned, AlreadyMember or RequestPending or RequestInProgress' }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/cabals/{id}/access-requests/{user_id}/decision:
+    post:
+      operationId: decideAccess
+      summary: Accept or refuse. The invited person decides an invite, the creator decides a request.
+      parameters:
+        - $ref: '#/components/parameters/CabalID'
+        - $ref: '#/components/parameters/MemberUserID'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [is_accepted]
+              properties:
+                is_accepted: { type: boolean }
+      responses:
+        '204': { description: The decision is saved }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: 'NotCabalCreator, or Unauthorized for a banned person' }
+        '404': { $ref: '#/components/responses/Error', description: CabalNotFound }
+        '409': { $ref: '#/components/responses/Error', description: 'CabalBanned, AccessRequestNotPending or InviteExpired or RequestInProgress' }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/cabals/{id}/access-requests/{user_id}:
+    delete:
+      operationId: revokeAccess
+      summary: Withdraw an invite (creator) or a request (requester)
+      parameters:
+        - $ref: '#/components/parameters/CabalID'
+        - $ref: '#/components/parameters/MemberUserID'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '204': { description: It is withdrawn }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: CannotRevokeAccess }
+        '404': { $ref: '#/components/responses/Error', description: CabalNotFound }
+        '409': { $ref: '#/components/responses/Error', description: AccessRequestNotPending or RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/cabals/{id}/members/me:
+    delete:
+      operationId: leaveCabal
+      summary: Leave the cabal. A creator may name who takes over.
+      parameters:
+        - $ref: '#/components/parameters/CabalID'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                successor_id: { type: string, format: uuid }
+      responses:
+        '204': { description: The person has left }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: NotCabalMember }
+        '409': { $ref: '#/components/responses/Error', description: LeaveHoldsShares or LeaveLastMemberPotNotEmpty or RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PriceUnavailable or PrivyUnavailable }
+  /v1/join-codes/{code}:
+    get:
+      operationId: previewJoinCode
+      summary: Show the cabal behind a join code
+      parameters:
+        - $ref: '#/components/parameters/JoinCode'
+      responses:
+        '200': { $ref: '#/components/responses/CabalPreview' }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '404': { $ref: '#/components/responses/Error', description: JoinCodeUnknown }
+        '409': { $ref: '#/components/responses/Error', description: CabalBanned }
+        '429': { $ref: '#/components/responses/Error', description: RateLimited }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/join-codes/{code}/join:
+    post:
+      operationId: joinCabal
+      summary: Join an open cabal, or ask to join a by-request one
+      parameters:
+        - $ref: '#/components/parameters/JoinCode'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200': { $ref: '#/components/responses/JoinedCabal' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: Unauthorized for a banned person }
+        '404': { $ref: '#/components/responses/Error', description: JoinCodeUnknown }
+        '409': { $ref: '#/components/responses/Error', description: 'CabalBanned, AlreadyMember or RequestPending or RequestInProgress' }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '429': { $ref: '#/components/responses/Error', description: RateLimited }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/admin/cabals/{id}/pause:
+    post:
+      operationId: pauseCabal
+      summary: Stop funding, trades and cash-outs for one cabal
+      parameters:
+        - $ref: '#/components/parameters/CabalID'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AdminReason' }
+      responses:
+        '204': { description: The cabal is paused }
+        '400': { $ref: '#/components/responses/Error', description: ReasonRequired or InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AdminForbidden }
+        '404': { $ref: '#/components/responses/Error', description: CabalNotFound }
+        '409': { $ref: '#/components/responses/Error', description: AlreadyPaused or RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/admin/cabals/{id}/resume:
+    post:
+      operationId: resumeCabal
+      summary: Lift an operator or stuck-swap pause. A reconcile deficit stays.
+      parameters:
+        - $ref: '#/components/parameters/CabalID'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AdminReason' }
+      responses:
+        '204': { description: The pause is lifted }
+        '400': { $ref: '#/components/responses/Error', description: ReasonRequired or InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AdminForbidden }
+        '404': { $ref: '#/components/responses/Error', description: CabalNotFound }
+        '409': { $ref: '#/components/responses/Error', description: NoOpsPause or RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/admin/cabals/{id}/ban:
+    post:
+      operationId: banCabal
+      summary: Ban a cabal and start its wind-down
+      parameters:
+        - $ref: '#/components/parameters/CabalID'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AdminReason' }
+      responses:
+        '204': { description: The cabal is banned }
+        '400': { $ref: '#/components/responses/Error', description: ReasonRequired or InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AdminForbidden }
+        '404': { $ref: '#/components/responses/Error', description: CabalNotFound }
+        '409': { $ref: '#/components/responses/Error', description: CabalNotActive or RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/admin/pause:
+    post:
+      operationId: pauseAll
+      summary: Stop funding, trades and cash-outs for every cabal
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AdminReason' }
+      responses:
+        '204': { description: Every cabal is paused }
+        '400': { $ref: '#/components/responses/Error', description: ReasonRequired or InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AdminForbidden }
+        '409': { $ref: '#/components/responses/Error', description: AlreadyPaused or RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/admin/resume:
+    post:
+      operationId: resumeAll
+      summary: Lift the pause on every cabal
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AdminReason' }
+      responses:
+        '204': { description: The global pause is lifted }
+        '400': { $ref: '#/components/responses/Error', description: ReasonRequired or InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AdminForbidden }
+        '409': { $ref: '#/components/responses/Error', description: NoOpsPause or RequestInProgress }
   /v1/swaps/{id}/retry:
     post:
       operationId: retryTrade
@@ -204,7 +472,7 @@ paths:
         '404': { $ref: '#/components/responses/Error', description: SwapNotFound }
         '409': { $ref: '#/components/responses/Error', description: 'SwapNotRetryable, InsufficientFunds or RequestInProgress' }
         '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
-        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable or PriceUnavailable }
 components:
   requestBodies:
     AdminReason:
@@ -216,6 +484,16 @@ components:
             required: [reason]
             properties:
               reason: { type: string, description: Kept in the audit log }
+    NewCabal:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/NewCabal' }
+    CabalEdit:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/CabalEdit' }
   securitySchemes:
     privyToken:
       type: http
@@ -228,6 +506,21 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    CabalID:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    MemberUserID:
+      name: user_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    JoinCode:
+      name: code
+      in: path
+      required: true
+      schema: { type: string }
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -250,6 +543,21 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Me' }
+    Cabal:
+      description: The cabal
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Cabal' }
+    CabalPreview:
+      description: The cabal behind the code
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/CabalPreview' }
+    JoinedCabal:
+      description: What the code gave
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/JoinedCabal' }
     Error:
       description: The request was refused
       content:
@@ -298,3 +606,56 @@ components:
         trade_done: { type: boolean }
         money: { type: boolean }
         replies: { type: boolean }
+    NewCabal:
+      type: object
+      required: [name, join_mode, voter_mode, threshold, proposal_expiry_seconds]
+      properties:
+        name: { type: string, minLength: 3, maxLength: 40 }
+        join_mode: { type: string, enum: [open, request] }
+        voter_mode: { type: string, enum: [all, list] }
+        threshold: { type: string, enum: [majority, unanimous] }
+        proposal_expiry_seconds: { type: integer, enum: [3600, 86400, 604800] }
+        slippage_bps: { type: integer, minimum: 1, maximum: 300, default: 100 }
+        max_trade_bps: { type: integer, minimum: 100, maximum: 10000, default: 10000 }
+    CabalEdit:
+      type: object
+      description: Fields left out keep their value
+      properties:
+        name: { type: string, minLength: 3, maxLength: 40 }
+        join_mode: { type: string, enum: [open, request] }
+        voter_mode: { type: string, enum: [all, list] }
+        threshold: { type: string, enum: [majority, unanimous] }
+        proposal_expiry_seconds: { type: integer, enum: [3600, 86400, 604800] }
+        slippage_bps: { type: integer, minimum: 1, maximum: 300 }
+        max_trade_bps: { type: integer, minimum: 100, maximum: 10000 }
+    Cabal:
+      type: object
+      required: [id, name, join_mode, voter_mode, threshold, proposal_expiry_seconds, slippage_bps, max_trade_bps, picture_url, creator_id, join_code, status]
+      properties:
+        id: { type: string, format: uuid }
+        picture_url: { type: [string, 'null'] }
+        creator_id: { type: string, format: uuid }
+        join_code: { type: string, pattern: '^[A-HJKMNP-Z2-9]{8}$' }
+        status: { type: string, enum: [active, winding_down, closed] }
+        name: { type: string, minLength: 3, maxLength: 40 }
+        join_mode: { type: string, enum: [open, request] }
+        voter_mode: { type: string, enum: [all, list] }
+        threshold: { type: string, enum: [majority, unanimous] }
+        proposal_expiry_seconds: { type: integer, enum: [3600, 86400, 604800] }
+        slippage_bps: { type: integer, minimum: 1, maximum: 300 }
+        max_trade_bps: { type: integer, minimum: 100, maximum: 10000 }
+    CabalPreview:
+      type: object
+      required: [id, name, picture_url, join_mode, member_count]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        picture_url: { type: [string, 'null'] }
+        join_mode: { type: string, enum: [open, request] }
+        member_count: { type: integer }
+    JoinedCabal:
+      type: object
+      required: [cabal_id, status]
+      properties:
+        cabal_id: { type: string, format: uuid }
+        status: { type: string, enum: [active, requested] }

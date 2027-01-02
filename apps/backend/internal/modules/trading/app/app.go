@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
@@ -34,7 +35,9 @@ type App struct {
 	UoW       *db.UnitOfWork
 	Money     Money
 	Proposals Proposals
-	Cabals    Cabals
+	Cabals    cabal.Cabals
+	Members   cabal.Members
+	Lifecycle cabal.Lifecycle
 	Assets    market.Assets
 	Prices    market.Prices
 	Mints     Mints

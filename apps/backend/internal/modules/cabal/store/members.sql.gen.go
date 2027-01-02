@@ -14,23 +14,42 @@ import (
 )
 
 const activateMember = `-- name: ActivateMember :execrows
-UPDATE cabal_members SET status = 'active', joined_at = now(), updated_at = now()
-WHERE cabal_id = $1 AND user_id = $2 AND status = $3
+UPDATE cabal_members
+SET
+  status = 'active', can_vote = $1, joined_at = now(), updated_at = now()
+WHERE cabal_id = $2 AND user_id = $3 AND status = $4
   AND (status <> 'invited' OR expires_at > now())
 `
 
 type ActivateMemberParams struct {
+	CanVote    bool
 	CabalID    uuid.UUID
 	UserID     uuid.UUID
 	FromStatus MemberStatus
 }
 
 func (q *Queries) ActivateMember(ctx context.Context, arg ActivateMemberParams) (int64, error) {
-	result, err := q.db.Exec(ctx, activateMember, arg.CabalID, arg.UserID, arg.FromStatus)
+	result, err := q.db.Exec(ctx, activateMember,
+		arg.CanVote,
+		arg.CabalID,
+		arg.UserID,
+		arg.FromStatus,
+	)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const countActiveMembers = `-- name: CountActiveMembers :one
+SELECT count(*) FROM cabal_members WHERE cabal_id = $1 AND status = 'active'
+`
+
+func (q *Queries) CountActiveMembers(ctx context.Context, cabalID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countActiveMembers, cabalID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const expireInvites = `-- name: ExpireInvites :many
@@ -65,7 +84,7 @@ func (q *Queries) ExpireInvites(ctx context.Context) ([]ExpireInvitesRow, error)
 }
 
 const getMember = `-- name: GetMember :one
-SELECT cabal_id, user_id, role, status, can_vote, invited_by, expires_at, joined_at, last_seen_at, created_at, updated_at FROM cabal_members WHERE cabal_id = $1 AND user_id = $2
+SELECT cabal_id, user_id, role, status, can_vote, invited_by, expires_at, joined_at, last_seen_at, created_at, updated_at, (status = 'invited' AND expires_at > now())::boolean AS is_open_invite FROM cabal_members WHERE cabal_id = $1 AND user_id = $2
 `
 
 type GetMemberParams struct {
@@ -73,9 +92,24 @@ type GetMemberParams struct {
 	UserID  uuid.UUID
 }
 
-func (q *Queries) GetMember(ctx context.Context, arg GetMemberParams) (CabalMember, error) {
+type GetMemberRow struct {
+	CabalID      uuid.UUID
+	UserID       uuid.UUID
+	Role         MemberRole
+	Status       MemberStatus
+	CanVote      bool
+	InvitedBy    pgtype.UUID
+	ExpiresAt    pgtype.Timestamptz
+	JoinedAt     pgtype.Timestamptz
+	LastSeenAt   pgtype.Timestamptz
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	IsOpenInvite bool
+}
+
+func (q *Queries) GetMember(ctx context.Context, arg GetMemberParams) (GetMemberRow, error) {
 	row := q.db.QueryRow(ctx, getMember, arg.CabalID, arg.UserID)
-	var i CabalMember
+	var i GetMemberRow
 	err := row.Scan(
 		&i.CabalID,
 		&i.UserID,
@@ -88,6 +122,7 @@ func (q *Queries) GetMember(ctx context.Context, arg GetMemberParams) (CabalMemb
 		&i.LastSeenAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.IsOpenInvite,
 	)
 	return i, err
 }
@@ -114,6 +149,16 @@ func (q *Queries) ListCabalIDsOfUser(ctx context.Context, userID uuid.UUID) ([]u
 		return nil, err
 	}
 	return items, nil
+}
+
+const listCurrentMembersAsVoters = `-- name: ListCurrentMembersAsVoters :exec
+UPDATE cabal_members SET can_vote = true, updated_at = now()
+WHERE cabal_id = $1 AND status = 'active' AND NOT can_vote
+`
+
+func (q *Queries) ListCurrentMembersAsVoters(ctx context.Context, cabalID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, listCurrentMembersAsVoters, cabalID)
+	return err
 }
 
 const listMembers = `-- name: ListMembers :many
@@ -150,6 +195,31 @@ func (q *Queries) ListMembers(ctx context.Context, arg ListMembersParams) ([]Cab
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOpenCabalIDsOfUser = `-- name: ListOpenCabalIDsOfUser :many
+SELECT cabal_id FROM cabal_members
+WHERE user_id = $1 AND status IN ('invited', 'requested', 'active') ORDER BY cabal_id
+`
+
+func (q *Queries) ListOpenCabalIDsOfUser(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listOpenCabalIDsOfUser, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var cabal_id uuid.UUID
+		if err := rows.Scan(&cabal_id); err != nil {
+			return nil, err
+		}
+		items = append(items, cabal_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -252,6 +322,16 @@ func (q *Queries) RemoveMember(ctx context.Context, arg RemoveMemberParams) (int
 	return result.RowsAffected(), nil
 }
 
+const removePendingMembers = `-- name: RemovePendingMembers :exec
+UPDATE cabal_members SET status = 'removed', updated_at = now()
+WHERE cabal_id = $1 AND status IN ('invited', 'requested')
+`
+
+func (q *Queries) RemovePendingMembers(ctx context.Context, cabalID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, removePendingMembers, cabalID)
+	return err
+}
+
 const setMemberRole = `-- name: SetMemberRole :execrows
 UPDATE cabal_members SET role = $1::member_role, can_vote = can_vote OR $1::member_role = 'creator', updated_at = now()
 WHERE cabal_id = $2 AND user_id = $3 AND status = 'active'
@@ -273,12 +353,16 @@ func (q *Queries) SetMemberRole(ctx context.Context, arg SetMemberRoleParams) (i
 
 const upsertMember = `-- name: UpsertMember :execrows
 INSERT INTO cabal_members (cabal_id, user_id, role, status, can_vote, invited_by, expires_at, joined_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+VALUES (
+  $1, $2, $3, $4::member_status, $5, $6,
+  CASE WHEN $4 = 'invited' THEN now() + interval '7 days' END, CASE WHEN $4 = 'active' THEN now() END
+)
 ON CONFLICT (cabal_id, user_id) DO UPDATE
 SET
   role = excluded.role, status = excluded.status, can_vote = excluded.can_vote, invited_by = excluded.invited_by,
   expires_at = excluded.expires_at, joined_at = excluded.joined_at, last_seen_at = NULL, updated_at = now()
 WHERE cabal_members.status IN ('removed', 'expired')
+  OR (cabal_members.status = 'invited' AND cabal_members.expires_at <= now())
 `
 
 type UpsertMemberParams struct {
@@ -288,8 +372,6 @@ type UpsertMemberParams struct {
 	Status    MemberStatus
 	CanVote   bool
 	InvitedBy pgtype.UUID
-	ExpiresAt pgtype.Timestamptz
-	JoinedAt  pgtype.Timestamptz
 }
 
 func (q *Queries) UpsertMember(ctx context.Context, arg UpsertMemberParams) (int64, error) {
@@ -300,8 +382,6 @@ func (q *Queries) UpsertMember(ctx context.Context, arg UpsertMemberParams) (int
 		arg.Status,
 		arg.CanVote,
 		arg.InvitedBy,
-		arg.ExpiresAt,
-		arg.JoinedAt,
 	)
 	if err != nil {
 		return 0, err

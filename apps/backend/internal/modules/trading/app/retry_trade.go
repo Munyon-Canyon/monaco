@@ -28,7 +28,7 @@ func (a App) RetryTrade(ctx context.Context, userID, swapID uuid.UUID) (Swap, er
 		if err != nil {
 			return err
 		}
-		isMember, err := a.Cabals.IsMember(ctx, tx, failed.CabalID, userID)
+		isMember, err := a.Members.IsMember(ctx, tx, failed.CabalID, userID)
 		if err != nil {
 			return err
 		}
@@ -113,6 +113,8 @@ func (a App) requireRetryAllowed(
 		return err
 	case refusal == contract.InsufficientFunds:
 		return errs.NewCode(errs.Conflict, contract.InsufficientFunds, "the pot cannot cover the trade now")
+	case refusal == contract.PriceUnavailable:
+		return errs.NewCode(errs.Unavailable, contract.PriceUnavailable, "the pot has no fresh price to check the cap")
 	case refusal != "":
 		return notRetryable("the trade is refused now: " + string(refusal))
 	}

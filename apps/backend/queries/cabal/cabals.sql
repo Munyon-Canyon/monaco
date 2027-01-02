@@ -17,18 +17,13 @@ FROM cabals WHERE id = ANY(@ids::uuid[]);
 SELECT id FROM cabals WHERE join_code = @join_code;
 
 -- name: LockCabalRow :one
-SELECT id, creator_id, status, pause_reasons::text[] AS pause_reasons FROM cabals WHERE id = @id FOR UPDATE;
+SELECT id, creator_id, status, join_mode, voter_mode, pause_reasons::text[] AS pause_reasons FROM cabals WHERE id = @id FOR NO KEY UPDATE;
 
 -- name: UpdateCabal :execrows
 UPDATE cabals
 SET
-  name = coalesce(sqlc.narg(name), name),
-  join_mode = coalesce(sqlc.narg(join_mode), join_mode),
-  voter_mode = coalesce(sqlc.narg(voter_mode), voter_mode),
-  threshold = coalesce(sqlc.narg(threshold), threshold),
-  proposal_expiry_seconds = coalesce(sqlc.narg(proposal_expiry_seconds), proposal_expiry_seconds),
-  slippage_bps = coalesce(sqlc.narg(slippage_bps), slippage_bps),
-  max_trade_bps = coalesce(sqlc.narg(max_trade_bps), max_trade_bps),
+  name = @name, join_mode = @join_mode, voter_mode = @voter_mode, threshold = @threshold,
+  proposal_expiry_seconds = @proposal_expiry_seconds, slippage_bps = @slippage_bps, max_trade_bps = @max_trade_bps,
   updated_at = now()
 WHERE id = @id;
 

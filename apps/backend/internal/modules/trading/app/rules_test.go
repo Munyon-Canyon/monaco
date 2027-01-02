@@ -194,7 +194,10 @@ func TestACappedTradeWaitsForPrices(t *testing.T) {
 func TestABannedCabalDoesNotStartATrade(t *testing.T) {
 	t.Parallel()
 	w := fundedWorld(t)
-	w.cabal.isBanned = true
+	w.exec(
+		`UPDATE cabals SET status = 'winding_down', banned_at = now(), wind_down_started_at = now() WHERE id = $1`,
+		w.pot,
+	)
 	if got := w.blockedBuy(3_000); got != string(contract.CabalPaused) {
 		t.Fatalf("the trade was blocked with %s", got)
 	}
@@ -267,6 +270,7 @@ func TestTwoMembersWhoRetryTogetherGetOneSwap(t *testing.T) {
 	t.Parallel()
 	w := fundedWorld(t)
 	bob := w.signUp("bob")
+	w.join(bob)
 	failed := w.failedSwap()
 	var got [2]app.Swap
 	press := func(i int, userID uuid.UUID) func() error {
@@ -307,7 +311,7 @@ func TestWhatCannotBeRetried(t *testing.T) {
 		},
 		"a trade of a paused cabal": func(w *world) uuid.UUID {
 			failed := w.failedSwap()
-			w.cabal.isPaused = true
+			w.pause()
 			return failed
 		},
 		"a trade while another is live": func(w *world) uuid.UUID {
@@ -338,7 +342,7 @@ func TestACashOutSellsEachStockOnceOutOfItsOwnSlice(t *testing.T) {
 	w := fundedWorld(t)
 	w.seed(stock, 1_000)
 	w.seed(gold, 1_000)
-	w.cabal.isPaused = true
+	w.pause()
 	cashOut := w.openCashOut(ledger.Selling, map[string]int64{usdc: 50, stock: 100, gold: 200})
 	other := w.openCashOutOf("other", stock, 300)
 	started := func() error {
@@ -496,5 +500,74 @@ func TestADisplayQuoteNamesItsFailure(t *testing.T) {
 	_, err = w.module.Quotes.Quote(t.Context(), stock, contract.Buy, big.NewInt(10))
 	if errs.CodeOf(err) != contract.JupiterUnavailable {
 		t.Fatal(err)
+	}
+}
+
+func TestAnUnlistedStrayMintDoesNotStopTheCabal(t *testing.T) {
+	t.Parallel()
+	w := fundedWorld(t)
+	w.chain.distort = func(spent, received *big.Int) []ledger.Delta {
+		return []ledger.Delta{
+			delta(usdc, new(big.Int).Neg(spent)), delta(stock, received),
+			delta("DUST", big.NewInt(2)), delta("DUST", big.NewInt(3)),
+		}
+	}
+	stuck := w.buy(3_000)
+	w.settle()
+	w.requireStatus(stuck.ID, ledger.Stuck)
+	if got := w.resolve(stuck.ID, ledger.Confirmed); got != "ok" {
+		t.Fatalf("two deltas of one stray mint could not be resolved: %s", got)
+	}
+	w.requireBalance(ledger.Treasury, "DUST", 5)
+	w.chain.distort = nil
+	w.resume()
+	proposal := w.propose(ledger.Buy, 100, 5_000)
+	w.must(w.pass(t.Context(), proposal))
+	w.settle()
+	w.requireStatus(w.latest(proposal).ID, ledger.Confirmed)
+	cashOut := w.openCashOut(ledger.Selling, map[string]int64{stock: 10, "DUST": 5})
+	w.settle()
+	sells := w.children(cashOut)
+	w.requireStatus(sells[stock].ID, ledger.Confirmed)
+	w.requireStatus(sells["DUST"].ID, ledger.Failed)
+	w.check()
+}
+
+func TestATradeThatNeverGetsAPriceIsBlockedInsteadOfTradingMuchLater(t *testing.T) {
+	t.Parallel()
+	w := fundedWorld(t)
+	w.seed(gold, 100)
+	w.market.isUnpriced = true
+	proposal := w.propose(ledger.Buy, 100, 5_000)
+	w.must(w.pass(t.Context(), proposal))
+	w.settle()
+	op := w.latest(proposal)
+	w.requireStatus(op.ID, ledger.Waiting)
+	w.wait(2 * time.Hour)
+	w.settle()
+	w.requireStatus(op.ID, ledger.Blocked)
+	w.market.isUnpriced = false
+	w.settle()
+	w.requireStatus(op.ID, ledger.Blocked)
+	w.check()
+}
+
+func TestARetryWithoutAPriceMayBePressedAgain(t *testing.T) {
+	t.Parallel()
+	w := fundedWorld(t)
+	w.seed(gold, 100)
+	w.chain.rejection = "no"
+	proposal := w.propose(ledger.Buy, 100, 5_000)
+	w.must(w.pass(t.Context(), proposal))
+	w.settle()
+	failed := w.latest(proposal).ID
+	w.requireStatus(failed, ledger.Failed)
+	w.market.isUnpriced = true
+	if got := w.retryCode(w.ana, failed); got != string(contract.PriceUnavailable) {
+		t.Fatalf("replied %s", got)
+	}
+	w.market.isUnpriced = false
+	if got := w.retryCode(w.ana, failed); got != "ok" {
+		t.Fatalf("replied %s", got)
 	}
 }

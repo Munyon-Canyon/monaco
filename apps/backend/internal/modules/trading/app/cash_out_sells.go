@@ -6,9 +6,11 @@ import (
 	"github.com/google/uuid"
 
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/domain"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
+	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
 	"github.com/monaco/monaco/apps/backend/internal/platform/faultpoint"
 )
@@ -64,15 +66,15 @@ func (a App) openSell(ctx context.Context, tx *db.Tx, cashOut ledger.Op, mint st
 		return err
 	}
 	asset, err := a.Mints.ByMint(ctx, tx, mint)
-	if err != nil {
+	if err != nil && errs.CodeOf(err) != market.AssetNotFound {
 		return err
 	}
-	slippage, err := a.Cabals.SlippageBps(ctx, tx, cashOut.CabalID)
+	pot, err := a.Cabals.Cabal(ctx, tx, cashOut.CabalID)
 	if err != nil {
 		return err
 	}
 	status := ledger.Created
-	detail := domain.SwapDetail{SlippageBps: slippage, ReservedAt: a.Now(), Code: untradable(asset)}
+	detail := domain.SwapDetail{SlippageBps: pot.Rules.SlippageBps, ReservedAt: a.Now(), Code: untradable(asset)}
 	if detail.Code != "" {
 		status = ledger.Failed
 	}
