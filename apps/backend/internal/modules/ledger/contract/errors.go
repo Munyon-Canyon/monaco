@@ -1,0 +1,14 @@
+package contract
+
+import "github.com/monaco/monaco/apps/backend/internal/platform/errs"
+
+const (
+	PotValueZero        errs.Code = "PotValueZero"
+	InsufficientBalance errs.Code = "InsufficientBalance"
+	AlreadyPosted       errs.Code = "AlreadyPosted"
+	LiveOpExists        errs.Code = "LiveOpExists"
+	LeaseLost           errs.Code = "LeaseLost"
+	IllegalMove         errs.Code = "IllegalMove"
+	InvalidPosting      errs.Code = "InvalidPosting"
+	LockNotHeld         errs.Code = "LockNotHeld"
+)
