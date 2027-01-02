@@ -16,7 +16,8 @@ struct AssetScrubHeaderTests {
             .init(timestamp: start, priceUsdcMicros: 94_500_000),
             .init(timestamp: start + 86_400, priceUsdcMicros: 99_230_000),
             .init(timestamp: start + 2 * 86_400, priceUsdcMicros: 93_560_000),
-        ])
+        ],
+        interval: .d1)
 
     private static func header(_ index: Int?, chart: AssetChartSeries? = series) -> AssetScrubHeader? {
         AssetScrubHeader(chart: chart, index: index, locale: us, timeZone: utc)
@@ -65,6 +66,17 @@ struct AssetScrubHeaderTests {
 
         #expect(header.caption == "Fri 3:00\u{202F}PM")
         #expect(header.basisPoints == 100)
+    }
+
+    @Test func anHourlyWeekChartCaptionCarriesTheTime() throws {
+        let week = AssetChartSeries(
+            range: .oneWeek,
+            points: [
+                .init(timestamp: Self.start + 14 * 3_600, priceUsdcMicros: 100_000_000),
+                .init(timestamp: Self.start + 15 * 3_600, priceUsdcMicros: 101_000_000),
+            ], interval: .h1)
+
+        #expect(try #require(Self.header(1, chart: week)).caption.contains("3:00"))
     }
 
     @Test func releaseOrAStaleIndexRestoresTheLiveHeader() {

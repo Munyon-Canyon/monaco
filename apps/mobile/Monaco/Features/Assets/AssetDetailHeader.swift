@@ -80,8 +80,8 @@ struct AssetDetailHeader: View {
     }
 
     private var price: some View {
-        let parts = Self.heroParts(
-            scrub?.price ?? detail.priceMicros.map { UsdAmountFormatter.format(micros: $0) } ?? "—")
+        let text = scrub?.price ?? detail.priceMicros.map { UsdAmountFormatter.format(micros: $0) } ?? "—"
+        let parts = Self.heroParts(text)
         return HStack(alignment: .firstTextBaseline, spacing: 0) {
             Text(verbatim: parts.whole)
             Text(verbatim: parts.cents)
@@ -97,6 +97,9 @@ struct AssetDetailHeader: View {
             in: RoundedRectangle(cornerRadius: MonacoTheme.Radius.chip, style: .continuous),
             expand: MonacoTheme.Space.xs
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
+        .accessibilityAddTraits(.isStaticText)
         .accessibilityIdentifier("asset-detail-price")
     }
 
