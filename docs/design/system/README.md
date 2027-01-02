@@ -6,12 +6,14 @@ This is the approved target. The app has its colours, type, materials, buttons, 
 
 ## Change it
 
-- **A colour, size, corner, shadow or material.** Edit `designs/tokens.json` and run `designs/build.sh`. That rewrites the Swift tokens and the CSS, then builds both pages. `just test mobile` fails when either is stale.
+- **A colour, size, corner, shadow or material.** Edit `designs/tokens.json` and run `designs/build.sh`. That rewrites the Swift tokens and the CSS, then builds the pages. `just test mobile` fails when either is stale.
 - **Letter spacing and line height** reach only the HTML. They are drawn for Inter, and the app uses the system font until Inter is added.
 - **A part.** Change it in `apps/mobile/Monaco/Design` and in `designs/system` in the same PR.
-- **A screen's layout.** Edit `designs/app/screens`.
+- **A screen's layout.** Edit `designs/layouts`. It is newer than `designs/app/screens`, which supplies the parts.
 
-The build needs Python 3, Node 22 and Xcode. It writes `designs/system/system.html` and `designs/app/app.html`.
+[build-plan.md](build-plan.md) lists the steps that put the layouts in the app.
+
+The build needs Python 3, Node 22 and Xcode. It writes `designs/system/system.html`, `designs/app/app.html` and `designs/layouts/layouts.html`.
 
 The page has two halves. **Primitives** are final. **Combined** shows primitives put together (proposal card, chat, receipt, leaderboard) and is an early draft of layout.
 

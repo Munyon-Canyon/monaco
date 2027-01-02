@@ -1,9 +1,9 @@
 #!/bin/sh
-# Builds the design system page and the app page from the files in git. Open tabs refresh when version.svg changes.
+# Builds the design system, app and layouts pages from the files in git. Open tabs refresh when version.svg changes.
 set -e
 cd "$(dirname "$0")"
 python3 ../scripts/design/tokens.py
-for page in system app; do
+for page in system app layouts; do
   mkdir -p "$page/frames"
   (cd "$page" && python3 make.py)
   for js in "$page"/*.js; do node --check "$js"; done

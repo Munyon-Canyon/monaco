@@ -34,5 +34,6 @@ __pycache__/
 /designs/*/frames/
 /designs/app/app*.html
 /designs/system/system*.html
+/designs/layouts/layouts*.html
 /designs/*/version.svg
 /designs/app/built.js
