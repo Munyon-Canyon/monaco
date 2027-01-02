@@ -16,6 +16,7 @@ enum WithdrawSampleState: String, CaseIterable {
     case feeUnknown
     case feeFailed
     case submitting
+    case failed
 
     static let launchArgument = "-MonacoWithdrawSample"
     static let solanaAddress = "9xQeWvG816bUx9EPjHmaT23yvVMvM9fQj4a8PHF4H6P"
@@ -31,7 +32,7 @@ enum WithdrawSampleState: String, CaseIterable {
     var amountText: String {
         switch self {
         case .empty, .feeUnknown, .feeFailed: ""
-        case .typed, .resting, .settled, .needsAddress, .invalidAddress, .submitting: "120"
+        case .typed, .resting, .settled, .needsAddress, .invalidAddress, .submitting, .failed: "120"
         case .invalid: "650"
         case .evmFee: "10"
         }
@@ -55,7 +56,7 @@ enum WithdrawSampleState: String, CaseIterable {
 
     var submits: Bool {
         switch self {
-        case .settled, .submitting: true
+        case .settled, .submitting, .failed: true
         default: false
         }
     }
@@ -65,6 +66,7 @@ enum WithdrawSampleState: String, CaseIterable {
         case .feeUnknown: WithdrawSampleServer(feeKnown: false)
         case .feeFailed: WithdrawSampleServer(previewFails: true)
         case .submitting: WithdrawSampleServer(withdraw: .hang)
+        case .failed: WithdrawSampleServer(transferFails: true)
         default: WithdrawSampleServer()
         }
     }
@@ -84,6 +86,7 @@ struct WithdrawSampleServer: ClientTransport {
 
     var feeKnown = true
     var previewFails = false
+    var transferFails = false
     var withdraw = Answer.accepted
 
     private let sent = Sent()
@@ -166,6 +169,7 @@ struct WithdrawSampleServer: ClientTransport {
     private func withdrawal() -> Components.Schemas.Withdrawal {
         var wire = Components.Schemas.Withdrawal.sample
         wire.amountMicros = String(sent.micros.withLock { $0 })
+        if transferFails { wire.status = .failed }
         return wire
     }
 

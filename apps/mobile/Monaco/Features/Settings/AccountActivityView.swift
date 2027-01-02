@@ -33,8 +33,7 @@ struct AccountActivityList: View {
         }
         .refreshable { await model?.refresh() }
         .monacoCanvas()
-        .navigationTitle("Account activity")
-        .navigationBarTitleDisplayMode(.inline)
+        .monacoTopLevelHeader(title: "History")
         .onChange(of: model?.toast) { _, message in
             guard let model, let message else { return }
             toasts.current = MonacoToast(message: message)
@@ -68,79 +67,58 @@ struct AccountActivityList: View {
             VStack(alignment: .leading, spacing: 0) {
                 header
                 list
-                MonacoNotice(
-                    .info,
-                    message:
-                        "This is your personal account history. Cabal trades are viewed through their cabal and proposal records."
-                )
-                .padding(.horizontal, MonacoTheme.Space.gutter)
-                .padding(.top, MonacoTheme.Space.m)
-                .padding(.bottom, MonacoTheme.Space.l)
             }
+            .padding(.bottom, MonacoTheme.Space.l)
         }
     }
 
     private var skeleton: some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
-                SkeletonTitle()
-                SkeletonBar()
-                SkeletonCardBlock()
-            }
-            .padding(.horizontal, MonacoTheme.Space.gutter)
-            MonacoRowSkeleton(rows: 4, markShape: .circle)
+        VStack(alignment: .leading, spacing: 0) {
+            header
+                .disabled(true)
+            MonacoRowSkeleton(rows: 6, markShape: .circle)
         }
-        .padding(.top, MonacoTheme.Space.m)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Loading activity")
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
-            Text("Account activity")
-                .font(MonacoTheme.Typo.display)
-                .foregroundStyle(MonacoTheme.ink)
-                .accessibilityAddTraits(.isHeader)
-            MonacoSegmented(
-                filterOptions,
-                selection: filterSelection,
-                identifier: filterIdentifier,
-                label: filterLabel
-            )
+        MonacoChipBar(
+            items: AccountActivityModel.Filter.allCases, selected: model?.filter ?? .all, title: Self.title,
+            identifierPrefix: "account-activity-filter"
+        ) { selected in
+            model?.filter = selected
+            Task { await model?.fillFilter() }
         }
-        .padding(.horizontal, MonacoTheme.Space.gutter)
-        .padding(.top, MonacoTheme.Space.m)
-        .padding(.bottom, MonacoTheme.Space.l)
+        .padding(.vertical, MonacoTheme.Space.s)
     }
 
-    private var filterOptions: [AccountActivityModel.Filter] { [.all, .pending] }
-
-    private var filterSelection: Binding<AccountActivityModel.Filter> {
-        Binding(
-            get: { model?.filter ?? .all },
-            set: { selected in
-                model?.filter = selected
-                Task { await model?.fillFilter() }
-            })
+    static func title(_ filter: AccountActivityModel.Filter) -> String {
+        switch filter {
+        case .all: "All"
+        case .incoming: "In"
+        case .outgoing: "Out"
+        case .pending: "Pending"
+        }
     }
 
-    private func filterIdentifier(_ filter: AccountActivityModel.Filter) -> String {
-        filter == .all ? "account-activity-filter-all" : "account-activity-filter-pending"
-    }
-
-    private func filterLabel(_ filter: AccountActivityModel.Filter) -> String {
-        filter == .all ? "All" : "Pending"
+    private var filterEmptyTitle: String {
+        switch model?.filter ?? .all {
+        case .all: "No transactions yet"
+        case .incoming: "No money in yet"
+        case .outgoing: "No money out yet"
+        case .pending: "No pending transfers"
+        }
     }
 
     @ViewBuilder private var list: some View {
         let rows = model?.visibleRows ?? []
         if model?.isFilterEmpty == true {
             EmptyState(
-                title: "No pending transfers",
-                message: "Transfers that are still processing show up here.",
+                title: filterEmptyTitle,
                 systemImage: MonacoIcon.receipt.symbol
             )
-            .accessibilityIdentifier("account-activity-pending-empty")
+            .accessibilityIdentifier("account-activity-filter-empty")
         } else {
             MonacoGroupedList {
                 LazyVStack(spacing: 0) {
@@ -170,42 +148,86 @@ struct AccountActivityRowView: View {
     let row: AccountActivityRow
     let isLast: Bool
 
+    private static let dateWidth: CGFloat = 32
+    private static let markSize: CGFloat = 44
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .title3) private var dateColumn = Self.dateWidth
+
+    private var layout: MonacoRowLayout { MonacoRowLayout(dynamicTypeSize: dynamicTypeSize) }
+
     var body: some View {
-        MonacoRow(title: row.title, subtitle: row.subtitle, chevron: true, isLast: isLast) {
-            SunkenGlyphMark(systemImage: row.glyph)
-        } trailing: {
-            amount
-            status
+        Group {
+            if layout.isStacked {
+                VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
+                    HStack(spacing: MonacoTheme.Space.sm) {
+                        date
+                        mark
+                    }
+                    labels
+                    amount
+                }
+            } else {
+                HStack(spacing: MonacoTheme.Space.sm) {
+                    date
+                    mark
+                    labels
+                    amount
+                        .layoutPriority(1)
+                }
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, MonacoTheme.Space.sm)
+        .overlay(alignment: .bottom) {
+            if !isLast { MonacoRule() }
+        }
+        .padding(.horizontal, MonacoTheme.Space.gutter)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Self.spokenLabel(for: row))
     }
 
-    @ViewBuilder private var status: some View {
-        switch row.status {
-        case .settled:
-            EmptyView()
-        case .pending:
-            StatusBadge("Pending", tone: .warn)
-        case .failed:
-            StatusBadge("Failed", tone: .negative)
+    private var date: some View {
+        VStack(spacing: 0) {
+            Text(row.month)
+                .font(MonacoTheme.Typo.subhead)
+                .foregroundStyle(MonacoTheme.secondaryText)
+            Text(row.day)
+                .font(MonacoTheme.Typo.section)
+                .foregroundStyle(MonacoTheme.primaryText)
+        }
+        .lineLimit(1)
+        .fixedSize()
+        .frame(minWidth: dateColumn)
+    }
+
+    @ViewBuilder private var mark: some View {
+        if let cabal = row.cabal {
+            CabalMark(groupId: cabal.id, name: cabal.name, size: Self.markSize, pictureUrl: nil)
+        } else {
+            SunkenGlyphMark(systemImage: row.glyph, size: Self.markSize)
         }
     }
 
+    private var labels: some View {
+        MonacoRowLabels(
+            title: row.title, titleFont: MonacoTheme.Typo.headline, subtitle: row.subtitle,
+            subtitleColor: row.status == .failed ? MonacoTheme.loss : MonacoTheme.secondaryText, layout: layout
+        ) {}
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private var amount: some View {
-        Text(row.amount)
+        Text(row.listAmount)
             .moneyFigure(.row)
             .foregroundStyle(row.status == .failed ? MonacoTheme.secondaryText : MonacoTheme.ink)
             .lineLimit(1)
             .minimumScaleFactor(MoneyStyle.row.minimumScaleFactor)
     }
 
-    static func visibleText(for row: AccountActivityRow) -> [String] {
-        [row.title, row.subtitle, row.amount] + (row.status.rowLabel.map { [$0] } ?? [])
-    }
-
     static func spokenLabel(for row: AccountActivityRow) -> String {
-        visibleText(for: row).joined(separator: ", ")
+        [row.title, row.subtitle, row.listAmount, row.fullDate].joined(separator: ", ")
     }
 }
 

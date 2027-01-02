@@ -4,7 +4,7 @@ import XCTest
 final class FundCabalCopyTests: XCTestCase {
     func testPercentsAreWholeNumbersOrOneDecimalUnderTenPercent() {
         XCTAssertEqual(FundCabalCopy.percent(bps: 3500), "35%")
-        XCTAssertEqual(FundCabalCopy.percent(bps: 3658), "37%")
+        XCTAssertEqual(FundCabalCopy.percent(bps: 3658), "36.6%")
         XCTAssertEqual(FundCabalCopy.percent(bps: 850), "8.5%")
         XCTAssertEqual(FundCabalCopy.percent(bps: 800), "8%")
         XCTAssertEqual(FundCabalCopy.percent(bps: 5), "0.1%")
@@ -22,16 +22,16 @@ final class FundCabalCopyTests: XCTestCase {
 
     func testTheShareLineShowsTheArrowOnlyWithAnAfter() {
         XCTAssertEqual(FundCabalCopy.fromCash, "From your cash")
-        XCTAssertEqual(FundCabalCopy.shareLine(now: 3500), "From your cash. Your share is 35%.")
+        XCTAssertEqual(FundCabalCopy.shareLine(now: 3500), "Your share is 35%")
         XCTAssertEqual(
             FundCabalCopy.shareLine(now: 3500, after: 3600),
-            "From your cash. Your share goes from 35% to 36%.")
+            "Your share goes from 35% to 36%")
         let typed = FundCabalCopy.shareLine(now: 3500, after: 3600)
         XCTAssertFalse(typed.contains("·"))
         XCTAssertFalse(typed.contains("→"))
         XCTAssertEqual(
             FundCabalCopy.shareLine(now: 850, after: 1210),
-            "From your cash. Your share goes from 8.5% to 12%.")
+            "Your share goes from 8.5% to 12.1%")
     }
 
     func testTheLimitSlotAndMinimumLines() {
@@ -51,8 +51,8 @@ final class FundCabalCopyTests: XCTestCase {
             FundCabalCopy.limitLine(availableMicros: 9_999_999, overMicros: 1), "$9.99 available · $0.00 over")
         XCTAssertEqual(FundCabalCopy.slotHint(availableMicros: 10_005_000), "Up to $10.00")
         XCTAssertEqual(FundCabalCopy.slotHint(availableMicros: 9_999_999), "Up to $9.99")
-        XCTAssertEqual(FundSourceCopy.cash(micros: 10_005_000), "Cash $10.00")
-        XCTAssertEqual(FundSourceCopy.cash(micros: 9_999_999), "Cash $9.99")
+        XCTAssertEqual(FundSourceCopy.cash(micros: 10_005_000), "$10 cash")
+        XCTAssertEqual(FundSourceCopy.cash(micros: 9_999_999), "$9.99 cash")
     }
 
     func testPausedButtonAndFundingLines() {

@@ -3,9 +3,12 @@ import MonacoAnalytics
 import MonacoCore
 import SwiftUI
 
-enum CashOutStep: Equatable {
-    case entry
-    case review
+enum CashOutNoteCopy {
+    static let title = "Before you cash out"
+    static let proceeds =
+        "Selling assets to fill this request can change what you receive. "
+        + "The final amount is known when the request settles, and no arrival time is promised."
+    static let destination = "The money goes to your cash. You stay in the cabal."
 }
 
 struct CashOutView: View {
@@ -13,54 +16,66 @@ struct CashOutView: View {
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(ToastCenter.self) private var toasts
+    @Environment(\.dismiss) private var dismiss
+    @State private var selectedID: String
+    @State private var sources: FundSourceListModel?
     @State private var model: CashOutModel?
-    @State private var cabal: CabalActionsModel?
     @State private var amountText = ""
-    @State private var step = CashOutStep.entry
     @State private var startedJob: CashOutJob?
     @State private var confirmingLeave = false
+
+    init(cabalID: String) {
+        self.cabalID = cabalID
+        _selectedID = State(initialValue: cabalID)
+    }
 
     private var preview: CashOutPreview? { model?.preview }
 
     private var enteredMicros: Int64 {
-        let typed = AmountEntryText.micros(amountText) ?? 0
+        let typed = AmountText.micros(amountText) ?? 0
         return preview?.entered(typedMicros: typed) ?? typed
     }
 
     var body: some View {
         CashOutContent(
             model: model,
-            cabalName: cabal?.cabalName,
-            runningJob: environment.cashOuts.job(for: cabalID),
+            cabalID: selectedID,
+            cabalName: sources?.row(for: selectedID)?.name,
+            sources: sources?.rows ?? [],
+            runningJob: environment.cashOuts.job(for: selectedID),
             startedJob: startedJob,
             settledNotice: settledNotice,
             amountText: $amountText,
-            step: step,
-            onReview: { step = .review },
-            onBack: { step = .entry },
             onSubmit: requestSubmit,
             onFund: {
                 environment.navigator.open(
-                    FundRoute(cabalID: cabalID, cabalName: cabal?.cabalName), in: environment.navigator.selectedTab)
+                    FundRoute(cabalID: selectedID, cabalName: sources?.row(for: selectedID)?.name),
+                    in: environment.navigator.selectedTab)
             },
-            onActivity: { environment.navigator.open(AccountActivityRoute(), in: environment.navigator.selectedTab) }
+            onActivity: { environment.navigator.open(AccountActivityRoute(), in: environment.navigator.selectedTab) },
+            onPick: pick,
+            onRetry: { startedJob = nil },
+            onClose: { dismiss() }
         )
+        .monacoTabBarHidden()
         .analyticsScreen("cash_out", step: .cashOut(.cashOutOpened))
-        .task {
+        .task(id: selectedID) {
             let model =
                 self.model
                 ?? CashOutModel(
-                    cabalID: cabalID, api: environment.api, hints: environment.hints,
-                    submission: environment.moneySubmission(slot: CashOutModel.slot(cabalID: cabalID)))
+                    cabalID: selectedID, api: environment.api, hints: environment.hints,
+                    submission: environment.moneySubmission(slot: CashOutModel.slot(cabalID: selectedID)))
             self.model = model
             await model.load()
             await model.observe()
         }
         .task {
-            let cabal =
-                self.cabal ?? CabalActionsModel(cabalID: cabalID, api: environment.api, hints: environment.hints)
-            self.cabal = cabal
-            await cabal.load()
+            let sources = self.sources ?? FundSourceListModel(api: environment.api)
+            self.sources = sources
+            await sources.load()
+        }
+        .onChange(of: environment.cashOuts.job(for: selectedID), initial: true) { _, job in
+            if let job { startedJob = job }
         }
         .onScreenVisibilityChange { model?.setVisible($0) }
         .confirmationDialog(
@@ -74,6 +89,14 @@ struct CashOutView: View {
         }
     }
 
+    private func pick(_ id: String) {
+        guard id != selectedID else { return }
+        model = nil
+        startedJob = nil
+        amountText = ""
+        selectedID = id
+    }
+
     private func requestSubmit() {
         if preview?.needsLeaveConfirmation(enteredMicros: enteredMicros) == true {
             confirmingLeave = true
@@ -83,7 +106,7 @@ struct CashOutView: View {
     }
 
     private var settledNotice: CashOutNotice? {
-        let shown = CashOutContent.shownJob(started: startedJob, running: environment.cashOuts.job(for: cabalID))
+        let shown = CashOutContent.shownJob(started: startedJob, running: environment.cashOuts.job(for: selectedID))
         guard let shown, let notice = environment.cashOuts.notice, notice.jobID == shown.id else {
             return nil
         }
@@ -100,7 +123,6 @@ struct CashOutView: View {
             startedJob = job
         case .refused(let message):
             toasts.current = MonacoToast(message: message)
-            step = .review
         case nil:
             break
         }
@@ -109,27 +131,38 @@ struct CashOutView: View {
 
 struct CashOutContent: View {
     let model: CashOutModel?
+    var cabalID = ""
     var cabalName: String?
+    var sources: [FundSourceRow] = []
     var failure: APIError?
     let runningJob: CashOutJob?
     var startedJob: CashOutJob?
     var settledNotice: CashOutNotice?
     @Binding var amountText: String
-    var step = CashOutStep.entry
-    var onReview: () -> Void = {}
-    var onBack: () -> Void = {}
     let onSubmit: () -> Void
     let onFund: () -> Void
     var onActivity: () -> Void = {}
+    var onPick: (String) -> Void = { _ in }
+    var onRetry: () -> Void = {}
+    var onClose: () -> Void = {}
 
-    private var enteredMicros: Int64 {
-        let typed = AmountEntryText.micros(amountText) ?? 0
-        return model?.preview?.entered(typedMicros: typed) ?? typed
-    }
+    @State private var showsNote = false
+    @State private var showsSources = false
+
+    static let presets: [AmountPreset] = [
+        .fraction(0.25, label: "25%"), .fraction(0.5, label: "50%"), .fraction(0.75, label: "75%"),
+        .fraction(1, label: "All"),
+    ]
 
     static func shownJob(started: CashOutJob?, running: CashOutJob?) -> CashOutJob? {
         started ?? running
     }
+
+    static func canEnterAmount(_ preview: CashOutPreview) -> Bool {
+        preview.pause == nil && preview.hasStake
+    }
+
+    private var name: String { cabalName ?? FundSourceCopy.fallbackName }
 
     private var state: LoadState<CashOutPreview> {
         if let failure { return .failed(failure) }
@@ -137,6 +170,12 @@ struct CashOutContent: View {
     }
 
     private var isSubmitting: Bool { model?.isSubmitting ?? false }
+
+    private var showsBar: Bool {
+        guard Self.shownJob(started: startedJob, running: runningJob) != nil else { return false }
+        guard let settledNotice else { return true }
+        return settledNotice.isSuccess || settledNotice.isPartial
+    }
 
     var body: some View {
         Group {
@@ -146,52 +185,34 @@ struct CashOutContent: View {
                 form
             }
         }
-        .navigationTitle("Cash out your share")
+        .navigationTitle("Cash out")
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var form: some View {
-        ScrollView {
-            content
-                .padding(.top, MonacoTheme.Space.s)
-                .padding(.bottom, MonacoTheme.Space.s)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .monacoCanvas()
-        .safeAreaInset(edge: .bottom) {
-            if let preview = model?.preview, failure == nil, Self.canEnterAmount(preview) {
-                dock(preview)
-            }
-        }
-        .navigationBarBackButtonHidden(isSubmitting || step == .review)
-        .toolbar {
-            if step == .review, !isSubmitting {
-                ToolbarItem(placement: .topBarLeading) {
-                    MonacoGlassButton(
-                        systemImage: "chevron.left", accessibilityLabel: "Back", placement: .toolbar, action: onBack)
-                }
+        .toolbar(showsBar ? .automatic : .hidden, for: .navigationBar)
+        .navigationBarBackButtonHidden(!showsBar)
+        .sheet(isPresented: $showsNote) { CashOutNoteSheet() }
+        .sheet(isPresented: $showsSources) {
+            FundSourcePicker(rows: sources, selectedID: cabalID) { id in
+                showsSources = false
+                onPick(id)
             }
         }
     }
 
-    @ViewBuilder private var content: some View {
+    @ViewBuilder private var form: some View {
         switch state {
         case .idle, .loading:
-            AmountEntrySkeleton()
-                .padding(.horizontal, MonacoTheme.Space.gutter)
-                .accessibilityIdentifier("cash-out-loading")
-        case .failed:
-            MoneyLoadFailure(identifier: "cash-out-error") {
-                Task { await model?.load() }
+            page {
+                AmountEntrySkeleton()
+                    .accessibilityIdentifier("cash-out-loading")
             }
-        case .loaded(let preview):
-            loaded(preview)
-        }
-    }
-
-    private func loaded(_ preview: CashOutPreview) -> some View {
-        VStack(spacing: MonacoTheme.Space.sm) {
-            if !preview.hasStake {
+        case .failed:
+            page {
+                MoneyLoadFailure(identifier: "cash-out-error") {
+                    Task { await model?.load() }
+                }
+            }
+        case .loaded(let preview) where !preview.hasStake:
+            page {
                 EmptyState(
                     title: "Nothing to cash out yet",
                     message: "Fund this cabal first. Your share shows up here.",
@@ -200,126 +221,95 @@ struct CashOutContent: View {
                     action: onFund
                 )
                 .accessibilityIdentifier("cash-out-empty")
-            } else if step == .review {
-                shareStat(preview)
-                review(preview)
-            } else {
-                MonacoNotice(
-                    .info,
-                    message:
-                        "Cash out of this cabal to your cash balance. External wallet withdrawal is a separate step."
-                )
-                .accessibilityIdentifier("cash-out-explainer")
+            }
+        case .loaded(let preview):
+            keypad(preview)
+        }
+    }
+
+    private func page(@ViewBuilder content: () -> some View) -> some View {
+        ScrollView {
+            content()
+                .padding(.horizontal, MonacoTheme.Space.gutter)
+                .padding(.top, MonacoTheme.Space.s)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            MonacoGlassButton(systemImage: "xmark", accessibilityLabel: "Close", action: onClose)
+                .accessibilityIdentifier("cash-out-close")
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.horizontal, MonacoTheme.Space.gutter)
+        }
+        .monacoCanvas()
+    }
+
+    private func keypad(_ preview: CashOutPreview) -> some View {
+        let typed = preview.canOnlyCashOutAll ? sliceText(preview) : amountText
+        let entered = preview.entered(typedMicros: AmountText.micros(typed) ?? 0)
+        let verdict = preview.verdict(enteredMicros: entered)
+        return AmountKeypadScreen(
+            amountText: preview.canOnlyCashOutAll ? .constant(typed) : $amountText,
+            state: keypadState(preview, verdict: verdict, typed: typed, entered: entered),
+            line: AmountKeypadLine(
+                text: CashOutAmountRule.line(
+                    for: verdict, enteredMicros: entered, sliceMicros: preview.sliceMicros,
+                    minimumMicros: preview.minMicros, cabalName: name),
+                info: { showsNote = true }),
+            presets: Self.presets,
+            max: AmountText.dollars(micros: preview.sliceMicros),
+            emptySlot: preview.pause == nil ? "Enter an amount" : "",
+            action: action(preview, verdict: verdict, entered: entered),
+            onClose: onClose,
+            onSource: isSubmitting ? nil : { showsSources = true },
+            source: { sourcePill(preview) },
+            header: {
                 if let pause = preview.pause {
                     CabalPauseRow(pause: pause)
                 }
-                shareStat(preview)
-                if preview.canOnlyCashOutAll {
-                    MonacoNotice(.info, message: CashOutAmountRule.onlyAllMessage)
-                        .accessibilityIdentifier("cash-out-only-all")
-                } else {
-                    amountEntry(preview)
-                    entryNotices(preview)
-                }
             }
-        }
-        .padding(.horizontal, MonacoTheme.Space.gutter)
-    }
-
-    static let finalProceedsValue = "Known when it settles"
-
-    static let reviewNotice =
-        "Selling assets to fill this request can change what you receive. "
-        + "The final amount is known when the request settles, and no arrival time is promised. "
-        + "You stay in the cabal."
-
-    private func shareStat(_ preview: CashOutPreview) -> some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
-            Text("Your share in \(cabalName ?? "this cabal")")
-                .font(MonacoTheme.Typo.caption)
-                .foregroundStyle(MonacoTheme.muted)
-            MoneyText(micros: UsdAmountFormatter.flooredToCents(preview.sliceMicros), style: .card)
-                .foregroundStyle(MonacoTheme.ink)
-                .accessibilityIdentifier("cash-out-share-value")
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, MonacoTheme.Space.m)
-        .overlay(alignment: .top) { MonacoRule() }
-        .overlay(alignment: .bottom) { MonacoRule() }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func amountEntry(_ preview: CashOutPreview) -> some View {
-        let verdict = preview.verdict(enteredMicros: enteredMicros)
-        let slice = UsdAmountFormatter.format(flooredMicros: preview.sliceMicros)
-        return AmountEntry(
-            amountText: $amountText,
-            max: AmountEntryText.dollars(micros: preview.sliceMicros),
-            presets: [
-                .fraction(0.25, label: "25%"),
-                .fraction(0.5, label: "50%"),
-                .fraction(1, label: "All"),
-            ],
-            caption: "Cash-out request",
-            helper: verdict == .sellsWholeSlice
-                ? CashOutAmountRule.explainer(for: verdict) : "\(slice) current share value",
-            overLimitHelper: "",
-            input: .keypad
         )
-        .accessibilityIdentifier("cash-out-amount")
+    }
+
+    private func sliceText(_ preview: CashOutPreview) -> String {
+        AmountText.plain(AmountText.roundDownToCents(AmountText.dollars(micros: preview.sliceMicros)))
+    }
+
+    private func keypadState(
+        _ preview: CashOutPreview, verdict: CashOutAmountRule.Verdict, typed: String, entered: Int64
+    ) -> AmountKeypadState {
+        if verdict == .overSlice {
+            return .invalid(
+                limitLine: FundCabalCopy.limitLine(
+                    availableMicros: preview.sliceMicros, overMicros: entered - preview.sliceMicros),
+                slot: FundCabalCopy.slotHint(availableMicros: preview.sliceMicros))
+        }
+        return typed.isEmpty ? .empty : .typed
+    }
+
+    private func action(
+        _ preview: CashOutPreview, verdict: CashOutAmountRule.Verdict, entered: Int64
+    ) -> AmountKeypadAction? {
+        guard Self.canEnterAmount(preview) else { return nil }
+        return AmountKeypadAction(
+            title: CashOutAmountRule.submitTitle(
+                for: verdict, enteredMicros: entered, sliceMicros: preview.sliceMicros),
+            isWorking: isSubmitting, isEnabled: model?.maySubmit(enteredMicros: entered) ?? false,
+            keepsOpen: isSubmitting, perform: onSubmit)
     }
 
     @ViewBuilder
-    private func entryNotices(_ preview: CashOutPreview) -> some View {
-        let verdict = preview.verdict(enteredMicros: enteredMicros)
-        if verdict == .overSlice {
-            MonacoNotice(.error, message: "The request exceeds your current share value.")
-        } else if let problem = CashOutAmountRule.problem(for: verdict, minimumMicros: preview.minMicros) {
-            MonacoNotice(.error, message: problem)
-                .accessibilityIdentifier("cash-out-below-minimum")
-        }
-    }
-
-    private func review(_ preview: CashOutPreview) -> some View {
-        let verdict = preview.verdict(enteredMicros: enteredMicros)
-        let requested = CashOutAmountRule.effectiveMicros(
-            for: verdict, enteredMicros: enteredMicros, sliceMicros: preview.sliceMicros)
-        return VStack(spacing: MonacoTheme.Space.sm) {
-            MoneyKeyRowCard(rows: [
-                MoneyKeyRow(
-                    label: "Requested amount", value: .data(UsdAmountFormatter.format(flooredMicros: requested))),
-                MoneyKeyRow(label: "Destination", value: .words("Your own cash")),
-                MoneyKeyRow(label: "Final proceeds", value: .words(Self.finalProceedsValue)),
-            ])
-            MonacoNotice(.warn, message: Self.reviewNotice)
-        }
-    }
-
-    static func canEnterAmount(_ preview: CashOutPreview) -> Bool {
-        preview.pause == nil && preview.hasStake
-    }
-
-    private func dock(_ preview: CashOutPreview) -> some View {
-        BottomCTA {
-            VStack(spacing: MonacoTheme.Space.s) {
-                if step == .entry {
-                    if !preview.canOnlyCashOutAll {
-                        AmountKeypad(amountText: $amountText)
-                    }
-                    Button("Review cash-out", action: onReview)
-                        .buttonStyle(.monacoPrimary)
-                        .disabled(!(model?.maySubmit(enteredMicros: enteredMicros) ?? false))
-                        .accessibilityIdentifier("cash-out-review")
-                } else {
-                    Button(action: onSubmit) {
-                        SubmitLabel(isWorking: isSubmitting, idle: "Request cash-out", working: "Requesting…")
-                    }
-                    .buttonStyle(.monacoPrimary)
-                    .disabled(isSubmitting || !(model?.maySubmit(enteredMicros: enteredMicros) ?? false))
-                    .accessibilityIdentifier("cash-out-submit")
-                }
-            }
-        }
+    private func sourcePill(_ preview: CashOutPreview) -> some View {
+        CabalMark(
+            groupId: cabalID, name: name, size: FundPillMetrics.crest,
+            pictureUrl: sources.first { $0.id == cabalID }?.pictureURL)
+        Text(name)
+            .font(MonacoTheme.Typo.headline)
+            .foregroundStyle(MonacoTheme.primaryText)
+            .monacoPrivate()
+        Text(CashOutNotice.dollars(preview.sliceMicros))
+            .font(MonacoTheme.Typo.subhead)
+            .foregroundStyle(MonacoTheme.secondaryText)
+            .monacoPrivate()
     }
 
     @ViewBuilder
@@ -356,12 +346,9 @@ struct CashOutContent: View {
                 Button("View activity", action: onActivity).buttonStyle(.monacoPrimary)
             }
         } else if let settledNotice {
-            MoneyOutcome(
-                tone: .error, title: "Cash-out didn't go through", message: settledNotice.message, rows: rows("Failed"),
-                identifier: "cash-out-progress"
-            ) {
-                Button("View activity", action: onActivity).buttonStyle(.monacoPrimary)
-            }
+            MoneyFailure(
+                message: settledNotice.failureMessage(cabalName: name), onRetry: onRetry,
+                onClose: onClose)
         } else {
             MoneyOutcome(
                 tone: .pending, title: "Cash-out requested",
@@ -389,6 +376,21 @@ extension CashOutContent {
     }
 }
 
+struct CashOutNoteSheet: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: MonacoTheme.Space.sm) {
+            Text(CashOutNoteCopy.proceeds)
+            Text(CashOutNoteCopy.destination)
+        }
+        .font(MonacoTheme.Typo.subhead)
+        .foregroundStyle(MonacoTheme.secondaryText)
+        .padding(.horizontal, MonacoTheme.Space.gutter)
+        .padding(.bottom, MonacoTheme.Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .monacoFittedSheet(title: CashOutNoteCopy.title, showsClose: true)
+    }
+}
+
 #if DEBUG
 final class CashOutSampleHarnessEntry: SampleHarnessEntry {
     @MainActor
@@ -412,15 +414,14 @@ private struct CashOutHarnessScreen: View {
         case "small": .sampleSmallStake
         case "paused": .sampleOpsPause
         case "deposit": .sampleDepositPause
-        default: .sample
+        default:
+            .init(sliceMicros: "7000000000", shareUnits: "7000000000", minMicros: "100000", pause: nil)
         }
     }
 
-    private var step: CashOutStep { mode == "review" ? .review : .entry }
-
     private var startedJob: CashOutJob? {
         switch mode {
-        case "selling", "processing", "completed":
+        case "selling", "processing", "completed", "failed":
             CashOutJob(
                 id: "j", cabalID: "c", status: mode == "completed" ? .completed : .selling, payoutMicros: 250_000_000,
                 resultCode: nil)
@@ -429,7 +430,11 @@ private struct CashOutHarnessScreen: View {
     }
 
     private var settledNotice: CashOutNotice? {
-        mode == "completed" ? startedJob?.outcome : nil
+        switch mode {
+        case "completed": startedJob?.outcome
+        case "failed": CashOutNotice(jobID: "j", message: "", isSuccess: false)
+        default: nil
+        }
     }
 
     private var failure: APIError? {
@@ -439,8 +444,9 @@ private struct CashOutHarnessScreen: View {
     var body: some View {
         NavigationStack {
             CashOutContent(
-                model: model, cabalName: "Big Ballers", failure: failure, runningJob: nil, startedJob: startedJob,
-                settledNotice: settledNotice, amountText: $amountText, step: step, onSubmit: {}, onFund: {}
+                model: model, cabalID: Components.Schemas.CabalRef.sampleACCapital.id,
+                cabalName: Components.Schemas.CabalRef.sampleACCapital.name, failure: failure, runningJob: nil,
+                startedJob: startedJob, settledNotice: settledNotice, amountText: $amountText, onSubmit: {}, onFund: {}
             )
             .task {
                 let created = model ?? CashOutModel.preview(preview)
