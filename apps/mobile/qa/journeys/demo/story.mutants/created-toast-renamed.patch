@@ -4,16 +4,14 @@ expect-fail: S1
 Creating a cabal toasts "Cabal saved.". S1.3 waits for "Cabal created.", so it must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
-diff --git a/apps/mobile/Monaco/Features/Groups/CreateGroupView.swift b/apps/mobile/Monaco/Features/Groups/CreateGroupView.swift
-index b10bd1d..477ad50 100644
 --- a/apps/mobile/Monaco/Features/Groups/CreateGroupView.swift
 +++ b/apps/mobile/Monaco/Features/Groups/CreateGroupView.swift
-@@ -16,7 +16,7 @@ enum CabalRulesCopy {
-     static let expiryTitle = "Votes stay open"
-     static let create = "Create cabal"
+@@ -15,7 +15,7 @@
+     static let coverChange = "Change"
+     static let create = "Create"
      static let creating = "Creating…"
 -    static let created = "Cabal created."
 +    static let created = "Cabal saved."
-     static let nameLabel = "Cabal name"
-     static let createNamePlaceholder = "A name your friends will recognize"
-     static let coverTitle = "Cover image"
+     static let createdWithoutCover = "Cabal created. The cover didn't upload. Add it from Cabal details."
+     static let createFailed = "Couldn't create your cabal. Your choices are still here."
+ 

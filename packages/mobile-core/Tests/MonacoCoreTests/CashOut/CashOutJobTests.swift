@@ -33,7 +33,10 @@ final class CashOutJobTests: XCTestCase {
             CashOutNotice(
                 jobID: "j",
                 message: "Your cash out didn't go through. The sale fell short, so your slice stays in the cabal.",
-                isSuccess: false))
+                isSuccess: false, saleFellShort: true))
+        XCTAssertEqual(
+            job(.failed, resultCode: "sale_short").outcome?.failureMessage(cabalName: "AC Capital"),
+            "The sale fell short. Your share is still in AC Capital.")
         XCTAssertEqual(
             job(.failed, resultCode: "payout_failed").outcome?.message, "Your cash out didn't go through.")
         for status in [CashOutJob.Status.completed, .partial, .failed] {

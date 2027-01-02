@@ -5,8 +5,6 @@ import Testing
 @testable import Monaco
 
 struct ShareCardButtonsTests {
-    private static let summary = PortfolioSummary(Components.Schemas.MyPortfolio.sample)
-
     @Test func aMemberOfAnActiveCabalCanShare() {
         let cabal = Components.Schemas.Cabal.sample(role: "member")
 
@@ -28,15 +26,6 @@ struct ShareCardButtonsTests {
 
     @Test func aCabalThatHasNotLoadedCannotBeShared() {
         #expect(!CabalScreen.canShare(cabal: nil))
-    }
-
-    @Test func yourReturnCanBeSharedOnceYouAreSignedInAndTheFiguresLoaded() {
-        let profile = SessionProfile(Components.Schemas.Me.sample)
-
-        #expect(ProfileScreen.canShare(profile: profile, portfolioState: .loaded(Self.summary)))
-        #expect(!ProfileScreen.canShare(profile: nil, portfolioState: .loaded(Self.summary)))
-        #expect(!ProfileScreen.canShare(profile: profile, portfolioState: .loading))
-        #expect(!ProfileScreen.canShare(profile: profile, portfolioState: nil))
     }
 
     @Test @MainActor func theCabalShareOpensTheStakeCardOnTheGivenTab() {

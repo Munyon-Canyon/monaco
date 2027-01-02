@@ -68,10 +68,10 @@ struct ProfileRealAccountTests {
 
         let identifiers = AccessibilityTree.identifiers(in: window)
         let expected = [
-            "profile-card", "profile-bio", "profile-positions", "profile-pnl-1m", "profile-follow-counts",
-            "profile-standing", "profile-cash-row", "profile-balance-value", "profile-tab-cabals",
-            "profile-tab-activity", "profile-cabal-row-01a11f16-370b-7e97-801a-0da29a9d4916",
-            "profile-cabal-row-01a15773-e05b-7508-b935-9b3257755247", "profile-add-money-link",
+            "profile-display-name", "profile-handle", "profile-bio", "profile-follow-counts", "profile-edit-button",
+            "profile-tab-portfolio", "profile-tab-posts", "profile-friends-row",
+            "profile-cabal-row-01a11f16-370b-7e97-801a-0da29a9d4916",
+            "profile-cabal-row-01a15773-e05b-7508-b935-9b3257755247",
         ]
         for identifier in expected {
             #expect(identifiers.contains(identifier), "missing \(identifier); shown: \(identifiers)")

@@ -32,13 +32,13 @@ Finish, look at and commit each step before the next. [handoff.md](handoff.md) s
 | 4 | A cabal | `portfolio` `chatcards` `cabalabout` `members` `cabalmenu` `invite` `rules` `empty3` | Done |
 | 5 | The proposal | `prop3` `voteword` `passed2` `notpassed` | Done on `logan/feat/layouts-proposal` |
 | 6 | Propose a trade | `pstock` `pamount2` `why` | To do |
-| 7 | Cabals, leaderboard, joining | `cabalscov` `leaders` `addcabal` `join` `joinlook` `newcabal` | To do |
-| 8 | Markets and a stock | `mk3` `results` `nomatch` `stock4` `stockabout` | To do |
-| 9 | Profiles | `profx` `person3` `followers` `race` | To do |
+| 7 | Cabals, leaderboard, joining | `cabalscov` `leaders` `addcabal` `join` `joinlook` `newcabal` | Done. Join takes an invite link, because the API has no codes |
+| 8 | Markets and a stock | `mk3` `results` `nomatch` `stock4` `stockabout` | Done on `logan/feat/layouts-markets` |
+| 9 | Profiles | `profx` `person3` `followers` `race` | Done on `logan/feat/layouts-profile`. No race lines, no chart on another person: the API has no history for other people |
 | 10 | Feed and posts | `homefeed2` `thread` `compose` `peek` `nofeed` | Done, except `compose`: the API cannot create a feed post |
-| 11 | Money | `deposit` `fund` `cashout` `withdraw` `history` `receipt` `moneyfail` | To do |
-| 12 | Sign-up | `welcome` `phone` `code` `name` `askpush` | To do |
-| 13 | Notifications, settings, loading, offline | `notifs` `lock` `notifset` `settings2` `loading` `offline` | To do |
+| 11 | Money | `deposit` `fund` `cashout` `withdraw` `history` `receipt` `moneyfail` | Done on `logan/feat/layouts-money` |
+| 12 | Sign-up | `welcome` `phone` `code` `name` `askpush` | Done on `logan/feat/layouts-signup` |
+| 13 | Notifications, settings, loading, offline | `notifs` `lock` `notifset` `settings2` `loading` `offline` | Done on `logan/feat/layouts-settings-states`. The feed still has to show the offline row |
 
 Steps 6 to 13 can change order. Each needs only steps 1 and 2.
 

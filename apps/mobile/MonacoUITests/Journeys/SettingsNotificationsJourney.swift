@@ -2,7 +2,7 @@ import XCTest
 
 enum SettingsNotificationsJourney {
     static let id = "settings/notifications"
-    static let version = 8
+    static let version = 9
 
     static let title = "Hear how votes end?"
     static let hostName = "QA push host"
@@ -96,12 +96,18 @@ enum SettingsNotificationsJourney {
             rowReads(app, "On", step: "S3.1")
         }
 
-        recorder.step("S3.2", "the row opens iOS Settings") {
-            app.element("settings-notifications").tap()
-            let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
-            XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 15), "S3.2: iOS Settings did not open")
-            app.activate()
+        recorder.step("S3.2", "the row opens the Notifications page with no Turn on button") {
+            openNotifications(app, step: "S3.2")
+            XCTAssertFalse(
+                app.buttons["settings-notifications-turn-on"].exists, "S3.2: the page still offers Turn on")
+            app.tapBack()
         }
+    }
+
+    static func openNotifications(_ app: XCUIApplication, step: String) {
+        app.element("settings-notifications").tap()
+        XCTAssertTrue(
+            app.navigationBars["Notifications"].waitForExistence(timeout: 10), "\(step): Notifications did not open")
     }
 
     static func switchReads(_ app: XCUIApplication, _ identifier: String, _ value: String, step: String) {
@@ -118,6 +124,7 @@ enum SettingsNotificationsJourney {
 
         recorder.step("S4.1", "both switches read on") {
             openSettings(app, step: "S4.1")
+            openNotifications(app, step: "S4.1")
             switchReads(app, decisions, "1", step: "S4.1")
             switchReads(app, replies, "1", step: "S4.1")
             XCTAssertFalse(
@@ -125,7 +132,7 @@ enum SettingsNotificationsJourney {
                 "S4.1: Settings still reads 'Notification choices open soon.'")
         }
 
-        recorder.step("S4.2", "turn Decision requests off") {
+        recorder.step("S4.2", "turn Votes and trades off") {
             let toggle = app.switches[decisions]
             toggle.tapSwitch()
             switchReads(app, decisions, "0", step: "S4.2")
@@ -135,6 +142,7 @@ enum SettingsNotificationsJourney {
         recorder.step("S4.3", "leave and come back") {
             app.tapBack()
             openSettings(app, step: "S4.3")
+            openNotifications(app, step: "S4.3")
             switchReads(app, decisions, "0", step: "S4.3")
             switchReads(app, replies, "1", step: "S4.3")
         }

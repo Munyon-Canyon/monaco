@@ -9,12 +9,12 @@ struct FollowToggle: View {
     var body: some View {
         if isFollowing {
             Button("Following") { action?() }
-                .buttonStyle(.monacoCompact)
+                .buttonStyle(.monacoCompactQuiet)
                 .disabled(isBusy || action == nil)
                 .accessibilityIdentifier(identifier)
         } else {
             Button("Follow") { action?() }
-                .buttonStyle(.monacoCompactProminent)
+                .buttonStyle(.monacoCompact)
                 .disabled(isBusy || action == nil)
                 .accessibilityIdentifier(identifier)
         }

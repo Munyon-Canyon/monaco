@@ -86,6 +86,9 @@ enum MonacoTheme {
 
     static let lossVivid = Color(hex: 0xFF453A)
 
+    static let profitPill = profit.opacity(0.13)
+    static let lossPill = loss.opacity(0.15)
+
     static let profitWash = Color.clear
 
     static let lossWash = Color.clear
@@ -257,10 +260,15 @@ enum MonacoTheme {
     enum Typo {
         static let title = Font.monaco(28, relativeTo: .title).weight(.bold)
         static let moment = Font.monaco(60, relativeTo: .largeTitle).weight(.bold)
+        static let ask = Font.monaco(40, relativeTo: .largeTitle).weight(.bold)
         static let count = Font.monaco(40, relativeTo: .largeTitle).weight(.semibold)
+        static let nameplate = Font.monaco(40, relativeTo: .largeTitle).weight(.bold)
         static let lead = Font.monaco(24, relativeTo: .title2).weight(.medium)
         static let section = Font.monaco(20, relativeTo: .title3).weight(.semibold)
+        static let input = Font.monaco(20, relativeTo: .title3)
+        static let code = Font.monaco(28, relativeTo: .title).weight(.semibold)
         static let headline = Font.monaco(17, relativeTo: .body).weight(.semibold)
+        static let menu = Font.monaco(17, relativeTo: .body).weight(.medium)
         static let body = Font.monaco(15, relativeTo: .subheadline)
         static let subhead = Font.monaco(13, relativeTo: .footnote)
         static let caption = Font.monaco(13, relativeTo: .footnote).weight(.medium)

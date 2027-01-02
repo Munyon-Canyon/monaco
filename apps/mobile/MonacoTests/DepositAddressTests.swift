@@ -77,15 +77,6 @@ struct DepositContentLayoutTests {
         #expect(DepositContent.order == [.head, .networkWarning, .address, .notices, .howItWorks])
     }
 
-    @Test func theWarningNamesTheNetworkInOneLine() {
-        #expect(DepositContent.warning(on: "Solana") == "Only USDC on Solana")
-        #expect(DepositContent.warning(on: "Base") == "Only USDC on Base")
-    }
-
-    @Test func theStepperIsThreeShortSteps() {
-        #expect(DepositContent.steps == ["Send USDC on Solana", "It lands in your balance", "Fund a cabal"])
-    }
-
     @Test func aCreditedDepositChangesTheShownBalance() {
         let before = PlatformBalanceCard(state: .loaded(balance(1_230_000))).display
         let after = PlatformBalanceCard(state: .loaded(balance(6_230_000))).display

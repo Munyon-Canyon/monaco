@@ -6,14 +6,16 @@ struct DiscoverCabalsView: View {
     static let debounce: Duration = .milliseconds(250)
 
     let query: String
+    let focusesSearch: Bool
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(ToastCenter.self) private var toasts
     @Environment(ScreenRefresh.self) private var refresh: ScreenRefresh?
     @State private var model: CabalSearchModel?
 
-    init(query: String = "", model: CabalSearchModel? = nil) {
+    init(query: String = "", focusesSearch: Bool = false, model: CabalSearchModel? = nil) {
         self.query = query
+        self.focusesSearch = focusesSearch
         _model = State(initialValue: model)
     }
 
@@ -27,7 +29,8 @@ struct DiscoverCabalsView: View {
                     .padding(.horizontal, MonacoTheme.Space.gutter)
                     .padding(.vertical, MonacoTheme.Space.m)
                 if let model {
-                    DiscoverCabalsContent(model: model, open: open, enter: { enter($0, model) })
+                    DiscoverCabalsContent(
+                        model: model, focusesSearch: focusesSearch, open: open, enter: { enter($0, model) })
                 }
             }
             .padding(.bottom, MonacoTheme.Space.l)
@@ -81,12 +84,13 @@ struct DiscoverCabalsView: View {
 
 private struct DiscoverCabalsContent: View {
     @Bindable var model: CabalSearchModel
+    let focusesSearch: Bool
     let open: (String) -> Void
     let enter: (CabalSearchRow) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MonacoSearchField(placeholder: "Search cabals", text: $model.query)
+            MonacoSearchField(placeholder: "Search cabals", text: $model.query, autofocus: focusesSearch)
                 .padding(.horizontal, MonacoTheme.Space.gutter)
                 .padding(.bottom, MonacoTheme.Space.m)
                 .accessibilityIdentifier("cabals-search-field")

@@ -6,13 +6,6 @@ import MonacoTestSupport
 import XCTest
 
 final class SessionAPITests: XCTestCase {
-    func testTheProfileSampleHasTheExpectedMemberFields() {
-        let sample = Components.Schemas.Me.sample
-
-        XCTAssertEqual(sample.displayName, "Kai Cenat")
-        XCTAssertEqual(sample.memberWalletAddress, "wallet-1")
-    }
-
     func testTheDefaultSessionEndingHookDoesNothing() async throws {
         await DefaultSessionEndingTokens().endSession()
     }

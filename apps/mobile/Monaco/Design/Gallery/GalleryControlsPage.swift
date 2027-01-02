@@ -6,6 +6,7 @@ struct GalleryControlsPage: View {
     var body: some View {
         GalleryPage(title: "Controls") {
             GalleryBoardControlSamples()
+            GalleryProfitFigureSample()
             GalleryVoteSamples()
             GalleryButtonSamples()
             GalleryCompactSamples()
@@ -178,6 +179,17 @@ struct GalleryUsageRow<Content: View>: View {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct GalleryProfitFigureSample: View {
+    var body: some View {
+        GalleryUsageRow(title: "Profit figure", note: "one person's profit for a period · percent in a filled pill") {
+            MonacoProfitFigure(
+                title: "Profit this month", micros: 456_000_000, returnBps: 410, identifier: "gallery-profit")
+            MonacoProfitFigure(
+                title: "Profit this week", micros: -212_400_000, returnBps: -190, identifier: "gallery-loss")
+        }
     }
 }
 
@@ -355,20 +367,9 @@ struct GalleryBoardControlSamples: View {
             ) {
                 RemindControl(isOn: false, onTitle: "Reminder set") {}
             }
-            GalleryUsageRow(
-                title: "Ranked row",
-                note:
-                    "decision 2: the rate over its record, turnout as the sub-line; under five resolved votes, no rank"
-            ) {
-                VStack(spacing: 0) {
-                    RankedRow(
-                        rank: .ranked(8, movement: 1), name: "Andres", isYou: true, subtitle: "Voted 11 of 11",
-                        figure: "78%", detail: "7 of 9 right"
-                    ) { avatar("Andres") }
-                    RankedRow(
-                        rank: .unranked, name: "Rosa", isYou: false, subtitle: "2 resolved · voted 3 of 4",
-                        figure: "3 more", detail: "to rank"
-                    ) { avatar("Rosa") }
+            GalleryUsageRow(title: "Ranked row", note: "rankings show dollars and percent, never right calls") {
+                RankedRow(rank: 8, name: "Andres", isYou: true, pnl: "+$456", percent: "+4.1%", direction: .up) {
+                    avatar("Andres")
                 }
                 .monacoBleed()
             }

@@ -12,21 +12,6 @@ struct CashOutViewTests {
         #expect((view as? CashOutView)?.cabalID == "c")
     }
 
-    @Test func theCopyMatchesTheScreenMap() {
-        let slice: Int64 = 200_150_000
-        let verdict = CashOutAmountRule.verdict(enteredMicros: 50_030_000, sliceMicros: slice, minimumMicros: 100_000)
-        #expect(
-            CashOutAmountRule.helper(
-                for: verdict, enteredMicros: 50_030_000, sliceMicros: slice, minimumMicros: 100_000)
-                == "Your slice is worth $200.15")
-        #expect(
-            CashOutAmountRule.explainer(for: verdict)
-                == "We sell this much of your slice and move the cash to your account balance. You stay in the cabal.")
-        #expect(
-            CashOutAmountRule.submitTitle(for: verdict, enteredMicros: 50_030_000, sliceMicros: slice)
-                == "Cash out $50.03")
-    }
-
     @Test func aSliceUnderTheMinimumCanOnlyCashOutAllAndAsksFirst() {
         let preview = CashOutPreview(sliceMicros: 95_000, shareUnits: 95_000, minMicros: 100_000, pause: nil)
         #expect(CashOutContent.canEnterAmount(preview))
@@ -36,8 +21,8 @@ struct CashOutViewTests {
         #expect(CashOutAmountRule.leavePrompt(sliceMicros: 95_000) == "Your share is worth $0.09. Leave anyway?")
     }
 
-    @Test func theReviewPointsAtNoQuoteItDoesNotShow() {
-        let copy = (CashOutContent.finalProceedsValue + CashOutContent.reviewNotice).lowercased()
+    @Test func theNotePointsAtNoQuoteTheScreenDoesNotShow() {
+        let copy = (CashOutNoteCopy.proceeds + CashOutNoteCopy.destination).lowercased()
         #expect(!copy.contains("quote"))
         #expect(!copy.contains("estimate"))
         #expect(copy.contains("can change what you receive"))
@@ -64,7 +49,20 @@ struct CashOutViewTests {
         let labels = AccessibilityTree.labels(in: window)
         let ids = Set(AccessibilityTree.identifiers(in: window))
         #expect(labels.contains("Cash-out requested"), "\(labels)")
-        #expect(!ids.contains("cash-out-loading") && !ids.contains("cash-out-amount"), "\(ids)")
+        #expect(!ids.contains("cash-out-loading") && !ids.contains("amount-keypad-screen"), "\(ids)")
+    }
+
+    @Test(.timeLimit(.minutes(1))) func aFailedCashOutSaysWhereTheShareIsAndOffersARetry() async throws {
+        try AccessibilityTree.setAutomation(enabled: true)
+        defer { try? AccessibilityTree.setAutomation(enabled: false) }
+        let job = CashOutJob(id: "r", cabalID: "c", status: .selling, payoutMicros: 5_000_000, resultCode: nil)
+        let failed = CashOutNotice(jobID: "r", message: "", isSuccess: false)
+        let window = try ProposalTestWindow.hosting(RunningCashOutHost(running: job, notice: failed))
+        defer { window.isHidden = true }
+        await ProposalTestWindow.until { AccessibilityTree.labels(in: window).contains(MoneyFailure.title) }
+        let labels = AccessibilityTree.labels(in: window)
+        #expect(labels.contains("Your share is still in Big Ballers."), "\(labels)")
+        #expect(AccessibilityTree.identifiers(in: window).contains("money-failure-retry"))
     }
 
     @Test func aPausedCabalOffersNoAmountEntryOrSubmitBar() {
@@ -78,11 +76,12 @@ struct CashOutViewTests {
 
 private struct RunningCashOutHost: View {
     let running: CashOutJob
+    var notice: CashOutNotice?
     @State private var amountText = ""
 
     var body: some View {
         CashOutContent(
-            model: nil, cabalName: "Big Ballers", runningJob: running, amountText: $amountText, onSubmit: {},
-            onFund: {})
+            model: nil, cabalName: "Big Ballers", runningJob: running, settledNotice: notice,
+            amountText: $amountText, onSubmit: {}, onFund: {})
     }
 }

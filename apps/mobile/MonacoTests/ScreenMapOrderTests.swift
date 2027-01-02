@@ -17,8 +17,7 @@ struct ScreenMapOrderTests {
     @Test func cabalsTabFollowsTheScreenMap() {
         #expect(
             names(CabalsTabScreen.sections) == [
-                "CabalsJoinSlot", "CabalsVoteSlot", "CabalsUpNextSlot", "CabalsGridSlot", "CabalsTopSlot",
-                "CabalsShareListSlot",
+                "CabalsJoinSlot", "CabalsGridSlot", "CabalsTopSlot",
             ])
     }
 
@@ -40,7 +39,7 @@ struct ScreenMapOrderTests {
     @Test func profileFollowsTheScreenMap() {
         #expect(
             names(ProfileScreen.sections) == [
-                "ProfileCardSlot", "ProfileStandingSlot", "ProfileCashSlot", "ProfileTabsSlot",
+                "ProfileIdentitySlot", "ProfileTabsSlot",
             ])
     }
 

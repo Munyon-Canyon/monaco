@@ -22,6 +22,8 @@ Each scenario starts from state its setup script seeds, so one blocked beat does
 
 The format of this doc is in [App journeys](../README.md).
 
+Version 11 (approved layouts, step 11): Cash out is the shared amount keypad, so its button is `amount-keypad-action`.
+
 ## Preconditions
 
 | Id | What must be true |
@@ -90,8 +92,8 @@ Beat 21.
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S7.1 | A | open, then tap | `QA story {QA.run}`, then `cabal-treasury-cash-out` | | The title "Cash out" and the 25% / 50% / All keys show within 10 s (beat 21 "Cash out any time"; old app: `CashOutView`; screens.md Cash out) |
-| S7.2 | A | tap, then tap | "25%", then `cash-out-submit` | | A toast starting "Cashing out" within 15 s (screens.md Cash out: “Cashing out $50.03. The final amount is known when it settles”) |
+| S7.1 | A | open, then tap | `QA story {QA.run}`, then `cabal-treasury-cash-out` | | `amount-keypad-screen` and the 25% / 50% / 75% / All keys show within 10 s (beat 21 "Cash out any time"; old app: `CashOutView`; screens.md Cash out) |
+| S7.2 | A | tap, then tap | "25%", then `amount-keypad-action` | | A toast starting "Cashing out" within 15 s (screens.md Cash out: “Cashing out $50.03. The final amount is known when it settles”) |
 
 ### S8 See who's up
 
@@ -99,8 +101,8 @@ Beat 22.
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S8.1 | A | tap | the Profile tab, then `profile-standing` | | `leaderboard-page` shows within 15 s (beat 22, See who's up; Leaderboard C) |
-| S8.2 | A | scroll, then wait | `leaderboard-section-unranked`, then B's `leaderboard-row-<id>` | | B, with one resolved vote, shows under "Not ranked yet" reading "4 more to rank" with Week selected within 15 s (#6514; `ranking/leaderboards` S1.4 asserts the same rows) |
+| S8.1 | A | tap | the Cabals tab, then `cabals-top-leaderboard` | | `leaderboard-page` shows within 15 s (beat 22, See who's up) |
+| S8.2 | A | tap | the "People" chip | | Every `leaderboard-row-<id>` reads dollars and "percent", or `leaderboard-empty` shows, within 15 s (`ranking/leaderboards` S2.1) |
 
 ## Ground truth
 

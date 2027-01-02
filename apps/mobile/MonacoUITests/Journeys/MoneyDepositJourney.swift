@@ -2,7 +2,7 @@ import XCTest
 
 enum MoneyDepositJourney {
     static let id = "money/deposit"
-    static let version = 6
+    static let version = 8
 
     static let screenTimeout: TimeInterval = 15
 
@@ -61,7 +61,7 @@ enum MoneyDepositJourney {
 
     static func openNetworks(_ app: XCUIApplication, step: String) {
         let crypto = app.element("deposit-crypto-row")
-        XCTAssertTrue(crypto.waitForExistence(timeout: screenTimeout), "\(step): no Send crypto on Add money")
+        XCTAssertTrue(crypto.waitForExistence(timeout: screenTimeout), "\(step): no USDC on Add money")
         crypto.tap()
         XCTAssertTrue(
             app.navigationBars["Choose a network"].waitForExistence(timeout: screenTimeout),
@@ -123,19 +123,18 @@ enum MoneyDepositJourney {
             )
         }
 
-        recorder.step("S1.2", "Deposit offers Card, then Send crypto") {
+        recorder.step("S1.2", "Deposit offers Card, then USDC") {
             openAddMoney(app, step: "S1.2")
             let card = app.element("deposit-card-row")
             let crypto = app.element("deposit-crypto-row")
             XCTAssertTrue(card.waitForExistence(timeout: screenTimeout), "S1.2: no Card on Add money")
-            XCTAssertTrue(crypto.waitForExistence(timeout: screenTimeout), "S1.2: no Send crypto on Add money")
+            XCTAssertTrue(crypto.waitForExistence(timeout: screenTimeout), "S1.2: no USDC on Add money")
             XCTAssertEqual(card.label, "Card or Apple Pay", "S1.2: the card row's label")
-            XCTAssertEqual(crypto.label, "Send crypto", "S1.2: the crypto row's label")
-            XCTAssertLessThan(card.frame.minY, crypto.frame.minY, "S1.2: Card is not above Send crypto")
-            XCTAssertTrue(app.element("deposit-screen-balance-value").exists, "S1.2: no balance on Deposit")
+            XCTAssertTrue(crypto.label.hasPrefix("USDC on Solana"), "S1.2: the crypto row reads \(crypto.label)")
+            XCTAssertLessThan(card.frame.minY, crypto.frame.minY, "S1.2: Card is not above USDC")
         }
 
-        recorder.step("S1.3", "Send crypto lists Solana first, then Base") {
+        recorder.step("S1.3", "USDC lists Solana first, then Base") {
             openNetworks(app, step: "S1.3")
             let solana = app.element("deposit-network-solana")
             let base = app.element("deposit-network-base")
@@ -192,22 +191,6 @@ enum MoneyDepositJourney {
 
         recorder.step("S2.3", "copy the Base address") {
             copy(app, step: "S2.3")
-        }
-    }
-
-    static func openFromProfile(_ app: XCUIApplication, recorder: JourneyRecorder) {
-        recorder.step("S3.1", "Profile's docked Deposit opens the sheet") {
-            app.popToRoot()
-            app.tab("Profile").tap()
-            let dock = app.element("profile-add-money-link")
-            XCTAssertTrue(dock.waitForExistence(timeout: screenTimeout), "S3.1: no docked Deposit on Profile")
-            XCTAssertEqual(dock.label, "Deposit", "S3.1: the dock reads \(dock.label)")
-            dock.tap()
-            XCTAssertTrue(
-                app.element("deposit-sheet-title").waitForExistence(timeout: screenTimeout),
-                "S3.1: the Deposit sheet did not show within \(Int(screenTimeout)) s"
-            )
-            XCTAssertTrue(app.element("deposit-crypto-row").exists, "S3.1: no Send crypto on the sheet")
         }
     }
 }

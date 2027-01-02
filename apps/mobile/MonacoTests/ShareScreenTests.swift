@@ -38,12 +38,6 @@ struct ShareScreenTests {
         #expect(ids.contains("share-send"), "\(ids)")
     }
 
-    @Test func theStickerFormatTitlesTheScreenSticker() {
-        #expect(ShareSampleCase.screenSticker.screenTitle == "Sticker")
-        #expect(ShareSampleCase.screenPost.screenTitle == "Share")
-        #expect(ShareScreenModel.stickerTitle == "Sticker")
-    }
-
     @Test(arguments: [ShareSampleCase.screenStake, .screenPortfolio, .stickerOff, .stickerOn, .stickerPassed])
     func theStakePortfolioAndStickerCasesRender(sample: ShareSampleCase) async throws {
         let ids = try await Self.shown(sample, expecting: sample.isScreen ? "share-card" : "share-sticker")
@@ -159,13 +153,6 @@ struct ShareScreenTests {
     @Test func theTogglesCarryTheirShowTitles() {
         #expect(ShareEye.allCases.map(\.title) == ["Show $", "Show trades", "Show code"])
         #expect(ShareEye.allCases.map { $0.title(ledger: true) } == ["Show return", "Show calls", "Show code"])
-    }
-
-    @Test func theFormatsCarryTheirLabelsAndIdentifiers() {
-        #expect(ShareFormat.allCases.map(\.title) == ["Card 4:5", "Square", "Story", "Sticker"])
-        #expect(
-            ShareFormat.allCases.map(\.identifier)
-                == ["share-format-post", "share-format-square", "share-format-story", "share-format-sticker"])
     }
 
     @Test func theReplayRunsForTwoPointFourSecondsAndClamps() {

@@ -558,7 +558,7 @@ struct EmptyState: View {
             message: "Check your connection and try again.",
             actionTitle: "Try again",
             actionIdentifier: identifier,
-            systemImage: "wifi.exclamationmark",
+            systemImage: MonacoIcon.offline.symbol,
             action: retry
         )
     }
@@ -678,7 +678,7 @@ struct MonacoErrorRow: View {
     private var card: some View {
         MonacoCard {
             VStack(spacing: MonacoTheme.Space.s) {
-                Image(systemName: "wifi.exclamationmark")
+                Image(monaco: .offline)
                     .font(.system(size: cardGlyph, weight: .semibold))
                     .foregroundStyle(MonacoTheme.secondaryText)
                     .accessibilityHidden(true)

@@ -1,7 +1,7 @@
 ---
 id: settings/notifications
 title: Turn on notifications
-version: 8
+version: 9
 milestone: M9
 requires: [auth/sign-in]
 actors: [B]
@@ -11,7 +11,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/SettingsNotificationsJourney.swift
 
 # Turn on notifications
 
-A member who has not decided on notifications sees "Off" in Settings. They cast their first vote, and once the vote's toast ends the push permission sheet "Hear how votes end?" asks them to turn notifications on. They do, answer the iOS permission alert, and Settings then reads "On" and opens the iOS notification settings. They then turn "Decision requests" off, and Settings keeps it off after they leave and come back. The design is the Settings "Notifications" row in the [Profile tab](../../screens.md#profile-tab) section and the pre-prompt from #2143. The old app at `c838bd24` had neither, so every step is new in the spec.
+A member who has not decided on notifications sees "Off" in Settings. They cast their first vote, and once the vote's toast ends the push permission sheet "Hear how votes end?" asks them to turn notifications on. They do, answer the iOS permission alert, and Settings then reads "On". On the Notifications page they turn "Votes and trades" off, and the page keeps it off after they leave and come back. The design is the Settings "Notifications" row in the [Profile tab](../../screens.md#profile-tab) section and the pre-prompt from #2143. The old app at `c838bd24` had neither, so every step is new in the spec.
 
 Frames: `docs/design/v5/screens/19-permission-sheet.png` and `docs/design/v5/screens/12-toast.png`.
 
@@ -48,14 +48,14 @@ Starts signed in (auth/sign-in), with an open proposal in `cabalName` that B has
 | S2.2 | wait | `push-pre-prompt` | | While the vote's toast shows, `push-pre-prompt` does not. Within 15 s of the toast closing it shows the title "Hear how votes end?", the line "You get the result when a vote closes. That’s it.", `push-pre-prompt-sample` whose label begins with the words Example notification and contains "Buy TSLA passed, 2 to 0" and "QA push host called it." (the proposer's name from the Home card; "QA called it." if the name is cut to the first word), with no "–" and no " sh ", `push-pre-prompt-turn-on` ("Turn on notifications"), `push-pre-prompt-quietly` ("Deliver quietly") and `push-pre-prompt-not-now` ("Not now") (`push-pre-prompt-title` is shadowed by the sheet's `push-pre-prompt`) | None, new in spec |
 | S2.3 | tap | `push-pre-prompt-turn-on` | | The iOS alert asking to send notifications shows, the test taps "Allow" on it through springboard (P5), and `push-pre-prompt` closes within 15 s | None, new in spec |
 
-### S3 Settings reads On and opens iOS settings
+### S3 Settings reads On and opens the Notifications page
 
 Starts from S2 (P4).
 
 | Step | Action | Target | Input | Expect | Old app |
 | --- | --- | --- | --- | --- | --- |
 | S3.1 | tap, then tap | the Profile tab, then `profile-settings-row` | | Within 10 s `settings-notifications` reads "Notifications" and "On" | None, new in spec |
-| S3.2 | tap | `settings-notifications` | | The iOS Settings app is in the foreground within 15 s | None, new in spec |
+| S3.2 | tap | `settings-notifications` | | The "Notifications" screen shows within 10 s, with no `settings-notifications-turn-on` | None, new in spec |
 
 ### S4 A category switch saves
 
@@ -63,9 +63,9 @@ Starts from S3 (P4). B has never changed a category, so both are on.
 
 | Step | Action | Target | Input | Expect | Old app |
 | --- | --- | --- | --- | --- | --- |
-| S4.1 | tap, then tap | the Profile tab, then `profile-settings-row` | | The "Settings" screen shows, and within 10 s `settings-category-decisions-switch` and `settings-category-replies-switch` both read on and can be tapped. No text reads "Notification choices open soon." | None, new in spec |
+| S4.1 | tap, tap, then tap | the Profile tab, `profile-settings-row`, then `settings-notifications` | | The "Notifications" screen shows, and within 10 s `settings-category-decisions-switch` and `settings-category-replies-switch` both read on and can be tapped. No text reads "Notification choices open soon." | None, new in spec |
 | S4.2 | tap | `settings-category-decisions-switch` | | Within 10 s the switch reads off and `settings-category-replies-switch` still reads on | None, new in spec |
-| S4.3 | tap, then tap | the back button, then `profile-settings-row` | | Within 10 s `settings-category-decisions-switch` reads off and `settings-category-replies-switch` reads on | None, new in spec |
+| S4.3 | tap, tap, then tap | the back button to the Profile tab, `profile-settings-row`, then `settings-notifications` | | Within 10 s `settings-category-decisions-switch` reads off and `settings-category-replies-switch` reads on | None, new in spec |
 
 ## Ground truth
 

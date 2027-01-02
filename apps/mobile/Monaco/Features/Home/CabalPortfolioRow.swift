@@ -66,7 +66,7 @@ struct CabalPortfolioRow: View {
     }
 }
 
-private struct CabalWeekLine: View {
+struct CabalWeekLine: View {
     let cabalID: String
     @Environment(AppEnvironment.self) private var environment
     @State private var model: ValueChartModel?

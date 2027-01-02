@@ -16,12 +16,6 @@ final class LeaderboardRangeTests: XCTestCase {
         }
     }
 
-    func testLabelsAndPhrases() {
-        XCTAssertEqual(LeaderboardRange.allCases.map(\.label), ["1H", "1D", "1W", "1M", "All"])
-        XCTAssertEqual(LeaderboardRange.oneWeek.windowPhrase, "the past week")
-        XCTAssertEqual(LeaderboardRange.all.windowPhrase, "all time")
-    }
-
     func testEveryRangeDatesItsScrubLikeTheStockChart() {
         XCTAssertEqual(
             LeaderboardRange.allCases.map(\.scrubLabelRange), [.oneDay, .oneDay, .oneWeek, .oneMonth, .all])

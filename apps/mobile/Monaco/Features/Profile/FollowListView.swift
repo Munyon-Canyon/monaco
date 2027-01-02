@@ -1,30 +1,32 @@
 import MonacoCore
 import SwiftUI
 
-nonisolated enum FollowListKind: Hashable, Sendable {
+nonisolated enum FollowListKind: String, CaseIterable, Hashable, Sendable {
     case followers
     case following
 }
 
 nonisolated struct FollowListRoute: AppRoute {
     let userID: String
+    let name: String
     let kind: FollowListKind
 
     @MainActor func destination() -> FollowListView {
-        FollowListView(userID: userID, kind: kind)
+        FollowListView(userID: userID, name: name, kind: kind)
     }
 }
 
 struct FollowListView: View {
     let userID: String
-    let kind: FollowListKind
+    let name: String
+    @State var kind: FollowListKind
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(ToastCenter.self) private var toasts
     @State private var model: UserProfileModel?
     @State private var hasLoaded = false
 
-    private var title: String {
+    private static func title(_ kind: FollowListKind) -> String {
         switch kind {
         case .followers: "Followers"
         case .following: "Following"
@@ -49,10 +51,27 @@ struct FollowListView: View {
     var body: some View {
         ScrollView { content }
             .refreshable { await reload() }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                MonacoUnderlineTabs(
+                    FollowListKind.allCases, selection: $kind,
+                    identifier: { "follow-list-tab-\($0.rawValue)" }, label: Self.title
+                )
+                .monacoUnderlineTabsPinned()
+            }
             .monacoCanvas()
-            .navigationTitle(title)
+            .navigationTitle(name)
             .navigationBarTitleDisplayMode(.inline)
-            .task(id: userID) {
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(name)
+                        .font(MonacoTheme.Typo.headline)
+                        .foregroundStyle(MonacoTheme.primaryText)
+                        .lineLimit(1)
+                        .monacoPrivate()
+                }
+            }
+            .monacoTabBarHidden()
+            .task(id: kind) {
                 let model = prepared()
                 if needsFirstLoad(model) { await reload() }
                 hasLoaded = true
@@ -71,7 +90,7 @@ struct FollowListView: View {
         case .loading:
             MonacoRowSkeleton(rows: 3, markShape: .circle)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Loading \(title)")
+                .accessibilityLabel("Loading \(Self.title(kind))")
                 .accessibilityIdentifier("follow-list-loading")
         case .empty:
             VStack(spacing: MonacoTheme.Space.m) {
@@ -122,6 +141,7 @@ struct FollowListView: View {
                 MonacoRowSkeleton(rows: 1, markShape: .circle)
             }
         }
+        .padding(.top, MonacoTheme.Space.sm)
     }
 
     private var phase: UserProfileModel.ListPhase {
@@ -156,8 +176,8 @@ struct FollowListView: View {
 
     private func needsFirstLoad(_ model: UserProfileModel) -> Bool {
         switch kind {
-        case .followers: model.followersPhase == .loading && model.followerRows.isEmpty
-        case .following: model.followingPhase == .loading && model.followingRows.isEmpty
+        case .followers: [.loading, .failed].contains(model.followersPhase) && model.followerRows.isEmpty
+        case .following: [.loading, .failed].contains(model.followingPhase) && model.followingRows.isEmpty
         }
     }
 
@@ -220,9 +240,11 @@ private struct FollowListPersonRow: View {
     var body: some View {
         FriendsPersonRow(
             person: FriendsPerson(user),
+            title: isViewer ? "You" : nil,
             accessory: isViewer
                 ? .plain
                 : .follow(isBusy: isToggling, identifier: "follow-list-follow-\(user.id)", action: toggle),
+            chevron: false,
             isLast: isLast
         )
         .accessibilityIdentifier("follow-list-open-\(user.id)")

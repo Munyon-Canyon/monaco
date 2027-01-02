@@ -2,7 +2,7 @@ import XCTest
 
 enum MoneyFundCabalJourney {
     static let id = "money/fund-cabal"
-    static let version = 10
+    static let version = 11
 
     static let screenTimeout: TimeInterval = 15
 
@@ -109,12 +109,12 @@ enum MoneyFundCabalJourney {
             let source = app.element("amount-keypad-source")
             XCTAssertTrue(source.waitForExistence(timeout: screenTimeout), "S1.2: no source pill")
             XCTAssertTrue(
-                JoinJourney.waitForLabel(source, containing: "Cash $", timeout: screenTimeout),
-                "S1.2: the source pill does not read Cash $…: \(source.label)")
+                JoinJourney.waitForLabel(source, containing: " cash", timeout: screenTimeout),
+                "S1.2: the source pill does not read $… cash: \(source.label)")
             XCTAssertTrue(source.label.contains(name), "S1.2: the source pill does not name \(name): \(source.label)")
             XCTAssertEqual(
                 app.element("amount-keypad-amount").value as? String, "$0", "S1.2: the amount does not read $0")
-            for chip in ["+$1", "+$10", "+$20", "Max"] {
+            for chip in ["$25", "$50", "$100", "Max"] {
                 XCTAssertTrue(app.buttons["amount-keypad-preset-\(chip)"].exists, "S1.2: no chip \(chip)")
             }
             XCTAssertFalse(app.element("amount-keypad-action").exists, "S1.2: a button shows at $0")
@@ -123,10 +123,10 @@ enum MoneyFundCabalJourney {
         recorder.step("S1.3", "the line shows your share") {
             let line = app.element("amount-keypad-line")
             XCTAssertTrue(
-                JoinJourney.waitForLabel(line, containing: "From your cash", timeout: 5),
-                "S1.3: the line does not read From your cash …: \(line.label)")
+                JoinJourney.waitForLabel(line, containing: "Your share", timeout: 5),
+                "S1.3: the line does not read Your share …: \(line.label)")
             let text = line.label
-            let sentence = text.hasPrefix("From your cash. Your share is ") && text.hasSuffix("%.")
+            let sentence = text.hasPrefix("Your share is ") && text.hasSuffix("%")
             XCTAssertTrue(sentence || text == "From your cash", "S1.3: the line reads \(text)")
             XCTAssertFalse(text.contains("·") || text.contains("→"), "S1.3: the line has the old copy: \(text)")
         }
@@ -155,8 +155,8 @@ enum MoneyFundCabalJourney {
                 JoinJourney.waitForLabel(line, containing: "Your share goes from ", timeout: 5),
                 "S1.5: the line does not read Your share goes from … to …: \(line.label)")
             XCTAssertTrue(
-                line.label.hasPrefix("From your cash. Your share goes from ") && line.label.contains(" to ")
-                    && line.label.hasSuffix("%."),
+                line.label.hasPrefix("Your share goes from ") && line.label.contains(" to ")
+                    && line.label.hasSuffix("%"),
                 "S1.5: the line reads \(line.label)")
             JoinJourney.snap(app, "S1-A-amount")
         }

@@ -58,13 +58,13 @@ nonisolated final class ShareCardSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testProfileOpensTheShareScreenInOneTap() throws {
-        let app = launch(["-MonacoProfileSample", "ready"])
+    func testYouAndFriendsOpensTheShareScreenInOneTap() throws {
+        let app = launch(["-MonacoProfileSample", "race"])
         let button = app.buttons["profile-share-button"]
-        XCTAssertTrue(button.waitForExistence(timeout: 30), "no share button on Profile")
+        XCTAssertTrue(button.waitForExistence(timeout: 30), "no share button on You and friends")
         attach(app.screenshot(), "share-profile-button")
         button.tap()
         let screen = element(app, "share-screen")
-        XCTAssertTrue(screen.waitForExistence(timeout: 30), "the Profile Share did not open the share screen")
+        XCTAssertTrue(screen.waitForExistence(timeout: 30), "Share did not open the share screen")
     }
 }

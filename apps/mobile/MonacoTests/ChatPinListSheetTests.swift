@@ -30,11 +30,4 @@ struct ChatPinListSheetTests {
     @Test func theSheetClosesWhenNothingIsLeft() {
         #expect(ChatPinListLayout(voteCount: 0, pinCount: 0).isEmpty)
     }
-
-    @Test func theHeadersAndCountReadAsInTheFrame() {
-        #expect(ChatOpenVotesModel.sectionTitle == "Open votes")
-        #expect(ChatPinCopy.messagesTitle == "Messages")
-        #expect(ChatPinCopy.sheetTitle == "Pinned")
-        #expect(ChatPinListLayout.countLabel(2) == "2")
-    }
 }

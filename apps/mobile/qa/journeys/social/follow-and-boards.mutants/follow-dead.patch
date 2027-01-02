@@ -7,12 +7,12 @@ scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 diff --git a/apps/mobile/Monaco/Features/Profile/UserProfileHeaderSlot.swift b/apps/mobile/Monaco/Features/Profile/UserProfileHeaderSlot.swift
 --- a/apps/mobile/Monaco/Features/Profile/UserProfileHeaderSlot.swift
 +++ b/apps/mobile/Monaco/Features/Profile/UserProfileHeaderSlot.swift
-@@ -195,7 +195,7 @@
-                 .padding(.horizontal, MonacoTheme.Space.gutter)
-                 .accessibilityIdentifier("user-profile-follow")
-         } else {
--            Button(action: actions.follow) {
-+            Button(action: {}) {
-                 Label("Follow", systemImage: "person.badge.plus")
-             }
-             .buttonStyle(.monacoPrimary)
+@@ -134,7 +134,7 @@
+                         if model.followedByMe {
+                             await model.unfollow(userID: userID)
+                         } else {
+-                            await model.follow(userID: userID)
++                            _ = model
+                         }
+                     }
+                 }, identifier: "user-profile-follow")

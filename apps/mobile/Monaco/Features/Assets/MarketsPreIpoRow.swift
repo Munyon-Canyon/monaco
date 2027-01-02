@@ -2,10 +2,10 @@ import MonacoCore
 import SwiftUI
 
 enum MarketsRowMetrics {
-    static let logo: CGFloat = 40
-    static let height: CGFloat = 64
-    static let sparklineWidth: CGFloat = 60
-    static let sparklineHeight: CGFloat = 24
+    static let logo: CGFloat = 44
+    static let height = MonacoTheme.Size.row
+    static let sparkline = CGSize(width: 62, height: 34)
+    static let crest: CGFloat = 56
 }
 
 struct MarketsPreIpoRow: View {
@@ -36,7 +36,7 @@ struct MarketsPreIpoRow: View {
                     .foregroundStyle(MonacoTheme.primaryText)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(roundLine)
-                    .font(MonacoTheme.Typo.caption)
+                    .font(MonacoTheme.Typo.subhead)
                     .foregroundStyle(MonacoTheme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             } trailing: {
@@ -47,7 +47,7 @@ struct MarketsPreIpoRow: View {
                         Text("—").font(MonacoTheme.Typo.headline).foregroundStyle(MonacoTheme.secondaryText)
                     }
                     Text(PreIpoRowCopy.eligibility(tradable: asset.isTradable))
-                        .font(MonacoTheme.Typo.caption)
+                        .font(MonacoTheme.Typo.subhead)
                         .foregroundStyle(MonacoTheme.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -60,6 +60,7 @@ struct MarketsPreIpoRow: View {
 
 struct MarketsRowFrame<Leading: View, Labels: View, Trailing: View>: View {
     var isLast = false
+    var mark = MarketsRowMetrics.logo
     @ViewBuilder let leading: Leading
     @ViewBuilder let labels: Labels
     @ViewBuilder let trailing: Trailing
@@ -95,7 +96,7 @@ struct MarketsRowFrame<Leading: View, Labels: View, Trailing: View>: View {
         .overlay(alignment: .bottom) {
             if !isLast {
                 MonacoRule().padding(
-                    .leading, MonacoTheme.Space.gutter + MarketsRowMetrics.logo + MonacoTheme.Space.sm)
+                    .leading, MonacoTheme.Space.gutter + mark + MonacoTheme.Space.sm)
             }
         }
     }

@@ -29,6 +29,16 @@ struct GalleryNoticeSamples: View {
                         .error, title: "Couldn't send", message: "Check your connection and try again.",
                         action: ("Try again", {}))
                 }
+                GalleryCase(caption: "Offline row") {
+                    MonacoOfflineRow(loadedAt: Date(timeIntervalSinceNow: -20 * 60)) {}
+                }
+                GalleryCase(caption: "Menu rows") {
+                    MonacoMenuGroup {
+                        MonacoMenuRow(title: "Cash", systemImage: MonacoIcon.card.symbol, value: "$500.00")
+                        MonacoMenuRow(
+                            title: "Delete account", systemImage: MonacoIcon.trash.symbol, isDestructive: true)
+                    }
+                }
                 GalleryCase(caption: "Quiet empty line") {
                     MonacoQuietEmpty("No proposals yet", systemImage: MonacoIcon.propose.symbol)
                 }

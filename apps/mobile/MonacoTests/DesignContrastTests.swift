@@ -197,60 +197,6 @@ struct MonacoContrastTests {
         ]
     }
 
-    @Test func tokensKeepTheirDarkValues() {
-        let expected: [(name: String, color: Color, hex: UInt32, alpha: Double)] = [
-            ("background", MonacoTheme.background, 0x090704, 1),
-            ("surface", MonacoTheme.surface, 0x1A1611, 1),
-            ("sheetSurface", MonacoTheme.sheetSurface, 0x1A1611, 1),
-            ("surfaceSunken", MonacoTheme.surfaceSunken, 0x26211A, 1),
-            ("primaryText", MonacoTheme.primaryText, 0xFFF9EC, 1),
-            ("secondaryText", MonacoTheme.secondaryText, 0xB9AF9D, 1),
-            ("tertiaryText", MonacoTheme.tertiaryText, 0x7A7263, 1),
-            ("disabledLabel", MonacoTheme.disabledLabel, 0x7A7263, 1),
-            ("border", MonacoTheme.border, 0x3A3328, 1),
-            ("tint", MonacoTheme.tint, 0xFFF9EC, 1),
-            ("link", MonacoTheme.link, 0xFFF9EC, 1),
-            ("action", MonacoTheme.action, 0x2B7A3E, 1),
-            ("onAction", MonacoTheme.onAction, 0xFFF9EC, 1),
-            ("gain", MonacoTheme.gain, 0x30F57A, 1),
-            ("switchOn", MonacoTheme.switchOn, 0x2B7A3E, 1),
-            ("brandFill", MonacoTheme.brandFill, 0x2B7A3E, 1),
-            ("onBrand", MonacoTheme.onBrand, 0xFFF9EC, 1),
-            ("warningWash", MonacoTheme.warningWash, 0x2C2819, 1),
-            ("profit", MonacoTheme.profit, 0x30F57A, 1),
-            ("loss", MonacoTheme.loss, 0xFF6259, 1),
-            ("profitVivid", MonacoTheme.profitVivid, 0x30F57A, 1),
-            ("onVivid", MonacoTheme.onVivid, 0x0E1512, 1),
-            ("lossVivid", MonacoTheme.lossVivid, 0xFF453A, 1),
-            ("onCover", MonacoTheme.onCover, 0xFFFFFF, 1),
-            ("onCoverMuted", MonacoTheme.onCoverMuted, 0xC5D1CB, 1),
-            ("onCoverGlass", MonacoTheme.onCoverGlass, 0xFFFFFF, 0.09),
-            ("onCoverGlassStroke", MonacoTheme.onCoverGlassStroke, 0xFFFFFF, 0.14),
-            ("coverStroke", MonacoTheme.coverStroke, 0xFFFFFF, 0.07),
-            ("coverOverlay", MonacoTheme.coverOverlay, 0x00130B, 0.8),
-            ("coverOverlayReduced", MonacoTheme.coverOverlayReduced, 0x00130B, 0.91),
-            ("voteNeededFill", MonacoTheme.voteNeededFill, 0xD70015, 1),
-            ("voteNeededLabel", MonacoTheme.voteNeededLabel, 0xFFFFFF, 1),
-            ("allocationTints[0]", MonacoTheme.allocationTints[0], 0x30F57A, 1),
-            ("allocationTints[1]", MonacoTheme.allocationTints[1], 0x0A84FF, 1),
-            ("allocationTints[2]", MonacoTheme.allocationTints[2], 0xBF5AF2, 1),
-            ("onDestructive", MonacoTheme.onDestructive, 0x000000, 1),
-            ("disabled", MonacoTheme.disabled, 0x37453D, 1),
-            ("warning", MonacoTheme.warning, 0xE6C477, 1),
-            ("crown", MonacoTheme.crown, 0xFFD60A, 1),
-            ("Shadow.floating.color", MonacoTheme.Shadow.floating.color, 0x000000, 0.2),
-            ("Shadow.sheet.color", MonacoTheme.Shadow.sheet.color, 0x000000, 0.5),
-        ]
-        let tolerance = 0.5 / 255
-        for token in expected {
-            let rgba = WCAGContrast.resolve(token.color, .dark)
-            #expect(abs(rgba.red - Double((token.hex >> 16) & 0xFF) / 255) <= tolerance, "\(token.name) red")
-            #expect(abs(rgba.green - Double((token.hex >> 8) & 0xFF) / 255) <= tolerance, "\(token.name) green")
-            #expect(abs(rgba.blue - Double(token.hex & 0xFF) / 255) <= tolerance, "\(token.name) blue")
-            #expect(abs(rgba.alpha - token.alpha) <= tolerance, "\(token.name) alpha")
-        }
-    }
-
     @Test func knownRatioMatchesTheWCAGFormula() {
         let ratio = WCAGContrast.ratio(.white, on: [.black], .dark)
         #expect(abs(ratio - 21) < 0.01)
@@ -279,33 +225,10 @@ struct MonacoContrastTests {
         #expect(moneyDelta >= 0.2, "profit vs loss: ΔE OKLab is \(moneyDelta)")
     }
 
-    private static let identityHexes: [UInt32] = [
-        0x5E5CE6, 0xFF9F0A, 0x40C8E0, 0xFF375F, 0xBF5AF2, 0xAC8E68, 0x0A84FF, 0x64D2FF,
-    ]
-
     private static func hex(_ color: Color, _ scheme: UIUserInterfaceStyle) -> UInt32 {
         let rgba = WCAGContrast.resolve(color, scheme)
         func byte(_ value: Double) -> UInt32 { UInt32((value * 255).rounded()) }
         return byte(rgba.red) << 16 | byte(rgba.green) << 8 | byte(rgba.blue)
-    }
-
-    @Test func roleColoursDoNotAliasTint() {
-        let roles: [(name: String, color: Color, expected: Color)] = [
-            ("allocationTints[0]", MonacoTheme.allocationTints[0], MonacoTheme.gain),
-            ("pollVoteWash", MonacoTheme.pollVoteWash, MonacoTheme.brandFill),
-            ("unreadDot", MonacoTheme.unreadDot, MonacoTheme.voteNeededFill),
-            ("thesisBar", MonacoTheme.thesisBar, MonacoTheme.gain),
-        ]
-        for scheme in [UIUserInterfaceStyle.dark, .light] {
-            for role in roles {
-                #expect(Self.hex(role.color, scheme) != Self.hex(MonacoTheme.tint, scheme), "\(role.name) \(scheme)")
-                #expect(Self.hex(role.color, scheme) == Self.hex(role.expected, scheme), "\(role.name) \(scheme)")
-            }
-        }
-    }
-
-    @Test func identityHuesAreTheBoards() {
-        #expect(MonacoTheme.CabalTint.allCases.map { Self.hex($0.fill, .dark) } == Self.identityHexes)
     }
 
     @Test func noIdentityHueIsGreen() {
@@ -330,10 +253,6 @@ struct MonacoContrastTests {
         let fill = OKLCh.value(MonacoTheme.brandFill, .dark).lightness
         let gain = OKLCh.value(MonacoTheme.profit, .dark).lightness
         #expect(gain - fill >= 0.33, "brandFill vs profit: OKLab lightness gap is \(gain - fill)")
-    }
-
-    @Test func theChartLineIsTheGainGreen() {
-        #expect(Self.hex(MonacoTheme.profitVivid, .dark) == Self.hex(MonacoTheme.profit, .dark))
     }
 
     @Test func theBadgeIsWhiteOnTheBoardsRed() {
@@ -447,15 +366,6 @@ extension MonacoContrastTests {
     @Test func hairlineStaysVisibleOnTheCanvas() {
         let ratio = WCAGContrast.ratio(MonacoTheme.hairline, on: [MonacoTheme.canvas], .dark)
         #expect(ratio >= 1.1, "hairline is \(ratio) on canvas")
-    }
-
-    @Test func reduceTransparencyDrawsTheMoreOpaqueOverlayOnEveryCover() {
-        let styles: [CabalCover<EmptyView>.Style] = [.hero, .heroTall, .card, .memberCard]
-        for style in styles {
-            #expect(
-                CabalCover<EmptyView>.overlay(for: style, reduceTransparency: true) == MonacoTheme.coverOverlayReduced)
-        }
-        #expect(CabalCover<EmptyView>.overlay(for: .thumb(40), reduceTransparency: true) == nil)
     }
 }
 

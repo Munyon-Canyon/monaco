@@ -97,6 +97,7 @@ public struct CatchUpScreen: Equatable, Sendable {
 @MainActor
 public final class CatchUpModel {
     public private(set) var state: LoadState<CatchUpScreen> = .idle
+    public private(set) var loadedAt: Date?
 
     private let api: APIClient
     private let hints: any HintSource
@@ -134,6 +135,7 @@ public final class CatchUpModel {
             }
             guard mine == generation else { return }
             state = .loaded(CatchUpScreen(read))
+            loadedAt = clock()
         } catch {
             guard mine == generation, !isLoaded else { return }
             state = .failed(APIError(error))
@@ -225,12 +227,15 @@ public final class CatchUpModel {
 
 #if DEBUG
 extension CatchUpModel {
-    public static func preview(state: LoadState<CatchUpScreen>, now: Date) -> CatchUpModel {
+    public static func preview(
+        state: LoadState<CatchUpScreen>, now: Date, loadedAt: Date? = nil
+    ) -> CatchUpModel {
         let serverURL = URL(string: "http://127.0.0.1:9") ?? URL(fileURLWithPath: "/")
         let model = CatchUpModel(
             api: APIClient(serverURL: serverURL, tokens: PreviewTokens(), transport: PreviewTransport()),
             hints: PreviewHints(), clock: { now })
         model.state = state
+        model.loadedAt = loadedAt
         return model
     }
 }

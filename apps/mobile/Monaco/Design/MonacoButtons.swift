@@ -155,15 +155,30 @@ struct MonacoDestructiveButtonStyle: ButtonStyle {
     }
 }
 
+struct MonacoStopButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.modifier(
+            MonacoButtonChrome(
+                material: .stop, label: MonacoTheme.primaryButtonLabel, isPressed: configuration.isPressed,
+                tapsOnPress: true))
+    }
+}
+
 struct MonacoCompactButtonStyle: ButtonStyle {
     var isProminent = false
+    var isQuiet = false
+
+    private var label: Color {
+        if isProminent { return MonacoTheme.primaryButtonLabel }
+        return isQuiet ? MonacoTheme.secondaryText : MonacoTheme.secondaryButtonLabel
+    }
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.modifier(
             MonacoButtonChrome(
                 material: isProminent ? .go : .glass,
                 disabledMaterial: isProminent ? .goOff : .glassOff,
-                label: isProminent ? MonacoTheme.primaryButtonLabel : MonacoTheme.secondaryButtonLabel,
+                label: label,
                 isPressed: configuration.isPressed, kind: isProminent ? .deposit : .small))
     }
 }
@@ -184,8 +199,13 @@ extension ButtonStyle where Self == MonacoDestructiveButtonStyle {
     static var monacoDestructive: MonacoDestructiveButtonStyle { MonacoDestructiveButtonStyle() }
 }
 
+extension ButtonStyle where Self == MonacoStopButtonStyle {
+    static var monacoStop: MonacoStopButtonStyle { MonacoStopButtonStyle() }
+}
+
 extension ButtonStyle where Self == MonacoCompactButtonStyle {
     static var monacoCompact: MonacoCompactButtonStyle { MonacoCompactButtonStyle() }
+    static var monacoCompactQuiet: MonacoCompactButtonStyle { MonacoCompactButtonStyle(isQuiet: true) }
     static var monacoCompactProminent: MonacoCompactButtonStyle { MonacoCompactButtonStyle(isProminent: true) }
 }
 
@@ -259,7 +279,7 @@ struct SubmitLabel: View {
     }
 }
 
-private struct MonacoDockBackground: View {
+struct MonacoDockBackground: View {
     @MonacoReduceTransparency private var reduceTransparency
 
     @ViewBuilder

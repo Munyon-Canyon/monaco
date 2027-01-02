@@ -213,13 +213,14 @@ enum DemoStoryJourney {
     static func cashOut(_ app: XCUIApplication, run: String, recorder: JourneyRecorder) {
         recorder.step("S7.1", "open Cash out") {
             tapAction(app, "cabal-treasury-cash-out", run: run, step: "S7.1")
-            waitForTitle(app, "Cash out", step: "S7.1", blockedBy: "#6576")
+            XCTAssertTrue(
+                app.element("amount-keypad-screen").waitForExistence(timeout: screenTimeout), "S7.1: no Cash out")
             XCTAssertTrue(button(app, "25%").exists, "S7.1: no 25% (known failure, #6576)")
         }
 
         recorder.step("S7.2", "cash out 25%") {
             button(app, "25%").tap()
-            app.buttons["cash-out-submit"].tap()
+            app.buttons["amount-keypad-action"].tap()
             XCTAssertTrue(
                 waitForToast(app, startingWith: "Cashing out", timeout: screenTimeout),
                 "S7.2: no Cashing out toast within 15 s (known failure, #657)"
@@ -228,21 +229,14 @@ enum DemoStoryJourney {
     }
 
     static func seeWhosUp(_ app: XCUIApplication, friend: String, recorder: JourneyRecorder) {
-        recorder.step("S8.1", "Profile's standing line opens Leaderboard C") {
+        recorder.step("S8.1", "the Cabals tab opens the Leaderboard") {
             RankingLeaderboardsJourney.openPage(app, step: "S8.1")
         }
 
-        recorder.step("S8.2", "the friend is not ranked yet") {
-            let section = app.element("leaderboard-section-unranked")
-            app.scrollIntoReach(section)
-            XCTAssertTrue(section.waitForExistence(timeout: screenTimeout), "S8.2: no \"Not ranked yet\" section")
-            let row = app.descendants(matching: .any).matching(
-                NSPredicate(format: "identifier BEGINSWITH 'leaderboard-row-' AND label CONTAINS %@", friend)
-            ).firstMatch
-            app.scrollIntoReach(row)
-            XCTAssertTrue(row.waitForExistence(timeout: screenTimeout), "S8.2: no unranked row names \(friend)")
-            XCTAssertTrue(
-                row.label.contains("4 more to rank"), "S8.2: the row reads '\(row.label)', not '4 more to rank'")
+        recorder.step("S8.2", "People shows dollars and percent") {
+            let chip = RankingLeaderboardsJourney.chip(app, "People")
+            chip.tap()
+            RankingLeaderboardsJourney.showsResults(app, step: "S8.2")
         }
     }
 }

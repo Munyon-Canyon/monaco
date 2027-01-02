@@ -31,6 +31,7 @@ final class NotificationPreferencesModelTests: XCTestCase {
         await model.load()
 
         XCTAssertNil(model.choices)
+        XCTAssertTrue(model.didFail)
         XCTAssertFalse(model.canChange)
         let error = await model.set(.decisionRequests, to: false)
         XCTAssertNil(error)

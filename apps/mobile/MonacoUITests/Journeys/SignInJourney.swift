@@ -14,6 +14,7 @@ enum SignInJourney {
         case invite
         case firstRunStep
         case findFriends
+        case notifications
         case tabs
     }
 
@@ -35,6 +36,8 @@ enum SignInJourney {
         let firstRun: [(XCUIElement, Screen)] = firstRunSignOuts.map { (app.buttons[$0], Screen.firstRunStep) }
         let others: [(XCUIElement, Screen)] = [
             (app.buttons["friends-not-now"], .findFriends),
+            (app.buttons["push-step-not-now"], .notifications),
+            (app.buttons["welcome-log-in"], .login),
             (app.textFields["smsPhoneField"], .login),
             (app.textFields["emailAddressField"], .login),
             (app.element("invite-paste-screen"), .invite),
@@ -67,6 +70,9 @@ enum SignInJourney {
             return detectLoginNeedingSignOut(app, recorder: recorder)
         case .findFriends:
             app.buttons["friends-not-now"].tap()
+            return detectLoginNeedingSignOut(app, recorder: recorder)
+        case .notifications:
+            app.buttons["push-step-not-now"].tap()
             return detectLoginNeedingSignOut(app, recorder: recorder)
         case .tabs:
             return true
@@ -117,14 +123,14 @@ enum SignInJourney {
 
         recorder.step(S.s1p1) {
             let field = addressField(app, account.channel)
-            if !field.exists {
-                let segment = app.buttons[account.channel == .sms ? "Text message" : "Email"]
-                XCTAssertTrue(
-                    segment.waitForExistence(timeout: S.s1p1.seconds),
-                    "\(S.s1p1.id): no '\(segment.label)' sign-in method on the login form"
-                )
-                segment.tap()
-            }
+            let logIn = app.buttons["welcome-log-in"]
+            if logIn.exists { logIn.tap() }
+            let phone = addressField(app, .sms)
+            let email = addressField(app, .email)
+            XCTAssertNotNil(
+                app.waitForFirst(of: [phone, email], timeout: S.s1p1.seconds),
+                "\(S.s1p1.id): no address field after Log in")
+            if !field.exists { app.buttons["login-switch-method"].tap() }
             XCTAssertTrue(
                 field.waitForExistence(timeout: S.s1p1.seconds),
                 "\(S.s1p1.id): the \(prefix) address field did not show")
@@ -164,14 +170,16 @@ enum SignInJourney {
                 "\(S.s1p4.id): the first-run gate opened the handle or phone step. Actor A needs a handle and an auth_state past CREATED (P4)"
             )
             XCTAssertTrue(
-                landed == .tabs || landed == .findFriends,
+                landed == .tabs || landed == .findFriends || landed == .notifications,
                 "\(S.s1p4.id): the tab bar did not show within \(Int(S.s1p4.seconds)) s of the code")
         }
 
         recorder.step(S.s1p5) {
             if landed == .findFriends {
                 app.buttons["friends-not-now"].tap()
+                landed = currentScreen(app, timeout: S.s1p5.seconds)
             }
+            if landed == .notifications { app.buttons["push-step-not-now"].tap() }
             XCTAssertTrue(
                 app.tab("Home").waitForExistence(timeout: S.s1p5.seconds),
                 "\(S.s1p5.id): the tab bar did not show within \(Int(S.s1p5.seconds)) s of skipping Find friends")
@@ -230,9 +238,9 @@ enum SignInJourney {
         recorder.step(S.s3p5) {
             app.dismissPushPrePromptIfShown()
             openSettings(app, step: S.s3p5.id)
-            app.scrollIntoReach(row)
+            app.element("settings-privacy").tap()
             XCTAssertTrue(
-                row.waitForExistence(timeout: 15), "\(S.s3p5.id): no 'Sign out of all devices' row in Settings")
+                row.waitForExistence(timeout: 15), "\(S.s3p5.id): no 'Sign out of all devices' row in Privacy")
             row.tap()
             XCTAssertTrue(confirm.waitForExistence(timeout: 5), "\(S.s3p5.id): the row did not ask to confirm")
             XCTAssertTrue(

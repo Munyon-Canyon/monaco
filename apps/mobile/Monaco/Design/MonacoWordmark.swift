@@ -2,40 +2,41 @@ import SwiftUI
 
 struct MonacoWordmark: View {
     enum Style {
-        case toolbar, signIn
-
-        fileprivate var baseSize: CGFloat {
-            switch self {
-            case .toolbar: return 28
-            case .signIn: return 36
-            }
-        }
-
-        fileprivate var maxSize: CGFloat {
-            switch self {
-            case .toolbar: return 34
-            case .signIn: return 44
-            }
-        }
+        case toolbar, welcome
     }
+
+    private static let toolbarSize: CGFloat = 28
+    private static let toolbarMaxSize: CGFloat = 34
+    private static let welcomeWidth: CGFloat = 300
 
     let style: Style
     var isTitle = false
 
-    @ScaledMetric(relativeTo: .title) private var scaledSize: CGFloat = 28
+    @ScaledMetric(relativeTo: .title) private var scaledSize = Self.toolbarSize
 
     init(_ style: Style, isTitle: Bool = false) {
         self.style = style
         self.isTitle = isTitle
-        _scaledSize = ScaledMetric(wrappedValue: style.baseSize, relativeTo: .title)
     }
 
     var body: some View {
-        Text("monaco")
-            .font(.system(size: min(scaledSize, style.maxSize), weight: .bold))
+        mark
             .foregroundStyle(MonacoTheme.primaryText)
-            .lineLimit(1)
             .accessibilityLabel("Monaco")
             .accessibilityAddTraits(isTitle ? .isHeader : [])
+    }
+
+    @ViewBuilder private var mark: some View {
+        switch style {
+        case .toolbar:
+            Text("monaco")
+                .font(.system(size: min(scaledSize, Self.toolbarMaxSize), weight: .bold))
+                .lineLimit(1)
+        case .welcome:
+            Image("Wordmark")
+                .resizable()
+                .scaledToFit()
+                .frame(width: Self.welcomeWidth)
+        }
     }
 }

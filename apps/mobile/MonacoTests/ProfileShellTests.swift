@@ -8,46 +8,11 @@ import XCTest
 
 nonisolated final class ProfileShellTests: XCTestCase {
     @MainActor
-    func testTheCardStandingAndCashSlotsAreLive() {
-        XCTAssertTrue(ProfileCardSlot.isLive)
-        XCTAssertTrue(ProfileStandingSlot.isLive)
-        XCTAssertTrue(ProfileCashSlot.isLive)
-    }
-
-    @MainActor
-    func testTheDepositDockIsNotAScrollingSection() {
-        let names = ProfileScreen.sections.map { String(describing: $0) }
-        XCTAssertEqual(names, ["ProfileCardSlot", "ProfileStandingSlot", "ProfileCashSlot", "ProfileTabsSlot"])
-    }
-
-    @MainActor
-    func testTheHarnessScenariosForTheTopOfTheProfileResolve() {
-        for name in ["ready", "unranked", "noStanding", "hiddenPerformance", "failed"] {
-            XCTAssertNotNil(ProfileSampleScenario.matching(["-MonacoProfileSample", name]), name)
-        }
-    }
-
-    @MainActor
-    func testTheSectionsFollowTheDesignOrderWithoutTheV3HeaderAndCounts() {
-        let names = ProfileScreen.sections.map { String(describing: $0) }
-        XCTAssertEqual(names.prefix(2), ["ProfileCardSlot", "ProfileStandingSlot"])
-        XCTAssertFalse(names.contains("ProfileHeaderSlot"))
-        XCTAssertFalse(names.contains("ProfileFollowCountsSlot"))
-    }
-
-    @MainActor
-    func testTheShareRoundNeedsTheProfileAndThePortfolio() {
-        let profile = ProfileSampleHarness.sampleProfile(userID: "u", displayName: "Alex", photoURL: nil)
-        XCTAssertFalse(ProfileScreen.canShare(profile: nil, portfolioState: .loading))
-        XCTAssertFalse(ProfileScreen.canShare(profile: profile, portfolioState: .loading))
-        XCTAssertTrue(ProfileScreen.canShare(profile: profile, portfolioState: .loaded(PortfolioSummary(.sample))))
-    }
-
-    @MainActor
     func testFollowListRouteOpensTheListItNames() throws {
-        let destination: Any = FollowListRoute(userID: "u", kind: .followers).destination()
+        let destination: Any = FollowListRoute(userID: "u", name: "Mia", kind: .followers).destination()
         let list = try XCTUnwrap(destination as? FollowListView)
         XCTAssertEqual(list.userID, "u")
+        XCTAssertEqual(list.name, "Mia")
         XCTAssertEqual(list.kind, .followers)
     }
 

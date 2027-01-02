@@ -1,7 +1,7 @@
 ---
 id: profile/follow-lists
 title: Followers and following
-version: 2
+version: 3
 milestone: M17
 requires: [auth/sign-in]
 actors: [A, B]
@@ -11,7 +11,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/ProfileFollowListsJourney.swift, a
 
 # Followers and following
 
-A member opens the Profile tab, reads their follower and following counts, and opens each list to find the person who follows them and the person they follow. The design is `ProfileFollowCountsSlot` on the [Profile tab](../../screens.md#profile-tab): "12 followers · 8 following", each opening the follow list. The old app's version is the counts under the Profile header at `c838bd24`.
+A member opens the Profile tab, reads their follower and following counts, and opens each list to find the person who follows them and the person they follow. The design is `followers` in `docs/design/layouts/layouts.html`, on the [Profile tab](../../screens.md#profile-tab): one page with two tabs. The old app's version is the counts under the Profile header at `c838bd24`.
 
 The format of this doc is in [App journeys](../README.md). The Old app column names the old app's tap or element for each step, or says the step is new in the spec.
 
@@ -32,7 +32,7 @@ Starts signed in (auth/sign-in).
 | Step | Action | Target | Input | Expect | Old app |
 | --- | --- | --- | --- | --- | --- |
 | S1.1 | tap | the Profile tab | | Within 15 s, `profile-followers` and `profile-following` show, reading "followers" and "following" | The counts under the Profile header |
-| S1.2 | tap | `profile-followers` | | The "Followers" screen shows within 10 s | The followers count opens the followers list |
+| S1.2 | tap | `profile-followers` | | The list opens on the "Followers" tab (`follow-list-tab-followers`) within 10 s | The followers count opens the followers list |
 | S1.3 | read | the list | | A row reading "Bartholomez" shows within 15 s | The followers list rows |
 
 ### S2 Following
@@ -42,7 +42,7 @@ Starts signed in (auth/sign-in).
 | Step | Action | Target | Input | Expect | Old app |
 | --- | --- | --- | --- | --- | --- |
 | S2.1 | tap | the Profile tab | | `profile-following` shows within 15 s | The counts under the Profile header |
-| S2.2 | tap | `profile-following` | | The "Following" screen shows within 10 s | The following count opens the following list |
+| S2.2 | tap | `profile-following` | | The list opens on the "Following" tab (`follow-list-tab-following`) within 10 s | The following count opens the following list |
 | S2.3 | read | the list | | A row reading "Bartholomez" shows within 15 s | The following list rows |
 
 ### S3 The counts

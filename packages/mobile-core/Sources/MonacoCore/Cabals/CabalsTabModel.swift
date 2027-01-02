@@ -1,9 +1,18 @@
 import MonacoAPI
 import Observation
 
-public enum CabalNextStep: Equatable, Sendable {
-    case invite
-    case propose
+public struct CabalFace: Identifiable, Equatable, Sendable {
+    public let id: String
+    public let name: String
+    public let photoURL: String?
+
+    public static let shownOnCover = 3
+
+    public init(id: String, name: String, photoURL: String?) {
+        self.id = id
+        self.name = name
+        self.photoURL = photoURL
+    }
 }
 
 public struct CabalTile: Identifiable, Equatable, Sendable {
@@ -14,12 +23,11 @@ public struct CabalTile: Identifiable, Equatable, Sendable {
     public let isFunded: Bool
     public let direction: PortfolioSummary.Direction
     public let returnText: String
-    public let treasuryText: String
-    public let ownershipText: String
-    public let valueText: String
+    public let pnlText: String
     public let valueMicros: Int64
     public let memberCount: Int32
     public let memberNames: [String]
+    public let faces: [CabalFace]
     public let role: String
     public let canVote: Bool
     public let openVoteCount: Int
@@ -34,13 +42,13 @@ public struct CabalTile: Identifiable, Equatable, Sendable {
         isFunded = funded
         direction = funded ? PortfolioSummary.Direction(pnlMicros: cabal.pnlMicros) : .flat
         returnText = funded ? PortfolioSummary.percent(cabal.returnBps) : "0%"
-        treasuryText = CabalsTabCopy.wholeDollars(micros: cabal.potValueMicros)
-        ownershipText = PercentFormatter.format(
-            basisPoints: Int64(cabal.ownershipBps), signed: false, fractionDigits: 0)
-        valueText = UsdAmountFormatter.format(micros: cabal.valueMicros)
+        pnlText = CabalsTabCopy.shortDollars(signedMicros: cabal.pnlMicros)
         valueMicros = cabal.valueMicros
         memberCount = cabal.memberCount
         memberNames = (cabal.memberPreview ?? []).prefix(2).map { Self.firstName($0.displayName) }
+        faces = (cabal.memberPreview ?? []).prefix(CabalFace.shownOnCover).map {
+            CabalFace(id: $0.userId, name: $0.displayName, photoURL: $0.photoUrl)
+        }
         role = cabal.role.rawValue
         canVote = cabal.canVote
         openVoteCount = Int(cabal.openVoteCount)
@@ -50,22 +58,6 @@ public struct CabalTile: Identifiable, Equatable, Sendable {
     private static func firstName(_ displayName: String) -> String {
         displayName.split(separator: " ").first.map(String.init) ?? displayName
     }
-
-    public var nextStep: CabalNextStep? {
-        if memberCount <= 1 && role == "admin" { return .invite }
-        if canVote && openVoteCount == 0 { return .propose }
-        return nil
-    }
-
-    public var nextStepLine: String? {
-        switch nextStep {
-        case .invite: CabalsTabCopy.justYou
-        case .propose: CabalsTabCopy.noVoteOpen
-        case nil: nil
-        }
-    }
-
-    public var shareLine: String { "\(treasuryText) treasury · \(ownershipText) yours" }
 
     public var spokenReturn: String {
         guard isFunded else { return "not funded" }
@@ -89,26 +81,11 @@ public struct CabalsTabContent: Equatable, Sendable {
     public let invites: [CabalInviteTile]
 
     public var isEmpty: Bool { tiles.isEmpty && invites.isEmpty }
-    public var showsReorderHint: Bool { tiles.count >= 2 }
-    public var showsTopCabals: Bool { tiles.count == 1 || tiles.count == 2 }
-    public var upNext: [CabalTile] { Array(tiles.filter { $0.nextStep != nil }.prefix(3)) }
-
-    public var countText: String {
-        invites.isEmpty ? "\(tiles.count)" : "\(tiles.count) · \(invites.count) invited"
-    }
-
-    public var shareTotalMicros: Int64 { tiles.reduce(0) { $0 + $1.valueMicros } }
-
-    public var shareTotalText: String? {
-        UsdAmountFormatter.flooredToCents(shareTotalMicros) > 0
-            ? UsdAmountFormatter.format(flooredMicros: shareTotalMicros) : nil
-    }
 }
 
 public enum CabalsTabCopy {
-    public static let reorderHint = "Hold a cabal for quick actions."
-    public static let justYou = "Just you so far."
-    public static let noVoteOpen = "No vote open."
+    public static let notFunded = "Not funded"
+    public static let invited = "Invited"
 
     public static func unread(_ count: Int) -> String? {
         switch count {
@@ -118,18 +95,11 @@ public enum CabalsTabCopy {
         }
     }
 
-    public static func spokenDollars(figure: String) -> String {
-        let parts: [Substring] = figure.dropFirst().split(separator: ".", omittingEmptySubsequences: false)
-        let whole = String(parts[0])
-        let cents = parts.count > 1 ? Int(parts[1]) ?? 0 : 0
-        var spoken = "\(whole) \(whole == "1" ? "dollar" : "dollars")"
-        if cents > 0 { spoken += " \(cents) \(cents == 1 ? "cent" : "cents")" }
-        return spoken
-    }
-
-    public static func wholeDollars(micros: Int64) -> String {
-        let dollars = (micros + 500_000) / 1_000_000
-        return String(UsdAmountFormatter.format(micros: dollars * 1_000_000).dropLast(3))
+    public static func shortDollars(signedMicros micros: Int64) -> String {
+        let wholeFrom: Int64 = 10_000_000
+        guard abs(micros) >= wholeFrom else { return UsdAmountFormatter.format(signedMicros: micros) }
+        let dollars = (micros + (micros < 0 ? -500_000 : 500_000)) / 1_000_000
+        return String(UsdAmountFormatter.format(signedMicros: dollars * 1_000_000).dropLast(3))
     }
 }
 
@@ -236,10 +206,6 @@ public final class CabalsTabStore {
         let ordered = order.order.compactMap { byID[$0] }
         return ordered.count == tiles.count ? ordered : tiles
     }
-
-    public var shareTotalText: String? { content?.shareTotalText }
-
-    public var shareTotalSpoken: String? { shareTotalText.map(CabalsTabCopy.spokenDollars(figure:)) }
 
     public var hasFailed: Bool {
         if case .failed = tab.state { return true }

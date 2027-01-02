@@ -19,6 +19,8 @@ Apple is the stock because it has the most enabled listings at launch: Solana (t
 
 The format of this doc is in [App journeys](../README.md).
 
+Version 6 (approved layouts, step 11): Cash out is the shared amount keypad, so its button is `amount-keypad-action`.
+
 ## Preconditions
 
 | Id | What must be true |
@@ -64,7 +66,7 @@ The format of this doc is in [App journeys](../README.md).
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S5.1 | A | tap, tap, then tap | `cabal-treasury-cash-out`, "All", then `cash-out-submit` | | A toast starting "Cashing out $" shows within 10 s, then one starting "Cashed out $" within 900 s, and `cabal-pot-value` reads "$0.00" within 60 s. Selling Apple may bridge back from another chain |
+| S5.1 | A | tap, tap, then tap | `cabal-treasury-cash-out`, "All", then `amount-keypad-action` | | A toast starting "Cashing out $" shows within 10 s, then one starting "Cashed out $" within 900 s, and `cabal-pot-value` reads "$0.00" within 60 s. Selling Apple may bridge back from another chain |
 | S5.2 | A | run | `MoneyWithdrawJourney.withdrawAll` | `{QA.refund_address}` | The steps of `money/withdraw` pass, ending with a toast starting "Withdrawing $" |
 | S5.3 | A | wait | the Home tab | | A toast starting "Withdrawal complete: $" shows within 120 s, and `platform-balance-value` reads "$0.00" within 60 s |
 

@@ -6,6 +6,10 @@ fig("Haptics",'<div class="card2" id="hap">'+''.join(f'<button type="button" cla
 # messages that stay
 def note(k,i,t,m,x=''): return f'<div class="ntc" role="status"><i class="dome tile {k}">{sf(i,17)}</i><span class="grow"><span class="t-headline">{t}</span><span class="t-subhead">{m}</span></span>{x}</div>'
 fig("Notice",note('calm','info','Only USDC on Solana','Other coins won’t arrive')+note('calm','wifi.slash','You’re offline','Messages won’t send yet')+note('bad','exclamationmark','Couldn’t send','Check your connection',b('sm red','Retry')))
+off=f'<div class="ntc off" role="status"><i class="dome tile calm">{sf("wifi.slash",17)}</i><span class="grow"><span class="t-headline">You’re offline</span><span class="t-subhead">Showing 20 minutes ago</span></span>{b("sm","Try again")}</div>'
+fig("Offline row",off)
+mrow=lambda i,l,v='',c='':f'<button type="button" class="mrw {c}"><i class="mri">{sf(i,18)}</i><span class="grow">{l}</span><span class="c2">{v}</span>{sf("chevron.right",13)}</button>'
+fig("Menu rows",'<div class="pn mgr">'+mrow("creditcard","Cash","$500.00")+mrow("clock","History")+'</div><div class="pn mgr">'+mrow("trash","Delete account",'','bad')+'</div>')
 # controls
 opt=("This week","This month","All time")
 fig("Dropdown",'<div class="stage dd open" id="dd"><button type="button" class="b sm ddb" aria-haspopup="listbox" aria-expanded="true"><span>This month</span>'+sf('chevron.down',12)+'</button><div class="veil"></div><div class="menu" role="listbox" aria-label="Period">'+''.join(f'<button type="button" class="mi" role="option" aria-selected="{"true" if i==1 else "false"}"><span class="t-body grow">{o}</span><i class="mic">{sf("checkmark",15)}</i></button>' for i,o in enumerate(opt))+'</div></div>')

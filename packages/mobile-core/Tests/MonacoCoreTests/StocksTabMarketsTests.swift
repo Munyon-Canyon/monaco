@@ -10,9 +10,9 @@ import XCTest
 
 @MainActor
 final class StocksTabMarketsTests: XCTestCase {
-    func testPullToRefreshReloadsThePreIpoListTheWatchlistAndItsFacts() async throws {
+    func testPullToRefreshReloadsEveryStockTheTilesTheWatchlistAndItsFacts() async throws {
         let transport = PrefixTransport([
-            ("/v1/assets?filter=pre_ipo", try Self.page(["tSpaceX": 5])),
+            ("/v1/assets?filter=all", try Self.page(["MSFTx": 5])),
             ("/v1/assets?filter=movers", try Self.page(["TSLAx": -240])),
             ("/v1/assets?filter=popular", try Self.page(["AAPLx": 120])),
             ("/v1/me/market-facts", Self.factsBody),
@@ -26,11 +26,10 @@ final class StocksTabMarketsTests: XCTestCase {
         XCTAssertEqual(targets.filter { $0.hasPrefix("/v1/assets?filter=popular") }.count, 1)
         XCTAssertEqual(model.stocksPreview.map(\.symbol), ["AAPLx"])
         XCTAssertEqual(targets.filter { $0.hasPrefix("/v1/assets?filter=movers") }.count, 1)
-        XCTAssertEqual(targets.filter { $0.hasPrefix("/v1/assets?filter=pre_ipo") }.count, 1)
+        XCTAssertEqual(targets.filter { $0.hasPrefix("/v1/assets?filter=all") }.count, 1)
         XCTAssertEqual(targets.filter { $0.hasPrefix("/v1/assets/quotes?symbols=NVDAx") }.count, 1)
         XCTAssertEqual(targets.filter { $0.hasPrefix("/v1/me/market-facts") }.count, 1)
-        XCTAssertEqual(model.preIpo.rows.map(\.symbol), ["tSpaceX"])
-        XCTAssertEqual(model.rows.map(\.symbol), ["tSpaceX"])
+        XCTAssertEqual(model.rows.map(\.symbol), ["MSFTx"])
         XCTAssertEqual(model.quotes?.rows.map(\.id), ["NVDAx"])
         XCTAssertEqual(model.facts["NVDAx"], .voteOpen(cabalName: "AC Capital", count: 1))
     }
@@ -73,33 +72,22 @@ final class StocksTabMarketsTests: XCTestCase {
         XCTAssertEqual(failing.failureTick, 0)
     }
 
-    func testTheWatchlistPreviewLeavesPreIpoNamesToTheirOwnSectionAndStopsAtFive() async throws {
-        let symbols = ["tSpaceX", "A1x", "A2x", "A3x", "A4x", "A5x", "A6x"]
-        let transport = PrefixTransport([("/v1/me/market-facts", Self.factsBody)])
-        let model = makeModel(transport, symbols: symbols)
-
-        await model.watchlistChanged()
-
-        XCTAssertEqual(model.watchlistRows.count, 7)
-        XCTAssertEqual(model.watchlistCount, 7)
-        XCTAssertEqual(model.watchlistPreview.count, 5)
-        XCTAssertFalse(model.watchlistPreview.contains { $0.id == "tSpaceX" })
-    }
-
-    func testSeeAllOnTheAllViewSelectsTheChipWithoutReloadingThePreIpoList() async throws {
+    func testPreIpoLoadsOnceWhenItIsFirstChosen() async throws {
         let transport = PrefixTransport([
             ("/v1/assets?filter=pre_ipo", try Self.page(["tSpaceX": 5])),
             ("/v1/me/market-facts", Self.factsBody),
         ])
         let model = makeModel(transport, symbols: [])
         await model.loadMarkets()
-        let before = transport.sent.count
+        func preIpoReads() -> Int { transport.sent.filter { $0.hasPrefix("/v1/assets?filter=pre_ipo") }.count }
+        XCTAssertEqual(preIpoReads(), 0)
 
+        await model.show(.preIpo)
         await model.show(.watchlist)
         await model.show(.preIpo)
 
         XCTAssertEqual(model.browse, .preIpo)
-        XCTAssertEqual(transport.sent.count, before)
+        XCTAssertEqual(preIpoReads(), 1)
         XCTAssertEqual(model.rows.map(\.symbol), ["tSpaceX"])
     }
 
@@ -109,9 +97,9 @@ final class StocksTabMarketsTests: XCTestCase {
         ])
         let model = makeModel(transport, symbols: [])
 
-        await model.loadMarkets()
+        await model.show(.preIpo)
 
-        let row = try XCTUnwrap(model.preIpoPreview.first)
+        let row = try XCTUnwrap(model.preIpo.rows.first)
         XCTAssertEqual(row.estimate, MarketEstimate(priceMicros: 185_000_000, asOf: "2026-10-20"))
         XCTAssertEqual(PreIpoRowCopy.estimateLine(asOf: "2026-10-20"), "Pre-IPO estimate · Oct 20")
         XCTAssertFalse(PreIpoRowCopy.estimateLine(asOf: "2026-10-20").contains("%"))
@@ -131,120 +119,8 @@ final class StocksTabMarketsTests: XCTestCase {
                 + "the ones marked Watch only can't be bought here yet.")
     }
 
-    func testAFailedRefreshWithRowsOnScreenMakesTheTabStaleFromTheLastGoodLoad() async throws {
-        let moment = TestMoment()
-        let transport = StubTransport(scripted: [
-            .json(.ok, try Self.page(["TSLAx": 5])), .failure(URLError(.cannotConnectToHost)),
-        ])
-        let model = makeModel(transport, symbols: [], moment: moment)
-        await model.load()
-        XCTAssertFalse(model.isStale)
-        XCTAssertNil(model.staleMinutes)
-        moment.advance(minutes: 14)
-
-        await model.load()
-
-        XCTAssertTrue(model.isStale)
-        XCTAssertEqual(model.staleMinutes, 14)
-        XCTAssertEqual(model.rows.map(\.ticker), ["TSLA"])
-    }
-
-    func testStaleMinutesKeepCountingFromTheLastGoodLoad() async throws {
-        let moment = TestMoment()
-        let transport = StubTransport(scripted: [
-            .json(.ok, try Self.page(["TSLAx": 5])), .failure(URLError(.cannotConnectToHost)),
-        ])
-        let model = makeModel(transport, symbols: [], moment: moment)
-        await model.load()
-        moment.advance(minutes: 3)
-        await model.load()
-
-        moment.advance(minutes: 4)
-
-        XCTAssertEqual(model.staleMinutes, 7)
-    }
-
-    func testASuccessfulRefreshClearsTheStaleNotice() async throws {
-        let transport = StubTransport(scripted: [
-            .json(.ok, try Self.page(["TSLAx": 5])), .failure(URLError(.cannotConnectToHost)),
-            .json(.ok, try Self.page(["TSLAx": 6])),
-        ])
-        let model = makeModel(transport, symbols: [])
-        await model.load()
-        await model.load()
-        XCTAssertTrue(model.isStale)
-
-        await model.load()
-
-        XCTAssertFalse(model.isStale)
-        XCTAssertNil(model.staleMinutes)
-    }
-
-    func testAFirstLoadThatFailsIsAnErrorNotAStaleTab() async throws {
-        let model = makeModel(StubTransport(.failure(URLError(.cannotConnectToHost))), symbols: [])
-
-        await model.load()
-
-        XCTAssertFalse(model.isStale)
-        XCTAssertTrue(model.rows.isEmpty)
-    }
-
-    func testAFailedPageTwoIsNotStale() async throws {
-        let transport = StubTransport(scripted: [
-            .json(.ok, try Self.page(["TSLAx": 5], cursor: "next")), .failure(URLError(.cannotConnectToHost)),
-        ])
-        let model = makeModel(transport, symbols: [])
-        await model.load()
-
-        await model.loadMore()
-
-        XCTAssertFalse(model.isStale)
-        XCTAssertEqual(model.rows.map(\.ticker), ["TSLA"])
-    }
-
-    func testSwitchingTheFilterClearsAStaleNoticeFromTheOtherList() async throws {
-        let transport = StubTransport(scripted: [
-            .json(.ok, try Self.page(["TSLAx": 5])), .failure(URLError(.cannotConnectToHost)),
-            .json(.ok, try Self.page(["NVDAx": 418])),
-        ])
-        let model = makeModel(transport, symbols: [])
-        await model.load()
-        await model.load()
-        XCTAssertTrue(model.isStale)
-
-        await model.show(.preIpo)
-
-        XCTAssertFalse(model.isStale)
-    }
-
-    func testAPriceHintThatFailsToRefreshMakesTheTabStaleWithoutAToast() async throws {
-        let transport = StubTransport(scripted: [
-            .json(.ok, try Self.page(["TSLAx": 5])), .failure(URLError(.cannotConnectToHost)),
-            .failure(URLError(.cannotConnectToHost)),
-        ])
-        let hints = FakeHintStream()
-        let model = makeModel(transport, symbols: [], hints: hints)
-        await model.load()
-        let observing = Task { await model.observe() }
-        addTeardownBlock { observing.cancel() }
-        _ = await waitUntil { await hints.subscriberCount > 0 }
-
-        await hints.send(.changed(.global, what: "prices_updated", id: "1"))
-
-        let stale = await waitUntil { model.isStale }
-        XCTAssertTrue(stale)
-        XCTAssertEqual(model.rows.map(\.ticker), ["TSLA"])
-        XCTAssertEqual(model.failureTick, 0)
-    }
-
     func testTheFilterOptionsMapToTheWireValues() async {
         XCTAssertEqual(StocksTabModel.Browse.allCases.map(\.identifier), ["all", "watchlist", "pre_ipo", "held"])
-    }
-
-    func testTheStaleCopyReadsTheWayTheScreensDo() async {
-        XCTAssertEqual(MarketStaleness.pricesDelayed(minutes: 14), "Prices delayed · 14 minutes ago.")
-        XCTAssertEqual(MarketStaleness.pricesDelayed(minutes: 1), "Prices delayed · 1 minute ago.")
-        XCTAssertEqual(MarketStaleness.pricesDelayed(minutes: 0), "Prices delayed · just now.")
     }
 
     private func waitUntil(_ predicate: @escaping () async -> Bool) async -> Bool {

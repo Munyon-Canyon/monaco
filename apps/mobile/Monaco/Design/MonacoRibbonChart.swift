@@ -9,6 +9,15 @@ nonisolated enum MonacoRibbonMetrics {
     static let maximumHeadroom: CGFloat = 34
     static let maximumFooting: CGFloat = 26
     static let front = StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round)
+
+    static func point(at index: Int, of heights: MonacoRibbonHeights, in size: CGSize, inset: CGFloat) -> CGPoint {
+        let top = min(maximumHeadroom, size.height * headroom)
+        let bottom = min(maximumFooting, size.height * headroom)
+        let run = size.width - 2 * inset - depth.width
+        return CGPoint(
+            x: inset + run * CGFloat(index) / CGFloat(max(heights.values.count - 1, 1)),
+            y: top + (1 - heights.values[index]) * (size.height - top - bottom))
+    }
 }
 
 nonisolated struct MonacoRibbonHeights: VectorArithmetic {
@@ -53,6 +62,39 @@ nonisolated struct MonacoRibbonHeights: VectorArithmetic {
                 let value = Double(before.value - low) + Double(after.value - before.value) * part
                 return value / span
             })
+    }
+}
+
+struct MonacoMiniRibbon: View {
+    let points: [CurvePoint]
+    let direction: PortfolioSummary.Direction
+
+    static let size = CGSize(width: 62, height: 34)
+    private static let inset: CGFloat = 2
+    private static let depth = CGSize(width: 6, height: -7)
+    private static let samples = 9
+    private static let front = StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)
+
+    var body: some View {
+        Canvas { context, size in
+            let heights = MonacoRibbonHeights.sampled(points, count: Self.samples).values
+            guard heights.count > 1 else { return }
+            let run = size.width - 2 * Self.inset - Self.depth.width
+            let top = Self.inset - Self.depth.height
+            let front = heights.enumerated().map { index, height in
+                CGPoint(
+                    x: Self.inset + run * CGFloat(index) / CGFloat(heights.count - 1),
+                    y: top + (1 - height) * (size.height - top - Self.inset))
+            }
+            let back = front.map { CGPoint(x: $0.x + Self.depth.width, y: $0.y + Self.depth.height) }
+            let ink = MonacoRibbonInk(direction)
+            var face = Path { $0.addLines(front + back.reversed()) }
+            face.closeSubpath()
+            context.fill(face, with: .color(ink.face))
+            context.stroke(Path { $0.addLines(front) }, with: .color(ink.light), style: Self.front)
+        }
+        .frame(width: Self.size.width, height: Self.size.height)
+        .accessibilityHidden(true)
     }
 }
 
@@ -108,12 +150,23 @@ struct MonacoRibbonChart: View {
     }
 }
 
-private struct MonacoRibbonInk {
+struct MonacoRibbonInk {
     let middle: Color
     let deep: Color
     let light: Color
 
+    var face: Color {
+        switch direction {
+        case .up: MonacoTheme.profitOutline
+        case .down: MonacoTheme.lossOutline
+        case .flat: middle
+        }
+    }
+
+    private let direction: PortfolioSummary.Direction
+
     init(_ direction: PortfolioSummary.Direction) {
+        self.direction = direction
         switch direction {
         case .up: (middle, deep, light) = (MonacoTheme.profit, Color(hex: 0x07391C), Color(hex: 0xC9FFDD))
         case .down: (middle, deep, light) = (MonacoTheme.loss, Color(hex: 0x3F100C), Color(hex: 0xFFD9D5))
@@ -142,13 +195,9 @@ private struct MonacoRibbonCanvas: View, Animatable {
         guard heights.values.count > 1 else { return }
         let depth = MonacoRibbonMetrics.depth
         let top = min(MonacoRibbonMetrics.maximumHeadroom, size.height * MonacoRibbonMetrics.headroom)
-        let bottom = min(MonacoRibbonMetrics.maximumFooting, size.height * MonacoRibbonMetrics.headroom)
-        let run = size.width - 2 * inset - depth.width
         let last = heights.values.count - 1
-        let all = heights.values.enumerated().map { index, height in
-            CGPoint(
-                x: inset + run * CGFloat(index) / CGFloat(last),
-                y: top + (1 - height) * (size.height - top - bottom))
+        let all = heights.values.indices.map {
+            MonacoRibbonMetrics.point(at: $0, of: heights, in: size, inset: inset)
         }
         let shown = Array(all.prefix(max(2, Int((progress * Double(last)).rounded()) + 1)))
         let front = Path { $0.addLines(shown) }
