@@ -122,6 +122,73 @@ paths:
         '409': { $ref: '#/components/responses/Error', description: NotBanned or RequestInProgress }
         '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
         '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/devices:
+    post:
+      operationId: registerDevice
+      summary: Register this phone for pushes. A phone that changes hands moves to the new person.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, environment]
+              properties:
+                token: { $ref: '#/components/schemas/DeviceToken' }
+                environment: { type: string, enum: [sandbox, production] }
+      responses:
+        '204': { description: The phone is registered }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '409': { $ref: '#/components/responses/Error', description: RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/devices/{token}:
+    delete:
+      operationId: removeDevice
+      summary: Stop pushes to this phone. A repeat call also returns 204.
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/DeviceToken' }
+      responses:
+        '204': { description: The phone gets no more pushes for this person }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/me/notification-preferences:
+    get:
+      operationId: getNotificationPreferences
+      summary: Read the five push switches
+      responses:
+        '200':
+          description: The switches
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPreferences' }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+    put:
+      operationId: setNotificationPreferences
+      summary: Set all five push switches
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NotificationPreferences' }
+      responses:
+        '204': { description: The switches are saved }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '429': { $ref: '#/components/responses/Error', description: RateLimited }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
 components:
   requestBodies:
     AdminReason:
@@ -183,3 +250,17 @@ components:
         code:
           type: string
           description: The outcome name, as in packages/flows
+    DeviceToken:
+      type: string
+      pattern: '^[0-9A-Fa-f]{64,200}$'
+      description: The APNs device token in hex. Stored in lowercase.
+    NotificationPreferences:
+      type: object
+      additionalProperties: false
+      required: [proposal_opened, vote_closing, trade_done, money, replies]
+      properties:
+        proposal_opened: { type: boolean }
+        vote_closing: { type: boolean }
+        trade_done: { type: boolean }
+        money: { type: boolean }
+        replies: { type: boolean }
