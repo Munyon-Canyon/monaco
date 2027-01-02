@@ -21,7 +21,8 @@ import (
 )
 
 func newTrading(
-	uow *db.UnitOfWork, usdc string, book ledger.Module, people identity.Module, cabals cabal.Module, log *slog.Logger,
+	uow *db.UnitOfWork, usdc string, book ledger.Module, people identity.Module, cabals cabal.Module,
+	topUps app.TopUps, log *slog.Logger,
 ) trading.Module {
 	var missing unbuiltTrading
 	stocks := market.New(market.Deps{UoW: uow, Log: log, Now: time.Now})
@@ -37,7 +38,7 @@ func newTrading(
 		Assets:    stocks.Assets,
 		Prices:    stocks.Prices,
 		Mints:     missing,
-		TopUps:    missing,
+		TopUps:    topUps,
 		Signer:    missing,
 		Jupiter:   unbuiltJupiter{},
 		Wallets:   people.Wallets,
@@ -52,8 +53,6 @@ type unbuiltTrading struct{}
 func (unbuiltTrading) ByMint(context.Context, db.Querier, string) (marketcontract.Asset, error) {
 	return marketcontract.Asset{}, notBuilt("the market lookup by mint")
 }
-
-func (unbuiltTrading) EnsureRent(context.Context, string) error { return notBuilt("funding") }
 
 func (unbuiltTrading) SignSwap(
 	context.Context, identitycontract.Wallet, []byte,
