@@ -1,3 +1,8 @@
+-- name: LockPair :exec
+SELECT pg_advisory_xact_lock(hashtextextended(
+  'follow:' || least(@user_a::uuid, @user_b::uuid)::text || ':' || greatest(@user_a::uuid, @user_b::uuid)::text, 0
+));
+
 -- name: InsertFollow :execrows
 INSERT INTO follows (follower_id, followee_id, source) VALUES (@follower_id, @followee_id, @source)
 ON CONFLICT DO NOTHING;

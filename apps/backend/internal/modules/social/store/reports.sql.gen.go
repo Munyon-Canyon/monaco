@@ -13,6 +13,17 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countOpenReports = `-- name: CountOpenReports :one
+SELECT count(*) FROM reports WHERE status = 'open'
+`
+
+func (q *Queries) CountOpenReports(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countOpenReports)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const getReport = `-- name: GetReport :one
 SELECT id, reporter_id, comment_id, user_id, cabal_id, reason, note, status, resolution, resolved_by, resolved_at, created_at FROM reports WHERE id = $1
 `
@@ -67,9 +78,10 @@ func (q *Queries) InsertReport(ctx context.Context, arg InsertReportParams) (uui
 }
 
 const listOpenReports = `-- name: ListOpenReports :many
-SELECT id, reporter_id, comment_id, user_id, cabal_id, reason, note, status, resolution, resolved_by, resolved_at, created_at FROM reports
-WHERE status = 'open' AND (created_at, id) > ($1::timestamptz, $2::uuid)
-ORDER BY created_at, id LIMIT $3
+SELECT r.id, r.reporter_id, r.comment_id, r.user_id, r.cabal_id, r.reason, r.note, r.status, r.resolution, r.resolved_by, r.resolved_at, r.created_at, c.body AS comment_body FROM reports r
+LEFT JOIN comments c ON c.id = r.comment_id
+WHERE r.status = 'open' AND (r.created_at, r.id) > ($1::timestamptz, $2::uuid)
+ORDER BY r.created_at, r.id LIMIT $3
 `
 
 type ListOpenReportsParams struct {
@@ -78,28 +90,34 @@ type ListOpenReportsParams struct {
 	MaxRows        int32
 }
 
-func (q *Queries) ListOpenReports(ctx context.Context, arg ListOpenReportsParams) ([]Report, error) {
+type ListOpenReportsRow struct {
+	Report      Report
+	CommentBody pgtype.Text
+}
+
+func (q *Queries) ListOpenReports(ctx context.Context, arg ListOpenReportsParams) ([]ListOpenReportsRow, error) {
 	rows, err := q.db.Query(ctx, listOpenReports, arg.AfterCreatedAt, arg.AfterID, arg.MaxRows)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Report
+	var items []ListOpenReportsRow
 	for rows.Next() {
-		var i Report
+		var i ListOpenReportsRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.ReporterID,
-			&i.CommentID,
-			&i.UserID,
-			&i.CabalID,
-			&i.Reason,
-			&i.Note,
-			&i.Status,
-			&i.Resolution,
-			&i.ResolvedBy,
-			&i.ResolvedAt,
-			&i.CreatedAt,
+			&i.Report.ID,
+			&i.Report.ReporterID,
+			&i.Report.CommentID,
+			&i.Report.UserID,
+			&i.Report.CabalID,
+			&i.Report.Reason,
+			&i.Report.Note,
+			&i.Report.Status,
+			&i.Report.Resolution,
+			&i.Report.ResolvedBy,
+			&i.Report.ResolvedAt,
+			&i.Report.CreatedAt,
+			&i.CommentBody,
 		); err != nil {
 			return nil, err
 		}

@@ -13,6 +13,10 @@ tools:
 check base='origin/mvp':
     ./scripts/check.sh {{base}}
 
+# The full run: build, vet, lint and race-test everything, crash points included
+full:
+    ./scripts/full.sh
+
 [working-directory: 'apps/backend']
 build:
     go build ./...

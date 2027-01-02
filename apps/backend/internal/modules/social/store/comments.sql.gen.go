@@ -13,6 +13,43 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countReplies = `-- name: CountReplies :many
+SELECT thread_id, count(*) AS total FROM comments
+WHERE thread_id = ANY($1::uuid[]) AND deleted_at IS NULL AND author_kind = 'user'
+  AND NOT author_id = ANY($2::uuid[])
+GROUP BY thread_id
+`
+
+type CountRepliesParams struct {
+	FeedItemIds   []uuid.UUID
+	HiddenUserIds []uuid.UUID
+}
+
+type CountRepliesRow struct {
+	ThreadID uuid.UUID
+	Total    int64
+}
+
+func (q *Queries) CountReplies(ctx context.Context, arg CountRepliesParams) ([]CountRepliesRow, error) {
+	rows, err := q.db.Query(ctx, countReplies, arg.FeedItemIds, arg.HiddenUserIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CountRepliesRow
+	for rows.Next() {
+		var i CountRepliesRow
+		if err := rows.Scan(&i.ThreadID, &i.Total); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const countUnread = `-- name: CountUnread :one
 SELECT count(*) FROM comments
 WHERE thread_id = $1 AND deleted_at IS NULL AND author_id <> $2::uuid

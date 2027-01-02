@@ -60,9 +60,10 @@ func run(ctx context.Context, log *slog.Logger) error {
 	})
 	money := newFunding(uow, usdc, book, people, cabals, log)
 	pots := newTreasury(uow, usdc, book, people, cabals, money.TopUps, log)
-	boards := newRanking(uow, people, cabals, log)
+	talk := newSocial(uow, people, cabals, log)
+	boards := newRanking(uow, people, cabals, talk, log)
 	for _, routes := range []map[string]http.Handler{
-		people.Routes, pushes.Routes, cabals.Routes, pots.Routes, boards.Routes, money.Routes,
+		people.Routes, pushes.Routes, cabals.Routes, pots.Routes, talk.Routes, boards.Routes, money.Routes,
 	} {
 		for pattern, handler := range routes {
 			mux.Handle(pattern, handler)

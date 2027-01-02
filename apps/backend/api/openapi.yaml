@@ -662,6 +662,436 @@ paths:
         '409': { $ref: '#/components/responses/Error', description: "InsufficientShares, CashOutInProgress, CabalPaused, PotValueChanged or RequestInProgress" }
         '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
         '503': { $ref: '#/components/responses/Error', description: PriceUnavailable or PrivyUnavailable }
+  /v1/users/{id}/follow:
+    post:
+      operationId: followUser
+      summary: Follow a person
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source]
+              properties:
+                source: { type: string, enum: [profile, cabal, feed, suggested] }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput or CannotFollowSelf }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: FollowBlocked or AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: UserNotFound }
+        '409': { $ref: '#/components/responses/Error', description: UserBanned or RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+    delete:
+      operationId: unfollowUser
+      summary: Stop following a person. A repeat call also returns 204.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/users/{id}/block:
+    post:
+      operationId: blockUser
+      summary: Block a person and end follows both ways
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput or CannotBlockSelf }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: UserNotFound }
+        '409': { $ref: '#/components/responses/Error', description: RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+    delete:
+      operationId: unblockUser
+      summary: Lift a block. A repeat call also returns 204.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/reports:
+    post:
+      operationId: createReport
+      summary: Report a comment, chat message, person or cabal
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target_type, target_id, reason]
+              properties:
+                target_type: { type: string, enum: [comment, user, cabal], description: A chat message is a comment }
+                target_id: { type: string, format: uuid }
+                reason: { type: string, enum: [spam, abuse, other] }
+                note: { type: string, maxLength: 500 }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: ReportTargetNotFound }
+        '409': { $ref: '#/components/responses/Error', description: RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '429': { $ref: '#/components/responses/Error', description: RateLimited }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/feed:
+    get:
+      operationId: readFeed
+      summary: Read the feed, newest first
+      parameters:
+        - { name: tab, in: query, schema: { type: string, enum: [all, following], default: all } }
+        - { name: cursor, in: query, description: next_cursor of the page before, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: One page of posts. It can hold fewer than limit.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Feed' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/feed/{id}/comments:
+    get:
+      operationId: readComments
+      summary: Read the comments on a post, newest first
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: cursor, in: query, description: next_cursor of the page before, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: One page of comments
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Thread' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: FeedItemNotFound }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+    post:
+      operationId: createComment
+      summary: Comment on a post
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 1, maxLength: 2000 }
+                parent_id: { type: string, format: uuid, description: An answer to a reply joins the thread of its parent }
+                mentioned_user_ids:
+                  type: array
+                  maxItems: 10
+                  description: People who cannot see the thread are left out
+                  items: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The new comment
+          content:
+            application/json:
+              schema: { type: object, required: [id], properties: { id: { type: string, format: uuid } } }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput or CommentParentMismatch }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: Unauthorized for a banned person or CommentMembersOnly or AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: FeedItemNotFound or CommentNotFound }
+        '409': { $ref: '#/components/responses/Error', description: RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '429': { $ref: '#/components/responses/Error', description: RateLimited }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/feed/comments/{comment_id}:
+    delete:
+      operationId: deleteComment
+      summary: Delete your own comment
+      parameters:
+        - { name: comment_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: CommentNotAuthor or AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: CommentNotFound }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/feed/{id}/reactions/{emoji}:
+    put:
+      operationId: reactFeedItem
+      summary: Add a reaction. A repeat call also returns 204.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: emoji, in: path, required: true, schema: { type: string, enum: [thumbs_up, heart, joy, party, eyes, muscle] } }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: FeedItemNotFound }
+        '429': { $ref: '#/components/responses/Error', description: RateLimited }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+    delete:
+      operationId: unreactFeedItem
+      summary: Remove a reaction. A repeat call also returns 204.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: emoji, in: path, required: true, schema: { type: string, enum: [thumbs_up, heart, joy, party, eyes, muscle] } }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: FeedItemNotFound }
+        '429': { $ref: '#/components/responses/Error', description: RateLimited }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/feed/comments/{comment_id}/reactions/{emoji}:
+    put:
+      operationId: reactComment
+      summary: Add a reaction. A repeat call also returns 204.
+      parameters:
+        - { name: comment_id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: emoji, in: path, required: true, schema: { type: string, enum: [thumbs_up, heart, joy, party, eyes, muscle] } }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: CommentNotFound }
+        '429': { $ref: '#/components/responses/Error', description: RateLimited }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+    delete:
+      operationId: unreactComment
+      summary: Remove a reaction. A repeat call also returns 204.
+      parameters:
+        - { name: comment_id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: emoji, in: path, required: true, schema: { type: string, enum: [thumbs_up, heart, joy, party, eyes, muscle] } }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: CommentNotFound }
+        '429': { $ref: '#/components/responses/Error', description: RateLimited }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/me/feed-mutes:
+    put:
+      operationId: muteFeedTarget
+      summary: Hide something from your feed. A repeat call also returns 204.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target_type, target_id]
+              properties:
+                target_type: { type: string, enum: [kind, cabal, asset, user, item] }
+                target_id: { type: string, description: 'An id, or the kind of post when the type is kind' }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '429': { $ref: '#/components/responses/Error', description: RateLimited }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/me/feed-mutes/{target_type}/{target_id}:
+    delete:
+      operationId: unmuteFeedTarget
+      summary: Show it again. A repeat call also returns 204.
+      parameters:
+        - { name: target_type, in: path, required: true, schema: { type: string, enum: [kind, cabal, asset, user, item] } }
+        - { name: target_id, in: path, required: true, description: 'An id, or the kind of post when the type is kind', schema: { type: string } }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '429': { $ref: '#/components/responses/Error', description: RateLimited }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/cabals/{id}/messages:
+    get:
+      operationId: readChat
+      summary: Read the chat of a cabal, newest first
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: cursor, in: query, description: next_cursor of the page before, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: One page of messages and the unread count
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Chat' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: NotCabalMember or AccountDeleted }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+    post:
+      operationId: postChatMessage
+      summary: Send a chat message
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 1, maxLength: 2000 }
+                parent_id: { type: string, format: uuid, description: A message that is not itself a reply }
+                mentioned_user_ids:
+                  type: array
+                  maxItems: 10
+                  description: People who cannot see the thread are left out
+                  items: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The new message
+          content:
+            application/json:
+              schema: { type: object, required: [id], properties: { id: { type: string, format: uuid } } }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput or ChatBodyInvalid or ChatParentIsReply }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: Unauthorized for a banned person or NotCabalMember or AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: ChatParentNotFound }
+        '409': { $ref: '#/components/responses/Error', description: RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/cabals/{id}/messages/{message_id}:
+    delete:
+      operationId: deleteChatMessage
+      summary: Delete your own chat message
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: message_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: Unauthorized for a banned person or NotCabalMember or ChatMessageNotOwned or AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: ChatMessageNotFound }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/cabals/{id}/chat/seen:
+    post:
+      operationId: markChatSeen
+      summary: Mark the chat as read up to a message. It never moves back.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message_id]
+              properties:
+                message_id: { type: string, format: uuid }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: Unauthorized for a banned person or NotCabalMember or AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: ChatMessageNotFound }
+        '409': { $ref: '#/components/responses/Error', description: RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/realtime/token:
+    post:
+      operationId: createRealtimeToken
+      summary: Get an Ably token for the chats of your cabals
+      responses:
+        '200':
+          description: The token request to hand to the Ably client
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable or Unavailable }
+  /v1/admin/reports:
+    get:
+      operationId: listOpenReports
+      summary: List open reports, oldest first
+      parameters:
+        - { name: cursor, in: query, description: next_cursor of the page before, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: One page of open reports
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OpenReports' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AdminForbidden or AccountDeleted }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/admin/reports/{id}/resolve:
+    post:
+      operationId: resolveReport
+      summary: Close a report, and remove the comment behind it if asked
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, description: Kept in the audit log }
+                remove_comment: { type: boolean, default: false }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput or ReasonRequired }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AdminForbidden or AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: ReportNotFound }
+        '409': { $ref: '#/components/responses/Error', description: RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/admin/comments/{comment_id}:
+    delete:
+      operationId: removeComment
+      summary: Remove a comment or chat message
+      parameters:
+        - { name: comment_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody: { $ref: '#/components/requestBodies/AdminReason' }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput or ReasonRequired }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AdminForbidden or AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: CommentNotFound }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
   /v1/webhooks/solana:
     post:
       operationId: receiveSolanaWebhook
@@ -1127,6 +1557,113 @@ components:
       properties:
         cabal_id: { type: string, format: uuid }
         status: { type: string, enum: [active, requested] }
+    Person:
+      type: object
+      required: [id, handle, display_name, photo_url]
+      properties:
+        id: { type: string, format: uuid }
+        handle: { type: [string, 'null'] }
+        display_name: { type: string }
+        photo_url: { type: [string, 'null'] }
+    Reaction:
+      type: object
+      required: [emoji, count, is_mine]
+      properties:
+        emoji: { type: string }
+        count: { type: integer }
+        is_mine: { type: boolean }
+    Comment:
+      type: object
+      required: [id, parent_id, author, reply_to_user_id, system_outcome, body, is_deleted, reactions, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        parent_id: { type: [string, 'null'], format: uuid }
+        author: { oneOf: [{ $ref: '#/components/schemas/Person' }, { type: 'null' }] }
+        reply_to_user_id: { type: [string, 'null'], format: uuid }
+        system_outcome: { type: [string, 'null'], enum: [trade_confirmed, trade_failed, proposal_failed, proposal_expired, null] }
+        body: { type: [string, 'null'], description: Null once deleted and for a system reply }
+        is_deleted: { type: boolean }
+        reactions: { type: array, items: { $ref: '#/components/schemas/Reaction' } }
+        created_at: { type: string, format: date-time }
+    Thread:
+      type: object
+      required: [comments, next_cursor]
+      properties:
+        comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }
+        next_cursor: { type: [string, 'null'] }
+    Chat:
+      type: object
+      required: [comments, next_cursor, unread_count]
+      properties:
+        comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }
+        next_cursor: { type: [string, 'null'] }
+        unread_count: { type: integer }
+    PostCabal:
+      type: object
+      required: [id, name, picture_url]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        picture_url: { type: [string, 'null'] }
+    ProposalCard:
+      type: object
+      required: [status, side, amount, votes_cast, voter_count, yes, no]
+      properties:
+        status: { type: string }
+        side: { type: string, enum: [buy, sell] }
+        amount: { type: string, description: USDC micros for a buy and asset base units for a sell }
+        votes_cast: { type: integer }
+        voter_count: { type: integer }
+        yes: { type: [integer, 'null'], description: Null until the viewer may see the totals }
+        no: { type: [integer, 'null'], description: Null until the viewer may see the totals }
+    TradeCard:
+      type: object
+      required: [side, amount_in, amount_out]
+      properties:
+        side: { type: string, enum: [buy, sell] }
+        amount_in: { type: string, description: Base units }
+        amount_out: { type: string, description: Base units }
+    Post:
+      type: object
+      required: [id, kind, ref_id, actor, cabal, asset_id, proposal, trade, price_move, reply_count, reactions, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [proposal, trade, price_move, cabal_created, member_joined, reply, threshold] }
+        ref_id: { type: string, format: uuid }
+        actor: { oneOf: [{ $ref: '#/components/schemas/Person' }, { type: 'null' }] }
+        cabal: { oneOf: [{ $ref: '#/components/schemas/PostCabal' }, { type: 'null' }] }
+        asset_id: { type: [string, 'null'], format: uuid }
+        proposal: { oneOf: [{ $ref: '#/components/schemas/ProposalCard' }, { type: 'null' }] }
+        trade: { oneOf: [{ $ref: '#/components/schemas/TradeCard' }, { type: 'null' }] }
+        price_move: { type: [object, 'null'], properties: { direction: { type: string, enum: [up, down] }, change_bps: { type: integer } } }
+        reply_count: { type: integer }
+        reactions: { type: array, items: { $ref: '#/components/schemas/Reaction' } }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Feed:
+      type: object
+      required: [posts, next_cursor]
+      properties:
+        posts: { type: array, items: { $ref: '#/components/schemas/Post' } }
+        next_cursor: { type: [string, 'null'] }
+    OpenReport:
+      type: object
+      required: [id, reporter_id, target_type, target_id, reason, note, comment_body, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        reporter_id: { type: string, format: uuid }
+        target_type: { type: string, enum: [comment, user, cabal] }
+        target_id: { type: string, format: uuid }
+        reason: { type: string, enum: [spam, abuse, other] }
+        note: { type: [string, 'null'] }
+        comment_body: { type: [string, 'null'] }
+        created_at: { type: string, format: date-time }
+    OpenReports:
+      type: object
+      required: [reports, next_cursor]
+      properties:
+        reports: { type: array, items: { $ref: '#/components/schemas/OpenReport' } }
+        next_cursor: { type: [string, 'null'] }
     USDC:
       type: string
       pattern: '^\d+(\.\d{1,6})?$'
