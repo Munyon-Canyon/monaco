@@ -21,11 +21,3 @@ func (unbuiltCabal) LockUser(context.Context, *db.Tx, uuid.UUID) error { return 
 func (unbuiltCabal) Stake(context.Context, *db.Tx, uuid.UUID, uuid.UUID) (app.Stake, error) {
 	return app.Stake{}, notBuilt("treasury")
 }
-
-func (unbuiltCabal) IsOn(context.Context, db.Querier) (bool, error) {
-	return false, notBuilt("the global pause setting")
-}
-
-func (unbuiltCabal) Set(context.Context, *db.Tx, bool, uuid.UUID) (bool, error) {
-	return false, notBuilt("the global pause setting")
-}
