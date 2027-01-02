@@ -1,0 +1,155 @@
+name: iOS after merge
+
+# Builds the app and runs MonacoTests on every push to staging. It never blocks a merge: no ruleset names it. It reports
+# through an `ios-after-merge` status on the tested commit and one open issue with the same label.
+# docs/architecture/ci.md#ios-after-merge
+on:
+  push:
+    branches: [staging]
+  # The backstop: tests the tip again when it has no pass or fail yet, such as when no Mac runner was free.
+  schedule:
+    - cron: '47 * * * *'
+  # Any branch, to check a large change before it lands. Only staging runs touch the issue.
+  workflow_dispatch:
+
+# The running check always finishes. GitHub keeps one run waiting per group, so the newest push replaces an older one.
+concurrency:
+  group: ios-after-merge-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  needed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      statuses: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=true
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            state="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" \
+              --jq '.statuses[] | select(.context == "ios-after-merge") | .state')"
+            echo "$GITHUB_SHA has the verdict '${state:-none}'"
+            if [[ "$state" == success || "$state" == failure ]]; then run=false; fi
+          fi
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
+
+  ios:
+    needs: needed
+    if: needs.needed.outputs.run == 'true'
+    uses: ./.github/workflows/ci-ios.yml
+    with:
+      save-cache: ${{ github.ref == 'refs/heads/staging' }}
+
+  # GitHub cancels a job after about 15 minutes when it finds no Mac runner for it. A person's cancel and a timeout
+  # also read as cancelled, so the retry keys on GitHub's own message.
+  no-runner:
+    needs: ios
+    if: always() && needs.ios.result == 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: read
+      checks: read
+    outputs:
+      retry: ${{ steps.check.outputs.retry }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          job="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
+            --jq '[.jobs[] | select((.name | endswith("iOS app build")) and .conclusion == "cancelled")][0].id // empty')"
+          retry=false
+          if [[ -n "$job" ]]; then
+            message="$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$job/annotations" --jq '.[].message')"
+            echo "$message"
+            if [[ "$message" == *"not acquired by Runner"* ]]; then retry=true; fi
+          fi
+          echo "retry=$retry" | tee -a "$GITHUB_OUTPUT"
+
+  retry:
+    needs: no-runner
+    if: always() && needs.no-runner.outputs.retry == 'true'
+    uses: ./.github/workflows/ci-ios.yml
+    with:
+      save-cache: ${{ github.ref == 'refs/heads/staging' }}
+
+  report:
+    needs: [needed, ios, retry]
+    if: always() && needs.needed.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      statuses: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RESULT: ${{ needs.retry.result == 'skipped' && needs.ios.result || needs.retry.result }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Post the commit status
+        env:
+          PASS: The app builds and MonacoTests pass
+          FAIL: The app build or MonacoTests failed
+          NONE: "No verdict: no Mac runner was free, or the job was cancelled or timed out"
+        run: |
+          case "$RESULT" in
+            success) state=success text="$PASS" ;;
+            failure) state=failure text="$FAIL" ;;
+            *) state=error text="$NONE" ;;
+          esac
+          echo "TEXT=$text" >> "$GITHUB_ENV"
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f context=ios-after-merge \
+            -f state="$state" -f description="$text" -f target_url="$RUN_URL" --jq '"\(.context) \(.state): \(.description)"'
+
+      - name: Open, update or close the issue
+        if: always() && github.ref == 'refs/heads/staging'
+        run: |
+          # A rerun of an old run says nothing about the tip.
+          if [[ "$GITHUB_RUN_ATTEMPT" -gt 1 && "$(gh api "repos/$GITHUB_REPOSITORY/commits/staging" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            echo "staging has moved past $GITHUB_SHA, so the issue stays as it is"
+            exit 0
+          fi
+          number="$(gh issue list --label ios-after-merge --state open --limit 1 --json number --jq '.[0].number // empty')"
+          if [[ "$RESULT" == success ]]; then
+            if [[ -n "$number" ]]; then
+              gh issue close "$number" --comment "Passing again on $GITHUB_SHA. $RUN_URL"
+            fi
+            exit 0
+          fi
+          body="$(printf '%s on %s.\n\nRun: %s\n\nFix a failure forward in a new PR. With no verdict, the hourly run tries again. This issue closes itself on the next pass.' "$TEXT" "$GITHUB_SHA" "$RUN_URL")"
+          if [[ -n "$number" ]]; then
+            # A run with no verdict must not hide the failure the issue names.
+            if [[ "$RESULT" == failure ]]; then gh issue edit "$number" --body "$body"; fi
+          else
+            gh label create ios-after-merge --force --description "The iOS check on staging is not passing" --color B60205
+            gh issue create --title "The iOS check on staging is not passing" --label ios-after-merge --body "$body"
+          fi
+
+  # Every pass saves a multi-GB DerivedData image, so keep only the newest.
+  prune:
+    needs: [needed, ios, retry]
+    if: always() && needs.needed.outputs.run == 'true' && github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ github.ref }}
+        run: scripts/ci/prune-caches.sh "$REF" xcode-ios-
