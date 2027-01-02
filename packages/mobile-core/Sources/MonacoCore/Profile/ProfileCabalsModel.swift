@@ -9,6 +9,7 @@ public final class ProfileCabalsModel {
     private let api: APIClient
     private let hints: any HintSource
     private var generation = 0
+    private var lastPortfolio: Components.Schemas.MyPortfolio?
 
     @ObservationIgnored private lazy var refresher = HintRefresher { [weak self] in await self?.load() }
 
@@ -21,8 +22,6 @@ public final class ProfileCabalsModel {
         if case .loaded(let rows) = state { return rows }
         return []
     }
-
-    public var memberCount: Int { ProfileCabalRows.memberCount(rows) }
 
     public func load() async {
         generation += 1
@@ -39,9 +38,10 @@ public final class ProfileCabalsModel {
         guard issued == generation else { return }
         switch mine {
         case .success(let cabals):
+            if let fresh = try? held.get() { lastPortfolio = fresh }
             state = .loaded(
                 ProfileCabalRows.make(
-                    cabals: cabals, portfolio: try? held.get(), invites: (try? invited.get()) ?? []))
+                    cabals: cabals, portfolio: lastPortfolio, invites: (try? invited.get()) ?? []))
         case .failure(let error):
             if case .loaded = state { return }
             state = .failed(APIError(error))

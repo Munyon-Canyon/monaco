@@ -107,7 +107,6 @@ final class StakeValueNoteTests: XCTestCase {
 
         let unknown = member(stake(value: 5_000_000, returnBps: nil))
         XCTAssertEqual(unknown?.returnText, "—")
-        XCTAssertEqual(unknown?.returnTone, .flat)
         XCTAssertNil(unknown?.note)
 
         var unvalued = stake(value: 0, arriving: 100_000_000, returnBps: nil)

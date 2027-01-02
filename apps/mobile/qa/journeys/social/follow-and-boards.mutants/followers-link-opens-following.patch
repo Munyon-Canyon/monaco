@@ -1,18 +1,18 @@
 journey: social/follow-and-boards
 expect-fail: S4
 
-The "Followers" count on the Profile tab opens the "Following" list. S4.2 waits for the "Followers" screen, so it must fail.
+The "Followers" count on the Profile tab opens the "Following" list. S4.2 waits for the "Followers" tab, so it must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
-diff --git a/apps/mobile/Monaco/Features/Profile/ProfileStandingSlot.swift b/apps/mobile/Monaco/Features/Profile/ProfileStandingSlot.swift
---- a/apps/mobile/Monaco/Features/Profile/ProfileStandingSlot.swift
-+++ b/apps/mobile/Monaco/Features/Profile/ProfileStandingSlot.swift
-@@ -51,7 +51,7 @@
-     @ViewBuilder private func items(separated: Bool) -> some View {
-         link(
-             FollowCountFormatter.count(counts.followers), FollowCountFormatter.followersNoun(counts.followers),
--            .followers, id: "profile-followers")
-+            .following, id: "profile-followers")
-         if separated { dot }
-         link(FollowCountFormatter.count(counts.following), "following", .following, id: "profile-following")
-         if separated { dot }
+diff --git a/apps/mobile/Monaco/Features/Profile/ProfileIdentity.swift b/apps/mobile/Monaco/Features/Profile/ProfileIdentity.swift
+--- a/apps/mobile/Monaco/Features/Profile/ProfileIdentity.swift
++++ b/apps/mobile/Monaco/Features/Profile/ProfileIdentity.swift
+@@ -143,7 +143,7 @@
+     }
+ 
+     private func link(_ count: Int, _ noun: String, _ kind: FollowListKind, id: String) -> some View {
+-        NavigationLink(value: AnyAppRoute(FollowListRoute(userID: person.userID, name: person.name, kind: kind))) {
++        NavigationLink(value: AnyAppRoute(FollowListRoute(userID: person.userID, name: person.name, kind: .following))) {
+             HStack(spacing: MonacoTheme.Space.xs) {
+                 Text(FollowCountFormatter.count(count))
+                     .font(MonacoTheme.Typo.subheadStrong)

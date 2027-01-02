@@ -2,7 +2,7 @@ import XCTest
 
 enum MoneyDepositJourney {
     static let id = "money/deposit"
-    static let version = 7
+    static let version = 8
 
     static let screenTimeout: TimeInterval = 15
 
@@ -191,22 +191,6 @@ enum MoneyDepositJourney {
 
         recorder.step("S2.3", "copy the Base address") {
             copy(app, step: "S2.3")
-        }
-    }
-
-    static func openFromProfile(_ app: XCUIApplication, recorder: JourneyRecorder) {
-        recorder.step("S3.1", "Profile's docked Deposit opens the sheet") {
-            app.popToRoot()
-            app.tab("Profile").tap()
-            let dock = app.element("profile-add-money-link")
-            XCTAssertTrue(dock.waitForExistence(timeout: screenTimeout), "S3.1: no docked Deposit on Profile")
-            XCTAssertEqual(dock.label, "Deposit", "S3.1: the dock reads \(dock.label)")
-            dock.tap()
-            XCTAssertTrue(
-                app.element("deposit-sheet-title").waitForExistence(timeout: screenTimeout),
-                "S3.1: the Deposit sheet did not show within \(Int(screenTimeout)) s"
-            )
-            XCTAssertTrue(app.element("deposit-crypto-row").exists, "S3.1: no USDC on the sheet")
         }
     }
 }

@@ -85,8 +85,9 @@ CabalRoute ─┬─ non-member ──▶ Public cabal (join, request, accept an
 Markets ┬─ row / mover tile ──▶ AssetRoute ── Buy ──▶ Pick a cabal ──▶ Amount ──▶ Review
         └─ Manage / Add ──────▶ WatchlistRoute ── row ──▶ AssetRoute
 Profile ┬─ Followers / Following ──▶ FollowListRoute
-        ├─ Name block ──────▶ EditProfileRoute
-        ├─ Net worth / Cash ▶ BalancesRoute
+        ├─ Edit ────────────▶ EditProfileRoute
+        ├─ You and friends ─▶ FriendsRaceRoute ── Share ──▶ ShareRoute
+        ├─ Cabal row ───────▶ CabalRoute
         ├─ Account activity ▶ AccountActivityRoute
         ├─ Invite friends ──▶ InviteRoute
         ├─ Find friends ────▶ Find friends (#663, search from #2142)
@@ -551,15 +552,20 @@ Data. `GET /v1/cabals/{id}/pot` gives the units, price, value, cost basis and un
 
 F frames: [10-profile-other-cabals](design/f/screens/10-profile-other-cabals.png), [10-profile-other](design/f/screens/10-profile-other.png), [10-profile-own-scrolled](design/f/screens/10-profile-own-scrolled.png), [10-profile-own](design/f/screens/10-profile-own.png), [10-season-sheet](design/f/screens/10-season-sheet.png), [11-invite-sheet](design/f/screens/11-invite-sheet.png), [11-share-A](design/f/screens/11-share-A.png), [11-share-B](design/f/screens/11-share-B.png), [11-share-C](design/f/screens/11-share-C.png), [11-share-card-vote](design/f/screens/11-share-card-vote.png), [11-share-sticker-on](design/f/screens/11-share-sticker-on.png), [11-share-sticker](design/f/screens/11-share-sticker.png).
 
-Pull to refresh, like Home. Title "Profile" with a glass round "Settings" (`gearshape`, `profile-settings-row`) that opens `SettingsRoute`. The share round sits in the identity card and opens the iOS system share sheet in one tap.
+Frames: `profx`, `person3`, `followers` and `race` in [layouts.html](design/layouts/layouts.html). They win over the F frames above.
 
-| Order | Slot | Owner | Shows |
-| --- | --- | --- | --- |
-| 1 | `ProfileHeaderSlot` | #644, #5571 | The identity card (`IdentityCard`): a dark `identityFill` card with the 64 pt photo and a pencil badge (opens "Your face": 22 Monaco characters and "Choose a photo"; VoiceOver "Edit profile photo"), the name, "@handle" and "Joined October 2026". The whole name block opens `EditProfileRoute`. A share round (`profile-share-button`, "Share your return") sits at the right. Below a rule: "Positions value" (the total slice value) and "Total P&L · All time" (dollars over percent in `profitOnIdentity` / `lossOnIdentity`). A bio line shows only when the API returns one. At accessibility sizes the two stats stack. Loading is one card-sized skeleton. A failed profile load replaces the screen with "Couldn't load this view" and "Try again" |
-| 2 | `ProfileFollowCountsSlot` | #620, #5571 | One row, left, centre and right: "12 followers", "8 following" (each opens the follow list) and "3 cabals" (static) |
-| 3 | `ProfileBalanceSlot` | #610, #5571 | `ProfileMoneyStrip`: "Net worth" and "Cash" (each opens `BalancesRoute`) and a compact "Deposit" button, under a hairline, with "Account balances are visible only to you." beneath. At accessibility sizes the Deposit button drops to its own full-width row. A card deposit in flight keeps its "arriving" line |
-| 4 | `ProfileCabalsSlot` | #2140, #5571 | "Your cabals" with "See all" (opens the Cabals tab) over a horizontal rail of `CabalCoverCard`s (the share disc opens the iOS system share sheet). Hidden when empty or failed; two skeleton cards while loading |
-| 5 | `ProfileLinksSlot` | #682, #663, #2139, #5571 | One list: "Account activity", "Find friends", "Invite friends", "View as others" and "Withdraw", each with a `brandSoft` glyph tile and a subtitle |
+Pull to refresh, like Home. The cover runs under the status bar. The only round on it is "Settings" (`profile-settings-row`), which opens `SettingsRoute`. The name shows in the bar once it scrolls under it.
+
+| Order | Slot | Shows |
+| --- | --- | --- |
+| 1 | `ProfileIdentitySlot` | The cover (a Monaco scene picked from the user ID), the 80 pt photo (opens "Your face"), "Edit" (`EditProfileRoute`), the name, "@handle", "12 followers" and "18 following" (each opens the follow list), and the bio. The onboarding nudge sits under it when there is one |
+| 2 | `ProfileTabsSlot` | Two tabs. **Portfolio** (default): the profit for the chosen range with its percent, the chart (1H, 1D, 1W, 1M, All), "You and friends" with your place (opens `FriendsRaceRoute`), then your cabals with value, week line, profit and percent, and your invitations. **Posts**: your votes, proposals and replies |
+
+Before the first deposit the profit and the chart are hidden. Cash and Deposit are on Home.
+
+**You and friends** (`FriendsRaceRoute`). You and the people you follow, ranked by profit for 1W, 1M or All: place, photo, name, profit in dollars and percent. Your row reads "You" on a band. The share round (`profile-share-button`, "Share your return") opens the share screen. States: loading rows; "No one to race yet" with "Find friends"; error with "Try again". The drawing's lines are not built, because the API has no history for other people.
+
+**Follow list** (`FollowListRoute`). One page titled with the person's name, with the tabs Followers and Following. Each row has the photo, name, "@handle" and "Follow" or "Following". Your own row reads "You" and has no button.
 
 **Edit profile** (`EditProfileRoute`, new). Pushed from the identity card's name block, the Settings "Edit profile" row and `HandleEditRoute` (the Username field focused). A centred 76 pt photo with a pencil badge, then Name, Username (availability check, the 30-day change cooldown, "Choose a valid username.") and Bio (up to 160 characters, with the helper "Up to 160 characters."). A notice slot reads "Saving…" or "Profile saved.", then a full-width "Save changes", disabled when nothing changed, a field is invalid or a save is in flight. A load failure shows "Couldn't load this view" with "Try again".
 
@@ -577,7 +583,7 @@ Pull to refresh, like Home. Title "Profile" with a glass round "Settings" (`gear
 
 **Find friends** (`FriendsRoute`, #663, #2142, #5571). A search box ("Search people by name or handle"), a Discover / Following segmented control (not shown in the first-run contacts step), and person rows (avatar, name, "@handle", chevron). Discover shows search results with a Follow toggle each, or the contacts matches or explainer. Following lists the people the viewer follows, each with a "Following" badge. An info notice reads "Search is explicit. Monaco never follows anyone for you." States: loading skeleton rows; "No people found" with "Clear search"; "You're not following anyone yet"; error with "Try again".
 
-**User profile** (`UserProfileRoute`). The identity card without the pencil or the Positions value (name, "@handle", a joined line and bio when the API returns them, and the "P&L · 1M" and "Right calls · 1M" figures, which a private profile hides), then the counts row, a full-width "Follow" or "Following" button (#620), and a "…" menu with "Report" and "Block" (#2145). On your own profile ("View as others") the button and the menu give way to the notice "This is how your profile appears to others. Your account balances stay private." A private profile shows only "Performance is private" where the figures would be. Then "Cabals you share" (#660): rows with pot figures. Empty: "No cabals in common" / "You and Maya aren't in a cabal together yet." A banned or deleted user: "Profile not found" with "Find people".
+**User profile** (`UserProfileRoute`). The same page as your own, with "Follow" or "Following" in place of "Edit", and a "…" menu with "Share profile", "Report" and "Block". Portfolio shows the profit and percent for the month with no chart, then their cabals with the member count, week line and the share they own. A private profile shows "Performance is private" and no shares. A blocked person shows a notice and "Unblock", with no tabs. On your own profile ("View as others") the button and the menu give way to the notice "This is how your profile appears to others. Your account balances stay private." A banned or deleted user: "Profile not found" with "Find people".
 
 ## Who builds what
 

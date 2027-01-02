@@ -159,7 +159,7 @@ public final class MemberActivityModel {
         case .toppedBoard(let win):
             return MemberActivityRow(
                 id: "\(index)", glyph: .toppedBoard, title: "Topped the board",
-                subtitle: "\(month(win.periodStart)) · \(win.right) of \(win.resolved) right",
+                subtitle: month(win.periodStart),
                 time: time(win.at, now),
                 destination: win.periodStart.hasPrefix(currentMonth(now)) ? .board : .none)
         }
