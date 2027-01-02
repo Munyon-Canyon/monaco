@@ -60,6 +60,9 @@ func run(ctx context.Context, log *slog.Logger) error {
 	for pattern, handler := range cabals.Routes {
 		mux.Handle(pattern, handler)
 	}
+	for pattern, handler := range newRanking(uow, people, cabals, log).Routes {
+		mux.Handle(pattern, handler)
+	}
 	stocks := market.New(market.Deps{UoW: uow, Now: time.Now, Log: log})
 	book := ledger.New(uow, unbuiltFunding{}, time.Now)
 	for pattern, handler := range funding.New(funding.Deps{
