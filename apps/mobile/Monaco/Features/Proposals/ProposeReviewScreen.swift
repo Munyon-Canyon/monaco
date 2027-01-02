@@ -21,7 +21,7 @@ struct ProposeReviewScreen: View {
     @State private var model: MonacoCore.ProposeReviewModel?
     @State private var cabalFailed = false
 
-    static let boxHeight: CGFloat = 168
+    static let boxHeight: CGFloat = 200
     private static let boxInset: CGFloat = 18
     private static let boxLines = 5
     private static let lineGap: CGFloat = 4
@@ -42,6 +42,11 @@ struct ProposeReviewScreen: View {
         .monacoTabBarHidden()
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(model?.isSending == true || model?.proposalID != nil)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Color.clear.frame(width: 1, height: MonacoTheme.Size.buttonSmall).accessibilityHidden(true)
+            }
+        }
         .task { await load() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("propose-review-screen")
@@ -70,11 +75,12 @@ struct ProposeReviewScreen: View {
         .frame(maxHeight: .infinity)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                MonacoGlassButton(systemImage: "xmark", accessibilityLabel: "Close", placement: .toolbar) {
+                MonacoGlassButton(systemImage: "xmark", accessibilityLabel: "Close") {
                     environment.navigator.closeProposeFlow(in: hostMainTab ?? environment.navigator.selectedTab)
                 }
                 .accessibilityIdentifier("propose-review-close")
             }
+            .withoutGlass()
         }
         .accessibilityIdentifier("propose-review-sent")
     }
@@ -97,7 +103,7 @@ struct ProposeReviewScreen: View {
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) { footer(model) }
         .task {
-            guard !sendsOnAppear else { return }
+            guard !sendsOnAppear, !dynamicTypeSize.isAccessibilitySize else { return }
             isWriting = true
         }
     }
@@ -136,16 +142,24 @@ struct ProposeReviewScreen: View {
 
     private func reasonBox(_ model: MonacoCore.ProposeReviewModel) -> some View {
         VStack(alignment: .trailing, spacing: MonacoTheme.Space.s) {
-            TextField(
-                "", text: Binding(get: { model.thesis }, set: { model.setThesis($0) }),
-                prompt: Text(model.thesisPrompt).foregroundStyle(MonacoTheme.secondaryText), axis: .vertical
-            )
-            .lineLimit(1...Self.boxLines)
+            ZStack(alignment: .topLeading) {
+                if model.thesis.isEmpty {
+                    Text(model.thesisPrompt)
+                        .foregroundStyle(MonacoTheme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityHidden(true)
+                }
+                TextField("", text: Binding(get: { model.thesis }, set: { model.setThesis($0) }), axis: .vertical)
+                    .lineLimit(1...Self.boxLines)
+                    .focused($isWriting)
+                    .accessibilityLabel(model.thesisPrompt)
+                    .accessibilityHint(Self.thesisHint)
+                    .accessibilityIdentifier("propose-review-thesis-field")
+            }
             .font(MonacoTheme.Typo.writing)
             .lineSpacing(Self.lineGap)
             .foregroundStyle(MonacoTheme.primaryText)
             .tint(MonacoTheme.primaryText)
-            .focused($isWriting)
             .disabled(model.isSending)
             .padding(.horizontal, Self.boxInset)
             .padding(.vertical, MonacoTheme.Space.m)
@@ -153,9 +167,6 @@ struct ProposeReviewScreen: View {
             .monacoCarved(in: RoundedRectangle(cornerRadius: MonacoTheme.Radius.card, style: .continuous))
             .contentShape(Rectangle())
             .onTapGesture { isWriting = true }
-            .accessibilityLabel(model.thesisPrompt)
-            .accessibilityHint(Self.thesisHint)
-            .accessibilityIdentifier("propose-review-thesis-field")
             .monacoPrivate()
             if let counter = model.thesisCounter {
                 Text(counter)

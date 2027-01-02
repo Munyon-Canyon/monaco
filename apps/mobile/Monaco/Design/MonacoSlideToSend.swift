@@ -67,6 +67,7 @@ struct MonacoSlideToSend: View {
                 ProgressView().tint(MonacoTheme.primaryText)
             } else {
                 Image(systemName: "chevron.right").font(MonacoTheme.Typo.section)
+                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
             }
         }
         .opacity(isEnabled || isRunning ? 1 : 0.45)

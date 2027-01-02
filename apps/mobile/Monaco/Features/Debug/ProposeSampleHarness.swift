@@ -107,7 +107,7 @@ private struct ProposeSampleScreen: View {
         case .buyNoResults:
             ProposePickStockView(cabalID: GroupDetailSampleData.cabalID, initialQuery: "zzzz")
         case .amountTyped:
-            amount(seed: ProposeAmountSeed(amount: "400"))
+            amount(seed: ProposeAmountSeed(amount: "40"))
         case .amountInsufficient:
             amount(seed: ProposeAmountSeed(amount: "9999", thesis: "Earnings next week."))
         case .amountEmptyThesis:

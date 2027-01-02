@@ -1,3 +1,4 @@
+import MonacoAPI
 import MonacoAnalytics
 import MonacoCore
 import SwiftUI
@@ -60,14 +61,15 @@ private struct ProposePickStockContent: View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { cabalPill }
-                    .withoutGlass()
-                ToolbarItem(placement: .topBarTrailing) {
-                    MonacoGlassButton(
-                        systemImage: "xmark", accessibilityLabel: "Close", placement: .toolbar, action: close
-                    )
-                    .accessibilityIdentifier("propose-close")
+                ToolbarItem(placement: .topBarLeading) {
+                    cabalPill.fixedSize().id([context.name, pot?.summary?.cash])
                 }
+                .withoutGlass()
+                ToolbarItem(placement: .topBarTrailing) {
+                    MonacoGlassButton(systemImage: "xmark", accessibilityLabel: "Close", action: close)
+                        .accessibilityIdentifier("propose-close")
+                }
+                .withoutGlass()
             }
             .navigationDestination(item: $pickedStock) { stock in
                 ProposeAmountScreen(
@@ -163,14 +165,14 @@ private struct ProposePickStockContent: View {
                 browse(model)
             }
         } else {
-            MonacoRowSkeleton(rows: 6, markShape: .circle, hasTrailing: true)
+            MonacoRowSkeleton(rows: 6, markShape: .squircle(size: MonacoRowLayout.baseMarkSize), hasTrailing: true)
         }
     }
 
     @ViewBuilder private func searchResults(_ model: MonacoCore.StocksTabModel) -> some View {
         switch model.search.phase {
         case .idle, .loading:
-            MonacoRowSkeleton(rows: 4, markShape: .circle, hasTrailing: true)
+            MonacoRowSkeleton(rows: 4, markShape: .squircle(size: MonacoRowLayout.baseMarkSize), hasTrailing: true)
         case .failed:
             EmptyState.loadFailed(identifier: "propose-buy-stock-error") { model.setQuery(query) }
         case .loaded:
@@ -198,7 +200,7 @@ private struct ProposePickStockContent: View {
             } else if case .loaded = model.all.phase {
                 EmptyState(title: ProposeFlowCopy.noStocksToBuy, systemImage: MonacoIcon.markets.symbol)
             } else {
-                MonacoRowSkeleton(rows: 6, markShape: .circle, hasTrailing: true)
+                MonacoRowSkeleton(rows: 6, markShape: .squircle(size: MonacoRowLayout.baseMarkSize), hasTrailing: true)
             }
         }
     }
@@ -238,7 +240,7 @@ private struct ProposePickStockContent: View {
     @ViewBuilder private var holdings: some View {
         switch pot?.state ?? .loading {
         case .idle, .loading:
-            MonacoRowSkeleton(rows: 3, markShape: .circle, hasTrailing: true)
+            MonacoRowSkeleton(rows: 3, markShape: .squircle(size: MonacoRowLayout.baseMarkSize), hasTrailing: true)
         case .failed:
             EmptyState.loadFailed(identifier: "propose-sell-error") { Task { await pot?.load() } }
         case .loaded(let summary):
