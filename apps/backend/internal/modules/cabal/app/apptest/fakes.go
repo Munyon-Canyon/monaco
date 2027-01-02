@@ -157,10 +157,10 @@ func (p *PotWallets) Count() int {
 }
 
 type Treasury struct {
-	Member        *big.Int
-	Pot           *big.Int
-	IsMoneyMoving bool
-	IsPriced      bool
+	Member           *big.Int
+	Pot              *big.Int
+	IsPotMoneyMoving bool
+	IsPriced         bool
 }
 
 func (*Treasury) LockUser(ctx context.Context, tx *db.Tx, userID uuid.UUID) error {
@@ -182,7 +182,7 @@ func (t *Treasury) Holding(ctx context.Context, tx *db.Tx, userID uuid.UUID) (tr
 	for _, cabalID := range cabalIDs {
 		shares[cabalID] = t.Member
 	}
-	return treasury.Holding{Shares: shares, IsMoneyMoving: t.IsMoneyMoving}, errs.Wrap(err, "list cabals")
+	return treasury.Holding{Shares: shares, IsPotMoneyMoving: t.IsPotMoneyMoving}, errs.Wrap(err, "list cabals")
 }
 
 func (t *Treasury) Snapshot(_ context.Context, tx *db.Tx, cabalID uuid.UUID) (treasury.PotSnapshot, error) {

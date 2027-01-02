@@ -131,7 +131,7 @@ func TestLeaveIsRefusedWhileMoneyMovesSoSharesAreNotMintedToANonMember(t *testin
 	t.Parallel()
 	w := newWorld(t)
 	made := w.create("open")
-	w.treasury.IsMoneyMoving = true
+	w.treasury.IsPotMoneyMoving = true
 	if got := w.call("ana", leaveRoute(made), ""); got.Code != "LeaveHoldsShares" {
 		t.Fatalf("replied %q", got.Code)
 	}

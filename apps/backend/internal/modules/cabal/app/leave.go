@@ -54,7 +54,7 @@ func (a App) requireCashedOut(ctx context.Context, tx *db.Tx, member store.GetMe
 		return errs.NewCode(errs.Unavailable, market.PriceUnavailable, "a stock in the pot has no fresh price")
 	}
 	stake := domain.StakeValue(holding.Shares[member.CabalID], pot.TotalShares, pot.Value)
-	if holding.IsMoneyMoving || domain.IsWorthHolding(stake) {
+	if holding.IsPotMoneyMoving || domain.IsWorthHolding(stake) {
 		return errs.NewCode(errs.Conflict, contract.LeaveHoldsShares, "the person holds shares or money is moving")
 	}
 	count, err := store.New(tx).CountActiveMembers(ctx, member.CabalID)

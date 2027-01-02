@@ -398,12 +398,19 @@ func TestHoldingSeesCashInFlightAndSharesPerCabal(t *testing.T) {
 		})
 		return holding
 	}
-	if got := read(); !got.IsMoneyMoving || got.Cash.Int64() != 700*coin || got.Shares[w.pot].Int64() != 300*coin {
+	if got := read(); !got.IsMoneyMoving || !got.IsPotMoneyMoving || got.Cash.Int64() != 700*coin ||
+		got.Shares[w.pot].Int64() != 300*coin {
 		t.Errorf("mid-fund: %+v", got)
 	}
 	w.settle()
 	if got := read(); got.IsMoneyMoving || got.Cash.Int64() != 500*coin || got.Shares[w.pot].Int64() != 500*coin {
 		t.Errorf("after the fund: %+v", got)
+	}
+	_, err := w.uow.Exec(t.Context(), `INSERT INTO money_ops (kind, status, request_key, asset, amount, user_id)
+		VALUES ('onramp', 'opened', 'card', $1, 1, $2)`, usdc, w.ana)
+	must(t, err)
+	if got := read(); !got.IsMoneyMoving || got.IsPotMoneyMoving {
+		t.Errorf("an open card deposit keeps the account, not the membership: %+v", got)
 	}
 }
 
