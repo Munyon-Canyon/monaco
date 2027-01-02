@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+26	Pause and resume	cabal	POST /v1/admin/cabals/{id}/pause;POST /v1/admin/cabals/{id}/resume;POST /v1/admin/pause;POST /v1/admin/resume	PauseCabal;ResumeCabal;PauseAll;ResumeAll	cabal.paused;cabal.resumed;admin.action	cabal.hints.paused;cabal.hints.resumed;admin.audit	ok;ReasonRequired;AdminForbidden;CabalNotFound;AlreadyPaused;NoOpsPause;crash:before-commit	planned

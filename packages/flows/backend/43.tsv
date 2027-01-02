@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+43	Leaderboard	ranking	GET /v1/leaderboards/cabals;GET /v1/leaderboards/people;GET /v1/cabals/{id}/leaderboard	ReadCabalBoard;ReadPeopleBoard;ReadMembersBoard			ok;InvalidInput;Unauthorized;CabalNotFound	planned

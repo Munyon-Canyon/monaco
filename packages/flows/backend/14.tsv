@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+14	Cash out	treasury	POST /v1/cabals/{id}/cashouts;consumer:cashout.started	CashOut;CashOutPayouts	cashout.started;cashout.completed;cashout.partial;cashout.failed	treasury.cashout;treasury.cashout_payout;trading.cashout_sell;analytics;notify	ok;InvalidInput;InsufficientShares;CashOutInProgress;CabalPaused;PriceUnavailable;PotValueChanged;PrivyUnavailable;RPCUnavailable;SwapFailed;crash:after-sign;crash:after-broadcast;crash:before-commit;crash:after-sell-request;crash:after-sell-confirm	planned

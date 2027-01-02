@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+21b	React to a post or a reply	social	PUT /v1/feed/{id}/reactions/{emoji};DELETE /v1/feed/{id}/reactions/{emoji};PUT /v1/feed/comments/{comment_id}/reactions/{emoji};DELETE /v1/feed/comments/{comment_id}/reactions/{emoji}	ReactFeedItem;UnreactFeedItem;ReactComment;UnreactComment	reaction.added;reaction.removed		ok;InvalidInput;FeedItemNotFound;CommentNotFound;Unauthorized;RateLimited;crash:before-commit	planned

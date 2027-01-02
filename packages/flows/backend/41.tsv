@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+41	Join with a code	cabal	GET /v1/join-codes/{code};POST /v1/join-codes/{code}/join	PreviewJoinCode;JoinCabal	cabal.member_joined;cabal.access_requested	cabal.hints.member_joined;cabal.hints.access_requested;social.feed.joined;analytics	ok;Unauthorized;JoinCodeUnknown;CabalBanned;AlreadyMember;RequestPending;RateLimited;crash:before-commit	planned

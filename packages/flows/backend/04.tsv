@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+04	Leave cabal	cabal	DELETE /v1/cabals/{id}/members/me	LeaveCabal	cabal.member_left;cabal.updated	cabal.hints.member_left;cabal.hints.updated;social.realtime_revoke.left;analytics	ok;InvalidInput;Unauthorized;NotCabalMember;LeaveHoldsShares;LeaveLastMemberPotNotEmpty;PriceUnavailable;crash:before-commit	planned

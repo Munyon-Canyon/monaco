@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+46	Moderate content	social	POST /v1/admin/reports/{id}/resolve;DELETE /v1/admin/comments/{comment_id}	ResolveReport;RemoveComment	comment.deleted;admin.action	admin.audit	ok;ReasonRequired;AdminForbidden;ReportNotFound;CommentNotFound;crash:before-commit	planned

@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+20a	Block and report	social	POST /v1/users/{id}/block;DELETE /v1/users/{id}/block;POST /v1/reports	BlockUser;UnblockUser;CreateReport	block.created;block.removed;follow.removed;report.created	social.report_alert	ok;CannotBlockSelf;UserNotFound;ReportTargetNotFound;RateLimited;Unauthorized;crash:before-commit	planned

@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+45	Mute in the feed	social	PUT /v1/me/feed-mutes;DELETE /v1/me/feed-mutes/{target_type}/{target_id}	MuteFeedTarget;UnmuteFeedTarget			ok;InvalidInput;Unauthorized;RateLimited	planned

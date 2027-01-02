@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+08	Bounce a direct transfer to a pot	funding	consumer:wallet.balance_rose;poller:funding.treasury_reconcile	DetectExternalDeposit;ReconcileTreasury	cabal.external_deposit_detected;cabal.external_deposit_bounced	funding.bounce	ok;Dust;UnknownAsset;BounceFailed;crash:before-commit;crash:after-sign;crash:after-broadcast	planned

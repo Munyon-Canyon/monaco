@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+01	Sign in	identity	POST /v1/auth/sign-in	SignIn	user.created	analytics	ok;Unauthorized;LoginMethodNotAllowed;AccountDeleted;PrivyUnavailable;crash:before-commit	planned

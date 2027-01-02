@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+13a	Void proposal	governance	POST /v1/admin/proposals/{id}/void	VoidProposal	proposal.voided;admin.action	social.feed.proposal_voided;admin.audit	ok;ReasonRequired;AdminForbidden;ProposalNotFound;ProposalClosed;LiveSwapExists;crash:after-publish	planned

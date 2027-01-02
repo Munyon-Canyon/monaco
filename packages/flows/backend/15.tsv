@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+15	Withdraw to address	funding	POST /v1/me/withdrawals/authorizations;POST /v1/me/withdrawals	AuthorizeWithdrawal;Withdraw	withdrawal.submitted;withdrawal.confirmed;withdrawal.failed	treasury.withdrawal_ledger;analytics	ok;InvalidInput;InvalidAddress;WithdrawToOwnWallet;InsufficientFunds;PrivyUnavailable;ReauthRequired;StepUpRequired;StepUpMismatch;crash:after-sign;crash:before-commit;crash:after-broadcast	planned

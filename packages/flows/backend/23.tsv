@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+23	Profile edit	identity	PATCH /v1/me	UpdateProfile	user.profile_updated	social.feed.profile_updated	ok;DisplayNameInvalid	planned

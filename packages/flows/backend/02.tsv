@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+02	Create cabal	cabal	POST /v1/cabals	CreateCabal	cabal.created	cabal.hints;social.feed;analytics	ok;InvalidInput;Unauthorized;PrivyUnavailable;crash:before-commit	planned

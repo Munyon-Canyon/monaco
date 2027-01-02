@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+20	Follow and unfollow	social	POST /v1/users/{id}/follow;DELETE /v1/users/{id}/follow	Follow;Unfollow	follow.created;follow.removed	analytics	ok;CannotFollowSelf;UserNotFound;UserBanned;FollowBlocked;Unauthorized;crash:before-commit	planned

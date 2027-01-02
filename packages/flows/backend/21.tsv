@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+21	Comment on a post	social	POST /v1/feed/{id}/comments;DELETE /v1/feed/comments/{comment_id}	CreateComment;DeleteComment	comment.created;comment.deleted	analytics;notify	ok;InvalidInput;FeedItemNotFound;CommentNotFound;CommentNotAuthor;CommentParentMismatch;CommentMembersOnly;Unauthorized;RateLimited;crash:before-commit	planned

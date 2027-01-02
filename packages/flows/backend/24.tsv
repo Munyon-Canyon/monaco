@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+24	Push notifications	notify	POST /v1/devices;DELETE /v1/devices/{token};ops:SendTestPush;consumer:notify.test_requested	RegisterDevice;RemoveDevice;SendTestPush;Notify	notify.test_requested;notification.sent		ok;InvalidInput;Unauthorized;APNSUnavailable;APNSAuthFailed;crash:before-commit	planned

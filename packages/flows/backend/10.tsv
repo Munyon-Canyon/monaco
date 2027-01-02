@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+10	Vote and close	governance	POST /v1/proposals/{id}/votes;GET /v1/proposals/{id}/votes;poller:governance.proposal_expiry	CastVote;ListVotes;ExpireProposals	vote.cast;proposal.passed;proposal.failed;proposal.expired	trading.engine;analytics;social.feed.vote_cast;social.feed.proposal_passed;social.feed.proposal_failed;social.feed.proposal_expired;social.thread.proposal_failed;social.thread.proposal_expired	ok;Unauthorized;ProposalNotFound;NotCabalMember;NotAVoter;ProposalClosed;crash:after-publish	planned

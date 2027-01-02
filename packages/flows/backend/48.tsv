@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+48	Force-resolve a stuck trade	trading	ops:ForceResolveSwap	ForceResolveSwap	trade.confirmed;trade.failed;admin.action	treasury.trades;governance.trade_outcome.confirmed;governance.trade_outcome.failed;admin.audit	ok;InvalidInput;SwapNotFound;SwapNotStuck;RPCUnavailable;crash:before-commit	planned

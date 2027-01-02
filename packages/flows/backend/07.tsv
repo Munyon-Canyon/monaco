@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+07	Fund cabal	treasury	POST /v1/cabals/{id}/fund	FundCabal	cabal.fund_submitted;cabal.funded;cabal.fund_failed	analytics	ok;InvalidInput;NotCabalMember;InsufficientFunds;CabalPaused;CabalBanned;PotValueZero;PrivyUnavailable;crash:after-sign;crash:before-commit;crash:after-broadcast	planned

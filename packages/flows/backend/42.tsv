@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+42	Edit cabal	cabal	PATCH /v1/cabals/{id};PUT /v1/cabals/{id}/picture;DELETE /v1/cabals/{id}/picture	UpdateCabal;SetCabalPicture;RemoveCabalPicture	cabal.updated	cabal.hints.updated	ok;InvalidInput;Unauthorized;CabalNotFound;NotCabalCreator;PhotoInvalid;StorageUnavailable;crash:before-commit	planned

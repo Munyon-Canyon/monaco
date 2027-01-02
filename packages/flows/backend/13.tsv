@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+13	Withdraw proposal	governance	DELETE /v1/proposals/{id}	WithdrawProposal	proposal.withdrawn	social.feed.proposal_withdrawn	ok;Unauthorized;ProposalNotFound;NotProposer;ProposalClosed;WithdrawNotAllowed;crash:after-publish	planned

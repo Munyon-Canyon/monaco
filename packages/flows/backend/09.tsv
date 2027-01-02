@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+09	Propose trade	governance	POST /v1/cabals/{id}/proposals	ProposeTrade	proposal.created	social.feed.proposal_created;analytics;notify	ok;InvalidInput;Unauthorized;NotCabalMember;AssetNotFound;AssetUntradable;NoRoute;AssetPaused;PotExceeded;OverTradeCap;CabalSharesShort;JupiterUnavailable;PriceUnavailable;crash:after-publish	planned

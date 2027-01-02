@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+49	Sync the stock catalog	market	poller:market.catalog	SyncCatalog			ok;UpstreamUnavailable;crash:before-commit	planned

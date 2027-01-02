@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+05	Crypto deposit	funding	POST /v1/webhooks/solana;poller:funding.deposit_watch	ReceiveBalanceWebhook;CreditDeposit	wallet.balance_rose;deposit.credited	funding.credit_deposit;funding.detect_external_deposit;treasury.user_ledger;analytics;notify	ok;Unauthorized;RPCUnavailable;crash:after-publish;crash:before-commit	planned

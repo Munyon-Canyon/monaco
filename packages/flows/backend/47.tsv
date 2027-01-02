@@ -1,0 +1,2 @@
+id	flow	module	trigger	command	events	consumers	outcomes	status
+47	Ban user	identity	POST /v1/admin/users/{id}/ban;POST /v1/admin/users/{id}/unban	BanUser;UnbanUser	user.account_status_changed;admin.action	cabal.standing;governance.ban_voids;admin.audit	ok;ReasonRequired;AdminForbidden;UserNotFound;AlreadyBanned;NotBanned;crash:before-commit	planned
