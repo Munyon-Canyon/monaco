@@ -44,7 +44,7 @@ struct MarketsWatchRow: View {
     }
 
     private var figures: some View {
-        VStack(alignment: .trailing, spacing: MonacoTheme.Space.xs) {
+        VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing, spacing: MonacoTheme.Space.xs) {
             if let micros = asset.priceMicros {
                 MoneyText(micros: micros, style: .row)
             } else {

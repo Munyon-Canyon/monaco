@@ -266,7 +266,7 @@ private struct MarketsSearchLine: View {
 private struct MarketsNoMatch: View {
     let query: String
 
-    private static let top: CGFloat = 118
+    private static let top: CGFloat = 130
 
     var body: some View {
         VStack(spacing: MonacoTheme.Space.s) {
