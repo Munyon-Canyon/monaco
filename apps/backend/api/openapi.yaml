@@ -1137,6 +1137,22 @@ paths:
         '403': { $ref: '#/components/responses/Error', description: AdminForbidden or AccountDeleted }
         '404': { $ref: '#/components/responses/Error', description: CommentNotFound }
         '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/swaps/{id}/retry:
+    post:
+      operationId: retryTrade
+      summary: Rerun a failed trade once with a fresh quote. Two members who retry together get the same swap.
+      parameters:
+        - $ref: '#/components/parameters/SwapID'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '202': { $ref: '#/components/responses/Swap' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: NotCabalMember or AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: SwapNotFound }
+        '409': { $ref: '#/components/responses/Error', description: 'SwapNotRetryable, InsufficientFunds or RequestInProgress' }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable or PriceUnavailable }
 components:
   requestBodies:
     AdminReason:
@@ -1216,7 +1232,17 @@ components:
       name: limit
       in: query
       schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+    SwapID:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
   responses:
+    Swap:
+      description: The swap that now runs
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Swap' }
     Me:
       description: The signed-in person
       content:
@@ -1263,6 +1289,14 @@ components:
       required: [min_ios_build]
       properties:
         min_ios_build: { type: integer, description: 0 until an operator sets one }
+    Swap:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string, format: uuid }
+        status:
+          type: string
+          enum: [created, signing, submitted, confirmed, failed, stuck]
     Me:
       type: object
       required: [id, handle, display_name, photo_url, wallet_address]

@@ -60,10 +60,11 @@ func run(ctx context.Context, log *slog.Logger) error {
 		GlobalPause: operators.GlobalPause, Log: log, Now: time.Now,
 	})
 	pots := newTreasury(uow, usdc, book, people, cabals, log)
+	trades := newTrading(uow, usdc, book, people, cabals, log)
 	talk := newSocial(uow, people, cabals, log)
 	boards := newRanking(uow, people, cabals, talk, log)
 	for _, routes := range []map[string]http.Handler{
-		people.Routes, operators.Routes, pushes.Routes, cabals.Routes, pots.Routes, talk.Routes, boards.Routes,
+		people.Routes, operators.Routes, pushes.Routes, cabals.Routes, pots.Routes, trades.Routes, talk.Routes, boards.Routes,
 	} {
 		for pattern, handler := range routes {
 			mux.Handle(pattern, handler)
