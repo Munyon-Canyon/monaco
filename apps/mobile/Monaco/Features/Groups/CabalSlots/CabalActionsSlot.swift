@@ -131,7 +131,7 @@ struct CabalActionsRow: View {
                             .moneyFigure(.row)
                             .foregroundStyle(MonacoTheme.ink)
                             .lineLimit(1)
-                            .monacoPrivate()
+                            .monacoPrivateFigure()
                             .accessibilityIdentifier("cabal-share-value")
                         Text(CabalCopy.yours(basisPoints: summary?.sliceBps ?? 0))
                             .font(MonacoTheme.Typo.subhead)

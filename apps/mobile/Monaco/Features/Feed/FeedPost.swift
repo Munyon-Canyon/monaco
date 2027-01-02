@@ -106,7 +106,7 @@ private struct FeedPostBody: View {
                     .lineLimit(Self.wordLines)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
-                    .monacoPrivate()
+                    .monacoPrivateFigure()
                     .accessibilityIdentifier("feed-words-\(itemID)")
             }
             if let trade = facts.trade {

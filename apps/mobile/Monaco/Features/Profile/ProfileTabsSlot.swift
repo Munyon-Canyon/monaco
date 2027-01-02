@@ -28,6 +28,8 @@ private struct OwnProfileTabs: View {
                 ) {
                     portfolio
                 }
+            } else {
+                Color.clear.frame(height: 0)
             }
         }
         .task(id: environment.viewer?.userID) {
