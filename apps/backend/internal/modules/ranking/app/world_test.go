@@ -162,14 +162,24 @@ func (w *world) fund(cabal, user uuid.UUID, micros, shares int64) {
 
 func (w *world) buy(cabal, proposer uuid.UUID, micros, units int64) {
 	w.t.Helper()
+	w.swap(cabal, proposer, "buy", micros, nil, micros, units)
+}
+
+func (w *world) sell(cabal, proposer uuid.UUID, micros, units int64) {
+	w.t.Helper()
+	w.swap(cabal, proposer, "sell", nil, units, -micros, -units)
+}
+
+func (w *world) swap(cabal, proposer uuid.UUID, side string, opAmount, opUnits any, paid, got int64) {
+	w.t.Helper()
 	proposal := w.insert(`INSERT INTO proposals (cabal_id, proposer_id, side, asset_id, amount, quote_out_amount,
 		quoted_at, threshold_votes, voter_count, slippage_bps, max_trade_bps, expires_at)
-		VALUES ($1, $2, 'buy', $3, $4, 1, now(), 1, 1, 100, 10000, now()) RETURNING id`,
-		cabal, proposer, w.assetID, micros)
+		VALUES ($1, $2, $3::trade_side, $4, 1, 1, now(), 1, 1, 100, 10000, now()) RETURNING id`,
+		cabal, proposer, side, w.assetID)
 	pot := ledger.Cabal(cabal)
-	w.post(w.openOp("swap", "confirmed", stock, micros, nil, nil, cabal, proposal, "buy"), cabal, "swap_fill",
-		entry(pot, ledger.Treasury, usdc, -micros), entry(pot, ledger.External, usdc, micros),
-		entry(pot, ledger.Treasury, stock, units), entry(pot, ledger.External, stock, -units))
+	w.post(w.openOp("swap", "confirmed", stock, opAmount, opUnits, nil, cabal, proposal, side), cabal, "swap_fill",
+		entry(pot, ledger.Treasury, usdc, -paid), entry(pot, ledger.External, usdc, paid),
+		entry(pot, ledger.Treasury, stock, got), entry(pot, ledger.External, stock, -got))
 }
 
 func (w *world) cashOut(cabal, user uuid.UUID, shares, micros int64) {

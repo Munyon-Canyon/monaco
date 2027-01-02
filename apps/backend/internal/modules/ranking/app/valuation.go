@@ -106,6 +106,7 @@ func (v Valuation) readPot(ctx context.Context, cabalID uuid.UUID) (potReading, 
 		if reading.Pot, err = v.Pots.Snapshot(ctx, tx, cabalID); err != nil {
 			return errs.Wrap(err, "read the pot")
 		}
+		reading.Holdings = slices.DeleteFunc(reading.Holdings, func(h Holding) bool { return h.Units.IsZero() })
 		if reading.cabalSeq, err = v.Ledger.CabalSeq(ctx, tx, cabalID); err != nil {
 			return errs.Wrap(err, "read the pot's sequence")
 		}

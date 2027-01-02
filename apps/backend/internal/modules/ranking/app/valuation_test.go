@@ -87,6 +87,18 @@ func TestFlow19PricesStaleKeepsTheLastGoodBoard(t *testing.T) {
 	w.requirePoints(stocks, "60000000/60000000/2")
 }
 
+func TestAPotThatSoldAStockDoesNotNeedItsPriceAnyMore(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	ana := w.newUser("ana")
+	pot := w.newCabal("AAAAAAAA", ana)
+	w.fund(pot, ana, 60*dollar, 60*dollar)
+	w.buy(pot, ana, 60*dollar, 3*token)
+	w.sell(pot, ana, 60*dollar, 3*token)
+	must(t, w.jobs.RunValuation(t.Context()))
+	w.requirePoints(pot, "60000000/60000000/3")
+}
+
 func TestFlow19ConservationBrokenSkipsOnlyThatPotAndAlerts(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)

@@ -59,7 +59,6 @@ func TestBannedDeletedAndBlockedSubjectsLeaveTheBoardsWithoutAGapInRanks(t *test
 	w.exec(`INSERT INTO user_blocks (blocker_id, blocked_id) VALUES ($1, $2), ($3, $1)`, ana, dan, eve)
 	w.exec(`UPDATE cabals SET banned_at = now(), status = 'winding_down', wind_down_started_at = now() WHERE id = $1`,
 		banned)
-	w.exec(`UPDATE cabal_members SET status = 'removed' WHERE user_id = ANY($1)`, []uuid.UUID{ben, cat})
 
 	w.requireCabals(domain.Day, "1 AAAAAAAA 42000000 21000000 10000")
 	w.requirePeople(ana, domain.Day, false,

@@ -71,13 +71,9 @@ func (b Boards) ReadCabalBoard(ctx context.Context, page domain.Page) (Board[Cab
 func (b Boards) ReadPeopleBoard(
 	ctx context.Context, viewer uuid.UUID, page domain.Page, isFriendsOnly bool,
 ) (Board[PersonRow], error) {
-	unlisted, err := b.People.Unlisted(ctx, b.UoW)
+	hidden, err := b.hiddenFrom(ctx, viewer)
 	if err != nil {
-		return Board[PersonRow]{}, errs.Wrap(err, "list banned and deleted people")
-	}
-	blocked, err := b.Blocks.BlockedEither(ctx, b.UoW, viewer)
-	if err != nil {
-		return Board[PersonRow]{}, errs.Wrap(err, "list blocks")
+		return Board[PersonRow]{}, err
 	}
 	listed := []uuid.UUID{}
 	if isFriendsOnly {
@@ -90,7 +86,7 @@ func (b Boards) ReadPeopleBoard(
 	}
 	scores, err := b.list(ctx, page, store.ListLeaderboardParams{
 		SubjectKind: store.LeaderboardSubjectPerson, OnlyListed: isFriendsOnly, ListedIds: listed,
-		HiddenIds: orEmpty(append(unlisted, blocked...)),
+		HiddenIds: hidden,
 	})
 	if err != nil {
 		return Board[PersonRow]{}, err
@@ -112,13 +108,13 @@ func (b Boards) ReadMembersBoard(
 	if err != nil {
 		return Board[PersonRow]{}, errs.Wrap(err, "list members")
 	}
-	blocked, err := b.Blocks.BlockedEither(ctx, b.UoW, viewer)
+	hidden, err := b.hiddenFrom(ctx, viewer)
 	if err != nil {
-		return Board[PersonRow]{}, errs.Wrap(err, "list blocks")
+		return Board[PersonRow]{}, err
 	}
 	rows, err := store.New(b.UoW).ListMembersBoard(ctx, store.ListMembersBoardParams{
 		Range: store.LeaderboardRange(page.Range), CabalID: cabalID, MemberIds: orEmpty(members),
-		HiddenIds: orEmpty(blocked), MaxRows: page.Limit + 1, SkipRows: page.Skip,
+		HiddenIds: hidden, MaxRows: page.Limit + 1, SkipRows: page.Skip,
 	})
 	if err != nil {
 		return Board[PersonRow]{}, errs.Wrap(err, "read the members board")
@@ -135,6 +131,15 @@ func (b Boards) ReadMembersBoard(
 		return Board[PersonRow]{}, err
 	}
 	return b.withPeople(ctx, scores)
+}
+
+func (b Boards) hiddenFrom(ctx context.Context, viewer uuid.UUID) ([]uuid.UUID, error) {
+	unlisted, err := b.People.Unlisted(ctx, b.UoW)
+	if err != nil {
+		return nil, errs.Wrap(err, "list banned and deleted people")
+	}
+	blocked, err := b.Blocks.BlockedEither(ctx, b.UoW, viewer)
+	return orEmpty(append(unlisted, blocked...)), errs.Wrap(err, "list blocks")
 }
 
 func (b Boards) list(
