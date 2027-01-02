@@ -1,332 +1,219 @@
-import MonacoAPI
 import MonacoAnalytics
 import MonacoCore
-import MonacoRanking
 import SwiftUI
 
-enum CallBoardMetrics {
-    static let skeletonRows = 6
-    static let titleFoldOffset: CGFloat = 36
-}
-
-struct CallBoardLargeTitle: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .font(MonacoTheme.Typo.display)
-            .foregroundStyle(MonacoTheme.primaryText)
-            .padding(.horizontal, MonacoTheme.Space.gutter)
-            .accessibilityHidden(true)
-            .accessibilityIdentifier("leaderboard-large-title")
-    }
-}
-
 struct LeaderboardView: View {
-    let tab: CallBoardTab
-    let period: CallPeriod
-    var preview: CallBoardModel?
+    let board: LeaderboardBoardKind
+    let range: LeaderboardRange
 
     @Environment(AppEnvironment.self) private var environment
-    @Environment(\.dismiss) private var dismiss
     @Environment(ToastCenter.self) private var toasts
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var model: CallBoardModel?
-    @State private var viewerRowVisible = true
-    @State private var showsInfo = false
-    @State private var titleFolded = false
+    @State private var model: LeaderboardPageModel?
+    @State private var lines: ValueChartModel?
+
+    private static let boards: [LeaderboardBoardKind] = [.people, .cabals, .friends]
+    private static let skeletonRows = 7
 
     var body: some View {
         Group {
-            if let model {
-                page(model)
+            if let model, let lines {
+                page(model, lines)
             } else {
                 Color.clear
             }
         }
         .monacoCanvas()
-        .navigationTitle(CallBoardCopy.title)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden()
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text(CallBoardCopy.title)
-                    .font(MonacoTheme.Typo.section).foregroundStyle(MonacoTheme.primaryText)
-                    .opacity(titleFolded ? 1 : 0)
-                    .accessibilityHidden(!titleFolded)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            ToolbarItem(placement: .topBarLeading) {
-                MonacoGlassButton(
-                    systemImage: "chevron.left", accessibilityLabel: CallBoardCopy.back, style: .quiet,
-                    placement: .toolbar
-                ) { dismiss() }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                MonacoGlassButton(
-                    systemImage: "info.circle", accessibilityLabel: CallBoardCopy.infoLabel, style: .quiet,
-                    placement: .toolbar
-                ) {
-                    AppAnalytics.current.step(.leaderboard(.infoOpened))
-                    showsInfo = true
-                }
-                .accessibilityIdentifier("leaderboard-info")
-            }
-        }
-        .sheet(isPresented: $showsInfo) { CallBoardInfoSheet() }
         .analyticsScreen("leaderboard")
-        .accessibilityIdentifier("leaderboard-page")
-        .onAppear { model = model ?? preview ?? makeModel() }
-        .task(id: model == nil) {
-            guard let model, preview == nil else { return }
-            await model.load()
-            await model.observe()
+        .onAppear(perform: prepare)
+    }
+
+    private func prepare() {
+        guard model == nil else { return }
+        let (api, hints) = (environment.api, environment.hints)
+        var filters = LeaderboardFilters.standard
+        filters.sort = .pnlAmount
+        model = LeaderboardPageModel(board: board, range: range, filters: filters) { board, range, filters in
+            LeaderboardLoader(
+                board: board, range: range, filter: filters.scope.filter, filters: filters, api: api, hints: hints)
         }
-        .onScreenVisibilityChange { model?.setVisible($0) }
+        lines = ValueChartModel(
+            subjects: [], ranges: LeaderboardRange.boardPeriods, range: range, api: api, hints: hints)
     }
 
-    private func makeModel() -> CallBoardModel {
-        CallBoardModel(
-            api: environment.api, hints: environment.hints, board: tab.board, period: period, filter: tab.filter)
-    }
-
-    private func page(_ model: CallBoardModel) -> some View {
+    private func page(_ model: LeaderboardPageModel, _ lines: ValueChartModel) -> some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                CallBoardLargeTitle(text: CallBoardCopy.title)
-                CallBoardHeader(
-                    title: headerTitle(model), range: headerRange(model), selection: periodBinding(model))
-                Section {
-                    content(model)
-                } header: {
-                    MonacoUnderlineTabs(
-                        CallBoardTab.allCases, selection: tabBinding(model),
-                        identifier: { "leaderboard-tab-\($0.rawValue)" },
-                        label: CallBoardCopy.tabLabel
-                    )
-                    .monacoUnderlineTabsPinned()
-                }
+            LazyVStack(alignment: .leading, spacing: 0) {
+                MonacoPageTitle(text: LeaderboardCopy.title)
+                    .padding(.horizontal, MonacoTheme.Space.gutter)
+                    .accessibilityIdentifier("leaderboard-large-title")
+                controls(model)
+                    .padding(.vertical, MonacoTheme.Space.sm)
+                content(model, lines)
             }
+            .padding(.bottom, MonacoTheme.Space.m)
         }
         .sampleScrollSections()
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top > CallBoardMetrics.titleFoldOffset
-        } action: { _, folded in
-            titleFolded = folded
+        .monacoFoldedTitle(LeaderboardCopy.title)
+        .refreshable {
+            async let rows: Void = model.reload()
+            await lines.refresh()
+            await rows
         }
-        .refreshable { await model.load() }
-        .safeAreaInset(edge: .bottom) {
-            if case .loaded(let screen) = model.state, screen.showsDocked(viewerRowVisible: viewerRowVisible),
-                !dynamicTypeSize.isAccessibilitySize,
-                let card = screen.card
-            {
-                CallBoardDocked(card: card) { share(card) }
+        .accessibilityIdentifier("leaderboard-page")
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let me = model.pinnedMe, !dynamicTypeSize.isAccessibilitySize {
+                row(me, line: nil, isLast: true)
+                    .accessibilityIdentifier("leaderboard-docked")
+                    .padding(.vertical, MonacoTheme.Space.s)
+                    .background { MonacoDockBackground().ignoresSafeArea(edges: .bottom) }
             }
+        }
+        .task(id: model.category) { await model.activate() }
+        .task(id: lineSubjects(model)) {
+            let wanted = lineSubjects(model)
+            if lines.range != wanted.range { await lines.select(wanted.range) }
+            await lines.setSubjects(wanted.ids.map { .cabal(id: $0) })
+        }
+        .task { await lines.observe() }
+        .onScreenVisibilityChange {
+            model.setVisible($0)
+            lines.setVisible($0)
+        }
+        .onChange(of: model.toast) { _, toast in
+            guard let toast else { return }
+            toasts.current = MonacoToast(message: toast)
+            model.dismissToast()
         }
     }
 
-    private func share(_ card: CallBoardCard) {
-        guard let standing = card.standing else { return }
-        Task { @MainActor in
-            do {
-                let code = try await environment.api.read { try await $0.getMyReferralCode().ok.body.json }
-                guard let links = InviteLinks(code) else { return }
-                SystemShare.present(CallBoardSharePayload.make(standing: standing, inviteURL: links.shareURL))
-            } catch {
-                toasts.show(APIError(error))
-            }
+    private struct LineSubjects: Hashable {
+        let range: LeaderboardRange
+        let ids: [String]
+    }
+
+    private func lineSubjects(_ model: LeaderboardPageModel) -> LineSubjects {
+        LineSubjects(range: model.range, ids: model.category == .cabals ? model.entries.map(\.id) : [])
+    }
+
+    private func controls(_ model: LeaderboardPageModel) -> some View {
+        let layout =
+            dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MonacoTheme.Space.s))
+            : AnyLayout(HStackLayout(spacing: 0))
+        return layout {
+            chips(model)
+            period(model)
+                .fixedSize()
+                .padding(.leading, dynamicTypeSize.isAccessibilitySize ? MonacoTheme.Space.gutter : 0)
+                .padding(.trailing, MonacoTheme.Space.gutter)
         }
     }
 
-    @ViewBuilder private func content(_ model: CallBoardModel) -> some View {
-        switch model.state {
-        case .idle, .loading:
-            BoardRowSkeleton(rows: CallBoardMetrics.skeletonRows)
+    private func chips(_ model: LeaderboardPageModel) -> some View {
+        MonacoChipBar(
+            items: Self.boards, selected: model.category, title: \.label, identifierPrefix: "leaderboard-tab"
+        ) { next in
+            AppAnalytics.current.step(.leaderboard(.tabSelected), properties: ["tab": .string(next.rawValue)])
+            model.select(category: next)
+        }
+    }
+
+    private func period(_ model: LeaderboardPageModel) -> some View {
+        Menu {
+            Picker(LeaderboardCopy.periodTitle, selection: periodBinding(model)) {
+                ForEach(LeaderboardRange.boardPeriods, id: \.self) { Text($0.boardPeriodName).tag($0) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            HStack(spacing: MonacoTheme.Space.xs) {
+                Text(model.range.boardPeriodName)
+                Image(monaco: .chevronDown).font(MonacoTheme.Typo.captionStrong)
+            }
+            .font(MonacoTheme.Typo.subheadStrong)
+            .foregroundStyle(MonacoTheme.primaryText)
+            .lineLimit(1)
+            .padding(.horizontal, MonacoTheme.Space.sm)
+            .frame(minHeight: MonacoButtonMetrics.hitTarget)
+            .monacoMaterial(.glass, in: .monacoPill)
+            .contentShape(Capsule())
+        }
+        .accessibilityLabel("\(LeaderboardCopy.periodTitle), \(model.range.boardPeriodName)")
+        .accessibilityIdentifier("leaderboard-period")
+    }
+
+    private func periodBinding(_ model: LeaderboardPageModel) -> Binding<LeaderboardRange> {
+        Binding(
+            get: { model.range },
+            set: { next in
+                AppAnalytics.current.step(
+                    .leaderboard(.periodSelected), properties: ["period": .string(next.rawValue)])
+                model.select(range: next)
+            })
+    }
+
+    @ViewBuilder private func content(_ model: LeaderboardPageModel, _ lines: ValueChartModel) -> some View {
+        switch model.pageState {
+        case .loading:
+            ForEach(0..<Self.skeletonRows, id: \.self) { _ in RankedRowSkeleton() }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(CallBoardCopy.loadingLabel)
+                .accessibilityLabel("Loading the leaderboard")
+                .accessibilityIdentifier("leaderboard-loading")
         case .failed:
             EmptyState(
-                title: CallBoardCopy.errorTitle, message: CallBoardCopy.errorMessage,
-                actionTitle: CallBoardCopy.tryAgain, actionIdentifier: "leaderboard-error",
-                systemImage: "wifi.exclamationmark"
-            ) { Task { await model.load() } }
-        case .loaded(let screen):
-            if model.refreshFailed {
-                MonacoNotice(
-                    .warn, message: CallBoardCopy.staleMessage,
-                    action: (CallBoardCopy.tryAgain, { Task { await model.load() } }),
-                    actionIdentifier: "leaderboard-stale-retry"
-                )
-                .padding(.horizontal, MonacoTheme.Space.gutter)
-                .padding(.top, MonacoTheme.Space.s)
-                .accessibilityIdentifier("leaderboard-stale")
-            }
-            if screen.isEmpty {
-                EmptyState(
-                    title: CallBoardCopy.emptyTitle, message: screen.emptyMessage,
-                    systemImage: "chart.line.uptrend.xyaxis"
-                )
-                .accessibilityIdentifier("leaderboard-empty")
-            } else {
-                CallBoardBody(
-                    screen: screen, viewerRowVisible: $viewerRowVisible,
-                    onLastAppear: { Task { await model.loadMore() } })
-            }
-        }
-    }
-
-    private func headerTitle(_ model: CallBoardModel) -> String {
-        if case .loaded(let screen) = model.state { return screen.periodTitle }
-        return CallBoardCopy.periodTitle(model.period)
-    }
-
-    private func headerRange(_ model: CallBoardModel) -> String? {
-        if case .loaded(let screen) = model.state { return screen.periodRange }
-        return nil
-    }
-
-    private func periodBinding(_ model: CallBoardModel) -> Binding<CallPeriod> {
-        Binding(
-            get: { model.period },
-            set: { period in
-                AppAnalytics.current.step(
-                    .leaderboard(.periodSelected), properties: ["period": .string(period.rawValue)])
-                Task { await model.select(period: period) }
-            })
-    }
-
-    private func tabBinding(_ model: CallBoardModel) -> Binding<CallBoardTab> {
-        Binding(
-            get: { model.tab },
-            set: { tab in
-                AppAnalytics.current.step(.leaderboard(.tabSelected), properties: ["tab": .string(tab.rawValue)])
-                Task { await model.select(tab: tab) }
-            })
-    }
-}
-
-struct CallBoardBody: View {
-    let screen: CallBoardScreen
-    @Binding var viewerRowVisible: Bool
-    private let onLastAppear: () -> Void
-    @State private var showMoment: Bool
-
-    private let seen = CallBoardSeenStore()
-
-    init(screen: CallBoardScreen, viewerRowVisible: Binding<Bool>, onLastAppear: @escaping () -> Void = {}) {
-        self.screen = screen
-        _viewerRowVisible = viewerRowVisible
-        self.onLastAppear = onLastAppear
-        _showMoment = State(initialValue: screen.moment.map(CallBoardSeenStore().shouldShow) ?? false)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if showMoment, let moment = screen.moment {
-                CallBoardMomentCard(moment: moment)
-                    .task(id: moment.id) {
-                        try? await Task.sleep(for: .seconds(1))
-                        seen.markSeen(moment)
-                    }
-            } else if let card = screen.card {
-                CallBoardYouCard(card: card)
-            }
-            if let unranked = screen.unrankedCard {
-                CallBoardUnrankedCardView(card: unranked)
-            }
-            if !screen.top.isEmpty {
-                VStack(alignment: .leading, spacing: 0) {
-                    CallBoardSectionTitle(text: screen.podiumTitle, afterCard: followsCard, trailing: screen.leadLine)
-                    CallBoardPodium(rows: screen.top)
-                }
-                .id("podium")
-            }
-            if !screen.around.isEmpty {
-                CallBoardSectionTitle(text: screen.aroundTitle, identifier: "leaderboard-section-ranked")
-                    .id("ranked")
-                around
-            }
-            if !screen.unrankedRows.isEmpty {
-                CallBoardSectionTitle(
-                    text: CallBoardCopy.unrankedTitle, count: screen.unrankedRows.count,
-                    identifier: "leaderboard-section-unranked"
-                )
-                .id("unranked")
-                CallBoardUnrankedRows(rows: screen.unrankedRows)
-            }
-        }
-        .accessibilityElement(children: .contain)
-    }
-
-    private var followsCard: Bool {
-        (showMoment && screen.moment != nil) || screen.card != nil || screen.unrankedCard != nil
-    }
-
-    @ViewBuilder private var around: some View {
-        if let mine = screen.card?.me, let index = screen.around.firstIndex(where: { $0.id == mine.id }) {
-            CallBoardRows(rows: Array(screen.around[..<index]), bandID: screen.bandID)
-            CallBoardRows(
-                rows: [screen.around[index]], bandID: screen.bandID,
-                onLastAppear: index == screen.around.count - 1 ? onLastAppear : {}
+                title: LeaderboardCopy.errorTitle, message: LeaderboardCopy.errorMessage,
+                actionTitle: LeaderboardCopy.tryAgain, actionIdentifier: "leaderboard-error",
+                systemImage: MonacoIcon.offline.symbol
+            ) { model.retry() }
+        case .empty, .filteredEmpty:
+            EmptyState(
+                title: model.category == .friends ? LeaderboardCopy.followingEmptyTitle : LeaderboardCopy.emptyTitle,
+                message: model.category == .friends
+                    ? LeaderboardCopy.followingEmptyMessage : LeaderboardCopy.emptyMessage,
+                systemImage: MonacoIcon.markets.symbol
             )
-            .onScrollVisibilityChange { viewerRowVisible = $0 }
-            CallBoardRows(rows: Array(screen.around[(index + 1)...]), bandID: screen.bandID, onLastAppear: onLastAppear)
-        } else {
-            CallBoardRows(rows: screen.around, bandID: screen.bandID, onLastAppear: onLastAppear)
-        }
-    }
-}
-
-struct CallBoardSectionTitle: View {
-    let text: String
-    var count: Int?
-    var identifier: String?
-    var afterCard = false
-    var trailing: String?
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    private var title: some View {
-        (Text(text).foregroundStyle(MonacoTheme.primaryText)
-            + Text(count.map { " \($0)" } ?? "").foregroundStyle(MonacoTheme.secondaryText))
-            .font(MonacoTheme.Typo.section)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    private func line(_ trailing: String) -> some View {
-        Text(trailing).font(MonacoTheme.Typo.subhead).foregroundStyle(MonacoTheme.secondaryText)
-            .accessibilityIdentifier("leaderboard-lead-line")
-    }
-
-    @ViewBuilder private var content: some View {
-        if let trailing {
-            let stacked = VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
-                title
-                line(trailing).fixedSize(horizontal: false, vertical: true)
-            }
-            if typeSize.isAccessibilitySize {
-                stacked
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: MonacoTheme.Space.s) {
-                        title
-                        Spacer(minLength: MonacoTheme.Space.s)
-                        line(trailing).lineLimit(1)
-                    }
-                    stacked
+            .accessibilityIdentifier("leaderboard-empty")
+        case .rows, .stale:
+            let rows = model.entries
+            ForEach(rows) { entry in
+                NavigationLink(value: route(entry.row, in: model.category)) {
+                    row(entry.row, line: line(entry.id, lines, range: model.range), isLast: entry.id == rows.last?.id)
+                }
+                .buttonStyle(.monacoRow)
+                .accessibilityIdentifier("leaderboard-row-\(entry.id)")
+                .onAppear {
+                    guard entry.id == rows.last?.id, model.hasMore else { return }
+                    Task { await model.loadMore() }
                 }
             }
-        } else {
-            title
         }
     }
 
-    var body: some View {
-        content
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, MonacoTheme.Space.gutter)
-            .padding(.top, afterCard ? MonacoTheme.Space.m : MonacoTheme.Space.l)
-            .padding(.bottom, MonacoTheme.Space.s)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(identifier ?? "leaderboard-section")
+    private func line(_ id: String, _ lines: ValueChartModel, range: LeaderboardRange) -> [CurvePoint]? {
+        guard lines.shownRange == range else { return nil }
+        return lines.curves?[.cabal(id: id)]?.plotted(.pnl)
+    }
+
+    private func route(_ row: LeaderboardRowView, in board: LeaderboardBoardKind) -> AnyAppRoute {
+        board == .cabals ? AnyAppRoute(CabalRoute(id: row.id)) : AnyAppRoute(UserProfileRoute(userID: row.id))
+    }
+
+    private func row(_ row: LeaderboardRowView, line: [CurvePoint]?, isLast: Bool) -> some View {
+        RankedRow(
+            rank: row.rank, name: row.name, isYou: row.isViewer,
+            pnl: CabalsTabCopy.shortDollars(signedMicros: row.pnlMicros),
+            percent: row.returnBps.map { PercentFormatter.format(basisPoints: $0, signed: true, fractionDigits: 1) }
+                ?? "—",
+            direction: PortfolioSummary.Direction(pnlMicros: row.pnlMicros), line: line, isLast: isLast
+        ) {
+            if model?.category == .cabals {
+                CabalMark(
+                    groupId: row.id, name: row.name, size: RankedRowMetrics.faceSize, pictureUrl: row.pictureURL)
+            } else {
+                MonacoAvatar(
+                    photoURL: row.pictureURL, displayName: row.name, size: RankedRowMetrics.faceSize, seed: row.id)
+            }
+        }
     }
 }

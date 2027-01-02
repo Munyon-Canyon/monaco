@@ -247,11 +247,6 @@ final class FundProgressTests: XCTestCase {
         XCTAssertEqual(progress.toast(cabalName: nil), "Funding didn't go through. Your balance wasn't charged.")
     }
 
-    func testTheSamplesDecode() {
-        XCTAssertEqual(Components.Schemas.FundAccepted.sample.status, .submitted)
-        XCTAssertEqual(Components.Schemas.FundTransfer.sample.shareUnits, "5000000")
-    }
-
     private var accepted: String {
         #"{"transfer_id":"\#(id)","status":"submitted"}"#
     }

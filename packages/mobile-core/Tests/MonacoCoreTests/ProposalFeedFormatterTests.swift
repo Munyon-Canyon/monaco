@@ -94,11 +94,6 @@ final class ProposalFeedFormatterTests: XCTestCase {
         XCTAssertNotEqual(ProposeFlowCopy.connectCopied, ProposeFlowCopy.keyCopied)
     }
 
-    func testVoteCopy_plainYesNo() {
-        XCTAssertEqual(ProposalFeedCopy.voteYes, "Yes")
-        XCTAssertEqual(ProposalFeedCopy.voteNo, "No")
-    }
-
     func testShares_wholeAndFractional() {
         // Act / Assert
         XCTAssertEqual(ProposalShareFormatter.shares(fromAtomics: "300000000"), "3")

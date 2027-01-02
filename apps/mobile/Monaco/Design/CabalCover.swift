@@ -2,7 +2,7 @@ import SwiftUI
 
 struct CabalCover<Overlay: View>: View {
     enum Style: Equatable {
-        case hero, heroTall, heroInset, scene, card, memberCard, art, banner, bannerTall
+        case hero, heroTall, heroInset, scene, card, memberCard, art, banner, bannerLook, bannerTall, poster
         case thumb(CGFloat)
     }
 
@@ -11,6 +11,7 @@ struct CabalCover<Overlay: View>: View {
     let pictureURL: URL?
     let style: Style
     private let overlay: Overlay
+    private var chosenPicture: UIImage?
 
     @State private var loadedPicture: UIImage?
     @State private var pictureFailed = false
@@ -19,6 +20,7 @@ struct CabalCover<Overlay: View>: View {
 
     private static var heroHeight: CGFloat { 132 }
     private static var heroTallHeight: CGFloat { 160 }
+    private static var lookHeight: CGFloat { 186 }
 
     init(
         cabalId: String,
@@ -34,18 +36,24 @@ struct CabalCover<Overlay: View>: View {
         self.overlay = overlay()
     }
 
+    func showing(_ picture: UIImage?) -> Self {
+        var copy = self
+        copy.chosenPicture = picture
+        return copy
+    }
+
     static func cornerRadius(for style: Style) -> CGFloat {
         switch style {
-        case .hero, .heroTall, .heroInset, .scene, .card, .memberCard: return MonacoTheme.Radius.card
+        case .hero, .heroTall, .heroInset, .scene, .card, .memberCard, .poster: return MonacoTheme.Radius.card
         case .art: return MonacoTheme.Radius.art
-        case .banner, .bannerTall: return 0
+        case .banner, .bannerLook, .bannerTall: return 0
         case .thumb(let size): return size * MonacoTheme.Radius.squircleFraction
         }
     }
 
     static func overlay(for style: Style, reduceTransparency: Bool) -> Color? {
         switch style {
-        case .thumb, .art, .heroInset, .scene, .banner, .bannerTall: return nil
+        case .thumb, .art, .heroInset, .scene, .banner, .bannerLook, .bannerTall, .poster: return nil
         case .hero, .heroTall, .card, .memberCard: break
         }
         return reduceTransparency ? MonacoTheme.coverOverlayReduced : MonacoTheme.coverOverlay
@@ -59,7 +67,7 @@ struct CabalCover<Overlay: View>: View {
         sized
             .background { layers.monacoPrivate() }
             .clipShape(shape)
-            .mask { CabalCoverFade.mask(isTall: style == .bannerTall) }
+            .mask { CabalCoverFade.mask(isTall: style == .bannerTall || style == .bannerLook) }
             .task(id: pictureURL) { await loadPicture() }
     }
 
@@ -74,9 +82,11 @@ struct CabalCover<Overlay: View>: View {
             clearBaseWithOverlay.frame(maxWidth: .infinity).frame(height: CabalPageMetrics.coverHeight)
         case .banner:
             clearBaseWithOverlay.frame(maxWidth: .infinity).frame(height: MonacoTheme.Size.banner)
+        case .bannerLook:
+            clearBaseWithOverlay.frame(maxWidth: .infinity).frame(height: Self.lookHeight)
         case .bannerTall:
             clearBaseWithOverlay.frame(maxWidth: .infinity).frame(height: MonacoTheme.Size.bannerTall)
-        case .scene, .card, .memberCard:
+        case .scene, .card, .memberCard, .poster:
             clearBaseWithOverlay.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         case .thumb(let size):
             Color.clear.frame(width: size, height: size)
@@ -96,7 +106,7 @@ struct CabalCover<Overlay: View>: View {
         ZStack {
             tint.fill
             Color.clear.overlay {
-                if let picture = loadedPicture ?? cachedPicture {
+                if let picture = chosenPicture ?? loadedPicture ?? cachedPicture {
                     Image(uiImage: picture)
                         .resizable()
                         .scaledToFill()
@@ -110,7 +120,8 @@ struct CabalCover<Overlay: View>: View {
             if let overlay = Self.overlay(for: style, reduceTransparency: reduceTransparency) {
                 overlay
             }
-            if style == .banner { CabalCoverFade.top }
+            if style == .banner || style == .bannerLook { CabalCoverFade.top }
+            if style == .poster { CabalCoverFade.poster }
             if style.drawsStroke {
                 shape.strokeBorder(MonacoTheme.coverStroke, lineWidth: 1 / displayScale)
             }
@@ -144,7 +155,7 @@ struct CabalCover<Overlay: View>: View {
 extension CabalCover.Style {
     fileprivate var drawsStroke: Bool {
         switch self {
-        case .thumb, .banner, .bannerTall: false
+        case .thumb, .banner, .bannerLook, .bannerTall: false
         default: true
         }
     }
@@ -160,6 +171,14 @@ enum CabalCoverFade {
             stops: [
                 .init(color: MonacoTheme.canvas.opacity(topOpacity), location: 0),
                 .init(color: .clear, location: topStop),
+            ], startPoint: .top, endPoint: .bottom)
+    }
+
+    static var poster: some View {
+        LinearGradient(
+            stops: [
+                .init(color: MonacoTheme.canvas.opacity(0.1), location: 0.2),
+                .init(color: MonacoTheme.canvas.opacity(0.92), location: 1),
             ], startPoint: .top, endPoint: .bottom)
     }
 

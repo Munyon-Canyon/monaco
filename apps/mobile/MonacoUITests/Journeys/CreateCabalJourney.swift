@@ -43,12 +43,25 @@ enum CreateCabalJourney {
         }
 
         recorder.step("S1.3", "see the rule blocks") {
-            for rule in ["create-rule-join", "create-rule-voters", "create-rule-expiry"] {
+            for rule in ["create-rule-join", "create-rule-voters", "create-rule-threshold", "create-rule-expiry"] {
                 XCTAssertTrue(app.element(rule).exists, "S1.3: the form has no \(rule)")
             }
-            let week = app.element("create-rule-expiry").buttons["1 week"]
-            XCTAssertTrue(week.isSelected, "S1.3: '1 week' is not selected in create-rule-expiry")
+            XCTAssertEqual(
+                app.element("create-rule-expiry").value as? String, "1 week",
+                "S1.3: create-rule-expiry does not start on 1 week")
         }
+    }
+
+    static func pick(_ app: XCUIApplication, _ label: String, in rule: String, step: String) {
+        let row = app.element(rule)
+        app.scrollIntoReach(row)
+        row.tap()
+        let choice = app.buttons[label].firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: formTimeout), "\(step): no '\(label)' in \(rule)")
+        choice.tap()
+        XCTAssertTrue(
+            FirstRunJourney.waitUntil(5) { app.element(rule).value as? String == label },
+            "\(step): \(rule) does not read '\(label)'")
     }
 
     static func create(_ app: XCUIApplication, named name: String, recorder: JourneyRecorder) {
@@ -66,14 +79,7 @@ enum CreateCabalJourney {
                 ("create-rule-join", "Approval required"), ("create-rule-voters", "People I pick"),
                 ("create-rule-expiry", "1 hour"),
             ] {
-                let choice = app.element(rule).buttons[label]
-                app.scrollIntoReach(choice)
-                for _ in 0..<4 where choice.frame.maxY > submit.frame.minY {
-                    app.swipeUp()
-                }
-                XCTAssertTrue(choice.exists, "S2.2: no '\(label)' in \(rule)")
-                choice.tap()
-                XCTAssertTrue(choice.isSelected, "S2.2: '\(label)' is not selected in \(rule)")
+                pick(app, label, in: rule, step: "S2.2")
             }
         }
 
@@ -166,10 +172,7 @@ enum CreateCabalJourney {
             let field = app.textFields["create-group-name"]
             field.tap()
             field.typeText(name + "\n")
-            let approval = app.element("create-rule-join").buttons["Approval required"]
-            app.scrollIntoReach(approval)
-            approval.tap()
-            XCTAssertTrue(approval.isSelected, "S4.2: 'Approval required' is not selected in create-rule-join")
+            pick(app, "Approval required", in: "create-rule-join", step: "S4.2")
             app.scrollIntoReach(submit)
             submit.tap()
             XCTAssertTrue(

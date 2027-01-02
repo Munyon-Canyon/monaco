@@ -9,6 +9,7 @@ struct MonacoPerformanceChart: View {
     let identifier: String
     let statePrefix: String
     let rangePrefix: String
+    var height: CGFloat = MonacoTheme.Size.chart
 
     @State private var selection: Int?
 
@@ -17,7 +18,8 @@ struct MonacoPerformanceChart: View {
             switch model?.state ?? .loading {
             case .idle, .loading:
                 MonacoPerformanceChartSkeleton(
-                    identifier: "\(statePrefix)-loading", ranges: model?.ranges ?? LeaderboardRange.figurePeriods)
+                    identifier: "\(statePrefix)-loading", ranges: model?.ranges ?? LeaderboardRange.figurePeriods,
+                    height: height)
             case .failed:
                 MonacoErrorRow(thing: thing, identifier: "\(statePrefix)-failed") {
                     Task { await model?.load() }
@@ -32,9 +34,10 @@ struct MonacoPerformanceChart: View {
     @ViewBuilder private func loaded(_ model: ValueChartModel) -> some View {
         let shown = model.shownRange ?? model.range
         if let curve = model.curve, curve.hasEnoughHistory {
-            CurveScrubChart(curve: curve, plot: plot, range: shown, selection: $selection, identifier: identifier)
+            CurveScrubChart(
+                curve: curve, plot: plot, range: shown, height: height, selection: $selection, identifier: identifier)
         } else {
-            CurveScrubChartFrame {
+            CurveScrubChartFrame(height: height) {
                 Text(shown.shortHistoryLine)
                     .font(MonacoTheme.Typo.caption)
                     .foregroundStyle(MonacoTheme.muted)
@@ -54,10 +57,11 @@ struct MonacoPerformanceChart: View {
 struct MonacoPerformanceChartSkeleton: View {
     let identifier: String
     var ranges = LeaderboardRange.figurePeriods
+    var height: CGFloat = MonacoTheme.Size.chart
 
     var body: some View {
         VStack(spacing: 0) {
-            CurveScrubChartFrame {
+            CurveScrubChartFrame(height: height) {
                 SkeletonBlock(height: nil, radius: MonacoTheme.Radius.cardTight)
                     .padding(.horizontal, MonacoTheme.Space.gutter)
             }

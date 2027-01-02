@@ -36,14 +36,7 @@ extension View {
 
 enum CabalsGridMetrics {
     static let crest: CGFloat = 60
-    static let columns = 4
-    static let accessibilityColumns = 2
-    static let invitesFirstRows = 3
-    static let placeholderTiles = 8
-
-    static func pinsInvitesFirst(tiles: Int, columns: Int) -> Bool {
-        tiles > columns * invitesFirstRows
-    }
+    static let placeholders = 2
 }
 
 struct CabalsGridSection: View {
@@ -51,7 +44,6 @@ struct CabalsGridSection: View {
     @Environment(CabalsTabStore.self) private var store
     @Environment(\.homeVoteNeeds) private var needs
     @Environment(\.accountRestricted) private var accountRestricted
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var answering: CabalInviteTile?
     @State private var inviting: CabalTile?
     #if DEBUG
@@ -61,29 +53,26 @@ struct CabalsGridSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let content = store.content, !content.isEmpty {
-                MonacoSectionHeader("Your cabals").countText(content.countText)
+                MonacoSectionHeader("My cabals")
                     .padding(.horizontal, MonacoTheme.Space.gutter)
-                LazyVGrid(columns: columns, alignment: .center, spacing: MonacoTheme.Space.m) {
-                    if pinsInvitesFirst {
-                        invitedTiles(content)
-                    }
-                    ForEach(store.tiles) { tile in
-                        cell(tile)
-                    }
-                    if !pinsInvitesFirst {
-                        invitedTiles(content)
-                    }
-                    if !accountRestricted {
-                        newCabal
-                    }
-                }
-                .padding(.horizontal, MonacoTheme.Space.gutter)
-                if content.showsReorderHint {
-                    CabalsHoldTip()
+                scroller {
+                    ForEach(content.invites) { invited($0) }
+                    ForEach(store.tiles) { cell($0) }
                 }
             } else if store.content == nil, !store.hasFailed {
-                loadingTiles
+                MonacoSectionHeader("My cabals")
+                    .padding(.horizontal, MonacoTheme.Space.gutter)
+                scroller {
+                    ForEach(0..<CabalsGridMetrics.placeholders, id: \.self) { _ in
+                        SkeletonBlock(height: CabalCoverCardMetrics.height, radius: MonacoTheme.Radius.card)
+                            .frame(width: CabalCoverCardMetrics.scrollerWidth)
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Loading your cabals")
+                .accessibilityIdentifier("cabals-list-loading")
             }
+            emptyState
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("cabals-grid")
@@ -111,6 +100,40 @@ struct CabalsGridSection: View {
         #endif
     }
 
+    @ViewBuilder private var emptyState: some View {
+        if let content = store.content, content.isEmpty {
+            EmptyState(
+                title: "Your cabal starts here",
+                message: accountRestricted
+                    ? "Open a shared invitation to join a cabal." : "Create a cabal or open a shared invitation.",
+                actionTitle: accountRestricted ? nil : "Create a cabal",
+                systemImage: MonacoIcon.cabals.symbol,
+                secondaryActionTitle: accountRestricted ? nil : "Find a cabal",
+                action: accountRestricted ? nil : { environment.navigator.open(CreateCabalRoute(), in: .cabals) },
+                secondaryAction: accountRestricted
+                    ? nil : { environment.navigator.open(DiscoverCabalsRoute(query: ""), in: .cabals) }
+            )
+            .accessibilityIdentifier("cabals-list-empty")
+        } else if store.hasFailed {
+            EmptyState(
+                title: "Couldn't load this view",
+                message: "Your existing information hasn't been changed. Try again when your connection is available.",
+                actionTitle: "Try again", actionIdentifier: "cabals-list-retry",
+                systemImage: MonacoIcon.offline.symbol,
+                action: { Task { await store.tab.load() } }
+            )
+        }
+    }
+
+    private func scroller(@ViewBuilder content: () -> some View) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: CabalCoverCardMetrics.scrollerGap) { content() }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, MonacoTheme.Space.gutter)
+                .padding(.vertical, MonacoTheme.Space.xs)
+        }
+    }
+
     private func menuActions(_ tile: CabalTile) -> [CabalMenuAction] {
         CabalMenuActions.actions(
             canVote: tile.canVote, restricted: accountRestricted,
@@ -121,52 +144,21 @@ struct CabalsGridSection: View {
         CabalsTabActions.perform(action.kind, on: tile, navigator: environment.navigator) { inviting = $0 }
     }
 
-    private var columnCount: Int {
-        dynamicTypeSize.isAccessibilitySize ? CabalsGridMetrics.accessibilityColumns : CabalsGridMetrics.columns
-    }
-
-    private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: MonacoTheme.Space.s, alignment: .top), count: columnCount)
-    }
-
-    private var pinsInvitesFirst: Bool {
-        CabalsGridMetrics.pinsInvitesFirst(tiles: store.tiles.count, columns: columnCount)
-    }
-
-    private func invitedTiles(_ content: CabalsTabContent) -> some View {
-        ForEach(content.invites) { invite in
-            invited(invite)
-        }
-    }
-
-    private var loadingTiles: some View {
-        LazyVGrid(columns: columns, alignment: .center, spacing: MonacoTheme.Space.m) {
-            ForEach(0..<CabalsGridMetrics.placeholderTiles, id: \.self) { _ in
-                VStack(spacing: MonacoTheme.Space.xs) {
-                    SkeletonBlock(
-                        width: CabalsGridMetrics.crest, height: CabalsGridMetrics.crest,
-                        radius: CabalsGridMetrics.crest * MonacoTheme.Radius.squircleFraction)
-                    SkeletonBlock(
-                        width: CabalsGridMetrics.crest, height: SkeletonMetrics.lineHeight,
-                        radius: SkeletonMetrics.lineRadius)
-                }
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .padding(.horizontal, MonacoTheme.Space.gutter)
-        .padding(.top, MonacoTheme.Space.m)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Loading your cabals")
-        .accessibilityIdentifier("cabals-list-loading")
-    }
-
     private func cell(_ tile: CabalTile) -> some View {
         let votes = needs?.byCabal[tile.id] ?? 0
         return Button {
             Haptics.selection()
             environment.navigator.open(CabalRoute(id: tile.id), in: .cabals)
         } label: {
-            CabalGridTile(tile: tile, votes: votes)
+            CabalCoverCard(
+                id: tile.id, name: tile.name, pictureURL: tile.pictureURL,
+                members: CabalCopy.memberCount(tile.memberCount), faces: tile.faces,
+                trailing: tile.isFunded
+                    ? .result(pnl: tile.pnlText, percent: tile.returnText)
+                    : .note(CabalsTabCopy.notFunded),
+                votes: votes
+            )
+            .frame(width: CabalCoverCardMetrics.scrollerWidth)
         }
         .buttonStyle(.plain)
         .draggable(tile.id)
@@ -189,7 +181,9 @@ struct CabalsGridSection: View {
     }
 
     static func spoken(_ tile: CabalTile, votes: Int) -> String {
-        var parts = [tile.shortName, tile.spokenReturn]
+        var parts = [tile.shortName, CabalCopy.memberCount(tile.memberCount)]
+        if tile.isFunded { parts.append(PnLSpeech.dollars(tile.pnlText)) }
+        parts.append(tile.spokenReturn)
         if votes > 0 { parts.append(votes == 1 ? "1 vote waiting" : "\(votes) votes waiting") }
         if let unread = CabalsTabCopy.unread(tile.unreadCount) { parts.append(unread) }
         return parts.joined(separator: ", ")
@@ -199,56 +193,17 @@ struct CabalsGridSection: View {
         Button {
             answering = tile
         } label: {
-            VStack(spacing: MonacoTheme.Space.xs) {
-                CabalMark(
-                    groupId: tile.invite.cabalID, name: tile.invite.cabalName, size: CabalsGridMetrics.crest,
-                    pictureUrl: tile.invite.pictureURL)
-                label(tile.shortName)
-                Text("Invited")
-                    .font(MonacoTheme.Typo.caption)
-                    .foregroundStyle(MonacoTheme.secondaryText)
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity)
+            CabalCoverCard(
+                id: tile.invite.cabalID, name: tile.invite.cabalName, pictureURL: tile.invite.pictureURL,
+                members: nil, faces: [], trailing: .note(CabalsTabCopy.invited)
+            )
+            .frame(width: CabalCoverCardMetrics.scrollerWidth)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(tile.shortName), invited")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("cabals-invited-\(tile.id)")
-    }
-
-    private var newCabal: some View {
-        Button {
-            environment.navigator.open(CreateCabalRoute(), in: .cabals)
-        } label: {
-            VStack(spacing: MonacoTheme.Space.xs) {
-                RoundedRectangle(
-                    cornerRadius: CabalsGridMetrics.crest * MonacoTheme.Radius.squircleFraction, style: .continuous
-                )
-                .fill(MonacoTheme.surfaceSunken)
-                .frame(width: CabalsGridMetrics.crest, height: CabalsGridMetrics.crest)
-                .overlay {
-                    Image(systemName: MonacoIcon.plus.symbol)
-                        .font(.title3.weight(.medium))
-                        .foregroundStyle(MonacoTheme.accent)
-                }
-                label("New cabal", tone: MonacoTheme.secondaryText)
-            }
-            .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("New cabal")
-        .accessibilityIdentifier("cabals-new-tile")
-    }
-
-    private func label(_ text: String, tone: Color = MonacoTheme.primaryText) -> some View {
-        Text(text)
-            .font(MonacoTheme.Typo.caption)
-            .foregroundStyle(tone)
-            .lineLimit(dynamicTypeSize > .large ? 2 : 1)
-            .fixedSize(horizontal: false, vertical: true)
-            .truncationMode(.middle)
     }
 }
 
@@ -279,38 +234,5 @@ private struct CabalCrestBadge: ViewModifier {
 extension View {
     func cabalCrestBadge(_ votes: Int) -> some View {
         modifier(CabalCrestBadge(votes: votes))
-    }
-}
-
-private struct CabalGridTile: View {
-    let tile: CabalTile
-    let votes: Int
-
-    var body: some View {
-        VStack(spacing: MonacoTheme.Space.xs) {
-            CabalMark(
-                groupId: tile.id, name: tile.name, size: CabalsGridMetrics.crest, pictureUrl: tile.pictureURL
-            )
-            .cabalCrestBadge(votes)
-            .overlay(alignment: .topLeading) {
-                if tile.unreadCount > 0 {
-                    Circle()
-                        .fill(MonacoTheme.accent)
-                        .frame(width: MonacoTheme.Space.sm, height: MonacoTheme.Space.sm)
-                        .accessibilityHidden(true)
-                }
-            }
-            Text(tile.shortName)
-                .font(MonacoTheme.Typo.caption)
-                .foregroundStyle(MonacoTheme.primaryText)
-                .lineLimit(1)
-                .truncationMode(.middle)
-            Text(tile.returnText)
-                .font(MonacoTheme.Typo.caption.monospacedDigit())
-                .foregroundStyle(tile.isFunded ? tile.direction.pnlTone.color : MonacoTheme.secondaryText)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity)
-        .contentShape(Rectangle())
     }
 }

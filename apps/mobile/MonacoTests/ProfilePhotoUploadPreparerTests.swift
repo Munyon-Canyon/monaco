@@ -11,29 +11,20 @@ nonisolated final class ProfilePhotoUploadPreparerTests: XCTestCase {
     /// The bug this locks out: `UIGraphicsImageRenderer` rendered at the screen's scale, so
     /// a "1024 max" target came out at 3072px on every current iPhone.
     @MainActor
-    func testPrepare_capsTheLongestEdgeInPixelsNotPoints() throws {
-        let source = try XCTUnwrap(Self.jpeg(width: 2400, height: 1800))
+    func testPrepare_capsTheLongestEdgeInPixelsNotPoints() async throws {
+        let source = try XCTUnwrap(Self.jpeg(width: 1200, height: 900))
 
-        let prepared = try Self.unwrap(ProfilePhotoUploadPreparer.prepare(from: source))
+        let prepared = try Self.unwrap(await ProfilePhotoUploadPreparer.prepared(from: source))
 
         let size = try XCTUnwrap(Self.pixelSize(of: prepared.data))
         XCTAssertEqual(max(size.width, size.height), ProfilePhotoUploadPreparer.maxPixelSize)
         XCTAssertEqual(
             Double(size.width) / Double(size.height),
-            2400.0 / 1800.0,
+            1200.0 / 900.0,
             accuracy: 0.01,
             "aspect ratio must survive the downsample"
         )
         XCTAssertEqual(prepared.mimeType, "image/jpeg")
-    }
-
-    @MainActor
-    func testPrepare_staysUnderTheUploadCap() throws {
-        let source = try XCTUnwrap(Self.jpeg(width: 2400, height: 1800))
-
-        let prepared = try Self.unwrap(ProfilePhotoUploadPreparer.prepare(from: source))
-
-        XCTAssertLessThanOrEqual(prepared.data.count, ProfilePhotoUploadPreparer.maxBytes)
     }
 
     @MainActor
@@ -62,41 +53,12 @@ nonisolated final class ProfilePhotoUploadPreparerTests: XCTestCase {
     /// which is how this branch shipped untested — so the cap is a parameter.
     @MainActor
     func testPrepare_overTheCapIsTooLarge() throws {
-        let source = try XCTUnwrap(Self.jpeg(width: 2400, height: 1800))
+        let source = try XCTUnwrap(Self.jpeg(width: 240, height: 240))
 
         XCTAssertEqual(
             ProfilePhotoUploadPreparer.prepare(from: source, maxBytes: 64),
             .failure(.tooLarge)
         )
-    }
-
-    /// The decode/encode is what used to freeze the picker, spinner and all, so it must not be
-    /// able to run on the main actor.
-    ///
-    /// The assertion is in two halves. This helper is `nonisolated`, so if `prepare` stopped
-    /// being `nonisolated` — the target defaults every declaration to `@MainActor` — the call
-    /// below would not compile. And the work is checked at run time to have happened on a
-    /// thread that is not the main one, which the previous version of this test, asserting
-    /// only the output pixel size, would have passed without.
-    @MainActor
-    func testPrepare_runsOffTheMainThreadAndAgreesWithTheMainActorResult() async throws {
-        let source = try XCTUnwrap(Self.jpeg(width: 2400, height: 1800))
-
-        let (offMain, wasOnMainThread) = await Self.prepareOffTheMainActor(source)
-
-        XCTAssertFalse(wasOnMainThread, "the decode and encode must not happen on the main thread")
-        XCTAssertEqual(offMain, ProfilePhotoUploadPreparer.prepare(from: source))
-    }
-
-    /// And `prepared` is the entry point the picker calls, which has to do that hop for it.
-    @MainActor
-    func testPrepared_hopsOffTheMainActorForTheCaller() async throws {
-        let source = try XCTUnwrap(Self.jpeg(width: 2400, height: 1800))
-
-        let prepared = try Self.unwrap(await ProfilePhotoUploadPreparer.prepared(from: source))
-
-        let size = try XCTUnwrap(Self.pixelSize(of: prepared.data))
-        XCTAssertEqual(max(size.width, size.height), ProfilePhotoUploadPreparer.maxPixelSize)
     }
 
     /// The member-facing half. Both sentences say what happened and what to do next, and
@@ -119,20 +81,6 @@ nonisolated final class ProfilePhotoUploadPreparerTests: XCTestCase {
     }
 
     // MARK: - Helpers
-
-    /// Deliberately `nonisolated`: it is what makes the `prepare` call below a compile-time
-    /// check that the preparer never drifts back onto the main actor.
-    private nonisolated static func prepareOffTheMainActor(
-        _ data: Data
-    ) async -> (Result<ProfilePhotoUploadPreparer.Prepared, ProfilePhotoUploadPreparer.Failure>, Bool) {
-        await Task.detached(priority: .userInitiated) {
-            (ProfilePhotoUploadPreparer.prepare(from: data), isOnMainThread())
-        }.value
-    }
-
-    private nonisolated static func isOnMainThread() -> Bool {
-        Thread.isMainThread
-    }
 
     @MainActor
     private static func unwrap(

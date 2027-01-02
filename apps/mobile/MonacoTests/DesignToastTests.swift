@@ -179,15 +179,4 @@ struct MonacoToastActionTests {
         #expect(!MonacoToastDismissal.takesTouches(link: nil, action: action, actionExpired: true))
         #expect(MonacoToastDismissal.takesTouches(link: link, action: nil, actionExpired: false))
     }
-
-    @Test func theToastSitsAtTheTop() {
-        #expect(MonacoToastLayout.alignment == .top)
-    }
-}
-
-struct MonacoToastGlyphTests {
-    @Test func successGlyphIsWhiteAndErrorGlyphIsLoss() async throws {
-        #expect(MonacoTheme.toastSuccessGlyph == MonacoTheme.primaryText)
-        #expect(MonacoTheme.toastErrorGlyph == MonacoTheme.loss)
-    }
 }

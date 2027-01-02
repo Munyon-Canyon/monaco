@@ -20,6 +20,8 @@ nonisolated final class FAppearanceAuditUITests: XCTestCase {
             ["-MonacoGroupDetailSample", "fTreasuryScrolled", "-MonacoSampleScroll", "1"]
         ),
         ("f__03-cabals-tab", ["-MonacoCabalsTabSample", "-MonacoCabalsTabSampleScenario", "fReady"]),
+        ("leaderboard-people", ["-MonacoLeaderboardSample", "people"]),
+        ("leaderboard-cabals", ["-MonacoLeaderboardSample", "cabals"]),
         ("f__03-cabals-tab-menu", ["-MonacoCabalsTabSample", "-MonacoCabalsTabSampleScenario", "fMenu"]),
         ("f__04-composer-menu", ["-composerHarness", "menu"]),
         ("f__04-gif-reply", ["-gifHarness", "bubble"]),
@@ -79,19 +81,10 @@ nonisolated final class FAppearanceAuditUITests: XCTestCase {
         ("f__11-share-sticker-on", ["-MonacoShareSample", "stickerOn"]),
         ("f__12-info-sheet", ["-MonacoParitySample", "info-sheet"]),
         ("f__12-toast", ["-MonacoParitySample", "toast-settled"]),
-        ("f__13-leaderboard-C", ["-MonacoLeaderboardSample", "friendsMonth"]),
-        ("f__13-leaderboard-C-cabals", ["-MonacoLeaderboardSample", "cabalsMonth"]),
-        ("f__13-leaderboard-C-people", ["-MonacoLeaderboardSample", "peopleMonth"]),
-        ("f__13-leaderboard-C-scrolled", ["-MonacoLeaderboardSample", "friendsMonth", "-MonacoSampleScroll", "1"]),
-        (
-            "f__13-leaderboard-C-unranked",
-            ["-MonacoLeaderboardSample", "peopleWeekUnranked", "-MonacoSampleScroll", "1"]
-        ),
         ("f__14-hold-sheet", ["-MonacoProposalSample", "holdYes"]),
         ("f__14-ledger-story", ["-MonacoLedgerSample", "story"]),
         ("f__14-wrap-sheet", ["-MonacoLedgerSample", "week42"]),
         ("f__15-first-fund", ["-MonacoMoneyFlowSample", "firstFund"]),
-        ("f__15-leaderboard-moment", ["-MonacoLeaderboardSample", "leadChange"]),
         ("f__15-passed", ["-MonacoProposalSample", "nvdaPassedMoment"]),
         ("f__16-catch-up", ["-MonacoCatchUpSample", "six"]),
         ("f__16-catch-up-empty", ["-MonacoCatchUpSample", "caughtUp"]),
@@ -145,9 +138,9 @@ nonisolated final class FAppearanceAuditUITests: XCTestCase {
     }
 
     @MainActor
-    func testTheListHoldsAllNinetyFiveScreens() {
-        XCTAssertEqual(Self.screens.count, 95)
-        XCTAssertEqual(Set(Self.screens.map(\.name)).count, 95)
+    func testTheListHoldsAllEightyEightScreens() {
+        XCTAssertEqual(Self.screens.count, 88)
+        XCTAssertEqual(Set(Self.screens.map(\.name)).count, 88)
     }
 
     @MainActor func test02Frames() async throws { try await audit(prefix: "02") }

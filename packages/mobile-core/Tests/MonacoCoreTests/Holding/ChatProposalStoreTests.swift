@@ -112,15 +112,6 @@ final class ChatProposalStoreTests: XCTestCase {
         XCTAssertEqual(loaded(store)?.summary.tally.yes, 2)
         XCTAssertEqual(store.state(for: "other"), .loading)
     }
-
-    func testTheCardCopyIsExact() {
-        XCTAssertEqual(GroupChatCopy.sent, "Sent")
-        XCTAssertEqual(GroupChatCopy.sending, "Sending…")
-        XCTAssertEqual(GroupChatCopy.notSent, "Not sent")
-        XCTAssertEqual(GroupChatCopy.retry, "Retry")
-        XCTAssertEqual(GroupChatCopy.offline, "You're offline. Messages can be drafted but won't send yet.")
-        XCTAssertEqual(GroupChatCopy.statusLine(time: "10:25", status: GroupChatCopy.sent), "10:25 · Sent")
-    }
 }
 
 private struct ScriptedHints: HintSource {

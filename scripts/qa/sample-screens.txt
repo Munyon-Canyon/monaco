@@ -192,6 +192,11 @@ cabals-empty                  -MonacoCabalsTabSample -MonacoCabalsTabSampleScena
 cabals-f-ready                -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fReady
 cabals-f-unfunded             -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fUnfunded
 cabals-f-menu                 -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fMenu
+cabals-add                    -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fAdd
+cabals-f-ready-large-text     -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fReady -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
+join-cabal                    -MonacoJoinCabalSample empty
+join-cabal-refused            -MonacoJoinCabalSample refused
+join-cabal-large-text         -MonacoJoinCabalSample refused -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
 discover-results              -MonacoDiscoverSample results
 discover-results-dark         -MonacoDiscoverSample results -AppleInterfaceStyle Dark
 discover-no-results           -MonacoDiscoverSample noResults
@@ -239,6 +244,7 @@ cabal-votes                       -MonacoGroupDetailSample votes
 cabal-votes-center                -MonacoGroupDetailSample votes -MonacoSampleScroll center
 cabal-public-preview              -MonacoGroupDetailSample publicPreview
 cabal-public-preview-dark         -MonacoGroupDetailSample publicPreview -AppleInterfaceStyle Dark
+cabal-public-preview-large-text   -MonacoGroupDetailSample publicPreview -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
 cabal-public-pending              -MonacoGroupDetailSample publicPending
 cabal-public-member               -MonacoGroupDetailSample publicMember
 cabal-public-private              -MonacoGroupDetailSample publicPrivate
@@ -819,20 +825,15 @@ chat-thread-dark              -MonacoChatSampleQA -MonacoChatSampleProposal -App
 chat-thread-ax                -MonacoChatSampleQA -MonacoChatSampleProposal -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
 cabal-holding-ready-dark      -MonacoCabalHoldingSample ready -AppleInterfaceStyle Dark
 cabal-holding-ready-ax        -MonacoCabalHoldingSample ready -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
-leaderboard-people-month      -MonacoLeaderboardSample peopleMonth
-leaderboard-people-month-dark -MonacoLeaderboardSample peopleMonth -AppleInterfaceStyle Dark
-leaderboard-people-long-docked  -MonacoLeaderboardSample peopleLong -MonacoSampleScroll bottom
-leaderboard-lead-change         -MonacoLeaderboardSample leadChange
-leaderboard-lead-change-dark    -MonacoLeaderboardSample leadChange -AppleInterfaceStyle Dark
-leaderboard-friends-month       -MonacoLeaderboardSample friendsMonth
-leaderboard-friends-month-dark  -MonacoLeaderboardSample friendsMonth -AppleInterfaceStyle Dark
+leaderboard-people            -MonacoLeaderboardSample people
+leaderboard-people-large-text -MonacoLeaderboardSample people -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
+leaderboard-people-docked     -MonacoLeaderboardSample peopleDocked
+leaderboard-cabals            -MonacoLeaderboardSample cabals
+leaderboard-friends           -MonacoLeaderboardSample friends
+leaderboard-friends-empty     -MonacoLeaderboardSample friendsEmpty
 leaderboard-empty             -MonacoLeaderboardSample empty
 leaderboard-loading           -MonacoLeaderboardSample loading
 leaderboard-error             -MonacoLeaderboardSample error
-leaderboard-cabals-month       -MonacoLeaderboardSample cabalsMonth
-leaderboard-cabals-month-dark  -MonacoLeaderboardSample cabalsMonth -AppleInterfaceStyle Dark
-leaderboard-cabals-unranked    -MonacoLeaderboardSample cabalsUnranked
-leaderboard-people-unranked    -MonacoLeaderboardSample peopleWeekUnranked
 
 
 # F parity: one line per launch frame, named f__<frame> after docs/design/f/screens. #6583 adds the screen lines.
@@ -849,7 +850,6 @@ f__3B-home-scrolled                  -MonacoHomeSample fScrolled -MonacoSampleSc
 f__03-cabals-tab                    -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fReady
 f__03-cabals-tab-few                -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fFew
 f__03-cabals-tab-menu               -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fMenu
-f__3-cabals-tab-share              -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fReady -MonacoSampleScroll bottom
 f__03-cabal-treasury                -MonacoGroupDetailSample fTreasury
 f__03-cabal-treasury-light          -MonacoGroupDetailSample fTreasuryLight
 f__03-cabal-treasury-scrolled       -MonacoGroupDetailSample fTreasuryScrolled -MonacoSampleScroll 1
@@ -926,12 +926,6 @@ f__11-share-C                       -MonacoShareSample screenStake
 f__11-share-card-vote               -MonacoShareSample screenVote
 f__11-share-sticker                 -MonacoShareSample screenSticker
 f__11-share-sticker-on              -MonacoShareSample stickerOn
-f__13-leaderboard-C-people          -MonacoLeaderboardSample peopleMonth
-f__13-leaderboard-C                 -MonacoLeaderboardSample friendsMonth
-f__13-leaderboard-C-scrolled        -MonacoLeaderboardSample friendsMonth -MonacoSampleScroll 1
-f__13-leaderboard-C-cabals          -MonacoLeaderboardSample cabalsMonth
-f__13-leaderboard-C-unranked        -MonacoLeaderboardSample peopleWeekUnranked -MonacoSampleScroll 1
-f__15-leaderboard-moment            -MonacoLeaderboardSample leadChange
 f__14-wrap-sheet                    -MonacoLedgerSample week42
 f__14-ledger-story                  -MonacoLedgerSample story
 f__16-catch-up                      -MonacoCatchUpSample six

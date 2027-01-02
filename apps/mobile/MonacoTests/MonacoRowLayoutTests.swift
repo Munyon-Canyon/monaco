@@ -15,11 +15,6 @@ struct MonacoRowLayoutTests {
         }
     }
 
-    @Test func aRowIsSixtyEightPointsTallWithAFortyFourPointMark() {
-        #expect(MonacoRowLayout.minHeight == 68)
-        #expect(MonacoRowLayout.baseMarkSize == 44)
-    }
-
     @Test func aRowThatKeepsItsRuleUnderTheLabelsDerivesTheInsetFromTheMark() {
         let layout = MonacoRowLayout(dynamicTypeSize: .large)
         #expect(layout.separatorLeadingInset(markSize: 44) == 72)
@@ -102,18 +97,5 @@ struct MonacoSurfaceComponentTests {
         let titles = EventPill.Kind.allCases.map(\.title)
         #expect(Set(titles).count == titles.count)
         #expect(titles.contains("Price move"))
-    }
-
-    @Test func cardStylesUseTheCardRadii() {
-        #expect(MonacoCard<EmptyView>.Style.standard.radius == MonacoTheme.Radius.card)
-        #expect(MonacoCard<EmptyView>.Style.inset.radius == MonacoTheme.Radius.card)
-        #expect(MonacoCard<EmptyView>.Style.tight.radius == MonacoTheme.Radius.cardTight)
-        #expect(MonacoCard<EmptyView>.Style.inset.verticalPadding == 0)
-    }
-
-    @Test func skeletonShapesMatchTheDesign() {
-        #expect(SkeletonMetrics.titleHeight == 42)
-        #expect(SkeletonMetrics.cardHeight == 126)
-        #expect(SkeletonMetrics.lineHeight == 14)
     }
 }

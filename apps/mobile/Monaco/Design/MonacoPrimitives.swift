@@ -56,7 +56,7 @@ struct MonacoScreen<Content: View>: View {
 }
 
 enum MonacoSearchFieldMetrics {
-    static let minHeight = MonacoTheme.Size.button
+    static let minHeight: CGFloat = 50
     static let iconSize: CGFloat = 18
     static let clear: CGFloat = 34
 }
@@ -68,6 +68,9 @@ struct MonacoSearchField: View {
     var showsClear: Bool = true
     var fieldIdentifier: String = "monaco-search-field"
     var clearIdentifier: String = "monaco-search-clear"
+    var autofocus: Bool = false
+
+    @FocusState private var isFocused: Bool
 
     @ScaledMetric(relativeTo: .body) private var iconSize = MonacoSearchFieldMetrics.iconSize
 
@@ -84,6 +87,7 @@ struct MonacoSearchField: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
+                .focused($isFocused)
                 .disabled(!isEnabled)
                 .accessibilityLabel(placeholder)
                 .accessibilityIdentifier(fieldIdentifier)
@@ -105,11 +109,9 @@ struct MonacoSearchField: View {
         .padding(.leading, MonacoTheme.Space.sm)
         .padding(.trailing, text.isEmpty || !showsClear ? MonacoTheme.Space.sm : 0)
         .frame(minHeight: MonacoSearchFieldMetrics.minHeight)
-        .background(
-            Capsule(style: .continuous)
-                .fill(MonacoTheme.surfaceSunken)
-        )
+        .monacoCarved(in: .monacoPill)
         .opacity(isEnabled ? 1 : 0.6)
+        .onAppear { if autofocus { isFocused = true } }
     }
 }
 
