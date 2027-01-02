@@ -94,15 +94,17 @@ func TestARetriedRequestGetsTheFirstReply(t *testing.T) {
 	s.require("no key", status, body, 400, "InvalidInput", 1)
 }
 
-func TestAServerErrorLeavesTheKeyFree(t *testing.T) {
+func TestAPassingRefusalLeavesTheKeyFree(t *testing.T) {
 	t.Parallel()
 	s, key := newServer(t), uuid.NewString()
-	s.status = http.StatusServiceUnavailable
-	status, body := s.post(key, "/fund", "5")
-	s.require("failure", status, body, 503, "ran on 5", 1)
+	for i, refusal := range []int{503, 401, 429} {
+		s.status = refusal
+		status, body := s.post(key, "/fund", "5")
+		s.require("refusal", status, body, refusal, "ran on 5", int32(i)+1)
+	}
 	s.status = http.StatusCreated
-	status, body = s.post(key, "/fund", "5")
-	s.require("retry", status, body, 201, "ran on 5", 2)
+	status, body := s.post(key, "/fund", "5")
+	s.require("retry", status, body, 201, "ran on 5", 4)
 }
 
 func TestALapsedClaimIsTakenOverAndItsSlowOwnerCannotOverwriteTheReply(t *testing.T) {

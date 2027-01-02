@@ -52,15 +52,7 @@ func (Ledger) ChainTxs(ctx context.Context, q db.Querier, opID uuid.UUID) ([]con
 	if err != nil {
 		return nil, errs.Wrap(err, "list chain transactions")
 	}
-	txs := make([]contract.ChainTx, 0, len(rows))
-	for _, row := range rows {
-		tx, err := toChainTx(row)
-		if err != nil {
-			return nil, err
-		}
-		txs = append(txs, tx)
-	}
-	return txs, nil
+	return toChainTxs(rows)
 }
 
 func (Ledger) OpBalance(
@@ -140,4 +132,42 @@ func (Ledger) Net(
 		CabalID: cabalID, UserID: nullID(userID), FromAt: from, ToAt: to,
 	})
 	return contract.NetFlow{In: amount(row.PaidIn), Out: amount(row.PaidOut)}, errs.Wrap(err, "read net flow")
+}
+
+func (Ledger) ChainTxBySignature(
+	ctx context.Context, q db.Querier, signature string,
+) (contract.ChainTx, bool, error) {
+	row, err := store.New(q).GetChainTxBySignature(ctx, signature)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return contract.ChainTx{}, false, nil
+	}
+	if err != nil {
+		return contract.ChainTx{}, false, errs.Wrap(err, "find chain transaction")
+	}
+	tx, err := toChainTx(row)
+	return tx, err == nil, err
+}
+
+func (Ledger) LatestSwapOf(ctx context.Context, q db.Querier, proposalID uuid.UUID) (contract.Op, bool, error) {
+	return foundOp(store.New(q).GetLatestProposalSwap(ctx, proposalID))
+}
+
+func (Ledger) OnrampByLinkToken(ctx context.Context, q db.Querier, linkTokenHash string) (contract.Op, bool, error) {
+	return foundOp(store.New(q).GetOnrampByLinkToken(ctx, linkTokenHash))
+}
+
+func foundOp(row store.MoneyOp, err error) (contract.Op, bool, error) {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return contract.Op{}, false, nil
+	}
+	if err != nil {
+		return contract.Op{}, false, errs.Wrap(err, "find money op")
+	}
+	op, err := toOp(row)
+	return op, err == nil, err
+}
+
+func (Ledger) HasLiveTrade(ctx context.Context, q db.Querier, cabalID uuid.UUID) (bool, error) {
+	isLive, err := store.New(q).HasLiveTrade(ctx, cabalID)
+	return isLive, errs.Wrap(err, "look for a live trade")
 }

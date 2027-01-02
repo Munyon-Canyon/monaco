@@ -84,6 +84,8 @@ func toChainTx(row store.ChainTx) (contract.ChainTx, error) {
 	tx := contract.ChainTx{
 		ID:                   row.ID,
 		OpID:                 row.OpID.Bytes,
+		Kind:                 contract.ChainKind(row.Kind),
+		Destination:          row.Destination.String,
 		Status:               contract.ChainStatus(row.Status),
 		Bytes:                row.SignedTx,
 		Signature:            row.Signature,
@@ -95,4 +97,16 @@ func toChainTx(row store.ChainTx) (contract.ChainTx, error) {
 		return tx, nil
 	}
 	return tx, errs.Wrap(json.Unmarshal(row.Deltas, &tx.Landing.Deltas), "decode chain deltas")
+}
+
+func toChainTxs(rows []store.ChainTx) ([]contract.ChainTx, error) {
+	txs := make([]contract.ChainTx, 0, len(rows))
+	for _, row := range rows {
+		tx, err := toChainTx(row)
+		if err != nil {
+			return nil, err
+		}
+		txs = append(txs, tx)
+	}
+	return txs, nil
 }

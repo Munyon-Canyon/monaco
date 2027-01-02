@@ -22,10 +22,11 @@ func ledgerPoints() []faultpoint.Point {
 }
 
 type crashCase struct {
-	name  string
-	fates []fate
-	setup func(ctx context.Context, w *world) error
-	run   func(ctx context.Context, w *world) error
+	name   string
+	points int
+	fates  []fate
+	setup  func(ctx context.Context, w *world) error
+	run    func(ctx context.Context, w *world) error
 }
 
 func crashCases() []crashCase {
@@ -55,25 +56,25 @@ func crashCases() []crashCase {
 	deposit := func(ctx context.Context, w *world) error { return w.deposit(ctx, "op", w.alice, 1_000) }
 
 	return []crashCase{
-		{"deposit", nil, funded, deposit},
-		{"fund lands", nil, funded, fund},
-		{"fund lands late", []fate{landsLate}, funded, fund},
-		{"fund is rejected", []fate{isRejected}, funded, fund},
-		{"fund expires", []fate{isDropped}, funded, fund},
-		{"fund is refunded", nil, funded, unpricedFund},
-		{"refund is rejected, then lands", []fate{lands, isRejected}, funded, unpricedFund},
-		{"refund expires, then lands", []fate{lands, isDropped}, funded, unpricedFund},
-		{"withdrawal lands", nil, funded, withdraw},
-		{"withdrawal expires", []fate{isDropped}, funded, withdraw},
-		{"bounce lands", nil, funded, bounce},
-		{"bounce is rejected, then lands", []fate{isRejected}, funded, bounce},
-		{"trade fills", nil, withProposal, buy},
-		{"trade is rejected", []fate{isRejected}, withProposal, buy},
-		{"trade expires", []fate{isDropped}, withProposal, buy},
-		{"cash-out of cash", nil, funded, cashOut},
-		{"cash-out with a sale", nil, invested, cashOut},
-		{"cash-out with a failed sale", []fate{isRejected}, invested, cashOut},
-		{"cash-out with a payout that expires", []fate{lands, isDropped}, invested, cashOut},
+		{"deposit", 1, nil, funded, deposit},
+		{"fund lands", 5, nil, funded, fund},
+		{"fund lands late", 5, []fate{landsLate}, funded, fund},
+		{"fund is rejected", 5, []fate{isRejected}, funded, fund},
+		{"fund expires", 5, []fate{isDropped}, funded, fund},
+		{"fund is refunded", 5, nil, funded, unpricedFund},
+		{"refund is rejected, then lands", 5, []fate{lands, isRejected}, funded, unpricedFund},
+		{"refund expires, then lands", 5, []fate{lands, isDropped}, funded, unpricedFund},
+		{"withdrawal lands", 5, nil, funded, withdraw},
+		{"withdrawal expires", 5, []fate{isDropped}, funded, withdraw},
+		{"bounce lands", 5, nil, funded, bounce},
+		{"bounce is rejected, then lands", 5, []fate{isRejected}, funded, bounce},
+		{"trade fills", 5, nil, withProposal, buy},
+		{"trade is rejected", 5, []fate{isRejected}, withProposal, buy},
+		{"trade expires", 5, []fate{isDropped}, withProposal, buy},
+		{"cash-out of cash", 5, nil, funded, cashOut},
+		{"cash-out with a sale", 7, nil, invested, cashOut},
+		{"cash-out with a failed sale", 7, []fate{isRejected}, invested, cashOut},
+		{"cash-out with a payout that expires", 7, []fate{lands, isDropped}, invested, cashOut},
 	}
 }
 
@@ -91,8 +92,8 @@ func TestEveryCrashPointConvergesToTheUncrashedOutcome(t *testing.T) {
 				}
 			}
 			t.Logf("crashes survived: %v", crashes)
-			if crashes[faultpoint.BeforeCommit] == 0 {
-				t.Error("no transaction was ever crashed")
+			if len(crashes) != c.points {
+				t.Errorf("crashed at %d points, the flow passes %d", len(crashes), c.points)
 			}
 		})
 	}

@@ -16,7 +16,7 @@ const migration = "../../../migrations/20270101000000_baseline.sql"
 
 func newDatabase(t *testing.T) *db.UnitOfWork {
 	t.Helper()
-	admin := openDatabase(t, "")
+	admin := openDatabase(t, "pool_max_conns=1")
 	name := "db_" + strings.ReplaceAll(uuid.NewString(), "-", "")
 	if _, err := admin.Exec(t.Context(), "CREATE DATABASE "+name); err != nil {
 		t.Fatal(err)
@@ -26,7 +26,7 @@ func newDatabase(t *testing.T) *db.UnitOfWork {
 			t.Log(err)
 		}
 	})
-	uow := openDatabase(t, "dbname="+name)
+	uow := openDatabase(t, "pool_max_conns=8 dbname="+name)
 	schema, err := os.ReadFile(migration)
 	if err != nil {
 		t.Fatal(err)

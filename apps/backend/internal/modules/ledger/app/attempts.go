@@ -71,6 +71,9 @@ func (Ledger) MarkChain(
 		ID: chainTxID, FromStatus: store.ChainStatus(from), ToStatus: store.ChainStatus(result.Status),
 		Error: nullText(result.Reason),
 	}
+	if result.Status == contract.ChainFailed && result.Reason == "" {
+		params.Error = nullText("rejected without a reason")
+	}
 	if result.Status == contract.ChainLanded {
 		deltas, err := json.Marshal(append([]contract.Delta{}, result.Landing.Deltas...))
 		if err != nil {
@@ -81,4 +84,30 @@ func (Ledger) MarkChain(
 	}
 	marked, err := store.New(tx).MarkChain(ctx, params)
 	return marked == 1, errs.Wrap(err, "mark chain transaction")
+}
+
+func (Ledger) SaveSignedTopUp(
+	ctx context.Context, tx *db.Tx, destination string, signed contract.SignedTx,
+) (uuid.UUID, error) {
+	id, err := store.New(tx).SaveSignedTopUp(ctx, store.SaveSignedTopUpParams{
+		ID: nullID(signed.ID), SignedTx: signed.Bytes, Signature: signed.Signature,
+		LastValidBlockHeight: signed.LastValidBlockHeight, Destination: destination,
+	})
+	if db.ViolatedConstraint(err) == "chain_txs_live_topup_key" {
+		return uuid.Nil, errs.WrapCode(err, errs.Conflict, contract.LiveTopUpExists, "save signed top-up")
+	}
+	return id, errs.Wrap(err, "save signed top-up")
+}
+
+func (Ledger) LiveTopUps(ctx context.Context, q db.Querier) ([]contract.ChainTx, error) {
+	rows, err := store.New(q).ListLiveTopUps(ctx)
+	if err != nil {
+		return nil, errs.Wrap(err, "list live top-ups")
+	}
+	return toChainTxs(rows)
+}
+
+func (Ledger) CountTopUps(ctx context.Context, q db.Querier, destination string, after time.Time) (int64, error) {
+	count, err := store.New(q).CountTopUps(ctx, store.CountTopUpsParams{Destination: destination, CreatedAfter: after})
+	return count, errs.Wrap(err, "count top-ups")
 }

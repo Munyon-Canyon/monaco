@@ -38,6 +38,7 @@ func (Ledger) Open(ctx context.Context, tx *db.Tx, op contract.OpenOp) (contract
 		Units:       nullNumeric(op.Units),
 		Detail:      detail,
 		Destination: nullText(op.Destination),
+		IsTerminal:  domain.IsTerminal(op.Kind, op.Status),
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		opening = contract.IsExisting

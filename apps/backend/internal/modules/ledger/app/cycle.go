@@ -132,7 +132,7 @@ func (c *Cycle) Confirm(ctx context.Context, opID uuid.UUID, flow contract.Flow)
 			Status: contract.ChainExpired, Reason: "missing twice after its last valid block height",
 		})
 	}
-	return nil
+	return errs.New(errs.Internal, "the chain client returned no sighting")
 }
 
 func (c *Cycle) settle(

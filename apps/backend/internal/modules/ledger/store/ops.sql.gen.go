@@ -153,10 +153,12 @@ func (q *Queries) HasLiveTrade(ctx context.Context, cabalID uuid.UUID) (bool, er
 
 const insertOp = `-- name: InsertOp :one
 INSERT INTO money_ops (
-  kind, status, request_key, parent_id, user_id, cabal_id, proposal_id, side, asset, amount, units, detail
+  kind, status, request_key, parent_id, user_id, cabal_id, proposal_id, side, asset, amount, units, detail,
+  settled_at
 ) VALUES (
   $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
-  $12::jsonb || jsonb_strip_nulls(jsonb_build_object('destination', $13::text))
+  $12::jsonb || jsonb_strip_nulls(jsonb_build_object('destination', $13::text)),
+  CASE WHEN $14::boolean THEN now() END
 )
 ON CONFLICT (request_key) DO NOTHING
 RETURNING id, kind, status, request_key, parent_id, parent_kind, user_id, cabal_id, proposal_id, side, asset, amount, units, lease_until, lease_token, detail, created_at, updated_at, settled_at
@@ -176,6 +178,7 @@ type InsertOpParams struct {
 	Units       pgtype.Numeric
 	Detail      []byte
 	Destination pgtype.Text
+	IsTerminal  bool
 }
 
 func (q *Queries) InsertOp(ctx context.Context, arg InsertOpParams) (MoneyOp, error) {
@@ -193,6 +196,7 @@ func (q *Queries) InsertOp(ctx context.Context, arg InsertOpParams) (MoneyOp, er
 		arg.Units,
 		arg.Detail,
 		arg.Destination,
+		arg.IsTerminal,
 	)
 	var i MoneyOp
 	err := row.Scan(
@@ -352,7 +356,8 @@ SET
   lease_until = NULL,
   lease_token = NULL,
   updated_at = now()
-WHERE id = $4 AND status = $5
+WHERE money_ops.id = $4 AND money_ops.status = $5
+  AND NOT EXISTS (SELECT 1 FROM chain_txs c WHERE c.op_id = money_ops.id AND c.status IN ('signed', 'sent'))
 `
 
 type MoveOpParams struct {

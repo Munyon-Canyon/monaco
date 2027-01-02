@@ -77,7 +77,8 @@ func (m Middleware) identify(w http.ResponseWriter, r *http.Request) (uuid.UUID,
 }
 
 func (m Middleware) settle(ctx context.Context, claim Claim, held *heldReply) error {
-	if held.status >= http.StatusInternalServerError {
+	isRefusedForNow := held.status == http.StatusUnauthorized || held.status == http.StatusTooManyRequests
+	if isRefusedForNow || held.status >= http.StatusInternalServerError {
 		return m.Store.Release(ctx, claim)
 	}
 	return m.Store.Complete(ctx, claim, Reply{Status: held.status, Body: held.body.Bytes()})

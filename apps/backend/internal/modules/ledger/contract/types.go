@@ -175,6 +175,18 @@ const (
 	ChainExpired ChainStatus = "expired"
 )
 
+type ChainKind string
+
+const (
+	ChainFund     ChainKind = "fund"
+	ChainWithdraw ChainKind = "withdraw"
+	ChainPayout   ChainKind = "payout"
+	ChainBounce   ChainKind = "bounce"
+	ChainRefund   ChainKind = "refund"
+	ChainSwap     ChainKind = "swap"
+	ChainTopUp    ChainKind = "topup"
+)
+
 type SignedTx struct {
 	ID                   uuid.UUID
 	Bytes                []byte
@@ -202,6 +214,8 @@ type ChainResult struct {
 type ChainTx struct {
 	ID                   uuid.UUID
 	OpID                 uuid.UUID
+	Kind                 ChainKind
+	Destination          string
 	Status               ChainStatus
 	Bytes                []byte
 	Signature            string

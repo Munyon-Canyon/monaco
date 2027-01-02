@@ -37,11 +37,18 @@ type Attempts interface {
 	MarkChain(ctx context.Context, tx *db.Tx, chainTxID uuid.UUID, from ChainStatus, result ChainResult) (bool, error)
 }
 
+type TopUps interface {
+	SaveSignedTopUp(ctx context.Context, tx *db.Tx, destination string, signed SignedTx) (uuid.UUID, error)
+	LiveTopUps(ctx context.Context, q db.Querier) ([]ChainTx, error)
+	CountTopUps(ctx context.Context, q db.Querier, destination string, after time.Time) (int64, error)
+}
+
 type Store interface {
 	Locks
 	Ops
 	Book
 	Attempts
+	TopUps
 }
 
 type OpReader interface {
@@ -60,9 +67,17 @@ type BalanceReader interface {
 	Activity(ctx context.Context, q db.Querier, cabalID uuid.UUID, beforeSeq int64, limit int32) ([]Activity, error)
 }
 
+type Finder interface {
+	ChainTxBySignature(ctx context.Context, q db.Querier, signature string) (tx ChainTx, isFound bool, err error)
+	LatestSwapOf(ctx context.Context, q db.Querier, proposalID uuid.UUID) (swap Op, isFound bool, err error)
+	OnrampByLinkToken(ctx context.Context, q db.Querier, linkTokenHash string) (onramp Op, isFound bool, err error)
+	HasLiveTrade(ctx context.Context, q db.Querier, cabalID uuid.UUID) (bool, error)
+}
+
 type Reader interface {
 	OpReader
 	BalanceReader
+	Finder
 }
 
 type Flows interface {
@@ -89,7 +104,7 @@ type FinalizedHead struct {
 type SightingState int
 
 const (
-	SightingMissing SightingState = iota
+	SightingMissing SightingState = iota + 1
 	SightingPending
 	SightingFinalized
 	SightingRejected

@@ -3,6 +3,7 @@ package app_test
 import (
 	"context"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -266,9 +267,11 @@ func TestASlowTransferIsNotReplacedBeforeItsExpiryIsProven(t *testing.T) {
 		return op.Status
 	}
 	w.chain.advance(150)
-	w.wait(time.Hour)
-	if got := status(); got != contract.Submitted {
-		t.Fatalf("%s at the last valid height", got)
+	for range 2 {
+		w.wait(time.Hour)
+		if got := status(); got != contract.Submitted {
+			t.Fatalf("%s at the last valid height", got)
+		}
 	}
 	w.chain.advance(1)
 	if got := status(); got != contract.Submitted {
@@ -286,6 +289,193 @@ func TestASlowTransferIsNotReplacedBeforeItsExpiryIsProven(t *testing.T) {
 		if slot <= 1000 {
 			t.Errorf("status read %d did not carry the slot of the height read: %d", i, slot)
 		}
+	}
+}
+
+func TestAnUnreachableChainNeverEndsATransfer(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, newDatabase(t))
+	ctx := t.Context()
+	must(t, w.deposit(ctx, "cash", w.alice, 5_000))
+	w.chain.outage = errs.New(errs.Unavailable, "rpc down")
+	requireCode(t, w.withdraw(ctx, "w", w.alice, 1_000), errs.Unavailable)
+	w.chain.advance(500)
+	for range 3 {
+		w.wait(time.Hour)
+		requireCode(t, w.withdraw(ctx, "w", w.alice, 1_000), errs.Unavailable)
+	}
+	if held := w.balance(contract.User(w.alice), contract.HeldCash, usdc); held != 1_000 {
+		t.Fatalf("an unread transfer released its hold, %d held", held)
+	}
+	w.chain.outage = nil
+	must(t, w.withdraw(ctx, "w", w.alice, 1_000))
+	if cash := w.balance(contract.User(w.alice), contract.Wallet, usdc); cash != 5_000 {
+		t.Fatalf("alice has %d after a transfer that never left", cash)
+	}
+	w.check()
+}
+
+func TestARejectionWithNoReasonStillReleasesTheMoney(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, newDatabase(t))
+	must(t, w.deposit(t.Context(), "cash", w.alice, 5_000))
+	w.chain.fates = []fate{isRejected}
+	must(t, w.withdraw(t.Context(), "w", w.alice, 1_000))
+	if cash := w.balance(contract.User(w.alice), contract.Wallet, usdc); cash != 5_000 {
+		t.Fatalf("alice has %d", cash)
+	}
+}
+
+func TestAnOpWithALiveTransactionCannotBeEndedOrForgotten(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, newDatabase(t))
+	ctx := t.Context()
+	must(t, w.deposit(ctx, "cash", w.alice, 5_000))
+	op := w.openWithdrawal()
+	forgetful := transfer{
+		world:  w,
+		moves:  func(contract.Op) []contract.Delta { return nil },
+		landed: func(context.Context, *db.Tx, contract.Op, contract.Landing) error { return nil },
+	}
+	must(t, w.cycle.Send(ctx, op.ID, forgetful))
+	must(t, w.uow.Do(ctx, func(tx *db.Tx) error {
+		isMoved, err := w.Move(ctx, tx, op.ID, contract.Submitted, contract.Failed, nil)
+		if isMoved {
+			t.Error("an op failed while its transaction could still land")
+		}
+		return err
+	}))
+	requireCode(t, w.cycle.Confirm(ctx, op.ID, forgetful), contract.IllegalMove)
+	attempts, err := w.ChainTxs(ctx, w.uow, op.ID)
+	must(t, err)
+	if attempts[0].Status != contract.ChainSent {
+		t.Fatalf("the landing was recorded as %s with no posting", attempts[0].Status)
+	}
+}
+
+func TestFindersAnswerWhatTheMoneyModulesAsk(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, newDatabase(t))
+	ctx := t.Context()
+	must(t, w.deposit(ctx, "cash", w.alice, 5_000))
+	must(t, w.fund(ctx, "fund", w.alice, 4_000))
+	proposal := w.newProposal(ctx, contract.Buy, 900)
+	if _, isFound, err := w.LatestSwapOf(ctx, w.uow, proposal); isFound || err != nil {
+		t.Fatalf("a swap before the trade: %v, %v", isFound, err)
+	}
+	w.chain.outage = errs.New(errs.Unavailable, "rpc down")
+	requireCode(t, w.trade(ctx, "buy", proposal, contract.Buy, 900), errs.Unavailable)
+	requireLive := func(want bool) {
+		t.Helper()
+		isLive, err := w.HasLiveTrade(ctx, w.uow, w.pot)
+		must(t, err)
+		if isLive != want {
+			t.Fatalf("live trade: %v", isLive)
+		}
+	}
+	requireLive(true)
+	requireCode(t, w.trade(ctx, "second", w.newProposal(ctx, contract.Buy, 5), contract.Buy, 5), contract.LiveOpExists)
+	w.chain.outage = nil
+	must(t, w.trade(ctx, "buy", proposal, contract.Buy, 900))
+	requireLive(false)
+
+	swap, isFound, err := w.LatestSwapOf(ctx, w.uow, proposal)
+	must(t, err)
+	if !isFound || swap.RequestKey != w.key("buy") {
+		t.Fatalf("latest swap: %v %+v", isFound, swap)
+	}
+	attempts, err := w.ChainTxs(ctx, w.uow, swap.ID)
+	must(t, err)
+	found, isFound, err := w.ChainTxBySignature(ctx, w.uow, attempts[0].Signature)
+	must(t, err)
+	if !isFound || found.OpID != swap.ID || found.Kind != contract.ChainSwap || len(found.Landing.Deltas) != 2 {
+		t.Fatalf("by signature: %v %+v", isFound, found)
+	}
+	if _, isFound, err := w.ChainTxBySignature(ctx, w.uow, "stranger"); isFound || err != nil {
+		t.Fatalf("a stranger's signature: %v, %v", isFound, err)
+	}
+
+	must(t, w.uow.Do(ctx, func(tx *db.Tx) error {
+		_, _, err := w.Open(ctx, tx, contract.OpenOp{
+			Kind: contract.OpOnramp, Status: contract.Created, RequestKey: w.key("card"), UserID: w.alice, Asset: usdc,
+			Detail: map[string]string{"link_token_hash": "abc"},
+		})
+		return err
+	}))
+	onramp, isFound, err := w.OnrampByLinkToken(ctx, w.uow, "abc")
+	must(t, err)
+	if !isFound || onramp.RequestKey != w.key("card") {
+		t.Fatalf("onramp: %v %+v", isFound, onramp)
+	}
+}
+
+func TestAWalletHasOneLiveTopUp(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, newDatabase(t))
+	ctx := t.Context()
+	save := func(signature string) (id uuid.UUID, err error) {
+		err = w.uow.Do(ctx, func(tx *db.Tx) error {
+			id, err = w.SaveSignedTopUp(ctx, tx, "wallet", contract.SignedTx{
+				Bytes: []byte{1}, Signature: signature, LastValidBlockHeight: 9,
+			})
+			return err
+		})
+		return id, err
+	}
+	first, err := save("one")
+	must(t, err)
+	_, err = save("two")
+	requireCode(t, err, contract.LiveTopUpExists)
+	live, err := w.LiveTopUps(ctx, w.uow)
+	must(t, err)
+	if len(live) != 1 || live[0].ID != first || live[0].Destination != "wallet" {
+		t.Fatalf("live top-ups: %+v", live)
+	}
+	must(t, w.uow.Do(ctx, func(tx *db.Tx) error {
+		_, err := w.MarkChain(ctx, tx, first, contract.ChainSigned, contract.ChainResult{Status: contract.ChainLanded})
+		return err
+	}))
+	_, err = save("three")
+	must(t, err)
+	count, err := w.CountTopUps(ctx, w.uow, "wallet", time.Unix(0, 0))
+	must(t, err)
+	if count != 2 {
+		t.Fatalf("%d top-ups", count)
+	}
+}
+
+func TestProblemsFindsEveryKindOfDamage(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, newDatabase(t))
+	ctx := t.Context()
+	must(t, w.deposit(ctx, "cash", w.alice, 5_000))
+	must(t, w.fund(ctx, "fund", w.alice, 1_000))
+	w.check()
+	for want, damage := range map[string]string{
+		"unbalanced": "UPDATE ledger_entries SET amount = amount + 1 WHERE account = 'treasury'",
+		"shares":     "UPDATE balances SET amount = amount + 1 WHERE account = 'shares'",
+		"overdrawn":  "UPDATE balances SET amount = -1 WHERE account = 'wallet'",
+		"ended":      "UPDATE chain_txs SET status = 'sent', landed_slot = NULL, deltas = NULL",
+		"attempts": `INSERT INTO chain_txs (op_id, kind, signed_tx, signature, last_valid_block_height)
+			SELECT op_id, kind, signed_tx, 'copy', 1 FROM chain_txs`,
+	} {
+		rolledBack := errs.New(errs.Conflict, "undo the damage")
+		err := w.uow.Do(ctx, func(tx *db.Tx) error {
+			for _, sql := range []string{
+				"ALTER TABLE ledger_entries DISABLE TRIGGER USER", "DROP INDEX chain_txs_live_op_key",
+				"ALTER TABLE balances DROP CONSTRAINT balances_no_overdraft", damage,
+			} {
+				if _, err := tx.Exec(ctx, sql); err != nil {
+					return err
+				}
+			}
+			problems, err := ledgertest.Problems(ctx, tx)
+			if !strings.Contains(strings.Join(problems, " "), want+":") {
+				t.Errorf("%s damage went unseen: %v, %v", want, problems, err)
+			}
+			return rolledBack
+		})
+		requireCode(t, err, errs.Conflict)
 	}
 }
 

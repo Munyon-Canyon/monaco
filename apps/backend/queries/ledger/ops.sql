@@ -1,9 +1,11 @@
 -- name: InsertOp :one
 INSERT INTO money_ops (
-  kind, status, request_key, parent_id, user_id, cabal_id, proposal_id, side, asset, amount, units, detail
+  kind, status, request_key, parent_id, user_id, cabal_id, proposal_id, side, asset, amount, units, detail,
+  settled_at
 ) VALUES (
   @kind, @status, @request_key, @parent_id, @user_id, @cabal_id, @proposal_id, @side, @asset, @amount, @units,
-  @detail::jsonb || jsonb_strip_nulls(jsonb_build_object('destination', sqlc.narg(destination)::text))
+  @detail::jsonb || jsonb_strip_nulls(jsonb_build_object('destination', sqlc.narg(destination)::text)),
+  CASE WHEN @is_terminal::boolean THEN now() END
 )
 ON CONFLICT (request_key) DO NOTHING
 RETURNING *;
@@ -43,7 +45,8 @@ SET
   lease_until = NULL,
   lease_token = NULL,
   updated_at = now()
-WHERE id = @id AND status = @from_status;
+WHERE money_ops.id = @id AND money_ops.status = @from_status
+  AND NOT EXISTS (SELECT 1 FROM chain_txs c WHERE c.op_id = money_ops.id AND c.status IN ('signed', 'sent'));
 
 -- name: LeaseOp :one
 UPDATE money_ops

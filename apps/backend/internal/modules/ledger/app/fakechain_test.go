@@ -25,14 +25,16 @@ type fakeTx struct {
 }
 
 type fakeChain struct {
-	mu       sync.Mutex
-	height   int64
-	signed   int
-	fates    []fate
-	seen     map[string]fate
-	landed   map[string]contract.Landing
-	balances map[string]contract.Amount
-	minSlots []int64
+	mu        sync.Mutex
+	height    int64
+	signed    int
+	fates     []fate
+	seen      map[string]fate
+	landed    map[string]contract.Landing
+	balances  map[string]contract.Amount
+	minSlots  []int64
+	outage    error
+	rejection string
 }
 
 func newFakeChain() *fakeChain {
@@ -58,6 +60,9 @@ func (c *fakeChain) Broadcast(_ context.Context, signedTx []byte) error {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.outage != nil {
+		return c.outage
+	}
 	if _, isSeen := c.seen[tx.Signature]; isSeen || c.height > tx.LastValid {
 		return nil
 	}
@@ -88,13 +93,16 @@ func (c *fakeChain) FinalizedHead(context.Context) (contract.FinalizedHead, erro
 func (c *fakeChain) Status(_ context.Context, signature string, minSlot int64) (contract.Sighting, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.outage != nil {
+		return contract.Sighting{}, c.outage
+	}
 	c.minSlots = append(c.minSlots, minSlot)
 	f, isSeen := c.seen[signature]
 	switch {
 	case !isSeen || f == isDropped:
 		return contract.Sighting{State: contract.SightingMissing}, nil
 	case f == isRejected:
-		return contract.Sighting{State: contract.SightingRejected, Reason: "slippage"}, nil
+		return contract.Sighting{State: contract.SightingRejected, Reason: c.rejection}, nil
 	case f == landsLate:
 		c.seen[signature] = lands
 		return contract.Sighting{State: contract.SightingPending}, nil
