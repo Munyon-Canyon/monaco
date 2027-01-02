@@ -54,7 +54,7 @@ func (unbuiltNeighbours) Quote(context.Context, uuid.UUID, contract.Side, int64)
 	return app.Quote{}, notBuilt("trading")
 }
 
-func (unbuiltNeighbours) HasLiveSwap(context.Context, *db.Tx, uuid.UUID) (bool, error) {
+func (unbuiltNeighbours) HasLiveSwapFor(context.Context, *db.Tx, uuid.UUID) (bool, error) {
 	return false, notBuilt("trading")
 }
 

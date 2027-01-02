@@ -145,7 +145,7 @@ func TestFlow13aVoidProposalEndsInEveryListedOutcome(t *testing.T) {
 		"LiveSwapExists": func(w *world) reply {
 			proposal := w.proposed("ana")
 			w.ok(w.vote("ben", proposal, "yes"))
-			w.hasLiveSwap = true
+			w.liveSwapOf = proposal
 			return w.void("admin", proposal, "wrong stock")
 		},
 	})

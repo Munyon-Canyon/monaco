@@ -7,10 +7,12 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance"
+	"github.com/monaco/monaco/apps/backend/internal/modules/governance/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
@@ -61,6 +63,46 @@ func TestABanDuringTheQuoteStopsTheProposal(t *testing.T) {
 		t.Fatalf("replied %d %q", got.HTTPStatus, got.Code)
 	}
 	w.requireEvents()
+}
+
+func TestABanWhileAVoteWaitsStopsTheVote(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, "ana", "ben")
+	proposal := w.proposed("ana")
+	route, key := "POST /v1/proposals/"+proposal.String()+"/votes", w.newKey()
+	done := make(chan reply, 1)
+	w.must(w.uow.Do(t.Context(), func(tx *db.Tx) error {
+		if _, err := tx.Exec(t.Context(), `SELECT 1 FROM proposals WHERE id = $1 FOR UPDATE`, proposal); err != nil {
+			return err
+		}
+		go func() { done <- w.send(t.Context(), "ben", route, `{"choice":"yes"}`, key) }()
+		if err := w.untilBlocked("transactionid", "tuple"); err != nil {
+			return err
+		}
+		w.ban("ben")
+		return nil
+	}))
+	if got := <-done; got.Code != "Unauthorized" {
+		t.Fatalf("the banned person's vote replied %d %q", got.HTTPStatus, got.Code)
+	}
+	w.requireStatus(proposal, contract.Open)
+}
+
+func TestAProposalKeepsTheRulesItStartedWith(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, "ana", "ben", "cat")
+	w.rules = app.Rules{IsUnanimous: true, ExpirySeconds: 86_400, SlippageBps: 50, MaxTradeBps: 4000}
+	proposal := w.proposed("ana")
+	w.rules = app.Rules{ExpirySeconds: 3600, SlippageBps: 100, MaxTradeBps: 5000}
+	w.ok(w.vote("ben", proposal, "yes"))
+	w.requireStatus(proposal, contract.Open)
+	w.ok(w.vote("cat", proposal, "yes"))
+	got, err := w.module.Proposals.Proposal(t.Context(), w.uow, proposal)
+	w.must(err)
+	if got.Status != contract.Passed || got.ThresholdVotes != 3 || got.SlippageBps != 50 ||
+		got.MaxTradeBps != 4000 || got.ExpiresAt.Sub(got.CreatedAt) != 24*time.Hour {
+		t.Fatalf("the proposal reads %+v", got)
+	}
 }
 
 func TestASellIsCappedByItsMarkValueNotItsUnits(t *testing.T) {
@@ -197,13 +239,24 @@ func TestAVoidIsAuditedAndCoversAPassedProposal(t *testing.T) {
 	}
 }
 
-func TestAnotherProposalsSwapDoesNotBlockVoidingAnOpenOne(t *testing.T) {
+func TestAnotherProposalsSwapDoesNotBlockAVoid(t *testing.T) {
 	t.Parallel()
-	w := newWorld(t, "ana", "ben", "admin")
+	w := newWorld(t, "ana", "admin")
+	trading, waiting := w.proposed("ana"), w.proposed("ana")
+	w.liveSwapOf = trading
+	w.ok(w.void("admin", waiting, "wrong stock"))
+	w.requireStatus(waiting, contract.Voided)
+}
+
+func TestAVoidStopsWhenTradingCannotSayIfASwapIsLive(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, "ana", "admin")
 	proposal := w.proposed("ana")
-	w.hasLiveSwap = true
-	w.ok(w.void("admin", proposal, "wrong stock"))
-	w.requireStatus(proposal, contract.Voided)
+	w.swapErr = errs.New(errs.Unavailable, "trading is down")
+	if got := w.void("admin", proposal, "wrong stock"); got.Code != "Unavailable" {
+		t.Fatalf("replied %d %q", got.HTTPStatus, got.Code)
+	}
+	w.requireStatus(proposal, contract.Passed)
 }
 
 func TestAVoidWaitsForTradingToReleaseTheCabal(t *testing.T) {
@@ -218,14 +271,10 @@ func TestAVoidWaitsForTradingToReleaseTheCabal(t *testing.T) {
 		route := "POST /v1/admin/proposals/" + proposal.String() + "/void"
 		key := w.newKey()
 		go func() { done <- w.send(t.Context(), "admin", route, `{"reason":"wrong stock"}`, key) }()
-		for isWaiting := false; !isWaiting; {
-			if err := tx.QueryRow(t.Context(), `SELECT EXISTS (SELECT 1 FROM pg_locks l JOIN pg_database d
-				ON d.oid = l.database WHERE d.datname = current_database() AND l.locktype = 'advisory'
-				AND NOT l.granted)`).Scan(&isWaiting); err != nil {
-				return err
-			}
+		if err := w.untilBlocked("advisory"); err != nil {
+			return err
 		}
-		w.hasLiveSwap = true
+		w.liveSwapOf = proposal
 		return nil
 	}))
 	if got := <-done; got.Code != "LiveSwapExists" {
@@ -262,19 +311,22 @@ func TestTradeOutcomesSettleInAnyOrderTheyArrive(t *testing.T) {
 		hasLiveSwap bool
 		want        contract.Status
 	}{
-		"filled":                       {[]string{confirmed, confirmed}, false, contract.Executed},
-		"blocked":                      {[]string{blocked, blocked}, false, contract.ExecutionBlocked},
-		"retry running":                {[]string{failed, retried}, true, contract.Passed},
-		"retry filled":                 {[]string{failed, retried, confirmed}, true, contract.Executed},
-		"retry filled before its news": {[]string{failed, confirmed, retried}, false, contract.Executed},
-		"retry failed before its news": {[]string{failed, failed, retried}, false, contract.ExecutionBlocked},
-		"old failure after the fill":   {[]string{confirmed, failed}, false, contract.Executed},
+		"filled":                        {[]string{confirmed, confirmed}, false, contract.Executed},
+		"blocked":                       {[]string{blocked, blocked}, false, contract.ExecutionBlocked},
+		"retry news before the failure": {[]string{retried, failed}, true, contract.Passed},
+		"retry filled":                  {[]string{failed, retried, confirmed}, true, contract.Executed},
+		"retry filled before its news":  {[]string{failed, confirmed, retried}, false, contract.Executed},
+		"retry failed before its news":  {[]string{failed, failed, retried}, false, contract.ExecutionBlocked},
+		"old failure after the fill":    {[]string{confirmed, failed}, false, contract.Executed},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			w := newWorld(t, "ana")
 			proposal := w.proposed("ana")
-			w.hasLiveSwap = c.hasLiveSwap
+			w.liveSwapOf = w.cabal
+			if c.hasLiveSwap {
+				w.liveSwapOf = proposal
+			}
 			for _, event := range c.events {
 				w.trade(event, proposal)
 			}
@@ -282,6 +334,20 @@ func TestTradeOutcomesSettleInAnyOrderTheyArrive(t *testing.T) {
 			w.requireEvents("proposal.created", "proposal.passed")
 		})
 	}
+}
+
+func TestARetryPutsABlockedProposalBackInPlay(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, "ana")
+	proposal := w.proposed("ana")
+	w.trade("trade.failed", proposal)
+	w.requireStatus(proposal, contract.ExecutionBlocked)
+	w.liveSwapOf = proposal
+	w.trade("trade.retry_requested", proposal)
+	w.requireStatus(proposal, contract.Passed)
+	w.liveSwapOf = uuid.Nil
+	w.trade("trade.failed", proposal)
+	w.requireStatus(proposal, contract.ExecutionBlocked)
 }
 
 func TestAFillThatLandedBeforeAVoidStillShowsAsExecuted(t *testing.T) {

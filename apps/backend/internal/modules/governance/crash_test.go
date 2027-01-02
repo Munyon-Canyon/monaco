@@ -36,11 +36,23 @@ func (w *world) relay(ctx context.Context, publish func(id uuid.UUID)) error {
 
 func TestACrashAfterPublishResendsTheSameEvents(t *testing.T) {
 	t.Parallel()
-	for flow, run := range map[string]func(w *world, proposal uuid.UUID){
-		"09":  func(*world, uuid.UUID) {},
-		"10":  func(w *world, proposal uuid.UUID) { w.ok(w.vote("ben", proposal, "yes")) },
-		"13":  func(w *world, proposal uuid.UUID) { w.ok(w.withdraw("ana", proposal)) },
-		"13a": func(w *world, proposal uuid.UUID) { w.ok(w.void("admin", proposal, "wrong stock")) },
+	for flow, c := range map[string]struct {
+		run    func(w *world, proposal uuid.UUID)
+		events []string
+	}{
+		"09": {func(*world, uuid.UUID) {}, nil},
+		"10": {
+			func(w *world, proposal uuid.UUID) { w.ok(w.vote("ben", proposal, "yes")) },
+			[]string{"vote.cast", "proposal.passed"},
+		},
+		"13": {
+			func(w *world, proposal uuid.UUID) { w.ok(w.withdraw("ana", proposal)) },
+			[]string{"proposal.withdrawn"},
+		},
+		"13a": {
+			func(w *world, proposal uuid.UUID) { w.ok(w.void("admin", proposal, "wrong stock")) },
+			[]string{"proposal.voided", "admin.action"},
+		},
 	} {
 		t.Run(flow, func(t *testing.T) {
 			t.Parallel()
@@ -48,7 +60,8 @@ func TestACrashAfterPublishResendsTheSameEvents(t *testing.T) {
 				t.Fatalf("flow %s no longer lists the crash", flow)
 			}
 			w := newWorld(t, "ana", "ben", "admin")
-			run(w, w.proposed("ana"))
+			c.run(w, w.proposed("ana"))
+			w.requireEvents(append([]string{"proposal.created"}, c.events...)...)
 			sent := map[uuid.UUID]int{}
 			publish := func(id uuid.UUID) { sent[id]++ }
 			ctx, _ := faultpoint.Arm(t.Context(), faultpoint.AfterPublish, 1)

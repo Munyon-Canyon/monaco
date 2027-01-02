@@ -65,12 +65,12 @@ func (a App) void(ctx context.Context, tx *db.Tx, p contract.Proposal, admin eve
 	if p.Status != contract.Passed {
 		return closeOpen(ctx, tx, p, contract.Voided, admin, voided)
 	}
-	isLive, err := a.Swaps.HasLiveSwap(ctx, tx, p.CabalID)
+	isLive, err := a.Swaps.HasLiveSwapFor(ctx, tx, p.ID)
 	if err != nil {
 		return err
 	}
 	if isLive {
-		return errs.NewCode(errs.Conflict, contract.LiveSwapExists, "the cabal has a swap in flight")
+		return errs.NewCode(errs.Conflict, contract.LiveSwapExists, "the proposal has a swap in flight")
 	}
 	if err := moveClosed(ctx, tx, p, contract.Voided); err != nil {
 		return err

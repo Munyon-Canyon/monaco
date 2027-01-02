@@ -36,11 +36,11 @@ func (a App) CastVote(ctx context.Context, proposalID, voterID uuid.UUID, choice
 	}
 	var votes Votes
 	err := a.UoW.Do(ctx, func(tx *db.Tx) error {
-		if err := a.requireActive(ctx, tx, voterID); err != nil {
-			return err
-		}
 		proposal, err := lockProposal(ctx, tx, proposalID)
 		if err != nil {
+			return err
+		}
+		if err := a.requireActive(ctx, tx, voterID); err != nil {
 			return err
 		}
 		if err := a.requireMember(ctx, tx, proposal.CabalID, voterID); err != nil {

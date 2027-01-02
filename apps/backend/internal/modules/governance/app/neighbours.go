@@ -46,7 +46,7 @@ type Quotes interface {
 }
 
 type Swaps interface {
-	HasLiveSwap(ctx context.Context, tx *db.Tx, cabalID uuid.UUID) (bool, error)
+	HasLiveSwapFor(ctx context.Context, tx *db.Tx, proposalID uuid.UUID) (bool, error)
 }
 
 type Pot struct {

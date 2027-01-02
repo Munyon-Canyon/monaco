@@ -60,7 +60,7 @@ func (n neighbours) Quote(context.Context, uuid.UUID, contract.Side, int64) (app
 	return app.Quote{OutAmount: 500, At: n.now}, nil
 }
 
-func (neighbours) HasLiveSwap(context.Context, *db.Tx, uuid.UUID) (bool, error) { return false, nil }
+func (neighbours) HasLiveSwapFor(context.Context, *db.Tx, uuid.UUID) (bool, error) { return false, nil }
 
 func (neighbours) LockCabal(ctx context.Context, tx *db.Tx, id uuid.UUID) error {
 	return tx.Lock(ctx, db.CabalLock, id)

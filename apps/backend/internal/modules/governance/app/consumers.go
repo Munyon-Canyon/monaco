@@ -65,9 +65,9 @@ func (a App) RecordTradeOutcome(ctx context.Context, tx *db.Tx, event events.Env
 	if next == proposal.Status {
 		return nil
 	}
-	if next == contract.Passed {
-		isLive, err := a.Swaps.HasLiveSwap(ctx, tx, proposal.CabalID)
-		if err != nil || !isLive {
+	if next == contract.Passed || next == contract.ExecutionBlocked {
+		isLive, err := a.Swaps.HasLiveSwapFor(ctx, tx, proposal.ID)
+		if err != nil || isLive != (next == contract.Passed) {
 			return err
 		}
 	}

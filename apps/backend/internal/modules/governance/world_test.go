@@ -51,7 +51,8 @@ type world struct {
 	pot         app.Pot
 	quoteErr    error
 	onQuote     func()
-	hasLiveSwap bool
+	liveSwapOf  uuid.UUID
+	swapErr     error
 }
 
 type vote struct {
@@ -245,6 +246,19 @@ func (w *world) requireEvents(want ...string) {
 	}
 }
 
+func (w *world) untilBlocked(lockTypes ...string) error {
+	ctx, cancel := context.WithTimeout(w.t.Context(), 10*time.Second)
+	defer cancel()
+	for {
+		var isWaiting bool
+		err := w.uow.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_locks l JOIN pg_stat_activity a USING (pid)
+			WHERE a.datname = current_database() AND l.locktype = ANY($1) AND NOT l.granted)`, lockTypes).Scan(&isWaiting)
+		if err != nil || isWaiting {
+			return err
+		}
+	}
+}
+
 func (w *world) countEvents(eventType string) (count int) {
 	w.t.Helper()
 	w.must(w.uow.QueryRow(w.t.Context(), `SELECT count(*) FROM events WHERE type = $1`, eventType).Scan(&count))
@@ -319,8 +333,8 @@ func (w *world) Quote(context.Context, uuid.UUID, contract.Side, int64) (app.Quo
 	return app.Quote{OutAmount: 49_000_000, At: w.now}, w.quoteErr
 }
 
-func (w *world) HasLiveSwap(_ context.Context, _ *db.Tx, cabalID uuid.UUID) (bool, error) {
-	return w.hasLiveSwap && cabalID == w.cabal, nil
+func (w *world) HasLiveSwapFor(_ context.Context, _ *db.Tx, proposalID uuid.UUID) (bool, error) {
+	return w.liveSwapOf == proposalID, w.swapErr
 }
 
 func (*world) LockCabal(ctx context.Context, tx *db.Tx, id uuid.UUID) error {
