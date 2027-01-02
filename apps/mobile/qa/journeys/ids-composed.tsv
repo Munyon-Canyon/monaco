@@ -13,5 +13,6 @@ pattern	file	why
 <identifier>-confirm	apps/mobile/Monaco/Features/Settings/SettingsView.swift	the confirm button of a sign-out dialog
 <identifier>-cancel	apps/mobile/Monaco/Features/Settings/SettingsView.swift	the cancel button of a sign-out dialog
 <identifier>-title	apps/mobile/Monaco/Features/Settings/SettingsView.swift	the title of a sign-out dialog
+home-side-<side>	apps/mobile/Monaco/Design/MonacoSegmented.swift	one segment per Home side; HomeTab passes HomeSide.accessibilityIdentifier
 markets-chip-<title>	apps/mobile/Monaco/Design/MonacoChipBar.swift	one chip per browse mode; MarketsChips passes the markets-chip prefix
 <identifier>-close	apps/mobile/Monaco/Design/MonacoAppearance.swift	the close button of a MonacoInfoSheet, which passes closeIdentifier "\(identifier)-close" down to the glass sheet chrome

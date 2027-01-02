@@ -14,20 +14,14 @@ nonisolated final class CabalsPotJourneyUITests: XCTestCase {
 
         try session.scenario("S1") {
             try session.act(as: "A")
-            CabalsPotJourney.potAndSlice(app, run: run, recorder: recorder)
-            attachScreenshot(of: app, named: "S1-A-pot")
+            CabalsPotJourney.howToStart(app, run: run, recorder: recorder)
+            attachScreenshot(of: app, named: "S1-A-setup")
         }
 
         try session.scenario("S2") {
             try session.act(as: "A")
             CabalsPotJourney.shareGain(app, run: run, recorder: recorder)
             attachScreenshot(of: app, named: "S2-A-share")
-        }
-
-        try session.scenario("S3") {
-            try session.act(as: "A")
-            CabalsPotJourney.holdings(app, run: run, recorder: recorder)
-            attachScreenshot(of: app, named: "S3-A-holdings")
         }
     }
 }

@@ -2,7 +2,7 @@ import XCTest
 
 enum RankingLeaderboardsJourney {
     static let id = "ranking/leaderboards"
-    static let version = 9
+    static let version = 10
 
     static func recorder() -> JourneyRecorder {
         JourneyRecorder(journey: id, version: version)
@@ -17,30 +17,25 @@ enum RankingLeaderboardsJourney {
     }
 
     static func openPage(_ app: XCUIApplication, step: String) {
-        app.tab("Home").tap()
-        let row = app.element("home-leaderboard-row")
-        app.scrollIntoReach(row)
-        XCTAssertTrue(row.waitForExistence(timeout: 15), "\(step): no home-leaderboard-row on Home within 15 s")
-        row.tap()
+        ProfileEditJourney.openProfile(app, step: step)
+        let standing = app.element("profile-standing")
+        app.scrollIntoReach(standing)
+        XCTAssertTrue(standing.waitForExistence(timeout: 15), "\(step): no profile-standing on Profile within 15 s")
+        standing.tap()
         XCTAssertTrue(
             app.element("leaderboard-page").waitForExistence(timeout: 15),
-            "\(step): the Home row did not open leaderboard-page")
+            "\(step): the standing line did not open leaderboard-page")
     }
 
     static func home(_ app: XCUIApplication, seed: Seed, recorder: JourneyRecorder) {
         let peopleLead = seed.peopleLead
-        recorder.step("S1.1", "Home's row names the leader and opens the Leaderboard") {
-            app.tab("Home").tap()
-            let row = app.element("home-leaderboard-row")
-            app.scrollIntoReach(row)
-            XCTAssertTrue(row.waitForExistence(timeout: 15), "S1.1: no home-leaderboard-row on Home within 15 s")
+        recorder.step("S1.1", "Profile's standing line opens the Leaderboard") {
+            ProfileEditJourney.openProfile(app, step: "S1.1")
             XCTAssertTrue(
-                waitUntil(15) { row.label.contains(" leads") && row.label.contains("This month \u{00B7} you are #") },
-                "S1.1: the row reads '\(row.label)', not \"… leads · …%\" and \"This month · you are #n of m\"")
-            row.tap()
-            XCTAssertTrue(
-                app.element("leaderboard-page").waitForExistence(timeout: 15),
-                "S1.1: the row did not open leaderboard-page")
+                JoinJourney.waitForLabel(
+                    app.element("profile-standing"), containing: " right this month", timeout: 15),
+                "S1.1: the standing line does not read \" right this month\" within 15 s")
+            openPage(app, step: "S1.1")
             XCTAssertTrue(
                 app.navigationBars["Leaderboard"].waitForExistence(timeout: 10),
                 "S1.1: the page is not titled \"Leaderboard\"")

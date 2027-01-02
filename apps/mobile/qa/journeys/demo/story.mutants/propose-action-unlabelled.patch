@@ -1,17 +1,18 @@
 journey: demo/story
 expect-fail: S4
 
-The Propose button loses cabal-action-propose. S4.1 taps it, so it must fail.
+The Propose button in the tab bar loses tab-propose. S4.1 taps it, so it must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
---- a/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalActionsSlot.swift
-+++ b/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalActionsSlot.swift
-@@ -145,7 +145,7 @@
-                     Label("Propose", systemImage: MonacoIcon.propose.symbol)
-                 }
-                 .buttonStyle(.monacoSecondary)
--                .accessibilityIdentifier("cabal-action-propose")
-+                .accessibilityIdentifier("cabal-action-suggest")
-                 .proposeChooser(isPresented: $showsProposeChooser, cabalID: cabalID)
-             }
+diff --git a/apps/mobile/Monaco/Features/Shell/MainTabView.swift b/apps/mobile/Monaco/Features/Shell/MainTabView.swift
+--- a/apps/mobile/Monaco/Features/Shell/MainTabView.swift
++++ b/apps/mobile/Monaco/Features/Shell/MainTabView.swift
+@@ -89,7 +89,7 @@
+             MonacoGlassButton(
+                 systemImage: "plus", accessibilityLabel: "Propose", style: .go, size: .large, action: propose
+             )
+-            .accessibilityIdentifier("tab-propose")
++            .accessibilityIdentifier("tab-suggest")
          }
+         .padding(MonacoTheme.Size.tabBarMargin)
+         .frame(maxHeight: .infinity, alignment: .bottom)

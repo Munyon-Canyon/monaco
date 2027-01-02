@@ -1,0 +1,18 @@
+journey: governance/propose-sell
+expect-fail: S1
+
+Propose asks for a cabal even when one is open. S1.2 waits for `propose-chooser-sheet`, so S1 must fail.
+scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
+
+diff --git a/apps/mobile/Monaco/Features/Proposals/ProposeChooserSheet.swift b/apps/mobile/Monaco/Features/Proposals/ProposeChooserSheet.swift
+--- a/apps/mobile/Monaco/Features/Proposals/ProposeChooserSheet.swift
++++ b/apps/mobile/Monaco/Features/Proposals/ProposeChooserSheet.swift
+@@ -51,7 +51,7 @@
+     }
+ 
+     var body: some View {
+-        if let chosenID {
++        if let chosenID, pickedID != nil {
+             ProposeChooserSheet(cabalID: chosenID) { start in
+                 finish(start.map { ProposeRoute(cabalID: chosenID, start: $0) })
+             }
