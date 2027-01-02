@@ -5,7 +5,7 @@ name: iOS after merge
 # docs/architecture/ci.md#ios-after-merge
 on:
   push:
-    branches: [staging]
+    branches: [logan/ci/ios-after-merge-probe-ios]
   # The backstop: tests the tip again when it has no pass or fail yet, such as when no Mac runner was free.
   schedule:
     - cron: '47 * * * *'
@@ -47,7 +47,7 @@ jobs:
     if: needs.needed.outputs.run == 'true'
     uses: ./.github/workflows/ci-ios.yml
     with:
-      save-cache: ${{ github.ref == 'refs/heads/staging' }}
+      save-cache: ${{ github.ref == 'refs/heads/logan/ci/ios-after-merge-probe-ios' }}
 
   # GitHub cancels a job after about 15 minutes when it finds no Mac runner for it. A person's cancel and a timeout
   # also read as cancelled, so the retry keys on GitHub's own message.
@@ -72,7 +72,7 @@ jobs:
           if [[ -n "$job" ]]; then
             message="$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$job/annotations" --jq '.[].message')"
             echo "$message"
-            if [[ "$message" == *"not acquired by Runner"* ]]; then retry=true; fi
+            if [[ "$message" == *"maximum execution time"* ]]; then retry=true; fi
           fi
           echo "retry=$retry" | tee -a "$GITHUB_OUTPUT"
 
@@ -81,7 +81,7 @@ jobs:
     if: always() && needs.no-runner.outputs.retry == 'true'
     uses: ./.github/workflows/ci-ios.yml
     with:
-      save-cache: ${{ github.ref == 'refs/heads/staging' }}
+      save-cache: ${{ github.ref == 'refs/heads/logan/ci/ios-after-merge-probe-ios' }}
 
   report:
     needs: [needed, ios, retry]
@@ -109,7 +109,7 @@ jobs:
             -f state="$state" -f description="$text" -f target_url="$RUN_URL" --jq '"\(.context) \(.state): \(.description)"'
 
       - name: Open, update or close the issue
-        if: github.ref == 'refs/heads/staging'
+        if: github.ref == 'refs/heads/logan/ci/ios-after-merge-probe-ios'
         run: |
           number="$(gh issue list --label ios-after-merge --state open --limit 1 --json number --jq '.[0].number // empty')"
           if [[ "$RESULT" == success ]]; then
@@ -122,14 +122,14 @@ jobs:
           if [[ -n "$number" ]]; then
             gh issue edit "$number" --body "$body"
           else
-            gh label create ios-after-merge --force --description "The iOS check on staging is not passing" --color B60205
-            gh issue create --title "The iOS check on staging is not passing" --label ios-after-merge --body "$body"
+            gh label create ios-after-merge --force --description "Workflow probe, please ignore (closes itself)" --color B60205
+            gh issue create --title "Workflow probe, please ignore (closes itself)" --label ios-after-merge --body "$body"
           fi
 
   # Every pass saves a multi-GB DerivedData image, so keep only the newest.
   prune:
     needs: [needed, ios, retry]
-    if: always() && needs.needed.outputs.run == 'true' && github.ref == 'refs/heads/staging'
+    if: always() && needs.needed.outputs.run == 'true' && github.ref == 'refs/heads/logan/ci/ios-after-merge-probe-ios'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     continue-on-error: true
