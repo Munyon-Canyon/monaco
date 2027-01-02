@@ -185,6 +185,15 @@ There may be more. This list comes from a text search, not from a compiler.
 - `CommentRow` and `CommentThreadView` draw every reply list. `showsHeader: false` drops the title.
 - `MonacoFaceStack` takes a `size` and `maxFaces`. `MonacoMomentBackdrop` is the glow behind a full-screen moment.
 
+## Step 8, done: Markets and a stock
+
+`docs/screens.md` describes every state. Later steps can reuse these parts:
+
+- `MarketsTileRail` is a titled rail of stock tiles. `MarketsWatchRow` is the 68 pt stock row, and `MarketsRowFrame` is its frame for people and cabals.
+- `MonacoSparkline` now draws a small ribbon everywhere it is used.
+- `MonacoSearchField` is 50 tall with a round clear button, as in the system page.
+- `AssetDiscussionModel` reads the posts about one stock and the trades that put faces on its chart.
+
 ## Step 12, done: sign-up
 
 `docs/screens.md` describes every state. Later steps can reuse these parts:
