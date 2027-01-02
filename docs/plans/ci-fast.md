@@ -328,4 +328,3 @@ python3 scripts/ci/timing.py --workflow ci.yml --since 2026-10-28 --until 2026-1
 - Software on the runner image: [Ubuntu 24.04 list](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md)
 - Go: [race detector cost](https://go.dev/doc/articles/race_detector) (2 to 20 times slower for typical programs), [test cache misses after checkout](https://github.com/golang/go/issues/58571), still open
 - Vendors, read as claims: [RunsOn](https://runs-on.com/benchmarks/github-actions-runners/), [Namespace](https://namespace.so/pricing), [Blacksmith](https://docs.blacksmith.sh/blacksmith-runners/overview), [Depot](https://depot.dev/docs/github-actions/overview)
-

@@ -15,7 +15,7 @@ func AmountFromBig(units *big.Int) Amount { return Amount{new(big.Int).Set(units
 func ParseAmount(text string) (Amount, error) {
 	v, ok := new(big.Int).SetString(text, 10)
 	if !ok {
-		return Amount{}, errs.New(errs.InvalidInput, "an amount must be a whole number of base units")
+		return Amount{}, errs.New(errs.InvalidInput, "an amount is a whole number of base units")
 	}
 	return Amount{v}, nil
 }
