@@ -1,0 +1,136 @@
+openapi: 3.1.0
+info:
+  title: Monaco API
+  version: 1.0.0
+servers:
+  - url: /
+security:
+  - privyToken: []
+paths:
+  /v1/auth/sign-in:
+    post:
+      operationId: signIn
+      summary: Sign in, and create the user and their Solana wallet the first time
+      responses:
+        '200': { $ref: '#/components/responses/Me' }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: LoginMethodNotAllowed or AccountDeleted }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/me:
+    patch:
+      operationId: updateProfile
+      summary: Change the display name
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [display_name]
+              properties:
+                display_name:
+                  type: string
+                  description: 1 to 32 visible characters with at least one letter or number. Outer spaces are trimmed.
+      responses:
+        '200': { $ref: '#/components/responses/Me' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput or DisplayNameInvalid }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+    delete:
+      operationId: deleteAccount
+      summary: Delete the account. A repeat call also returns 204.
+      responses:
+        '204': { description: The account is deleted }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '409': { $ref: '#/components/responses/Error', description: AccountHasPositions or AccountHasBalance }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable or Unavailable }
+  /v1/me/handle:
+    put:
+      operationId: setHandle
+      summary: Set or change the handle. Onboarding is done once it is set.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [handle]
+              properties:
+                handle:
+                  type: string
+                  pattern: '^[A-Za-z0-9_]{3,20}$'
+                  description: Stored in lowercase
+      responses:
+        '200': { $ref: '#/components/responses/Me' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput or HandleInvalid }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '409': { $ref: '#/components/responses/Error', description: HandleReserved or HandleTaken }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/me/profile-photo:
+    post:
+      operationId: uploadProfilePhoto
+      summary: Upload a new profile photo of at most 1 MiB and 4096 pixels a side
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          image/jpeg: {}
+          image/png: {}
+      responses:
+        '200': { $ref: '#/components/responses/Me' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput or PhotoInvalid }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '409': { $ref: '#/components/responses/Error', description: RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '429': { $ref: '#/components/responses/Error', description: RateLimited }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable or StorageUnavailable }
+components:
+  securitySchemes:
+    privyToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: The Privy access token, valid for one hour
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: One value per attempt the person makes. A retry sends the same value and gets the first reply.
+      schema: { type: string, format: uuid }
+  responses:
+    Me:
+      description: The signed-in person
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Me' }
+    Error:
+      description: The request was refused
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Me:
+      type: object
+      required: [id, handle, display_name, photo_url, wallet_address]
+      properties:
+        id: { type: string, format: uuid }
+        handle:
+          type: [string, 'null']
+          description: Null until the person finishes onboarding
+        display_name: { type: string }
+        photo_url: { type: [string, 'null'] }
+        wallet_address:
+          type: string
+          description: The person's Solana address
+    Error:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          description: The outcome name, as in packages/flows
