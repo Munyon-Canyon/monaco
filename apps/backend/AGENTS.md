@@ -14,7 +14,7 @@ New rules go in `docs/agents/rules.yaml`. The list below is rendered from it.
 - Always land: once `ci / ci-ok` is green on the PR's head commit, run `gh pr merge <n> --squash` without asking, unless the user says in the current conversation not to land.
 - Domain is pure (no context, no I/O, no other module): enforced by `lint:apps/backend/.golangci.base.yml`.
 - App holds commands and queries and defines the ports it needs: enforced by `lint:apps/backend/.golangci.base.yml`.
-- Never edit `.golangci.yml`; it is generated from `.golangci.base.yml`: enforced by `hook:agent-guard.py`.
+- Never edit `.golangci.yml`, which is generated from `.golangci.base.yml`.
 - Cross-module means an event, or the other module's query port: enforced by `lint:apps/backend/.golangci.base.yml`.
 - Amounts are `money.Micros`, `money.SignedMicros`, `money.Units`, `money.SignedUnits` or `money.BaseUnits`; floats are banned: enforced by `lint:apps/backend/.golangci.base.yml`.
 - Every balance change and its event commit together inside `db.UnitOfWork.Do`. Read the `money-change` skill first.
