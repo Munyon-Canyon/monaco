@@ -1,0 +1,63 @@
+# MVP decisions
+
+Answered 2026-12-31 on the Monaco MVP rebuild page. "default" = my recommendation, taken because no answer was given; change any line.
+
+- **D1** Card deposit in the MVP? -> Keep card (Privy fiat onramp)
+- **D2** Leaderboard ranks by? -> Return (money made). Right-calls board cut.
+- **D3** Pre-IPO tokens (Tessera, PreStocks)? -> Cut
+- **D4** Base deposits, withdrawals and all EVM routing? -> Cut, Solana only
+- **D5** Do staging or production hold real user data? -> No, test data only
+- **D6** The 14 open PRs? -> Close all of them
+- **D7** How to start the branch? -> Branch mvp off staging, empty the tree, restore kept files by path
+- **IDE1** Keep the auth_state onboarding machine once phone and X are gone? -> Drop it, onboarding = handle set or not
+- **IDE2** Keep session revocation (revoked_sessions, user_sessions, sessions_valid_after)? -> Rely on 1-hour Privy token expiry
+- **IDE3** Keep the dev-user pool and create/delete dev user commands? -> Keep for agent QA
+- **IDE4** Keep the 30-day handle change limit, impersonation rule and admin handle reassign? -> Keep only uniqueness and reserved list
+- **CAB1** Without rule proposals (flow 38), how do rules change after create? -> Creator edits rules with UpdateCabal
+- **CAB2** Which roles exist? -> creator + member
+- **CAB3** How does a creator leave a cabal that still has members, now that passing the role by proposal is cut? -> Creator names a successor; if none named, auto-pass to longest-standing non-suspended member
+- **CAB4** How do people get into a cabal? (You ruled out invite links: code or invite only.) -> Code + handle invite (no invite links)
+- **FUN1** Card onramp in the MVP? -> Keep card onramp
+- **FUN2** What happens to USDC sent straight to a cabal treasury? -> Bounce it
+- **FUN3** How to detect deposits? -> Keep watcher, but trigger it from RPC webhooks on balance increase (poller stays as backstop)
+- **TRE1** Cash-out pays? -> What the sale actually raised.
+- **TRE2** Keep cabal_activity? -> Derive from the ledger
+- **TRE3** Flow 40 refund -> Keep as an ops command
+- **MAR1** Where does chart history come from without CoinGecko? -> One-time CoinGecko backfill only
+- **MAR2** Catalog source -> xStocks API only
+- **MAR3** Trade routing -> Jupiter quote on Solana only
+- **GOV1** Keep the 15 s vote undo (flow 10a)? -> Cut
+- **GOV2** Keep the opt-in 'remind me at close' (flow 10b)? -> Cut, rely on notify votes-left reminder
+- **GOV3** Keep sell proposals? -> Buy + sell
+- **GOV4** Can members see who voted yes/no after a vote closes? -> Yes, names shown after close (assumed for every cabal, no setting).
+- **GOV5** Keep the max_trade_bps per-trade cap? -> Keep
+- **TRA1** Keep the multichain.Router comparison at all? -> Delete Router and trade_routes; Solana and Jupiter only
+- **TRA2** Serialize trades per cabal on Solana? -> Take ledger.LockCabal around the checks and the swap insert
+- **TRA3** Keep operator force-resolve? -> Keep force-resolve plus audit table
+- **TRA4** Keep retry of failed trades? -> Keep plain Solana retry
+- **RAN1** Which subject does the one board rank? -> Both tabs (cabals and people)
+- **RAN2** Which ranges? -> All five (1H, 1D, 1W, 1M, ALL)
+- **RAN3** Keep the per-cabal members board (board cabal_members:<id>)? -> Keep
+- **SOC1** Where do proposal comments live after the feed is cut? -> One comments table with a target kind (proposal, chat thread, ...) and target id, replacing feed_comments/feed_objects
+- **SOC2** Keep system replies in proposal threads (trade done or failed)? -> Keep the social_thread consumer
+- **SOC3** Keep Ably for chat realtime? -> Keep Ably
+- **SOC4** Reports: who acts on them? -> Keep admin list and resolve
+- **NOT1** What does 'money arrived' cover? -> Deposit credited plus cash-out payout landed (new push)
+- **NOT2** Preference shape -> One toggle per MVP kind: proposal opened, vote closing, trade done, money
+- **NOT3** Comment-reply and chat-mention pushes -> Keep for plain comments and chat
+- **NOT4** Should trade done be toggleable? -> Under a toggle
+- **OPS1** Cabal ban: two-person approval or a single operator? -> Single operator plus audit
+- **OPS2** Which admin UI ships? -> Custom web app
+- **OPS3** Keep PostHog server export and Grafana dashboards? -> Keep PostHog export and Grafana
+- **OPS4** Keep the system ping module? -> Cut
+- **PLA1** Keep NATS JetStream, or run consumers straight off the events table? -> Keep NATS (Synadia)
+- **PLA2** Keep the relayer fee payer? -> Keep what exists: co-sign plus top-ups
+- **PLA3** Keep custom lint analyzers and faultpoints? -> Keep
+
+- **DB1** How far to collapse the schema? -> 24 tables (see db-collapse.md "Target: 24 tables"); 47-table list is the fallback
+- **CI1** Backend-only PR time budget? -> under 1 min: one job, warm caches, template DB, affected packages only; race/E2E/crash points hourly; a PR job over 60 s fails a timing check
+- **SCOPE1** Feed and follows? -> KEEP (owner, 2027-01-01). Flows 20, 21b, 21d back in. Contact matching stays cut (needs link phone / Link X). Friends board: KEEP (filter on the leaderboard view).
+- **PROC1** No-comments rule? -> KEEP (owner, 2027-01-01). Carry over `agent-guard-go-comments.sh` and the SwiftLint `no_comments` rule.
+- **DB2** Merge user_blocks into mutes? -> No, separate.
+- **DB3** Identity tables? -> 4: users, wallets, device_tokens, user_blocks.
+- **GO** Start the mvp branch? -> Yes (2027-01-01). Start with the flows.
