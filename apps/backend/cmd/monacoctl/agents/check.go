@@ -185,9 +185,39 @@ func checkCmd(ctx context.Context, env *Env, args []string, stdout io.Writer) er
 	return env.runStage0(ctx, base, parent, head, tree, patchID, keepGoing, stdout)
 }
 
+func (env *Env) docsOnly(changed, removed []string) (bool, error) {
+	if _, tracked, err := env.ownRecord(); tracked || err != nil {
+		return false, err
+	}
+	checkedDocs := []string{"docs/agents/", "docs/journeys/", "docs/architecture/backend-platform.md"}
+	return len(changed) > 0 && len(removed) == 0 && !slices.ContainsFunc(changed, func(f string) bool {
+		return !strings.HasPrefix(f, "docs/") || underAny(f, checkedDocs)
+	}), nil
+}
+
+func (env *Env) passDocsOnly(changed, removed []string, tree, head, base string, stdout io.Writer) (bool, error) {
+	if docsOnly, err := env.docsOnly(changed, removed); !docsOnly || err != nil {
+		return false, err
+	}
+	env.clearFailureNote()
+	record, err := env.writeCheckRecord(tree, checkRecord{Head: head, Base: base, Rows: []string{"docs only"}})
+	if err != nil {
+		return false, err
+	}
+	_, _ = fmt.Fprintf(stdout, "docs only, nothing to check on tree %s; recorded %s\n", tree[:12], record)
+	return true, nil
+}
+
 func (env *Env) runStage0(
 	ctx context.Context, base, parent, head, tree, patchID string, keepGoing bool, stdout io.Writer,
 ) error {
+	changed, removed, err := env.diffs(ctx, base)
+	if err != nil {
+		return err
+	}
+	if passed, err := env.passDocsOnly(changed, removed, tree, head, base, stdout); passed || err != nil {
+		return err
+	}
 	defer func() { _ = os.Remove(env.coverProfile(head)) }()
 	toolchain := env.checkToolchain()
 	lane, err := env.buildLaneBinary(ctx, toolchain)
@@ -195,7 +225,7 @@ func (env *Env) runStage0(
 		return err
 	}
 	_, _ = fmt.Fprintf(stdout, "subcommands: %s (built from this tree)\n", lane)
-	rows, err := env.stage0(ctx, lane, base, parent, head)
+	rows, err := env.stage0(ctx, lane, base, parent, head, changed, removed)
 	if err != nil {
 		return err
 	}
@@ -358,6 +388,14 @@ func (env *Env) stackParent(ctx context.Context, base string) string {
 	return parent
 }
 
+func (env *Env) diffs(ctx context.Context, base string) (changed, removed []string, err error) {
+	if changed, err = env.diffNames(ctx, base, "d"); err != nil {
+		return nil, nil, err
+	}
+	removed, err = env.diffNames(ctx, base, "DR")
+	return changed, removed, err
+}
+
 func (env *Env) diffNames(ctx context.Context, base, filter string) ([]string, error) {
 	out, err := env.Run(ctx, env.Work, "", "git", "diff", "--name-only", "--diff-filter="+filter, base+"...HEAD")
 	if err != nil {
@@ -366,15 +404,9 @@ func (env *Env) diffNames(ctx context.Context, base, filter string) ([]string, e
 	return strings.Fields(string(out)), nil
 }
 
-func (env *Env) stage0(ctx context.Context, lane, base, parent, head string) ([]checkRow, error) {
-	changed, err := env.diffNames(ctx, base, "d")
-	if err != nil {
-		return nil, err
-	}
-	removed, err := env.diffNames(ctx, base, "DR")
-	if err != nil {
-		return nil, err
-	}
+func (env *Env) stage0(
+	ctx context.Context, lane, base, parent, head string, changed, removed []string,
+) ([]checkRow, error) {
 	rows := env.prRows(parent, head)
 	touches, err := env.touchesRow(ctx, lane, base, changed)
 	if err != nil {
