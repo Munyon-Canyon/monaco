@@ -71,7 +71,7 @@ func ClassOf(err error) Code {
 }
 
 func IsRetryable(err error) bool {
-	return slices.Contains([]Code{Unavailable, RateLimited, Internal}, ClassOf(err))
+	return slices.Contains([]Code{Internal, Unavailable, RateLimited}, ClassOf(err))
 }
 
 func HTTPStatus(err error) int {
