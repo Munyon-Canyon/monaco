@@ -1,0 +1,75 @@
+package main
+
+import (
+	"context"
+	"log/slog"
+	"math/big"
+	"time"
+
+	"github.com/monaco/monaco/apps/backend/internal/modules/cabal"
+	governanceapp "github.com/monaco/monaco/apps/backend/internal/modules/governance/app"
+	"github.com/monaco/monaco/apps/backend/internal/modules/identity"
+	identitycontract "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
+	"github.com/monaco/monaco/apps/backend/internal/modules/ledger"
+	ledgercontract "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
+	"github.com/monaco/monaco/apps/backend/internal/modules/market"
+	marketcontract "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
+	"github.com/monaco/monaco/apps/backend/internal/modules/trading"
+	"github.com/monaco/monaco/apps/backend/internal/modules/trading/app"
+	"github.com/monaco/monaco/apps/backend/internal/platform/db"
+	"github.com/monaco/monaco/apps/backend/internal/platform/jupiter"
+)
+
+func newTrading(
+	uow *db.UnitOfWork, usdc string, book ledger.Module, people identity.Module, cabals cabal.Module,
+	topUps app.TopUps, log *slog.Logger,
+) trading.Module {
+	var missing unbuiltTrading
+	stocks := market.New(market.Deps{UoW: uow, Log: log, Now: time.Now})
+	return trading.New(app.App{
+		UoW: uow,
+		Money: app.Money{
+			Store: book.Store, Reader: book.Reader, Cycle: book.Cycle, Chain: unbuiltChain{}, USDCMint: usdc,
+		},
+		Proposals: governanceapp.Proposals{},
+		Cabals:    cabals.Cabals,
+		Members:   cabals.Members,
+		Lifecycle: cabals.Lifecycle,
+		Assets:    stocks.Assets,
+		Prices:    stocks.Prices,
+		Mints:     missing,
+		TopUps:    topUps,
+		Signer:    missing,
+		Jupiter:   unbuiltJupiter{},
+		Wallets:   people.Wallets,
+		People:    people.Users,
+		Log:       log,
+		Now:       time.Now,
+	}, people.Authenticate)
+}
+
+type unbuiltTrading struct{}
+
+func (unbuiltTrading) ByMint(context.Context, db.Querier, string) (marketcontract.Asset, error) {
+	return marketcontract.Asset{}, notBuilt("the market lookup by mint")
+}
+
+func (unbuiltTrading) SignSwap(
+	context.Context, identitycontract.Wallet, []byte,
+) (ledgercontract.SignedTx, error) {
+	return ledgercontract.SignedTx{}, notBuilt("the swap signer")
+}
+
+type unbuiltJupiter struct{}
+
+func (unbuiltJupiter) Quote(context.Context, jupiter.QuoteRequest) (jupiter.Quote, error) {
+	return jupiter.Quote{}, notBuilt("the Jupiter client")
+}
+
+func (unbuiltJupiter) BuildSwap(context.Context, jupiter.Quote, string) ([]byte, error) {
+	return nil, notBuilt("the Jupiter client")
+}
+
+func (unbuiltJupiter) DecodeSwap([]byte) (jupiter.SwapTerms, error) {
+	return jupiter.SwapTerms{InputAmount: new(big.Int), MinOutput: new(big.Int)}, notBuilt("the Jupiter client")
+}
