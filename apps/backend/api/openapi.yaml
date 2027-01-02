@@ -512,6 +512,8 @@ paths:
         '401': { $ref: '#/components/responses/Error', description: Unauthorized }
         '403': { $ref: '#/components/responses/Error', description: AdminForbidden }
         '409': { $ref: '#/components/responses/Error', description: NoOpsPause or RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
   /v1/swaps/{id}/retry:
     post:
       operationId: retryTrade
