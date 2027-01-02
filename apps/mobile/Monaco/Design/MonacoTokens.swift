@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension MonacoTheme {
-    static let fontFamily: String? = nil
+    static let fontFamily = "Inter Variable"
 
     enum Size {
         static let button: CGFloat = 50

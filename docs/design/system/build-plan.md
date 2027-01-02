@@ -60,10 +60,7 @@ Do not build these without asking Logan: `dm`, `refcode`, `refer`, `taste` and `
 
 - **Vote totals.** A person sees the totals once they have voted, as the layouts show. Before that they see only how many people have voted.
 - **Where this goes.** Build these screens in the current app, on this branch. Do not build them on the `mvp` branch.
-
-## Open question for Logan
-
-- **Should the app use Inter?** It uses the system font until the Inter files are added.
+- **Inter.** The app uses the Inter font, because the screens are drawn in it.
 
 ## Shipping
 

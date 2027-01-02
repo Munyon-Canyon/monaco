@@ -43,7 +43,16 @@ enum MoneyStyle {
         }
     }
 
-    var tracking: CGFloat { self == .display ? -0.5 : 0 }
+    var tracking: CGFloat {
+        switch self {
+        case .amount: return -1.6
+        case .hero: return -1.4
+        case .home: return -1.4
+        case .row: return 0
+        case .display: return -0.5
+        case .large, .card, .caption: return 0
+        }
+    }
 
     /// Hero figures shrink before they wrap; rows keep their size and truncate last.
     var minimumScaleFactor: CGFloat {
@@ -90,12 +99,8 @@ struct MoneyFont: ViewModifier {
         }
     }
 
-    private var face: Font {
-        MonacoTheme.fontFamily.map { .custom($0, fixedSize: size * scale) } ?? .system(size: size * scale)
-    }
-
     func body(content: Content) -> some View {
-        content.font(face.weight(weightOverride ?? style.weight).monospacedDigit())
+        content.font(Font.monaco(fixed: size * scale).weight(weightOverride ?? style.weight).monospacedDigit())
             .tracking(style.tracking)
     }
 }
@@ -112,7 +117,7 @@ extension View {
     }
 }
 
-/// "$1,248.50" in tabular SF Pro. Rolls digits on change unless Reduce Motion is on.
+/// "$1,248.50" in tabular Inter. Rolls digits on change unless Reduce Motion is on.
 struct MoneyText: View {
     private let text: String
     private let numericValue: Double?

@@ -170,7 +170,7 @@ struct ChatReplyQuote: View {
                 .foregroundStyle(MonacoTheme.tertiaryText)
         }
         return Text(display.name)
-            .font(Font.footnote.weight(.semibold))
+            .font(MonacoTheme.Typo.captionStrong)
             .foregroundStyle(MonacoTheme.primaryText)
             + Text(" ")
             + Text(display.excerpt)

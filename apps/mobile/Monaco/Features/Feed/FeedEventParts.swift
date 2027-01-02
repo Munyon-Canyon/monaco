@@ -60,7 +60,7 @@ struct FeedPostObjectLine: View {
 
     private var place: some View {
         Text(object.place ?? "")
-            .font(.footnote)
+            .font(MonacoTheme.Typo.subhead)
             .foregroundStyle(object.placeIsWarning ? MonacoTheme.warning : MonacoTheme.secondaryText)
             .monacoPrivate()
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
@@ -73,14 +73,14 @@ struct FeedPostObjectLine: View {
         case .figure(let bps):
             let text = PercentFormatter.format(basisPoints: bps, signed: true, fractionDigits: 1)
             Text(text)
-                .font(.footnote)
+                .font(MonacoTheme.Typo.subhead)
                 .foregroundStyle(MonacoTheme.signed(text))
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
                 .layoutPriority(1)
         case .text(let text):
             Text(text)
-                .font(.footnote)
+                .font(MonacoTheme.Typo.subhead)
                 .foregroundStyle(MonacoTheme.secondaryText)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)

@@ -8,8 +8,8 @@ enum MonacoAppearance {
         let secondaryText = UIColor(MonacoTheme.secondaryText)
         let tint = UIColor(MonacoTheme.tint)
         let border = UIColor(MonacoTheme.border)
-        let titleFont = UIFont.systemFont(ofSize: 17, weight: .semibold)
-        let largeTitleFont = UIFont.systemFont(ofSize: 28, weight: .bold)
+        let titleFont = UIFont.monaco(17, weight: .semibold)
+        let largeTitleFont = UIFont.monaco(28, weight: .bold)
         let titleAttributes: [NSAttributedString.Key: Any] = [
             .foregroundColor: primaryText,
             .font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: titleFont, maximumPointSize: 22),

@@ -107,7 +107,7 @@ struct MonacoAvatar: View {
             .fill(MonacoTheme.CabalTint.forGroupId(key).fill)
             .overlay {
                 Text(CabalMark.initials(for: displayName))
-                    .font(.system(size: size * 0.4, weight: .semibold))
+                    .font(.monaco(fixed: size * 0.4).weight(.semibold))
                     .foregroundStyle(Color.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)

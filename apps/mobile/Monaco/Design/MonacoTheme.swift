@@ -252,24 +252,26 @@ enum MonacoTheme {
         }
     }
 
-    /// Every size is a system text style's, so a role scales with Dynamic Type. Figures add `.monospacedDigit()`.
+    /// Every role is Inter scaled with a system text style, so it follows Dynamic Type. Figures add `.monospacedDigit()`.
     enum Typo {
-        static let title = Font.title.weight(.bold)
-        static let section = Font.title3.weight(.semibold)
-        static let headline = Font.body.weight(.semibold)
-        static let body = Font.subheadline
-        static let subhead = Font.footnote
-        static let caption = Font.footnote.weight(.medium)
-        static let tab = Font.caption2.weight(.medium)
+        static let title = Font.monaco(28, relativeTo: .title).weight(.bold)
+        static let moment = Font.monaco(60, relativeTo: .largeTitle).weight(.bold)
+        static let lead = Font.monaco(24, relativeTo: .title2).weight(.medium)
+        static let section = Font.monaco(20, relativeTo: .title3).weight(.semibold)
+        static let headline = Font.monaco(17, relativeTo: .body).weight(.semibold)
+        static let body = Font.monaco(15, relativeTo: .subheadline)
+        static let subhead = Font.monaco(13, relativeTo: .footnote)
+        static let caption = Font.monaco(13, relativeTo: .footnote).weight(.medium)
+        static let tab = Font.monaco(11, relativeTo: .caption2).weight(.medium)
         static let display = title
         /// The name on a pushed screen (cabal, stock, proposal).
-        static let title2 = Font.title2.weight(.bold)
+        static let title2 = Font.monaco(22, relativeTo: .title2).weight(.bold)
         static let button = headline
         /// Text links, small buttons, chip and segment labels, toast text, a reaction chip's count.
-        static let subheadStrong = Font.subheadline.weight(.semibold)
+        static let subheadStrong = Font.monaco(15, relativeTo: .subheadline).weight(.semibold)
         /// The "You" tag, a count, a status label.
-        static let captionStrong = Font.footnote.weight(.semibold)
-        static let rank = Font.subheadline.weight(.semibold).monospacedDigit()
+        static let captionStrong = Font.monaco(13, relativeTo: .footnote).weight(.semibold)
+        static let rank = Font.monaco(15, relativeTo: .subheadline).weight(.semibold).monospacedDigit()
 
         // MARK: Retired roles, aliased until their call sites move
 
@@ -278,18 +280,19 @@ enum MonacoTheme {
         static let callout = subhead
         static let calloutStrong = subheadStrong
         static let micro = captionStrong
-        /// The SF Mono market voice is gone: a ticker sets in SF Pro.
+        /// The SF Mono market voice is gone: a ticker sets in Inter.
         static var ticker: Font { headline }
-        static let quote = Font.subheadline.weight(.semibold).monospacedDigit()
-        static let data = Font.subheadline.monospacedDigit()
-        static let dataStrong = Font.subheadline.weight(.semibold).monospacedDigit()
-        static let dataCaption = Font.subheadline.weight(.medium).monospacedDigit()
-        static let dataMicro = Font.footnote.weight(.semibold).monospacedDigit()
-        static let stamp = Font.footnote.weight(.medium).monospacedDigit()
+        static let quote = Font.monaco(15, relativeTo: .subheadline).weight(.semibold).monospacedDigit()
+        static let data = Font.monaco(15, relativeTo: .subheadline).monospacedDigit()
+        static let dataStrong = Font.monaco(15, relativeTo: .subheadline).weight(.semibold).monospacedDigit()
+        static let dataCaption = Font.monaco(15, relativeTo: .subheadline).weight(.medium).monospacedDigit()
+        static let dataMicro = Font.monaco(13, relativeTo: .footnote).weight(.semibold).monospacedDigit()
+        static let stamp = Font.monaco(13, relativeTo: .footnote).weight(.medium).monospacedDigit()
     }
 
     enum Radius {
         static let card: CGFloat = 26
+        static let box: CGFloat = 18
         static let inner: CGFloat = 14
         static let sheet: CGFloat = 49
         static let popup: CGFloat = 38

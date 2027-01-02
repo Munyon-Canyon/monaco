@@ -113,7 +113,7 @@ private struct PostQuote: View {
             .lineLimit(lineLimit)
             .monacoPrivate()
         if let place = object.place {
-            Text(place).font(.footnote).foregroundStyle(MonacoTheme.secondaryText).lineLimit(lineLimit)
+            Text(place).font(MonacoTheme.Typo.subhead).foregroundStyle(MonacoTheme.secondaryText).lineLimit(lineLimit)
                 .monacoPrivate()
         }
         trailing(object)
@@ -123,9 +123,9 @@ private struct PostQuote: View {
         switch object.trailing {
         case .figure(let bps):
             let text = PercentFormatter.format(basisPoints: bps, signed: true, fractionDigits: 1)
-            Text(text).font(.footnote).foregroundStyle(MonacoTheme.signed(text)).lineLimit(lineLimit)
+            Text(text).font(MonacoTheme.Typo.subhead).foregroundStyle(MonacoTheme.signed(text)).lineLimit(lineLimit)
         case .text(let text):
-            Text(text).font(.footnote).foregroundStyle(MonacoTheme.secondaryText).lineLimit(lineLimit)
+            Text(text).font(MonacoTheme.Typo.subhead).foregroundStyle(MonacoTheme.secondaryText).lineLimit(lineLimit)
         case nil:
             EmptyView()
         }

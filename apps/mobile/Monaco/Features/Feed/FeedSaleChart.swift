@@ -76,7 +76,7 @@ struct FeedSaleChart: View {
         context.fill(
             circle(at: center, radius: radius), with: .color(isBuy ? MonacoTheme.profitVivid : MonacoTheme.lossVivid))
         let letter = Text(isBuy ? "B" : "S")
-            .font(Font.caption2.weight(.heavy))
+            .font(Font.monaco(11, relativeTo: .caption2).weight(.heavy))
             .foregroundStyle(isBuy ? MonacoTheme.canvas : Color.white)
         context.draw(letter, at: center)
     }
