@@ -1,9 +1,12 @@
 package identity
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
@@ -28,6 +31,8 @@ type Module struct {
 	Wallets contract.Wallets
 	Devices contract.Devices
 	Blocks  contract.Blocks
+
+	Authenticate func(ctx context.Context, token string) (uuid.UUID, error)
 }
 
 func New(d Deps) Module {
@@ -41,5 +46,6 @@ func New(d Deps) Module {
 	return Module{
 		Routes: api.Routes(), Users: app.Users{Photos: d.Photos},
 		Wallets: app.Wallets{}, Devices: app.Devices{}, Blocks: app.Blocks{},
+		Authenticate: api.App.Authenticate,
 	}
 }
