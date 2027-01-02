@@ -35,9 +35,13 @@ func run(ctx context.Context, log *slog.Logger) error {
 	defer uow.Close()
 
 	mux := http.NewServeMux()
-	for pattern, handler := range identity.New(identity.Deps{
+	people := identity.New(identity.Deps{
 		UoW: uow, Privy: unbuilt{}, Balances: unbuilt{}, Photos: unbuilt{}, Log: log, Now: time.Now,
-	}).Routes {
+	})
+	for pattern, handler := range people.Routes {
+		mux.Handle(pattern, handler)
+	}
+	for pattern, handler := range newTrading(uow, people, log).Routes {
 		mux.Handle(pattern, handler)
 	}
 	server := &http.Server{
