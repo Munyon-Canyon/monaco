@@ -105,7 +105,7 @@ linters:
     depguard:
       rules:
         contract:
-          files: ["**/internal/modules/*/contract/*.go"]
+          files: ["**/internal/modules/*/contract/*.go", "!$test"]
           deny:
             - { pkg: "github.com/monaco/monaco/apps/backend/internal/modules", desc: "contract imports only platform" }
         domain:
@@ -118,10 +118,10 @@ linters:
           files: ["**/internal/modules/*/app/**"]
           deny:
             - { pkg: "net/http", desc: "HTTP belongs in the module's http package" }
-        testkit:
-          files: ["**/internal/testkit/**"]
+        shared:
+          files: ["**/internal/platform/**", "**/internal/testkit/**"]
           deny:
-            - { pkg: "github.com/monaco/monaco/apps/backend/internal/modules", desc: "testkit imports no module" }
+            - { pkg: "github.com/monaco/monaco/apps/backend/internal/modules", desc: "platform and testkit import no module" }
   exclusions:
     generated: strict
     presets: [comments]
@@ -136,6 +136,9 @@ linters:
       - path-except: ^internal/(modules|platform/money)/
         linters: [forbidigo]
         text: money is integer base units
+      - path: ^internal/platform/
+        linters: [forbidigo]
+        text: ids come from the database
 formatters:
   enable: [gofumpt, gci, golines]
   settings:
