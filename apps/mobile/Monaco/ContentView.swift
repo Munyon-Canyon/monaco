@@ -4,6 +4,9 @@ struct ContentView: View {
     @EnvironmentObject private var auth: PrivyAuthService
     @State private var toasts = ToastCenter()
     @State private var tabsHostToasts = false
+    #if DEBUG
+    @State private var drawsSheet = ScreenSheet.isRequested()
+    #endif
 
     var body: some View {
         root
@@ -18,7 +21,9 @@ struct ContentView: View {
     @ViewBuilder
     private var root: some View {
         #if DEBUG
-        if let screen = debugHarnessRoot(auth: auth) {
+        if drawsSheet {
+            Color.clear.task { await ScreenSheet.run() }
+        } else if let screen = debugHarnessRoot(auth: auth) {
             screen
         } else {
             AuthGateView(auth: auth)

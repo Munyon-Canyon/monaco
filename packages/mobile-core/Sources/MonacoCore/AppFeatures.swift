@@ -23,8 +23,9 @@ public struct AppFeatures: Equatable, Sendable {
         }
     }
 
-    public static let current = AppFeatures(
-        infoDictionary: Bundle.main.infoDictionary ?? [:], arguments: ProcessInfo.processInfo.arguments)
+    public static var current: AppFeatures {
+        AppFeatures(infoDictionary: Bundle.main.infoDictionary ?? [:], arguments: ProcessInfo.processInfo.arguments)
+    }
 
     private static func flag(_ value: Any?) -> Bool? {
         if let bool = value as? Bool { return bool }

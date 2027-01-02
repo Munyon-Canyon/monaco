@@ -355,7 +355,7 @@ struct SampleCabalPictureWriter: CabalPictureWriting {
     var alwaysFails = false
 
     func uploadPicture(groupId: String, imageData: Data, mimeType: String) async throws -> String? {
-        try? await Task.sleep(for: .milliseconds(700))
+        await SampleDelay.sleep(for: .milliseconds(700))
         if alwaysFails {
             throw APIError.problem(
                 ProblemError(
@@ -366,7 +366,7 @@ struct SampleCabalPictureWriter: CabalPictureWriting {
     }
 
     func removePicture(groupId: String) async throws -> String? {
-        try? await Task.sleep(for: .milliseconds(400))
+        await SampleDelay.sleep(for: .milliseconds(400))
         if alwaysFails {
             throw APIError.problem(
                 ProblemError(

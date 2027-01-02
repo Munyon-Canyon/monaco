@@ -185,6 +185,7 @@ capture() {
   [[ -d "$app" ]] || { echo "screens: no app at $app" >&2; return 1; }
   bundle="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" || return 1
   mkdir -p "$dir"
+  "$root/scripts/simslim-ensure.sh" check "$sim" || echo "screens: warning: $sim is not slim, shooting on it anyway" >&2
   xcrun simctl install "$sim" "$app" </dev/null || { echo "screens: install failed" >&2; return 1; }
   container="$(xcrun simctl get_app_container "$sim" "$bundle" data </dev/null)" || { echo "screens: no app container" >&2; return 1; }
 

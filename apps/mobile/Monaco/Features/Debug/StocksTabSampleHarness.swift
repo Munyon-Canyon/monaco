@@ -94,7 +94,7 @@ nonisolated struct SampleTickHints: HintConnecting {
         let hint = Hint.changed(.global, what: "prices_updated", id: "sample")
         return AsyncStream { continuation in
             let tick = Task {
-                try? await Task.sleep(for: after)
+                await SampleDelay.sleep(for: after)
                 if filter.matches(hint) {
                     SampleAPIProtocol.failAssetReads()
                     continuation.yield(hint)

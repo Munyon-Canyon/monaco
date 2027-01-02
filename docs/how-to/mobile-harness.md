@@ -67,7 +67,9 @@ The nightly runs the existing `MonacoUITests` classes with those same arguments.
 
 ## What the gallery checks
 
-`scripts/qa/screens.sh <sim udid> <Monaco.app> <dir>` shoots the manifest and fails on a line that did not draw its sample screen.
+`scripts/qa/screens.sh <sim udid> <Monaco.app> <dir>` shoots the manifest and fails on a line that did not draw its sample screen. It slims a stock simulator first, which reboots it.
+
+`scripts/qa/sheet.sh <name regex> [expected dir]` draws the same lines much faster: one launch of the app (`ScreenSheet.swift`) draws every screen, on the worktree's own simulator. It needs only the build from `scripts/ios-build`. A sample screen that acts after a delay must wait with `SampleDelay.sleep`, not `Task.sleep`, so the picture waits for it. It warns when that simulator is not slim. Given an earlier run as the expected dir, it lists what changed and boxes it. Use it while you work on a layout, and `screens.sh` for the keyboard, system sheets and motion. Text that shows the current time differs between runs.
 
 - **Drawn marker.** `SampleHarnessRegistry` writes the launch arguments to `monaco-sample-drawn` in the app's `tmp` directory when a harness root appears. The script deletes the marker, launches the line, and polls for it for `MONACO_QA_SCREEN_TIMEOUT` seconds (default 20). A line that never writes it is sign-in, the launch splash or a crash. It prints `screens: <name> never drew a sample screen (sign-in, splash or a crash)`, counts as failed and is not shot. `MONACO_QA_SCREEN_SETTLE` (default 3) is the wait after the marker, before the shot.
 - **Crash check.** After each shot the script looks for `UIKitApplication:<bundle>` in `launchctl list`. A missing line prints `screens: <name> crashed after it drew` and counts as failed.

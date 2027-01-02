@@ -236,7 +236,7 @@ struct FundCabalSampleHarness: View {
         guard !amountText.isEmpty else { return }
         model.amountText = amountText
         model.amountChanged()
-        try? await Task.sleep(for: FundCabalModel.debounce + .milliseconds(300))
+        await SampleDelay.sleep(for: FundCabalModel.debounce + .milliseconds(300))
         if submits { await model.submit() }
     }
 }
