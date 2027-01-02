@@ -1,7 +1,7 @@
 ---
 id: profile/overview
 title: Your profile
-version: 17
+version: 18
 rpc: fake-trade
 milestone: M9
 requires: [auth/sign-in]
@@ -12,9 +12,9 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/ProfileOverviewJourney.swift, apps
 
 # Your profile
 
-Frames: `docs/design/v5/screens/10-profile-own.png`, `docs/design/v5/screens/11-share-A.png`.
+Frames: `profx` and `race` in `docs/design/layouts/layouts.html`, `docs/design/v5/screens/11-share-A.png`.
 
-A signed-in member opens the Profile tab, reads their profile card, month standing, cash row and Cabals tab, pulls to refresh, opens a cabal from the list, opens a block explorer, and signs out. The design is the [Profile tab](../../screens.md#profile-tab). The old app's version is `Profile/ProfileTabView.swift` at `c838bd24`.
+A signed-in member opens the Profile tab, reads their header, this month's profit, the You and friends row and their cabals, pulls to refresh, opens a cabal from the list, opens a block explorer, and signs out. The design is the [Profile tab](../../screens.md#profile-tab). The old app's version is `Profile/ProfileTabView.swift` at `c838bd24`.
 
 The format of this doc is in [App journeys](../README.md). The Old app column names the old app's tap or element for each step, or says the step is new in the spec.
 
@@ -25,7 +25,7 @@ The format of this doc is in [App journeys](../README.md). The Old app column na
 | P1 | Everything [auth/sign-in](../auth/sign-in.md) needs |
 | P2 | Before each scenario, `apps/mobile/qa/journeys/profile/overview.setup.sh` sets A's `auth_state` to `ONBOARDING_COMPLETED`, so the onboarding nudge stays out of the way |
 | P3 | Before each scenario, the setup script reads A's portfolio (`GET /v1/me/portfolio`), which lists every cabal A is a member of, and hands the test the cabal where A holds shares and the stake is worth the most (a cabal A holds no shares in reads a dash instead of a dollar share, so S7.2 would fail on it), with its id as `cabalID` and its name as `cabalName`. When A holds no shares anywhere, it seeds one with `qa_fake_holding A JRNYAx 25 "QA overview {QA.run}"` on the fakes: a cabal, a fund sweep from A's fake USDC, a buy of half, A votes yes, and the setup waits for the executed buy. It hands that cabal over |
-| P4 | Before each scenario, the setup script gives A a resolved call this month, so `GET /v1/users/{id}`, the call the screen makes, returns a `standing` (the backend drops it for an account with no resolved call in the current month). A call made through the product cannot resolve inside a run, because `resolve_at` is 24 h after the decision, so the script follows [ranking/leaderboards](../ranking/leaderboards.md): it seeds `F19aResolveCallsOK`, moves one seeded voter's `call_voters` rows to A, triggers a call-board rebuild and waits up to 20 s for it, then fails if the backend still returns no standing. Slot databases persist across runs, so it is idempotent: it seeds only when A has no resolved call this month (`call_voters` joined to `calls` with `state = 'resolved'` and `resolved_at` in the current month), so a rerun stacks no calls, moves no rows already A's, and S1.2 reads the same standing every run |
+| P4 | The setup script also gives A a resolved call this month. Nothing on this screen reads it since version 18; other journeys on the same slot may |
 
 ## Scenarios
 
@@ -35,11 +35,11 @@ Starts signed in (auth/sign-in).
 
 | Step | Action | Target | Input | Expect | Old app |
 | --- | --- | --- | --- | --- | --- |
-| S1.1 | tap | the Profile tab | | Within 15 s, `profile-card` shows with `profile-display-name` and `profile-handle` reading "@" and the handle, then "joined" with a month and year | `profile-root`, then `profile-card` |
-| S1.2 | wait | `profile-stat-cabals` | | Within 15 s, the card shows "Positions" (`profile-positions`) and "This month" (`profile-pnl-1m`), with no profit-and-loss label on the card, and the counts line ends with "cabal" or "cabals" by count (`profile-stat-cabals`, 1 or more). `profile-standing` is always present and reads the ranked line, matching `^\d+ of \d+ right this month · \d+(st|nd|rd|th) of \d+$` with no "%" and no "#", or the unranked line containing "resolved this month" | | The count badge on "Your cabals" (`cabalRows.count`) |
-| S1.3 | tap, then scroll to | the Cabals tab (`profile-tab-cabals`), then `profile-cabal-row-{cabalID}` | | The tab lists the row for `cabalName` with its ownership share ("%") and, when A is an admin there, "admin". The row never reads "voter" | `ProfileCabalsSection` rows |
+| S1.1 | tap | the Profile tab | | Within 15 s, `profile-card` shows with `profile-display-name` and `profile-handle` reading "@" and the handle | `profile-root`, then `profile-card` |
+| S1.2 | wait | `profile-pnl` | | Within 15 s, the figure above the chart is named "Profit this month" | None, new in spec |
+| S1.3 | tap, then scroll to | the Portfolio tab (`profile-tab-portfolio`), then `profile-cabal-row-{cabalID}` | | The Cabals list shows the row for `cabalName`. The row never reads "voter" | `ProfileCabalsSection` rows |
 | S1.4 | find | `profile-settings-row` | | The round button in the title bar reads "Settings" | None, new in spec ("Settings" row) |
-| S1.5 | read | `profile-cash-row`, `profile-add-money-link` | | The cash row reads "Cash" and "USDC", with no APY text and no `profile-apy-info` button. `profile-add-money-link` reads "Deposit" above the tab bar | None, new in spec |
+| S1.5 | read | `profile-friends-row` | | The row reads "You and friends" | None, new in spec |
 
 ### S2 Pull to refresh
 
@@ -48,15 +48,15 @@ Starts signed in (auth/sign-in).
 | Step | Action | Target | Input | Expect | Old app |
 | --- | --- | --- | --- | --- | --- |
 | S2.1 | tap | the Profile tab | | `profile-card` shows within 15 s | `profile-root` |
-| S2.2 | pull down | `profile-card` | | Within 15 s of the release, `profile-card`, `profile-stat-cabals` and the Cabals tab and `profile-cabal-row-{cabalID}` all still show. The screen never goes blank | `.refreshable` on `ProfileTabView` |
+| S2.2 | pull down | `profile-card` | | Within 15 s of the release, `profile-card`, `profile-pnl` and `profile-cabal-row-{cabalID}` all still show. The screen never goes blank | `.refreshable` on `ProfileTabView` |
 
-### S3 Open a cabal from the Cabals tab
+### S3 Open a cabal from Portfolio
 
 Starts signed in (auth/sign-in).
 
 | Step | Action | Target | Input | Expect | Old app |
 | --- | --- | --- | --- | --- | --- |
-| S3.1 | tap, tap, then tap | the Profile tab, `profile-tab-cabals`, then `profile-cabal-row-{cabalID}` | | The cabal opens on Chat: `cabal-inline-title` reads `cabalName` and `chat-view` shows within 15 s | A `ProfileCabalsSection` row opens the cabal |
+| S3.1 | tap, tap, then tap | the Profile tab, `profile-tab-portfolio`, then `profile-cabal-row-{cabalID}` | | The cabal opens on Chat: `cabal-inline-title` reads `cabalName` and `chat-view` shows within 15 s | A `ProfileCabalsSection` row opens the cabal |
 
 ### S4 Open a block explorer
 
@@ -74,9 +74,9 @@ Starts signed in (auth/sign-in).
 
 | Step | Action | Target | Input | Expect | Old app |
 | --- | --- | --- | --- | --- | --- |
-| S5.1 | tap | the Profile tab, then `profile-share-button` | | Within 15 s the share screen (`share-screen`) shows, pushed over Profile (screens.md: the share round in the title bar). Within 15 s `share-send` (“Share”) and `share-copy-image` (“Copy image”) both show and are enabled, side by side at the default text size (equal `frame.minY`, the second starting right of the first). Profile shares the portfolio card, so the toggles `share-eye-pnl`, `share-eye-trades` and `share-eye-code` read “Show $”, “Show trades” and “Show code” | New in the spec |
+| S5.1 | tap | the Profile tab, `profile-friends-row`, then `profile-share-button` | | Within 15 s the share screen (`share-screen`) shows, pushed over You and friends. Within 15 s `share-send` (“Share”) and `share-copy-image` (“Copy image”) both show and are enabled, side by side at the default text size (equal `frame.minY`, the second starting right of the first). Profile shares the portfolio card, so the toggles `share-eye-pnl`, `share-eye-trades` and `share-eye-code` read “Show $”, “Show trades” and “Show code” | New in the spec |
 | S5.3 | tap | `share-copy-image` | | Within 10 s the toast reads "Image copied.", and no toast reads "Couldn’t make the image. Try again." The test waits for the toast to go before S5.2 | New in the spec |
-| S5.2 | tap | the Back button | | The share screen closes and `profile-card` still shows within 5 s | New in the spec |
+| S5.2 | tap | the Back button | | The share screen closes and "You and friends" shows within 5 s | New in the spec |
 
 ### S6 Sign out
 
@@ -96,8 +96,8 @@ Starts signed in (auth/sign-in).
 
 | Step | Action | Target | Input | Expect | Old app |
 | --- | --- | --- | --- | --- | --- |
-| S7.1 | tap | the Profile tab | | Within 15 s, `profile-positions` ("Positions") and `profile-pnl-1m` ("This month") read a figure, not "loading" or "unavailable": "Positions" in dollars | The old header's portfolio total |
-| S7.2 | tap, then scroll to | `profile-tab-cabals`, then `profile-cabal-row-{cabalID}` | | The row reads the share in dollars ("$") and does not read "no share" | `ProfileCabalsSection` row value |
+| S7.1 | tap | the Profile tab | | Within 15 s, `profile-pnl` reads a dollar figure | The old header's portfolio total |
+| S7.2 | tap, then scroll to | `profile-tab-portfolio`, then `profile-cabal-row-{cabalID}` | | The row reads the share in dollars ("$") and does not read "no share" | `ProfileCabalsSection` row value |
 
 ## Ground truth
 
@@ -105,12 +105,13 @@ Signing out ends the session the run opened, and nothing on A's account changes.
 
 ## Known failures on staging
 
-- S1.2: the test checks "P&L", which the doc step does not quote. Blocked by #6198.
-- S1.5: the test checks "3.5% APY", which the doc step does not quote. Blocked by #6198.
+None known.
+
 ## Not covered
 
-- The error state "Couldn't load your portfolio." with "Try again" (old app: `profile-error`). `ProfileScreen` owns one `PortfolioModel` that the identity card and `ProfileCabalsSlot` read, so a failed read draws "—" in the card, one error row under it and nothing in the cabals slot. The local backend cannot be made to fail one read on cue; `PortfolioModelTests` covers the failed state.
+- The error states. The local backend cannot be made to fail one read on cue; `PortfolioModelTests` covers the failed state.
 - A value that changes between two loads on pull to refresh. Steps run one at a time, so nothing writes to the backend while the scenario runs. S2 proves the refresh keeps every section on screen.
-- "Your cabals" when empty ("No cabals yet" / "Start a cabal or join one from the Cabals tab."). P3 makes A a member, and A cannot leave every cabal without changing other journeys' starting state.
-- The follow counts, the money strip, "Invite friends" and "Find friends". Their own journeys cover them.
+- Cabals when empty ("No cabals yet"). P3 makes A a member, and A cannot leave every cabal without changing other journeys' starting state.
+- The follow counts, "Invite friends" and "Find friends". Their own journeys cover them.
+- The rows on You and friends. They depend on who A follows; `LeaderboardLoaderTests` covers the order and your place.
 - What Copy image put on the pasteboard. Reading `UIPasteboard` from the test runner can raise the system paste prompt, so `ShareScreenTests` covers the image and S5.3 reads the toast, which shows only after `ShareActions.copy(_:)` succeeds. The share card's look is a picture, covered by `ShareCardHarnessTests` and the parity sheet.

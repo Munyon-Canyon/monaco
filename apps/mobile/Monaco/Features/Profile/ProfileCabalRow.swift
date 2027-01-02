@@ -1,47 +1,40 @@
 import MonacoCore
 import SwiftUI
 
-enum ProfileCabalRowTrailing: Equatable {
-    case figures(value: String, returnText: String?, tone: ProfileReturnTone?, note: StakeValueNote?)
-    case text(String)
-    case none
-}
-
-private struct SpokenLabel: ViewModifier {
-    let text: String?
-
-    @ViewBuilder func body(content: Content) -> some View {
-        if let text {
-            content.accessibilityLabel(text)
-        } else {
-            content
-        }
-    }
-}
-
 struct ProfileCabalRowView: View {
+    enum Trailing: Equatable {
+        case profit(micros: Int64, returnText: String?, note: StakeValueNote?)
+        case text(String)
+        case none
+    }
+
     let cabalID: String
     let name: String
     let pictureURL: String?
     let subtitle: String
-    let trailing: ProfileCabalRowTrailing
+    let trailing: Trailing
+    let showsWeek: Bool
+    let isPrivate: Bool
     let identifier: String
     let isLast: Bool
-    var spoken: String?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var figureWidth: CGFloat = 84
 
     init(row: ProfileCabalRow.Member, isLast: Bool) {
         cabalID = row.id
         name = row.name
         pictureURL = row.pictureURL
         subtitle = row.subtitle
-        trailing =
-            row.value.map { .figures(value: $0, returnText: row.returnText, tone: row.returnTone, note: row.note) }
-            ?? .none
+        if let micros = row.pnlMicros {
+            trailing = .profit(micros: micros, returnText: row.returnText, note: row.note)
+        } else {
+            trailing = row.note.map { .text($0.text(now: .now)) } ?? .none
+        }
+        showsWeek = row.pnlMicros != nil
+        isPrivate = true
         identifier = "profile-cabal-row-\(row.id)"
         self.isLast = isLast
-        spoken = Self.spoken(row)
     }
 
     init(userCabal row: UserCabalRow, isLast: Bool) {
@@ -49,7 +42,9 @@ struct ProfileCabalRowView: View {
         name = row.name
         pictureURL = row.pictureURL
         subtitle = row.subtitle
-        trailing = row.ownership.map { .text($0) } ?? .none
+        trailing = row.ownership.map { .text("Owns \($0)") } ?? .none
+        showsWeek = true
+        isPrivate = false
         identifier = "user-profile-cabal-row-\(row.id)"
         self.isLast = isLast
     }
@@ -60,93 +55,50 @@ struct ProfileCabalRowView: View {
         pictureURL = invite.pictureURL
         subtitle = invite.subtitle
         trailing = .text("Invited")
+        showsWeek = false
+        isPrivate = false
         identifier = "profile-invite-row-\(invite.cabalID)"
         self.isLast = isLast
     }
 
     var body: some View {
         NavigationLink(value: AnyAppRoute(CabalRoute(id: cabalID))) {
-            HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center, spacing: MonacoTheme.Space.sm) {
+            MonacoRow(title: name, subtitle: subtitle, isLast: isLast, isPrivate: isPrivate) {
                 CabalMark(groupId: cabalID, name: name, size: .row, pictureUrl: pictureURL)
-                VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
-                    Text(name)
-                        .font(MonacoTheme.Typo.rowTitle)
-                        .foregroundStyle(MonacoTheme.primaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(subtitle)
-                        .font(MonacoTheme.Typo.caption)
-                        .foregroundStyle(MonacoTheme.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if dynamicTypeSize.isAccessibilitySize {
-                        trailingView
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if !dynamicTypeSize.isAccessibilitySize {
-                    trailingView
-                }
-            }
-            .padding(.horizontal, MonacoTheme.Space.gutter)
-            .padding(.vertical, MonacoTheme.Space.s)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-            .overlay(alignment: .bottom) {
-                if !isLast {
-                    MonacoRule()
-                        .padding(.leading, MonacoTheme.Space.sm + CabalMark.Size.row.rawValue)
-                        .padding(.horizontal, MonacoTheme.Space.gutter)
+            } trailing: {
+                HStack(spacing: MonacoTheme.Space.m) {
+                    if showsWeek, !dynamicTypeSize.isAccessibilitySize { CabalWeekLine(cabalID: cabalID) }
+                    figures.frame(minWidth: showsWeek ? figureWidth : nil, alignment: .trailing)
                 }
             }
         }
         .buttonStyle(.monacoRow)
-        .accessibilityElement(children: .combine)
-        .modifier(SpokenLabel(text: spoken))
         .accessibilityIdentifier(identifier)
     }
 
-    private static func spoken(_ row: ProfileCabalRow.Member) -> String? {
-        guard let ownership = row.ownership, let value = row.value else { return nil }
-        var parts = [row.name, "your \(ownership.replacingOccurrences(of: "%", with: " percent"))", row.role]
-        parts.append(SignedUsdFormatter.parse(value).map { PnLSpeech.spokenAmount($0) } ?? value)
-        if let returnText = row.returnText, returnText != "\u{2014}" { parts.append(PnLSpeech.percent(returnText)) }
-        if let note = row.note { parts.append(note.text(now: .now)) }
-        return parts.joined(separator: ", ")
-    }
-
-    @ViewBuilder private var trailingView: some View {
+    @ViewBuilder private var figures: some View {
         switch trailing {
-        case .figures(let value, let returnText, let tone, let note):
-            VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing, spacing: MonacoTheme.Space.xs)
-            {
-                Text(value)
-                    .font(MonacoTheme.Typo.rowTitle)
-                    .foregroundStyle(MonacoTheme.primaryText)
-                if let returnText {
-                    Text(returnText)
-                        .font(MonacoTheme.Typo.caption)
-                        .foregroundStyle(Self.color(tone))
-                }
-                if let note {
-                    Text(note.text(now: .now))
-                        .font(MonacoTheme.Typo.caption)
-                        .foregroundStyle(MonacoTheme.secondaryText)
-                        .accessibilityIdentifier("\(identifier)-note")
-                }
+        case .profit(let micros, let returnText, let note):
+            VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing, spacing: 0) {
+                let figure = HomeFigureCopy.profit(micros: micros)
+                let text = figure.whole + figure.cents
+                Text(text)
+                    .moneyFigure(.row)
+                    .foregroundStyle(MonacoTheme.ink)
+                    .accessibilityLabel(PnLSpeech.dollars(text))
+                if let returnText { PercentText(percentReturn: returnText, style: .caption) }
+                if let note { caption(note.text(now: .now)).accessibilityIdentifier("\(identifier)-note") }
             }
         case .text(let text):
-            Text(text)
-                .font(MonacoTheme.Typo.caption)
-                .foregroundStyle(MonacoTheme.secondaryText)
+            caption(text)
         case .none:
             EmptyView()
         }
     }
 
-    private static func color(_ tone: ProfileReturnTone?) -> Color {
-        switch tone {
-        case .gain: PnLTone.profit.color
-        case .loss: PnLTone.loss.color
-        case .flat, nil: PnLTone.flat.color
-        }
+    private func caption(_ text: String) -> some View {
+        Text(text)
+            .font(MonacoTheme.Typo.caption)
+            .foregroundStyle(MonacoTheme.secondaryText)
     }
 }

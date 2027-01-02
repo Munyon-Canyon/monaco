@@ -278,36 +278,41 @@ cabal-f-rule-proposal             -MonacoGroupDetailSample fRuleProposal -Monaco
 cabal-f-rule-proposal-open        -MonacoGroupDetailSample fRuleProposalOpen -AppleInterfaceStyle Dark
 cabal-f-members                   -MonacoGroupDetailSample fMembers -AppleInterfaceStyle Dark
 
-profile-placeholder           -MonacoProfileSample placeholder
-profile-photo                 -MonacoProfileSample photo
-profile-ready                 -MonacoProfileSample ready
-profile-unranked              -MonacoProfileSample unranked
-profile-no-standing           -MonacoProfileSample noStanding
-profile-hidden-performance    -MonacoProfileSample hiddenPerformance
-profile-failed                -MonacoProfileSample failed
-profile-face-picker           -MonacoProfileSample facePicker
-profile-cabals                -MonacoProfileSample cabals -MonacoSampleScroll bottom
-profile-tabs-cabals           -MonacoProfileSample tabsCabals
-profile-tabs-unvalued         -MonacoProfileSample tabsUnvalued
-profile-tabs-stale            -MonacoProfileSample tabsStale
-profile-tabs-settling         -MonacoProfileSample tabsSettling
-profile-tabs-activity         -MonacoProfileSample tabsActivity
-profile-tabs-empty            -MonacoProfileSample tabsEmpty
-profile-tabs-error            -MonacoProfileSample tabsError
-profile-empty                 -MonacoProfileSample empty -MonacoSampleScroll bottom
-profile-loading               -MonacoProfileSample loading
-profile-error                 -MonacoProfileSample error
-profile-person-public         -MonacoProfileSample personPublic
-profile-person-following      -MonacoProfileSample personFollowing
-profile-person-private        -MonacoProfileSample personPrivate
-profile-person-not-found      -MonacoProfileSample personNotFound
-profile-person-error          -MonacoProfileSample personError
-profile-person-christelle-activity -MonacoProfileSample personChristelleActivity
-profile-person-christelle-cabals   -MonacoProfileSample personChristelleCabals
-profile-person-unranked            -MonacoProfileSample personUnranked
-profile-person-hidden              -MonacoProfileSample personHidden
-profile-person-blocked             -MonacoProfileSample personBlocked
-profile-person-viewer              -MonacoProfileSample personViewer
+profile-placeholder                 -MonacoProfileSample placeholder
+profile-photo                       -MonacoProfileSample photo
+profile-ready                       -MonacoProfileSample ready
+profile-loss                        -MonacoProfileSample loss
+profile-failed                      -MonacoProfileSample failed
+profile-face-picker                 -MonacoProfileSample facePicker
+profile-tabs-unvalued               -MonacoProfileSample tabsUnvalued -MonacoSampleScroll bottom
+profile-tabs-stale                  -MonacoProfileSample tabsStale -MonacoSampleScroll bottom
+profile-tabs-settling               -MonacoProfileSample tabsSettling -MonacoSampleScroll bottom
+profile-tabs-activity               -MonacoProfileSample tabsActivity
+profile-tabs-empty                  -MonacoProfileSample tabsEmpty
+profile-tabs-error                  -MonacoProfileSample tabsError
+profile-empty                       -MonacoProfileSample empty
+profile-loading                     -MonacoProfileSample loading
+profile-error                       -MonacoProfileSample error
+profile-race                        -MonacoProfileSample race
+profile-race-alone                  -MonacoProfileSample raceAlone
+profile-race-loading                -MonacoProfileSample raceLoading
+profile-race-error                  -MonacoProfileSample raceError
+profile-followers                   -MonacoProfileSample followers
+profile-following                   -MonacoProfileSample following
+profile-followers-empty             -MonacoProfileSample followersEmpty
+profile-followers-loading           -MonacoProfileSample followersLoading
+profile-followers-error             -MonacoProfileSample followersError
+profile-person-public               -MonacoProfileSample personPublic
+profile-person-following            -MonacoProfileSample personFollowing
+profile-person-private              -MonacoProfileSample personPrivate
+profile-person-not-found            -MonacoProfileSample personNotFound
+profile-person-error                -MonacoProfileSample personError
+profile-person-loading              -MonacoProfileSample personLoading
+profile-person-christelle-activity  -MonacoProfileSample personChristelleActivity
+profile-person-christelle-cabals    -MonacoProfileSample personChristelleCabals
+profile-person-unranked             -MonacoProfileSample personUnranked
+profile-person-blocked              -MonacoProfileSample personBlocked
+profile-person-viewer               -MonacoProfileSample personViewer
 profile-edit-ready            -MonacoProfileSample editProfileReady
 profile-edit-invalid          -MonacoProfileSample editProfileInvalid
 profile-edit-saving           -MonacoProfileSample editProfileSaving

@@ -42,6 +42,14 @@ struct RankedRowTests {
         #expect(same == "3rd. Kai. 71 percent, 5 of 7 right. Voted 8 of 9.")
     }
 
+    @Test func aPlaceWithNoSubtitleReadsOnlyWhatItShows() {
+        let spoken = RankedRowSpeech.spoken(
+            rank: .place(8), name: "You", isYou: false, subtitle: "", figure: "+$456.00", detail: "+4.1%")
+
+        #expect(spoken.hasPrefix("8th. You. "))
+        #expect(!spoken.contains(". ."))
+    }
+
     @Test func anUnrankedRowSaysNotRankedAndHowManyMoreToRank() {
         let spoken = RankedRowSpeech.spoken(
             rank: .unranked, name: "Rosa", isYou: false, subtitle: "2 resolved · voted 3 of 4", figure: "3 more",

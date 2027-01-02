@@ -86,6 +86,9 @@ enum MonacoTheme {
 
     static let lossVivid = Color(hex: 0xFF453A)
 
+    static let profitPill = profit.opacity(0.13)
+    static let lossPill = loss.opacity(0.15)
+
     static let profitWash = Color.clear
 
     static let lossWash = Color.clear

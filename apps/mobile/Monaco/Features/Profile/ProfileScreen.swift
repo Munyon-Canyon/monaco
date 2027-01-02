@@ -4,9 +4,7 @@ import SwiftUI
 
 struct ProfileScreen: View {
     static let sections: [any ProfileSection.Type] = [
-        ProfileCardSlot.self,
-        ProfileStandingSlot.self,
-        ProfileCashSlot.self,
+        ProfileIdentitySlot.self,
         ProfileTabsSlot.self,
     ]
 
@@ -21,12 +19,6 @@ struct ProfileScreen: View {
         self.sections = sections
     }
 
-    static func canShare(profile: SessionProfile?, portfolioState: LoadState<PortfolioSummary>?) -> Bool {
-        var loaded = false
-        if case .loaded = portfolioState { loaded = true }
-        return ShareCardAccess.canShareMe(hasProfile: profile != nil, portfolioLoaded: loaded)
-    }
-
     static func showsLoadFailure(model: OwnProfileModel?) -> Bool {
         model?.phase == .failed && model?.card == nil
     }
@@ -36,12 +28,18 @@ struct ProfileScreen: View {
             .environment(portfolio)
             .environment(own)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .profilePage(title: own?.card?.displayName ?? ProfileTab.title)
             .task {
                 let portfolio = preparedPortfolio()
-                refresh?.register("profile-portfolio") { await portfolio.load() }
+                refresh?.register("profile-portfolio") {
+                    await portfolio.load()
+                    await portfolio.chart.refresh()
+                }
                 await withTaskGroup(of: Void.self) { group in
                     group.addTask { await portfolio.load() }
                     group.addTask { await portfolio.observe() }
+                    group.addTask { await portfolio.chart.load() }
+                    group.addTask { await portfolio.chart.observe() }
                 }
             }
             .task(id: environment.viewer?.userID) {
@@ -54,8 +52,14 @@ struct ProfileScreen: View {
             }
             .onScreenVisibilityChange { visible in
                 portfolio?.setVisible(visible)
+                portfolio?.chart.setVisible(visible)
                 own?.setVisible(visible)
                 if visible, own?.phase == .loaded { Task { await own?.load() } }
+            }
+            .onChange(of: portfolio?.chart.toast) { _, message in
+                guard let message else { return }
+                toasts.current = MonacoToast(message: message)
+                portfolio?.chart.dismissToast()
             }
             .onChange(of: portfolio?.toast) { _, message in
                 guard let message else { return }
@@ -65,18 +69,6 @@ struct ProfileScreen: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     MonacoGlassButton(
-                        icon: .share, accessibilityLabel: "Share your return", style: .quiet, placement: .toolbar
-                    ) {
-                        share()
-                    }
-                    .disabled(!canShare)
-                    .accessibilityIdentifier("profile-share-button")
-                }
-                if #available(iOS 26.0, *) {
-                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    MonacoGlassButton(
                         icon: .settings, accessibilityLabel: "Settings", style: .quiet, placement: .toolbar
                     ) {
                         environment.navigator.open(SettingsRoute(), in: .profile)
@@ -84,14 +76,6 @@ struct ProfileScreen: View {
                     .accessibilityIdentifier("profile-settings-row")
                 }
             }
-    }
-
-    private var canShare: Bool {
-        Self.canShare(profile: own?.sessionProfile, portfolioState: portfolio?.state)
-    }
-
-    private func share() {
-        ShareCardLauncher.shareMe(navigator: environment.navigator, in: .profile)
     }
 
     @ViewBuilder private var content: some View {
@@ -110,13 +94,9 @@ struct ProfileScreen: View {
             }
             .monacoCanvas()
         } else if own?.card == nil {
-            ProfileLoadingSkeleton()
+            ProfileLoadingSkeleton(userID: environment.viewer?.userID ?? "")
         } else {
-            VStack(spacing: 0) {
-                OnboardingNudgeBanner()
-                SectionStack(context: (), sections: sections.map { $0.erased })
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) { ProfileDepositDock() }
+            SectionStack(context: (), sections: sections.map { $0.erased }, spacing: MonacoTheme.Space.m)
         }
     }
 
@@ -130,26 +110,26 @@ struct ProfileScreen: View {
 
     private func preparedPortfolio() -> PortfolioModel {
         if let portfolio { return portfolio }
-        let created = PortfolioModel(api: environment.api, hints: environment.hints)
+        let created = PortfolioModel(
+            api: environment.api, hints: environment.hints, ranges: LeaderboardRange.cabalPeriods)
         portfolio = created
         return created
     }
 }
 
 private struct ProfileLoadingSkeleton: View {
+    let userID: String
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
-                SkeletonBar(width: 168)
-                SkeletonCardBlock()
-                MonacoRowSkeleton(rows: 4, markShape: .circle)
-                    .padding(.horizontal, -MonacoTheme.Space.gutter)
+                ProfileIdentitySkeleton(
+                    userID: userID, label: "Loading your profile", identifier: "profile-header-loading")
+                MonacoFigureSkeleton().padding(.horizontal, MonacoTheme.Space.gutter)
+                MonacoPerformanceChartSkeleton(
+                    identifier: "profile-chart-loading", ranges: LeaderboardRange.cabalPeriods)
             }
-            .padding(.horizontal, MonacoTheme.Space.gutter)
         }
         .monacoCanvas()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Loading your profile")
-        .accessibilityIdentifier("profile-header-loading")
     }
 }

@@ -1,0 +1,18 @@
+journey: profile/overview
+expect-fail: S1
+
+The one month figure is named "Profit this week". S1.2 reads "Profit this month", so it must fail.
+scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
+
+diff --git a/packages/mobile-core/Sources/MonacoCore/Portfolio/ValueChartCopy.swift b/packages/mobile-core/Sources/MonacoCore/Portfolio/ValueChartCopy.swift
+--- a/packages/mobile-core/Sources/MonacoCore/Portfolio/ValueChartCopy.swift
++++ b/packages/mobile-core/Sources/MonacoCore/Portfolio/ValueChartCopy.swift
+@@ -26,7 +26,7 @@
+         case .oneHour: "Profit this hour"
+         case .oneDay: "Profit today"
+         case .oneWeek: "Profit this week"
+-        case .oneMonth: "Profit this month"
++        case .oneMonth: "Profit this week"
+         case .threeMonths: "Profit in 3 months"
+         case .sixMonths: "Profit in 6 months"
+         case .all: "Profit so far"

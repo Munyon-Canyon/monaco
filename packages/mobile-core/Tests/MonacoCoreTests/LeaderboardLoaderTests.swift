@@ -37,6 +37,32 @@ final class LeaderboardLoaderTests: XCTestCase {
         XCTAssertEqual(membersPaths, ["/v1/cabals/c1/leaderboard?range=ALL"])
     }
 
+    func testTheFriendsBoardRanksByProfitAndReadsYourPlace() async throws {
+        let me = Row.sample(rank: 2, id: "user-2", name: "Investor 2")
+        let transport = StubTransport(scripted: [try Script.page(.samplePeople(me: me)).reply()])
+        let api = APIClient(serverURL: testServerURL, tokens: StubTokenProvider(token: "t"), transport: transport)
+        let loader = LeaderboardLoader.friends(api: api, hints: FakeHintStream())
+        XCTAssertNil(loader.friendsPlace)
+
+        await loader.load()
+
+        XCTAssertEqual(loader.friendsPlace?.text, "2nd of 3")
+        let sent = await transport.sent
+        let path = try XCTUnwrap(sent.first?.path)
+        XCTAssertTrue(path.contains("filter=friends"), path)
+        XCTAssertTrue(path.contains("range=1M"), path)
+        XCTAssertTrue(path.contains("sort="), path)
+    }
+
+    func testYourPlaceLeavesOutATotalItHasNotRead() async throws {
+        let me = Row.sample(rank: 42, id: "me-1", name: "Me")
+        let (loader, _, _) = try make(.people, [.page(.samplePeople(nextCursor: "next", me: me))])
+
+        await loader.load()
+
+        XCTAssertEqual(loader.friendsPlace?.text, "42nd")
+    }
+
     func testAnEmptyBoardIsEmpty() async throws {
         let (loader, _, _) = try make(.people, [.page(.sampleEmpty)])
 

@@ -103,4 +103,17 @@ final class HomeFigureCopyTests: XCTestCase {
     func testAPartFigureFloorsToTheCent() {
         XCTAssertEqual(HomeFigureCopy.partFigure(micros: 500_129_999), "$500.12")
     }
+
+    func testProfitKeepsItsSignAndDropsEmptyCents() {
+        XCTAssertEqual(HomeFigureCopy.profit(micros: 456_000_000), .init(whole: "+$456", cents: ""))
+        XCTAssertEqual(HomeFigureCopy.profit(micros: 4_210_350_000), .init(whole: "+$4,210", cents: ".35"))
+        XCTAssertEqual(HomeFigureCopy.profit(micros: -12_500_000), .init(whole: "\u{2212}$12", cents: ".50"))
+        XCTAssertEqual(HomeFigureCopy.profit(micros: 0), .init(whole: "$0", cents: ""))
+    }
+
+    func testProfitTitlesNameTheRange() {
+        XCTAssertEqual(
+            LeaderboardRange.cabalPeriods.map(\.profitTitle),
+            ["Profit this hour", "Profit today", "Profit this week", "Profit this month", "Profit so far"])
+    }
 }

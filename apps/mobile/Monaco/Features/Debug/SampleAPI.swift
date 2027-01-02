@@ -72,6 +72,12 @@ nonisolated struct SampleAPIScript: Sendable {
     var cabalEdit: (@Sendable (inout Components.Schemas.Cabal) -> Void)?
     var openProposal: Components.Schemas.Proposal?
     var valueHistory: Components.Schemas.CabalValueHistory?
+    var peopleBoard: Components.Schemas.LeaderboardPage?
+    var userCabals = Components.Schemas.UserCabals.sample
+    var userActivity = Components.Schemas.UserActivityPage.sampleOwn
+    var followers = Components.Schemas.FollowsPage.sampleEmpty
+    var following = Components.Schemas.FollowsPage.sampleEmpty
+    var failingPaths: [String: Int] = [:]
 
     enum VoteAnswer: Sendable, Equatable {
         case ordinary
@@ -254,9 +260,7 @@ nonisolated final class SampleAPIProtocol: URLProtocol {
             return reply
         }
         let parts = path.split(separator: "/").map(String.init)
-        if method == "PUT" || method == "DELETE", parts.last == "picture", script.pictureWriteFails {
-            return problem(413, "picture_invalid", "Picture must be at most 2MB.")
-        }
+        if let failure = failureReply(path: path, method: method, script: script) { return failure }
         if parts.count >= 3, parts[1] == "cabals", UUID(uuidString: parts[2]) != nil || parts[2].count > 8 {
             let tail = Array(parts.dropFirst(3))
             return proposeReply(id: parts[2], tail: tail, method: method, query: query, script: script)
@@ -292,6 +296,16 @@ nonisolated final class SampleAPIProtocol: URLProtocol {
 }
 
 nonisolated extension SampleAPIProtocol {
+    private static func failureReply(path: String, method: String, script: SampleAPIScript) -> Reply? {
+        if let status = script.failingPaths.first(where: { path.hasSuffix($0.key) })?.value {
+            return problem(status, status == 404 ? "user_not_found" : "unavailable", "This can't be read right now.")
+        }
+        if method == "PUT" || method == "DELETE", path.hasSuffix("/picture"), script.pictureWriteFails {
+            return problem(413, "picture_invalid", "Picture must be at most 2MB.")
+        }
+        return nil
+    }
+
     private static func invitePreviewReply(path: String, script: SampleAPIScript) -> Reply? {
         let parts = path.split(separator: "/").map(String.init)
         guard parts.count == 5, parts[1] == "referrals", parts[3] == "cabals" else { return nil }
@@ -323,7 +337,16 @@ nonisolated extension SampleAPIProtocol {
 
     private static func ownReply(path: String, parts: [String], script: SampleAPIScript) -> Reply? {
         if path.hasPrefix("/v1/me") { return meReply(path: path, script: script) }
-        guard parts.count == 3, parts[1] == "users" else { return nil }
+        guard parts.count >= 3, parts[1] == "users" else { return nil }
+        if parts.count == 4 {
+            switch parts[3] {
+            case "cabals": return json(script.userCabals)
+            case "activity": return json(script.userActivity)
+            case "followers": return json(script.followers)
+            case "following": return json(script.following)
+            default: return nil
+            }
+        }
         var user = script.user
         user.id = parts[2]
         return json(user)
@@ -364,6 +387,7 @@ nonisolated extension SampleAPIProtocol {
         if path == "/v1/leaderboards/calls" {
             return json(script.callBoard ?? .empty)
         }
+        if path == "/v1/leaderboards/people", let board = script.peopleBoard { return json(board) }
         return json(Components.Schemas.LeaderboardPage.samplePeople(count: empty ? 0 : 3))
     }
 

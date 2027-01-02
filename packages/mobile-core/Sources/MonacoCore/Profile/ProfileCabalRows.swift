@@ -1,29 +1,18 @@
 import MonacoAPI
 
-public enum ProfileReturnTone: Equatable, Sendable {
-    case gain
-    case loss
-    case flat
-}
-
 public enum ProfileCabalRow: Equatable, Sendable, Identifiable {
     public struct Member: Equatable, Sendable {
         public let id: String
         public let name: String
         public let pictureURL: String?
-        public let role: String
-        public var ownership: String?
-        public var shareText: String?
+        public let memberCount: Int
         public var value: String?
         public var valueMicros: Int64?
+        public var pnlMicros: Int64?
         public var returnText: String?
-        public var returnTone: ProfileReturnTone?
         public var note: StakeValueNote?
 
-        public var subtitle: String {
-            guard let shareText else { return role }
-            return role == "voter" ? shareText : "\(shareText) · \(role)"
-        }
+        public var subtitle: String { value ?? ProfileCabalRows.members(memberCount) }
     }
 
     public struct Invited: Equatable, Sendable {
@@ -61,15 +50,8 @@ public enum ProfileCabalRows {
         return (valued + rest).map(ProfileCabalRow.member) + invites.map(invited)
     }
 
-    public static func memberCount(_ rows: [ProfileCabalRow]) -> Int {
-        rows.filter { if case .member = $0 { true } else { false } }.count
-    }
-
-    static func role(_ cabal: Components.Schemas.MyCabal) -> String {
-        switch cabal.role {
-        case "admin", "creator": "admin"
-        default: cabal.canVote ? "voter" : "member"
-        }
+    static func members(_ count: Int) -> String {
+        "\(count) \(count == 1 ? "member" : "members")"
     }
 
     static func ownership(bps: Int32) -> String {
@@ -85,7 +67,8 @@ public enum ProfileCabalRows {
         _ cabal: Components.Schemas.MyCabal, stake: Components.Schemas.PortfolioCabal?, hasPortfolio: Bool
     ) -> ProfileCabalRow.Member {
         var row = ProfileCabalRow.Member(
-            id: cabal.id, name: cabal.name, pictureURL: cabal.pictureUrl, role: role(cabal))
+            id: cabal.id, name: cabal.name, pictureURL: cabal.pictureUrl,
+            memberCount: Int(cabal.memberCount))
         guard hasPortfolio else { return row }
         let arriving = stake?.arrivingMicros ?? 0
         guard let stake, stake.shareUnits > 0 else {
@@ -96,20 +79,17 @@ public enum ProfileCabalRows {
                 return row
             }
             let snapshotted = (stake?.potValueMicros ?? 0) > 0
-            row.value = snapshotted ? UsdAmountFormatter.format(micros: 0) : "—"
+            if snapshotted { row.value = UsdAmountFormatter.format(micros: 0) }
             return row
         }
         let worth = max(0, stake.valueMicros + arriving)
-        row.ownership = ownership(bps: stake.ownershipBps)
-        row.shareText = row.ownership.map { "Your \($0)" }
         row.value = UsdAmountFormatter.format(flooredMicros: worth)
         row.valueMicros = worth
+        row.pnlMicros = stake.pnlMicros
         if let bps = stake.returnBps {
             row.returnText = PercentFormatter.format(basisPoints: bps, signed: true, fractionDigits: 1)
-            row.returnTone = bps > 0 ? .gain : (bps < 0 ? .loss : .flat)
         } else {
             row.returnText = "—"
-            row.returnTone = .flat
         }
         row.note = StakeValueNote.make(
             valueMicros: stake.valueMicros, arrivingMicros: arriving, isStale: stake.stale ?? false,
@@ -122,11 +102,10 @@ public enum ProfileCabalRows {
         let who =
             inviter.displayName.isEmpty
             ? (inviter.handle.map { "@\($0)" } ?? "Someone") : inviter.displayName
-        let count = invite.cabal.memberCount
         return .invited(
             .init(
                 requestID: invite.requestId, cabalID: invite.cabal.id, name: invite.cabal.name,
                 pictureURL: invite.cabal.pictureUrl,
-                subtitle: "Invited by \(who) · \(count) \(count == 1 ? "member" : "members")"))
+                subtitle: "Invited by \(who) · \(members(Int(invite.cabal.memberCount)))"))
     }
 }

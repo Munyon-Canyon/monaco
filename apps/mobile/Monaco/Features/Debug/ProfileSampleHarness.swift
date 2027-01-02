@@ -8,13 +8,9 @@ enum ProfileSampleScenario: String, CaseIterable {
     case placeholder
     case photo
     case ready
-    case unranked
-    case noStanding
-    case hiddenPerformance
+    case loss
     case failed
     case facePicker
-    case cabals
-    case tabsCabals
     case tabsUnvalued
     case tabsStale
     case tabsSettling
@@ -24,15 +20,24 @@ enum ProfileSampleScenario: String, CaseIterable {
     case empty
     case loading
     case error
+    case race
+    case raceAlone
+    case raceLoading
+    case raceError
+    case followers
+    case following
+    case followersEmpty
+    case followersLoading
+    case followersError
     case personPublic
     case personFollowing
     case personPrivate
     case personNotFound
     case personError
+    case personLoading
     case personChristelleActivity
     case personChristelleCabals
     case personUnranked
-    case personHidden
     case personBlocked
     case personViewer
     case editProfileReady
@@ -52,32 +57,27 @@ enum ProfileSampleScenario: String, CaseIterable {
 
     static let sampleBio = "Building things. Asking better questions."
 
-    var showsBio: Bool {
+    var routes: [any AppRoute] {
         switch self {
-        case .ready, .invite, .unranked, .noStanding, .hiddenPerformance, .photo, .editProfileReady,
-            .editProfileInvalid, .editProfileSaving, .editProfileSaved, .editProfileSaveFailure:
-            true
-        default:
-            false
+        case .race, .raceAlone, .raceLoading, .raceError: [FriendsRaceRoute()]
+        case .followers, .followersEmpty, .followersLoading, .followersError:
+            [FollowListRoute(userID: "sample-mia", name: "Mia", kind: .followers)]
+        case .following: [FollowListRoute(userID: "sample-mia", name: "Mia", kind: .following)]
+        case .personLoading:
+            [
+                UserProfileRoute(
+                    userID: "sample-mia", preview: UserPreview(displayName: "Mia", handle: "mia", photoURL: nil))
+            ]
+        case .personChristelleActivity, .personChristelleCabals: [UserProfileRoute(userID: "sample-christelle")]
+        case .personViewer: [UserProfileRoute(userID: "sample-user")]
+        case .personPublic, .personFollowing, .personPrivate, .personNotFound, .personError, .personUnranked,
+            .personBlocked:
+            [UserProfileRoute(userID: "sample-mia")]
+        default: editPresets == nil ? [] : [EditProfileRoute()]
         }
     }
 
-    var personState: UserProfileSampleState? {
-        switch self {
-        case .personPublic: .publicProfile
-        case .personFollowing: .following
-        case .personPrivate: .privateProfile
-        case .personNotFound: .notFound
-        case .personError: .error
-        case .personChristelleActivity: .christelleActivity
-        case .personChristelleCabals: .christelleCabals
-        case .personUnranked: .unranked
-        case .personHidden: .hiddenPerformance
-        case .personBlocked: .blocked
-        case .personViewer: .viewer
-        default: nil
-        }
-    }
+    var opensOnPosts: Bool { self == .tabsActivity || self == .tabsEmpty || self == .personChristelleActivity }
 
     var editPresets: EditProfilePresets? {
         var presets = EditProfilePresets(sessions: .handlePreview(.available))
@@ -104,83 +104,7 @@ private struct RejectingNameStore: DisplayNameSaving {
     }
 }
 
-struct ProfileTabsSampleScreen: View {
-    let scenario: ProfileSampleScenario
-    @State private var selection = ProfileTabsSelection.cabals
-
-    private var cabals: LoadState<[ProfileCabalRow]> {
-        switch scenario {
-        case .tabsEmpty: .loaded([])
-        case .tabsError: .failed(.transport(URLError(.notConnectedToInternet)))
-        case .tabsUnvalued:
-            .loaded(
-                ProfileCabalRows.make(
-                    cabals: [Self.cabal(.sampleACCapital), Self.cabal(.sampleQuantKids)],
-                    portfolio: .sampleWithUnfunded, invites: []))
-        case .tabsStale:
-            .loaded(Self.staleAndSettling(stale: true))
-        case .tabsSettling:
-            .loaded(Self.staleAndSettling(stale: false))
-        default:
-            .loaded(
-                ProfileCabalRows.make(
-                    cabals: [
-                        Self.cabal(.sampleACCapital, role: "creator"), Self.cabal(.sampleTechTitans),
-                        Self.cabal(.sampleDegens),
-                    ], portfolio: .sampleOwnProfile,
-                    invites: [Self.quantKidsInvite]))
-        }
-    }
-
-    private static func staleAndSettling(stale: Bool) -> [ProfileCabalRow] {
-        var portfolio = Components.Schemas.MyPortfolio.sampleOwnProfile
-        if stale {
-            portfolio.cabals[1].stale = true
-            portfolio.cabals[1].valuedAt = Date.now.addingTimeInterval(-3 * 86_400)
-        } else {
-            portfolio.cabals[1].valueMicros = 0
-            portfolio.cabals[1].returnBps = nil
-            portfolio.cabals[1].arrivingMicros = 100_000_000
-        }
-        return ProfileCabalRows.make(
-            cabals: [
-                Self.cabal(.sampleACCapital, role: "creator"), Self.cabal(.sampleTechTitans), Self.cabal(.sampleDegens),
-            ], portfolio: portfolio, invites: [])
-    }
-
-    private static let activityRows: [MemberActivityRow] = [
-        ("Voted Yes", "Buy NVDA · AC Capital", "20m", MemberActivityRow.Glyph.voted),
-        ("Proposed Buy META", "AC Capital · passed 4–1", "5h", .proposed),
-        ("“Concentration is a feature”", "on Buy NVDA $1,500.00 · Tech Titans", "3d", .replied),
-        ("Voted No", "Sell TSLA · Degens", "1w", .voted),
-        ("Topped the board", "September · 11 of 12 right", "3w", .toppedBoard),
-    ].enumerated().map { index, item in
-        MemberActivityRow(
-            id: "\(index)", glyph: item.3, title: item.0, subtitle: item.1, time: item.2,
-            destination: item.3 == .toppedBoard ? .board : .proposal("sample-proposal"))
-    }
-
-    private var activity: LoadState<[MemberActivityRow]> {
-        switch scenario {
-        case .tabsEmpty: .loaded([])
-        case .tabsError: .failed(.transport(URLError(.notConnectedToInternet)))
-        default:
-            .loaded(Self.activityRows)
-        }
-    }
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                ProfileTabsContent(
-                    cabals: cabals, activity: activity, hasMoreActivity: false, selection: $selection)
-            }
-            .monacoCanvas()
-            .navigationDestination(for: AnyAppRoute.self) { $0.destination() }
-        }
-        .onAppear { if scenario == .tabsActivity { selection = .activity } }
-    }
-
+enum ProfileSampleCabals {
     static func cabal(_ ref: Components.Schemas.CabalRef, role: String = "member")
         -> Components.Schemas.MyCabal
     {
@@ -204,18 +128,17 @@ struct ProfileSampleHarness: View {
 
     var body: some View {
         SampleAppFrame(
-            auth: auth, tab: .profile, routes: scenario.editPresets == nil ? [] : [EditProfileRoute()], store: store,
+            auth: auth, tab: .profile, routes: scenario.routes, store: store,
             session: { Self.fill($0, for: scenario) },
             sheet: scenario == .invite
                 ? { AnyView(CabalInviteSheet(cabal: .sample(role: "creator"), mode: .share)) } : nil
         )
-        .environment(\.profileHeaderPresets, presets)
+        .environment(
+            \.profilePresets,
+            ProfilePresets(
+                showsFacePicker: scenario == .facePicker, tab: scenario.opensOnPosts ? .posts : .portfolio)
+        )
         .environment(\.editProfilePresets, scenario.editPresets ?? EditProfilePresets())
-    }
-
-    private var presets: ProfileHeaderPresets {
-        ProfileHeaderPresets(
-            showsFacePicker: scenario == .facePicker)
     }
 
     private static func fill(_ session: AppSessionStore, for scenario: ProfileSampleScenario) {
@@ -231,14 +154,14 @@ struct ProfileSampleHarness: View {
             break
         }
 
-        let hasPhoto = scenario == .photo || scenario == .ready || scenario == .cabals || scenario == .invite
+        let hasPhoto = scenario == .photo || scenario == .invite
         session.profile = sampleProfile(
             userID: "sample-user",
             displayName: "Logan Norman",
             photoURL: hasPhoto ? samplePhotoURL : nil,
             createdAt: ISO8601DateFormatter().date(from: "2026-10-01T14:30:00Z")
         )
-        if scenario.showsBio { session.profile?.bio = ProfileSampleScenario.sampleBio }
+        session.profile?.bio = ProfileSampleScenario.sampleBio
 
         session.hasLoaded = true
     }
@@ -259,34 +182,143 @@ struct ProfileSampleHarness: View {
 
 private func apiScript(for scenario: ProfileSampleScenario) -> SampleAPIScript {
     var script = SampleAPIScript(mode: apiMode(for: scenario))
-    script.user.returnPrivate = scenario == .hiddenPerformance
-    if scenario.showsBio { script.user.bio = ProfileSampleScenario.sampleBio }
+    script.user.displayName = "Logan"
+    script.user.handle = "logan"
+    script.user.bio = ProfileSampleScenario.sampleBio
+    script.user.followingCount = 18
+    script.pnlHistory = .sampleCurve(range: ._1m, count: 31)
+    script.pnlHistory?.pnlMicros = 456_000_000
+    script.pnlHistory?.returnBps = 410
+    script.peopleBoard = ProfileSampleFriends.board
+    script.homeCabals = [
+        ProfileSampleCabals.cabal(.sampleACCapital, role: "creator"),
+        ProfileSampleCabals.cabal(.sampleTechTitans),
+        ProfileSampleCabals.cabal(.sampleDegens),
+    ]
+    script.portfolio = .sampleOwnProfile
+    script.invites = [ProfileSampleCabals.quantKidsInvite]
+    script.followers = ProfileSampleFriends.followers
+    script.following = .init(items: Array(ProfileSampleFriends.followers.items.prefix(2)), nextCursor: nil)
     switch scenario {
-    case .unranked: script.user.standing = .sampleUnranked
-    case .noStanding: script.user.standing = nil
-    default: break
-    }
-    if scenario == .ready {
-        script.balance.availableMicros = "500000000"
-        script.balance.onChainMicros = "500000000"
-        script.balance.inFlightMicros = "0"
+    case .loss:
+        let rising = script.pnlHistory?.points ?? []
+        script.pnlHistory?.points = zip(rising, rising.reversed()).map { point, mirror in
+            .init(
+                at: point.at, equityMicros: mirror.equityMicros,
+                pnlMicros: mirror.equityMicros - (rising.last?.equityMicros ?? 0))
+        }
+        script.pnlHistory?.pnlMicros = -212_400_000
+        script.pnlHistory?.returnBps = -190
+    case .empty, .tabsEmpty, .raceAlone:
+        script.homeCabals = []
+        script.invites = []
+        script.peopleBoard = ProfileSampleFriends.alone
+        script.userActivity = .sampleEmpty
+        if scenario == .empty {
+            script.portfolio = nil
+            script.pnlHistory = nil
+        }
+    case .tabsUnvalued:
         script.homeCabals = [
-            ProfileTabsSampleScreen.cabal(.sampleACCapital, role: "creator"),
-            ProfileTabsSampleScreen.cabal(.sampleTechTitans),
-            ProfileTabsSampleScreen.cabal(.sampleDegens),
+            ProfileSampleCabals.cabal(.sampleACCapital), ProfileSampleCabals.cabal(.sampleQuantKids),
         ]
-        script.portfolio = .sampleOwnProfile
-        script.invites = [ProfileTabsSampleScreen.quantKidsInvite]
+        script.portfolio = .sampleWithUnfunded
+    case .tabsStale:
+        script.portfolio?.cabals[1].stale = true
+        script.portfolio?.cabals[1].valuedAt = Date.now.addingTimeInterval(-3 * 86_400)
+    case .tabsSettling:
+        script.portfolio?.cabals[1].valueMicros = 0
+        script.portfolio?.cabals[1].returnBps = nil
+        script.portfolio?.cabals[1].arrivingMicros = 100_000_000
+    case .tabsError:
+        script.failingPaths = [
+            "/me/cabals": 503, "/activity": 503, "/me/pnl-history": 503, "/leaderboards/people": 503,
+        ]
+    case .raceError: script.failingPaths = ["/leaderboards/people": 503]
+    case .followersEmpty: script.followers = .sampleEmpty
+    case .followersError: script.failingPaths = ["/followers": 503]
+    default:
+        if scenario.routes.first is UserProfileRoute { fillPerson(&script, for: scenario) }
     }
     return script
 }
 
+private func fillPerson(_ script: inout SampleAPIScript, for scenario: ProfileSampleScenario) {
+    guard scenario != .personViewer else { return }
+    script.user = .sample
+    script.user.displayName = "Mia"
+    script.user.handle = "mia"
+    script.user.photoUrl = nil
+    script.user.bio = "Ads, chips, and patience."
+    script.user.followerCount = 241
+    script.user.followingCount = 36
+    script.user.pnl1mMicros = 4_210_000_000
+    script.user.return1mBps = 2_100
+    script.userActivity = .sampleChristelle
+    switch scenario {
+    case .personFollowing: script.user.followedByMe = true
+    case .personPrivate:
+        script.user.returnPrivate = true
+        script.userCabals = .sampleHiddenPerformance
+    case .personNotFound: script.failingPaths = ["/users/sample-mia": 404]
+    case .personError: script.failingPaths = ["/users/sample-mia": 503]
+    case .personChristelleActivity, .personChristelleCabals: script.user = .sampleLeader
+    case .personUnranked:
+        script.user = .sampleUnranked
+        script.userCabals = .init(cabals: [])
+    case .personBlocked: script.user.blockedByMe = true
+    default: break
+    }
+}
+
+private enum ProfileSampleFriends {
+    private static let viewer = Components.Schemas.LeaderboardRow.sample(
+        rank: 8, id: "sample-user", name: "Logan", pnlMicros: 456_000_000, returnBps: 410)
+
+    static let alone = page([row(1, "Logan", 456, 410, id: "sample-user")])
+    static let board = page([
+        row(1, "Mia", 4_210, 2_100), row(2, "Leo", 3_180, 1_840), row(3, "Christelle", 2_410, 1_240),
+        row(4, "Kai Cenat", 1_960, 1_110), row(5, "Noah Park", 1_204, 930), row(6, "Zoe Ruiz", 890, 640),
+        row(7, "Sam", 512, 480), row(8, "Logan", 456, 410, id: "sample-user"), row(9, "Andres", 0, 0),
+        row(10, "Nora", -145, -160),
+    ])
+
+    private static func page(_ rows: [Components.Schemas.LeaderboardRow]) -> Components.Schemas.LeaderboardPage {
+        var page = Components.Schemas.LeaderboardPage.samplePeople(range: ._1m, count: 0, me: viewer)
+        page.rows = rows
+        if let mine = rows.first(where: { $0.subject.id == "sample-user" }) { page.me?.rank = mine.rank }
+        return page
+    }
+
+    private static func row(
+        _ rank: Int32, _ name: String, _ dollars: Int64, _ bps: Int64, id: String? = nil
+    ) -> Components.Schemas.LeaderboardRow {
+        .sample(
+            rank: rank, id: id ?? "sample-\(name.lowercased().prefix(4))", name: name,
+            pnlMicros: dollars * 1_000_000, returnBps: bps)
+    }
+
+    static let followers = Components.Schemas.FollowsPage(
+        items: [
+            person("leo", "Leo", followed: true), person("logan", "Logan", id: "sample-user"),
+            person("nora", "Nora", followed: false), person("sam", "Sam", followed: true),
+            person("zoe", "Zoe Ruiz", followed: false),
+        ], nextCursor: nil)
+
+    private static func person(
+        _ handle: String, _ name: String, id: String? = nil, followed: Bool = false
+    ) -> Components.Schemas.FollowUser {
+        .init(
+            userId: id ?? "sample-\(handle)", handle: handle, displayName: name, photoUrl: nil, followedByMe: followed)
+    }
+}
+
 private func apiMode(for scenario: ProfileSampleScenario) -> SampleAPIScript.Mode {
     switch scenario {
-    case .empty: return .empty
-    case .loading: return .hang
-    case .error, .failed: return .offline
-    default: return .populated
+    case .empty: .empty
+    case .loading, .raceLoading, .followersLoading, .personLoading: .hang
+    case .error, .failed: .offline
+    default: .populated
     }
 }
 
@@ -297,15 +329,6 @@ final class ProfileSampleHarnessEntry: SampleHarnessEntry {
             ProfileSampleScenario.self, flag: "-MonacoProfileSample", arguments: arguments
         ) { scenario in
             SampleAPIProtocol.install(apiScript(for: scenario))
-            switch scenario {
-            case .tabsCabals, .tabsUnvalued, .tabsStale, .tabsSettling, .tabsActivity, .tabsEmpty, .tabsError:
-                return AnyView(ProfileTabsSampleScreen(scenario: scenario))
-            default:
-                break
-            }
-            if let state = scenario.personState {
-                return AnyView(UserProfileSampleScreen(state: state))
-            }
             return AnyView(ProfileSampleHarness(scenario: scenario, auth: auth))
         }
     }

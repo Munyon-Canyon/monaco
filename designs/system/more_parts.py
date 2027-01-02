@@ -40,3 +40,10 @@ fig("Cabal page",pick('seg',("Cover","Steps","Badges"),0,'data-show')+'<div clas
  +'<div class="case"><div class="pn stps">'+stp(1,"Start a cabal","done")+stp(2,"Invite friends","now",b('go sm','Invite'))+stp(3,"Put money in","later")+stp(4,"Propose a stock","later")+'</div></div>'
  +'<div class="case"><div class="card2">'+''.join(f'<div class="cabal"><span class="rb">{tk(s)}<i class="dome {"" if ok else "tile calm"}">{sf("checkmark" if ok else "xmark",10)}</i></span><span class="grow"><span class="t-headline">{t}</span><span class="t-subhead c2">{d}</span></span><span class="end"><span class="t-money-row">{a}</span></span></div>' for s,t,d,a,ok in(("NVDA","Bought NVDA","Oct 2","$2,888",True),("TSLA","Sell TSLA","Didn’t pass","$900",False)))+'</div></div>'
  +'</div>')
+pft=lambda t,v,p,c='':f'<div><div class="t-subhead c2">{t}</div><div class="pfit {c}"><b>{v}</b><i>{p}</i></div></div>'
+plc=lambda n,f,t,v,p,c='':f'<div class="plc {c}"><span class="t-headline">{n}</span>{face(f,40)}<span class="grow t-headline">{t}</span><span class="end"><span class="t-money-row">{v}</span><span class="t-subhead up">{p}</span></span></div>'
+fig("Profile page",pick('seg',("Cover","Profit","Places"),0,'data-show')+'<div class="cases">'
+ +'<div class="case on"><div class="pn cbp">'+cover("cover-05")+'<div class="pfh">'+face("wen",80)+b('sm','Edit')+'</div><div class="t-title">Logan</div><div class="t-subhead c2">@logan</div></div></div>'
+ +'<div class="case"><div class="pn">'+pft("Profit this month","+$456","+4.1%")+pft("Profit this week","\u2212$212","\u22121.9%","down")+'</div></div>'
+ +'<div class="case"><div class="pn">'+plc(1,"madison","Mia","+$4,210","+21.0%")+plc(8,"wen","You","+$456","+4.1%","you")+'</div></div>'
+ +'</div>')

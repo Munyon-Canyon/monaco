@@ -1,6 +1,5 @@
 import MonacoAPI
 import MonacoCore
-import SwiftUI
 import Testing
 
 @testable import Monaco
@@ -9,19 +8,11 @@ import Testing
 struct ProfileTabsTests {
     @Test func theHarnessScenariosResolve() {
         for name in [
-            "tabsCabals", "tabsUnvalued", "tabsStale", "tabsSettling", "tabsActivity", "tabsEmpty", "tabsError",
+            "tabsUnvalued", "tabsStale", "tabsSettling", "tabsActivity", "tabsEmpty", "tabsError", "race",
+            "raceAlone", "followers", "following",
         ] {
             #expect(ProfileSampleScenario.matching(["-MonacoProfileSample", name]) != nil, "\(name)")
         }
-    }
-
-    @Test func theTabSwitchChangesTheSelection() {
-        var selection = ProfileTabsSelection.cabals
-        let binding = Binding(get: { selection }, set: { selection = $0 })
-        _ = ProfileTabsContent(
-            cabals: .loaded([]), activity: .loaded([]), hasMoreActivity: false, selection: binding)
-        binding.wrappedValue = .activity
-        #expect(selection == .activity)
     }
 
     @Test func inviteRowsKeepTheirIdentifier() throws {

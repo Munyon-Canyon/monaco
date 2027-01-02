@@ -21,6 +21,18 @@ extension LeaderboardRange {
     ]
     public static let cabalPeriods: [LeaderboardRange] = [.oneHour, .oneDay, .oneWeek, .oneMonth, .all]
 
+    public var profitTitle: String {
+        switch self {
+        case .oneHour: "Profit this hour"
+        case .oneDay: "Profit today"
+        case .oneWeek: "Profit this week"
+        case .oneMonth: "Profit this month"
+        case .threeMonths: "Profit in 3 months"
+        case .sixMonths: "Profit in 6 months"
+        case .all: "Profit so far"
+        }
+    }
+
     public var returnPeriodPhrase: String {
         switch self {
         case .oneHour: "past hour"

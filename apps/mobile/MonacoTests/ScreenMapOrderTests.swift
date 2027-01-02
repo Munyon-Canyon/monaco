@@ -40,7 +40,7 @@ struct ScreenMapOrderTests {
     @Test func profileFollowsTheScreenMap() {
         #expect(
             names(ProfileScreen.sections) == [
-                "ProfileCardSlot", "ProfileStandingSlot", "ProfileCashSlot", "ProfileTabsSlot",
+                "ProfileIdentitySlot", "ProfileTabsSlot",
             ])
     }
 

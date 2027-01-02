@@ -18,6 +18,12 @@ public enum HomeFigureCopy {
         return Figure(whole: String(text.dropLast(3)), cents: String(text.suffix(3)))
     }
 
+    public static func profit(micros: Int64) -> Figure {
+        let text = UsdAmountFormatter.format(signedMicros: micros)
+        let cents = String(text.suffix(3))
+        return Figure(whole: String(text.dropLast(3)), cents: cents == ".00" ? "" : cents)
+    }
+
     public static func line(pnlMicros: Int64, returnBps: Int64, range: LeaderboardRange) -> Line {
         Line(
             amount: UsdAmountFormatter.format(signedMicros: pnlMicros),

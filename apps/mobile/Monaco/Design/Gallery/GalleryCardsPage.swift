@@ -132,6 +132,19 @@ struct GalleryRankedRowSamples: View {
                     ) { avatar("Andres") }
                     .monacoBleed()
                 }
+                GalleryCase(caption: "Places by profit, your row banded") {
+                    VStack(spacing: 0) {
+                        RankedRow(
+                            rank: .place(1), name: "Mia", isYou: false, subtitle: "", figure: "+$4,210",
+                            detail: "+21.0%", detailColor: MonacoTheme.profit
+                        ) { avatar("Mia") }
+                        RankedRow(
+                            rank: .place(8), name: "You", isYou: false, subtitle: "", figure: "+$456",
+                            detail: "+4.1%", isYouBand: true, detailColor: MonacoTheme.profit
+                        ) { avatar("You") }
+                    }
+                    .monacoBleed()
+                }
                 GalleryCase(caption: "Unranked") {
                     VStack(spacing: 0) {
                         RankedRow(

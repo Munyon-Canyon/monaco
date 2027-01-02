@@ -1,7 +1,7 @@
 ---
 id: money/deposit
 title: Add money
-version: 6
+version: 7
 milestone: M12
 requires: [auth/sign-in]
 actors: [A]
@@ -20,6 +20,8 @@ A member opens Add money from Home, picks "Send crypto", chooses a network, sees
 Version 2 (M24, #4968): Add money lists "Card" first and "Send crypto" second, "Send crypto" opens "Choose a network" when the member can deposit on more than one network, and each network has its own address screen titled "Send USDC on <network>". It replaces version 1's "Crypto" chooser and its S2.
 
 Version 4 (#5762): Add money is a half sheet over Home titled "Deposit" (`deposit-sheet-title`), not a pushed screen. Choosing an option closes the sheet and pushes the next screen onto Home, so back returns to Home.
+
+Version 7: Profile has no Deposit dock, so S3 is gone. Deposit stays on Home.
 
 Version 5 (F launch, #6576): Home's cash row link reads "Deposit" (still `home-add-money-link`), and S3 opens the same sheet from Profile's docked "Deposit" (`profile-add-money-link`).
 
@@ -56,12 +58,6 @@ The format of this doc is in [App journeys](../README.md).
 | S2.1 | A | tap, tap, then tap | the Home tab, `home-add-money-link` "Deposit", then `deposit-crypto-row` | | "Choose a network" shows `deposit-network-base` "Base" within 15 s |
 | S2.2 | A | tap | `deposit-network-base` | | The screen titled "Receive USDC" shows "USDC on Base", `deposit-address-value` with an address that starts "0x" within 15 s. `deposit-network-warning`, above the address, reads "Only USDC on Base" and `deposit-arrival-note` reads "Arrives in a few minutes" |
 | S2.3 | A | tap | `deposit-address-copy-button` "Copy address" | | The toast "Address copied." shows within 5 s |
-
-### S3 Deposit from Profile
-
-| Step | Actor | Action | Target | Input | Expect |
-| --- | --- | --- | --- | --- | --- |
-| S3.1 | A | tap, then tap | the Profile tab, then `profile-add-money-link` "Deposit" | | The half sheet titled "Deposit" (`deposit-sheet-title`) shows `deposit-crypto-row` within 15 s |
 
 ## Ground truth
 
