@@ -31,7 +31,7 @@ enum CommentComposerScenario: String {
 
     var drawsProposal: Bool {
         switch self {
-        case .sheetComment, .menu, .draft, .menuSale: true
+        case .sheetComment, .draft: true
         default: false
         }
     }
@@ -157,10 +157,8 @@ private struct CommentComposerHarnessScreen: View {
         stage
             .monacoCanvas()
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if ![.menu, .menuSale].contains(scenario) {
-                    CommentComposerBar(
-                        model: detail.comments, menuItems: [], thesis: thesisText, offersPoll: offersPoll)
-                }
+                CommentComposerBar(
+                    model: detail.comments, menuItems: [], thesis: thesisText, offersPoll: offersPoll)
             }
             .overlay { if scenario == .menu { ComposerMenuFrame() } }
             .environment(\.pollVoting, PreviewPollVoting())

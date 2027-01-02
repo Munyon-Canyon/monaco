@@ -61,6 +61,7 @@ struct CabalInviteCard: View {
                 Text(preview.facts)
                     .font(MonacoTheme.Typo.subhead)
                     .foregroundStyle(MonacoTheme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: stacks)
                     .accessibilityIdentifier("cabal-invite-facts")
             }
         }

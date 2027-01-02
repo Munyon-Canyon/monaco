@@ -33,6 +33,7 @@ private struct HomeTabRoot: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var refresh = ScreenRefresh()
     @State private var hasOpenedFeed = false
+    @State private var scrolledSides: Set<HomeSide> = []
 
     var body: some View {
         @Bindable var navigator = environment.navigator
@@ -43,7 +44,13 @@ private struct HomeTabRoot: View {
                         page(side)
                             .safeAreaPadding(screen.safeAreaInsets)
                             .containerRelativeFrame(.horizontal)
+                            .onScrollGeometryChange(for: Bool.self) {
+                                $0.contentOffset.y + $0.contentInsets.top > 1
+                            } action: { _, isScrolled in
+                                if isScrolled { scrolledSides.insert(side) } else { scrolledSides.remove(side) }
+                            }
                             .environment(\.isPageShowing, side == navigator.homeSide)
+                            .accessibilityElement(children: .contain)
                             .accessibilityHidden(side != navigator.homeSide)
                     }
                 }
@@ -53,6 +60,7 @@ private struct HomeTabRoot: View {
             .defaultScrollAnchor(navigator.homeSide == .feed ? .topTrailing : .topLeading, for: .initialOffset)
             .scrollPosition(id: Binding(get: { navigator.homeSide }, set: { navigator.homeSide = $0 ?? .portfolio }))
             .scrollIndicators(.hidden)
+            .softTopEdge(isHidden: !scrolledSides.contains(navigator.homeSide))
             .ignoresSafeArea()
         }
         .monacoCanvas()
@@ -75,6 +83,16 @@ private struct HomeTabRoot: View {
             } else {
                 MonacoTheme.canvas
             }
+        }
+    }
+}
+
+extension View {
+    @ViewBuilder fileprivate func softTopEdge(isHidden: Bool) -> some View {
+        if #available(iOS 26, *) {
+            scrollEdgeEffectStyle(.soft, for: .top).scrollEdgeEffectHidden(isHidden, for: .top)
+        } else {
+            toolbarBackground(isHidden ? .hidden : .visible, for: .navigationBar)
         }
     }
 }

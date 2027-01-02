@@ -386,16 +386,16 @@ extension XCUIApplication {
     }
 
     func tab(_ title: String) -> XCUIElement {
-        tabBars.buttons[title]
+        buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tab-' AND label == %@", title)).firstMatch
     }
 
     func revealTabBar(maxBacks: Int = 4) {
         for _ in 0..<maxBacks {
-            guard !tabBars.firstMatch.exists else { return }
+            guard !tab("Home").exists else { return }
             let back = navigationBars.buttons["BackButton"].firstMatch
             guard back.exists else { return }
             back.tap()
-            _ = tabBars.firstMatch.waitForExistence(timeout: 2)
+            _ = tab("Home").waitForExistence(timeout: 2)
         }
     }
 
@@ -553,7 +553,7 @@ extension XCUIApplication {
     }
 
     func isAboveTabBar(_ element: XCUIElement) -> Bool {
-        let bar = tabBars.firstMatch
+        let bar = tab("Home")
         let top = bar.exists && !bar.frame.isEmpty ? bar.frame.minY : windows.firstMatch.frame.height * 0.85
         return element.frame.maxY <= top
     }

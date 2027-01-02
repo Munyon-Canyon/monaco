@@ -115,7 +115,6 @@ design-gallery-share-card-50-dark     -MonacoDesignGallery -MonacoDesignGalleryT
 design-gallery-share-card-bottom      -MonacoDesignGallery -MonacoDesignGalleryTab shareCard -MonacoSampleScroll bottom
 design-gallery-share-card-bottom-dark -MonacoDesignGallery -MonacoDesignGalleryTab shareCard -MonacoDesignGalleryAppearance dark -MonacoSampleScroll bottom
 
-share-sample                  -MonacoShareSample
 share-sample-post             -MonacoShareSample post
 share-sample-square           -MonacoShareSample square
 share-sample-pnl-off          -MonacoShareSample pnlOff

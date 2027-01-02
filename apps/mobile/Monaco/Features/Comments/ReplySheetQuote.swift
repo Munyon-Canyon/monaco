@@ -58,6 +58,7 @@ private struct QuoteFrame<Content: View>: View {
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
+        .accessibilityRespondsToUserInteraction(false)
         .accessibilityIdentifier("reply-sheet-quote")
     }
 }

@@ -11,7 +11,7 @@ Branch `logan/feat/new-layouts`. Paths are relative to the repo root unless they
 
 ## Start here
 
-- The app builds again. Step 4 is done on `logan/feat/layouts-cabal`. Step 5, the proposal, is done on `logan/feat/layouts-proposal`. Step 6, propose a trade, is done on `logan/feat/layouts-propose`. Step 7, cabals, leaderboard and joining, is done on `logan/feat/layouts-cabals-tab`.
+- The app builds, and steps 1 to 13 are done on `logan/feat/new-layouts`.
 - The target is `designs/layouts/`. Build it with `sh designs/build.sh`, or open the built copy in `docs/design/layouts/layouts.html`. Steps 1 to 3 were built from an earlier copy of the same screens.
 - Screenshots and my helper scripts are only on the first machine.
 
@@ -36,12 +36,12 @@ Read before coding: [build-plan.md](build-plan.md), `AGENTS.md`, `docs/design/sy
 | 1. Lighter carved boxes | Done | `d8da61967` |
 | 2. Four tabs and the green plus | Done | `36d1e9363` |
 | 3. Home | Done | `fcc87cd5a` |
-| 4. A cabal | Done | `logan/feat/layouts-cabal` |
-| 5. The proposal | Done | `logan/feat/layouts-proposal` |
-| 6. Propose a trade | Done | `logan/feat/layouts-propose` |
-| 7. Cabals, leaderboard, joining | Done | `logan/feat/layouts-cabals-tab` |
-| 9. Profiles | Done | `logan/feat/layouts-profile` |
-| 11. Money | Done | `logan/feat/layouts-money` |
+| 4. A cabal | Done | On `logan/feat/new-layouts` |
+| 5. The proposal | Done | On `logan/feat/new-layouts` |
+| 6. Propose a trade | Done | On `logan/feat/new-layouts` |
+| 7. Cabals, leaderboard, joining | Done | On `logan/feat/new-layouts` |
+| 9. Profiles | Done | On `logan/feat/new-layouts` |
+| 11. Money | Done | On `logan/feat/new-layouts` |
 
 **Step 1.** App built. MonacoContrastTests passed, 20 of 20. Looked at on the simulator. Commit check passed.
 

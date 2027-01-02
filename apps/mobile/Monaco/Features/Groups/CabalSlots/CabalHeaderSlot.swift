@@ -116,7 +116,7 @@ private struct CabalHeaderSkeleton: View {
                     radius: CabalBannerMetrics.crestRadius
                 )
                 .padding(.top, -CabalBannerMetrics.crestOverlap)
-                Text(" ").font(MonacoTheme.Typo.title2).skeletonBar(width: 200)
+                Text(" ").font(MonacoTheme.Typo.title).skeletonBar(width: 200)
                 Text(" ").font(MonacoTheme.Typo.subhead).skeletonBar(width: 90)
             }
             .padding(.horizontal, MonacoTheme.Space.gutter)
@@ -127,12 +127,12 @@ private struct CabalHeaderSkeleton: View {
     }
 }
 
-private struct CabalTallName: View {
+struct CabalTallName: View {
     let cabal: Components.Schemas.Cabal
 
     var body: some View {
         Text(cabal.name)
-            .font(MonacoTheme.Typo.display)
+            .font(MonacoTheme.Typo.nameplate)
             .foregroundStyle(MonacoTheme.primaryText)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -169,7 +169,7 @@ private struct CabalIdentityRow: View {
             .padding(.top, -CabalBannerMetrics.crestOverlap - CabalBannerMetrics.crestRing)
             .padding(.bottom, MonacoTheme.Space.xs)
             Text(cabal.name)
-                .font(MonacoTheme.Typo.title2)
+                .font(MonacoTheme.Typo.title)
                 .foregroundStyle(MonacoTheme.primaryText)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
                 .truncationMode(.tail)

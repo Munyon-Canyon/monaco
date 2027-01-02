@@ -109,17 +109,19 @@ private struct CabalRulesBody: View {
             }
             .contentShape(Rectangle())
             .onTapGesture { if canPropose { binding.wrappedValue.toggle() } }
-            .accessibilityElement(children: .combine)
-            .accessibilityHint(canPropose ? "" : CabalRulesTabCopy.readOnlyHint)
-            .accessibilityIdentifier("cabal-rules-show-sides-toggle")
+            .accessibilityRepresentation {
+                Toggle(row.title, isOn: binding)
+                    .disabled(!canPropose)
+                    .accessibilityHint(canPropose ? "" : CabalRulesTabCopy.readOnlyHint)
+                    .accessibilityIdentifier("cabal-rules-show-sides-toggle")
+            }
         } else {
             CabalRulesRow(title: row.title, isLast: isLast) {
                 Text(row.value)
                     .font(MonacoTheme.Typo.body)
                     .foregroundStyle(MonacoTheme.secondaryText)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
-                    .minimumScaleFactor(0.8)
-                    .multilineTextAlignment(.trailing)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("cabal-rules-\(row.kind.rawValue)")
@@ -161,14 +163,19 @@ private struct CabalRulesRow<Value: View>: View {
     let isLast: Bool
     @ViewBuilder let value: () -> Value
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(spacing: MonacoTheme.Space.s) {
+        let layout =
+            dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MonacoTheme.Space.xs))
+            : AnyLayout(HStackLayout(spacing: MonacoTheme.Space.s))
+        layout {
             Text(title)
                 .font(MonacoTheme.Typo.body)
                 .foregroundStyle(MonacoTheme.primaryText)
                 .fixedSize(horizontal: false, vertical: true)
-                .layoutPriority(1)
-            Spacer(minLength: MonacoTheme.Space.s)
+                .frame(maxWidth: .infinity, alignment: .leading)
             value()
         }
         .padding(.leading, CabalCardRowMetrics.leadingInset)

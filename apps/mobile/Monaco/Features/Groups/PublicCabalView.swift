@@ -68,20 +68,7 @@ struct PublicCabalView: View {
         VStack(spacing: MonacoTheme.Space.sm) {
             CabalHeroCover(cabal: loaded, style: .bannerLook)
                 .padding(.top, -barTop)
-            Text(loaded.name)
-                .font(MonacoTheme.Typo.nameplate)
-                .foregroundStyle(MonacoTheme.primaryText)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, MonacoTheme.Space.gutter)
-                .padding(.top, -CabalBannerMetrics.tallNameOverlap)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("cabal-header-name")
-                .background {
-                    GeometryReader { proxy in
-                        Color.clear.preference(key: CabalHeaderNameBottom.self, value: proxy.frame(in: .global).maxY)
-                    }
-                }
+            CabalTallName(cabal: loaded)
             MonacoFaceStack(
                 members: loaded.members.map {
                     .init(id: $0.userId, displayName: $0.displayName, photoURL: $0.photoUrl)

@@ -179,6 +179,7 @@ struct ComposerField: View {
             .padding(.vertical, MonacoTheme.Space.sm)
             .frame(minHeight: CommentRowMetrics.composerHeight)
             .contentShape(Rectangle())
+            .simultaneousGesture(TapGesture().onEnded { focused.wrappedValue = true })
             .accessibilityLabel(CommentsCopy.sendAccessibility(model.replySheet))
             .accessibilityIdentifier("comment-composer-field")
             .monacoPrivate()

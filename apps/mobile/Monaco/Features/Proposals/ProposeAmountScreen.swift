@@ -147,7 +147,9 @@ struct ProposeAmountScreen: View {
             .accessibilityHint("Changes the cabal")
             .accessibilityIdentifier("amount-keypad-source")
         } else {
-            sourceLine.accessibilityIdentifier("amount-keypad-source")
+            sourceLine
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("amount-keypad-source")
         }
     }
 

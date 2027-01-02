@@ -171,6 +171,7 @@ struct CommentRow: View {
             .lineSpacing(CommentThreadLayout.lineSpacing)
             .foregroundStyle(row.isDeleted ? MonacoTheme.secondaryText : MonacoTheme.bodyText)
             .fixedSize(horizontal: false, vertical: true)
+            .accessibilityRespondsToUserInteraction(false)
             .accessibilityIdentifier("comment-body-\(row.id)")
             .monacoPrivate()
     }

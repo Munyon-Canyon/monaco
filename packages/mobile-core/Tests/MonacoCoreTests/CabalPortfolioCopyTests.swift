@@ -71,7 +71,7 @@ final class CabalPortfolioCopyTests: XCTestCase {
     func testTheTreasuryLineDropsTheDollarsWhenTheyDisagreeWithThePercent() {
         let change = CabalHeaderCopy.treasuryChange(
             curve(navs: [1_000_000, 990_000], pnls: [0, 50_000_000]))
-        XCTAssertEqual(change?.text, "1.0%")
+        XCTAssertEqual(change?.text, "\u{2212}1.0%")
         XCTAssertEqual(change?.direction, .down)
     }
 

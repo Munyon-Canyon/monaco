@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 const stagedUDID = "7B30D45E-62FD-42E2-871A-787B19D38CCF"
@@ -46,6 +47,20 @@ func TestCheckStagedUDID_refusesAUDIDInScope(t *testing.T) {
 		if err == nil || !strings.Contains(out, rel) || !strings.Contains(out, stagedUDID) {
 			t.Errorf("%s: err=%v out=%q", rel, err, out)
 		}
+	}
+}
+
+func TestCheckStagedUDID_readsALargeFileInOnePass(t *testing.T) {
+	t.Parallel()
+	const lines = 20000
+	body := strings.Repeat("plain line\n", lines) + stagedUDID + "\n"
+	start := time.Now()
+	out, err := stageAndCheck(t, map[string]string{"docs/big.html": body}, "docs/big.html")
+	if err == nil || !strings.Contains(out, stagedUDID) {
+		t.Fatalf("err=%v, %d bytes of output", err, len(out))
+	}
+	if took := time.Since(start); took > 15*time.Second {
+		t.Fatalf("%d lines took %s; a process per line is back", lines, took)
 	}
 }
 
