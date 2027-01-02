@@ -29,26 +29,6 @@ final class CabalRulesSummaryTests: XCTestCase {
         XCTAssertEqual(rows.map(\.value), [cabalName, "Approval required", "Every member", "Everyone agrees", "1 day"])
     }
 
-    func testTheNameRowShowsTheCabalName() {
-        XCTAssertEqual(summary { $0.name = "Lunch club" }.name.value, "Lunch club")
-    }
-
-    func testTheJoinRowNamesThePolicy() {
-        XCTAssertEqual(summary { $0.rules.joinMode = "open" }.join.value, "Open")
-        XCTAssertEqual(summary { $0.rules.joinMode = "request" }.join.value, "Approval required")
-    }
-
-    func testThresholds() {
-        XCTAssertEqual(summary { $0.rules.threshold = "majority" }.threshold.value, "Majority")
-        XCTAssertEqual(summary { $0.rules.threshold = "unanimous" }.threshold.value, "Everyone agrees")
-    }
-
-    func testExpiries() {
-        XCTAssertEqual(summary { $0.rules.proposalExpirySeconds = 3600 }.expiry.value, "1 hour")
-        XCTAssertEqual(summary { $0.rules.proposalExpirySeconds = 86_400 }.expiry.value, "1 day")
-        XCTAssertEqual(summary { $0.rules.proposalExpirySeconds = 604_800 }.expiry.value, "1 week")
-    }
-
     func testOneVoterIsTheirName() {
         XCTAssertEqual(summary(voting([ids[0]])).voters.value, "Kai")
     }

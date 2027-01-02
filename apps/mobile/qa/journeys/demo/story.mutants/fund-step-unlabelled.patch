@@ -1,0 +1,18 @@
+journey: demo/story
+expect-fail: S2
+
+The Fund button on the setup list loses cabal-empty-fund. S2.2 taps it, so it must fail.
+scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
+
+diff --git a/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalEmptySlot.swift b/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalEmptySlot.swift
+--- a/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalEmptySlot.swift
++++ b/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalEmptySlot.swift
+@@ -66,7 +66,7 @@
+         case .fund:
+             Button("Fund") { open(FundRoute(cabalID: cabalID, cabalName: cabal.name)) }
+                 .buttonStyle(.monacoCompactProminent)
+-                .accessibilityIdentifier("cabal-empty-fund")
++                .accessibilityIdentifier("cabal-empty-add")
+         case .propose:
+             if cabal.me?.canPropose == true {
+                 Button("Propose") { open(ProposeRoute(cabalID: cabalID, start: .buy)) }

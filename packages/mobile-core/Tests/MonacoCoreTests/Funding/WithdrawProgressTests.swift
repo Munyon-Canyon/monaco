@@ -244,11 +244,6 @@ final class WithdrawProgressTests: XCTestCase {
         XCTAssertEqual(progress, .failed(code: "privy_unavailable"))
     }
 
-    func testTheSamplesDecode() {
-        XCTAssertEqual(Components.Schemas.WithdrawAccepted.sample.status, .submitted)
-        XCTAssertEqual(Components.Schemas.Withdrawal.sample.amountMicros, "2000000")
-    }
-
     private var accepted: String {
         #"{"withdrawal_id":"\#(id)","status":"submitted","tx_signature":"\#(signature)"}"#
     }

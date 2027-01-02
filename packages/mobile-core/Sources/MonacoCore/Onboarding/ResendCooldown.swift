@@ -2,7 +2,7 @@ import Foundation
 
 public struct ResendCooldown: Sendable {
     public static let period = Duration.seconds(30)
-    public static let readyLabel = "Send a new code"
+    public static let readyLabel = "Resend code"
 
     private let elapsed: @Sendable () -> Duration
     private var sentAt: Duration?
@@ -28,6 +28,6 @@ public struct ResendCooldown: Sendable {
 
     public var label: String {
         let left = secondsLeft
-        return left == 0 ? Self.readyLabel : "\(Self.readyLabel) in \(left)s"
+        return left == 0 ? Self.readyLabel : "Resend in \(left)s"
     }
 }

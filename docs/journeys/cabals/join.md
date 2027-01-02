@@ -1,7 +1,7 @@
 ---
 id: cabals/join
 title: Join a cabal
-version: 15
+version: 16
 milestone: M10
 requires: [auth/sign-in]
 actors: [A, B]
@@ -51,14 +51,14 @@ The setup creates both cabals through the API, so this journey does not depend o
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
 | S2.1 | A | open | the cabal `QA open {QA.run}` through `openCabal(named:)` | | `cabal-header-name` reads `QA open {QA.run}` and `cabal-member-count` reads "1 member" within 15 s |
-| S2.2 | B | open | the cabal `QA open {QA.run}` through `openCabal(named:)` | | `cabal-join-policy` reads "Open: anyone can join." and `cabal-join-button` reads "Join" |
+| S2.2 | B | open | the cabal `QA open {QA.run}` through `openCabal(named:)` | | `cabal-join-button` reads "Join" |
 | S2.3 | B | tap | `cabal-join-button` | | The toast "You're in." shows, no request is sent, and `cabal-action-fund` shows within 15 s. There is no `cabal-join-button` |
 
 ### S3 Request declined, then ask again
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S3.1 | B | open, then tap | the cabal `QA gate {QA.run}`, then `cabal-join-button` | | `cabal-join-policy` reads "Approval required: the creator reviews each request.". The toast "Request sent. You'll be in once the creator says yes." shows, and `cabal-join-requested` reads "Request pending" |
+| S3.1 | B | open, then tap | the cabal `QA gate {QA.run}`, then `cabal-join-button` | | `cabal-join-button` reads "Request to join". The toast "Request sent. You'll be in once the creator says yes." shows, and `cabal-join-requested` reads "Request pending" |
 | S3.2 | A | open, tap, long press, then tap | the cabal `QA gate {QA.run}`, the Members tab, `cabal-members-see-all`, the `cabal-join-request-row`, then "Decline" (`cabal-join-deny`) in its menu | | The toast "Declined." shows |
 | S3.3 | B | open | the cabal `QA gate {QA.run}` | | `cabal-join-declined` reads "Request declined" and `cabal-join-button` reads "Ask again" within 15 s |
 | S3.4 | B | tap | `cabal-join-button` | | The toast "Request sent. You'll be in once the creator says yes." shows, and `cabal-join-requested` reads "Request pending" |

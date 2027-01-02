@@ -2,7 +2,7 @@ import XCTest
 
 enum FirstRunJourney {
     static let id = "onboarding/first-run"
-    static let version = 7
+    static let version = 8
     static let actors = ["C", "B"]
 
     static let handle = "qa_cayman"
@@ -84,10 +84,12 @@ enum FirstRunJourney {
                 "S1.1: the handle step did not show within \(Int(stepTimeout)) s of Create new account"
             )
             XCTAssertFalse(app.tab("Home").exists, "S1.1: the tab bar showed before the handle step")
-            XCTAssertTrue(app.staticTexts["Pick your handle"].exists, "S1.1: no 'Pick your handle' title")
-            XCTAssertEqual(
-                app.staticTexts["handle-step-subtext"].label, "This is how people find you on Monaco.",
-                "S1.1: the handle step subtext is not the first-run copy")
+            let name = app.textFields["name-step-field"]
+            XCTAssertTrue(name.exists, "S1.1: no name field on the handle step")
+            if name.value as? String == "Your name" {
+                name.tap()
+                name.typeText("Cayman")
+            }
         }
 
         recorder.step("S1.2", "a taken handle is refused") {
@@ -134,6 +136,8 @@ enum FirstRunJourney {
 
         recorder.step("S1.6", "Skip opens the tabs and Profile shows the add-number nudge") {
             app.buttons["socials-step-skip"].tap()
+            let notNow = app.buttons["push-step-not-now"]
+            if app.waitForFirst(of: [notNow, app.tab("Home")], timeout: stepTimeout) == 0 { notNow.tap() }
             XCTAssertTrue(
                 app.tab("Home").waitForExistence(timeout: stepTimeout),
                 "S1.6: the tab bar did not show within \(Int(stepTimeout)) s of Skip")

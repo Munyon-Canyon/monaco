@@ -1,0 +1,17 @@
+journey: demo/story
+expect-fail: S8
+
+The Leaderboard link on the Cabals tab loses its identifier. S8.1 taps it, so S8 must fail.
+scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
+
+--- a/apps/mobile/Monaco/Features/Groups/CabalsTopSlot.swift
++++ b/apps/mobile/Monaco/Features/Groups/CabalsTopSlot.swift
+@@ -37,7 +37,7 @@
+     }
+ 
+     private var header: some View {
+-        MonacoSectionHeader("Top cabals", trailing: "Leaderboard", actionIdentifier: "cabals-top-leaderboard") {
++        MonacoSectionHeader("Top cabals", trailing: "Leaderboard", actionIdentifier: "cabals-top-board") {
+             environment.navigator.open(LeaderboardRoute(board: .cabals, range: .oneMonth), in: .cabals)
+         }
+         .linkAction()

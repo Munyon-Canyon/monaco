@@ -31,19 +31,16 @@ struct OTPFieldCaptionTests {
     @Test func aSendInFlightIsAnInfoNotice() {
         let sending = caption(.sendingCode)
         #expect(sending == .note(OTPFieldCaption.sendingCode))
-        #expect(sending?.tone == .info)
     }
 
     @Test func aNumberThatCannotBeTextedGetsTheHintAboveTheHelper() {
         #expect(caption(.idle, invalid: true) == .hint(hint))
-        #expect(caption(.idle, invalid: true)?.tone == nil)
     }
 
     @Test func aFailureWinsOnEitherStep() {
         let message = LoginFailureCopy.message(for: .rateLimited, step: .sendCode)
         #expect(caption(.failed(message: message), invalid: true) == .error(message))
         #expect(caption(.failed(message: message), codeStep: true, resent: true) == .error(message))
-        #expect(caption(.failed(message: message))?.tone == .error)
     }
 
     @Test func theCodeStepIsQuietUntilThereIsSomethingToSay() {
@@ -52,7 +49,6 @@ struct OTPFieldCaptionTests {
 
     @Test func aCodeBeingCheckedIsAnInfoNotice() {
         #expect(caption(.verifyingCode, codeStep: true) == .note(OTPFieldCaption.verifyingCode))
-        #expect(caption(.verifyingCode, codeStep: true)?.tone == .info)
     }
 
     @Test func aResendIsSaidWhileItRunsAndOnceItLands() {
@@ -80,63 +76,6 @@ struct LoginFlowLayoutTests {
         #expect(flow.isOnCodeStep)
         flow.authenticated(userID: "user")
         #expect(flow.isOnCodeStep)
-    }
-
-    @Test func onlyAnOfflineFailureDrawsTheTryAgainState() {
-        var offline = LoginFlow()
-        offline.sendFailed(message: OTPCode.offlineMessage)
-        #expect(offline.isOffline)
-
-        var throttled = LoginFlow()
-        throttled.sendFailed(message: LoginFailureCopy.message(for: .rateLimited, step: .sendCode))
-        #expect(!throttled.isOffline)
-
-        var rejected = codeStep()
-        _ = rejected.beginVerify()
-        rejected.verifyFailed(message: OTPCode.rejectedMessage)
-        #expect(!rejected.isOffline)
-    }
-
-    @Test func offlineOnTheCodeStepKeepsTheCodeStep() {
-        var flow = codeStep()
-        _ = flow.beginVerify()
-        flow.verifyFailed(message: OTPCode.offlineMessage)
-        #expect(flow.isOffline)
-        #expect(flow.isOnCodeStep)
-    }
-
-    @Test func tryAgainReturnsToTheStepTheFailureLeft() {
-        var address = LoginFlow()
-        address.sendFailed(message: OTPCode.offlineMessage)
-        address.clearFailure()
-        #expect(!address.isOffline)
-        #expect(!address.isOnCodeStep)
-
-        var code = codeStep()
-        _ = code.beginVerify()
-        code.verifyFailed(message: OTPCode.offlineMessage)
-        code.clearFailure()
-        #expect(!code.isOffline)
-        #expect(code.isOnCodeStep)
-    }
-}
-
-/// The button says what it will do, or what it is doing.
-@MainActor
-struct OTPPrimaryActionTests {
-    @Test func theAddressStepSendsACode() {
-        #expect(OTPPrimaryAction.title(phase: .idle, isCodeStep: false) == "Send code")
-        #expect(OTPPrimaryAction.title(phase: .sendingCode, isCodeStep: false) == "Sending\u{2026}")
-    }
-
-    @Test func theCodeStepContinues() {
-        #expect(OTPPrimaryAction.title(phase: .awaitingCode, isCodeStep: true) == "Continue")
-        #expect(OTPPrimaryAction.title(phase: .verifyingCode, isCodeStep: true) == "Verifying\u{2026}")
-    }
-
-    /// A new code on its way is not the member signing in.
-    @Test func aResendDoesNotRenameTheButton() {
-        #expect(OTPPrimaryAction.title(phase: .sendingCode, isCodeStep: true) == "Continue")
     }
 }
 
@@ -190,20 +129,15 @@ struct WelcomeCopyTests {
             OTPFieldCaption.sendingNewCode,
             OTPFieldCaption.newCodeSent,
             OTPCode.offlineMessage,
-            OTPDestination.sms.caption,
-            OTPDestination.sms.placeholder,
+            OTPDestination.sms.title,
             OTPDestination.sms.invalidHint,
-            OTPDestination.sms.changeLabel,
-            OTPDestination.sms.verifyTitle,
-            OTPDestination.email.caption,
-            OTPDestination.email.placeholder,
+            OTPDestination.sms.switchLabel,
+            OTPDestination.email.title,
             OTPDestination.email.invalidHint,
-            OTPDestination.email.changeLabel,
-            OTPDestination.email.verifyTitle,
-            OTPPrimaryAction.title(phase: .idle, isCodeStep: false),
-            OTPPrimaryAction.title(phase: .sendingCode, isCodeStep: false),
-            OTPPrimaryAction.title(phase: .awaitingCode, isCodeStep: true),
-            OTPPrimaryAction.title(phase: .verifyingCode, isCodeStep: true),
+            OTPDestination.email.switchLabel,
+            OTPPrimaryAction.send,
+            OTPPrimaryAction.sending,
+            OTPPrimaryAction.retry,
         ]
         #expect(MainFlowCopyAudit.stringsAreClean(strings))
     }

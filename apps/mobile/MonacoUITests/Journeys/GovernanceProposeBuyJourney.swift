@@ -84,7 +84,7 @@ enum GovernanceProposeBuyJourney {
     }
 
     static func openChooser(_ app: XCUIApplication, step: String) {
-        app.buttons["cabal-action-propose"].tap()
+        app.buttons["tab-propose"].tap()
         XCTAssertTrue(
             app.element("propose-chooser-sheet").waitForExistence(timeout: checkTimeout),
             "\(step): no Propose action sheet within \(Int(checkTimeout)) s"
@@ -105,15 +105,10 @@ enum GovernanceProposeBuyJourney {
     }
 
     static func openCabalAsVoter(_ app: XCUIApplication, _ name: String, step: String) {
-        app.openCabal(named: name)
-        let propose = app.buttons["cabal-action-propose"]
-        app.scrollIntoReach(propose)
+        app.openCabal(named: name, tab: "portfolio", step: step)
+        let propose = app.buttons["tab-propose"]
         XCTAssertTrue(propose.waitForExistence(timeout: screenTimeout), "\(step): no Propose action")
         XCTAssertTrue(propose.isEnabled, "\(step): Propose is disabled for a voter")
-        XCTAssertFalse(
-            app.element("cabal-action-propose-caption").exists,
-            "\(step): a voter sees Only voters can propose"
-        )
     }
 
     static func proposeBuy(_ app: XCUIApplication, cabal: String, run: String, recorder: JourneyRecorder) {
@@ -122,7 +117,7 @@ enum GovernanceProposeBuyJourney {
         }
 
         recorder.step("S2.2", "open the Propose sheet") {
-            app.buttons["cabal-action-propose"].tap()
+            app.buttons["tab-propose"].tap()
             let buy = app.buttons["propose-kind-buy"]
             XCTAssertTrue(buy.waitForExistence(timeout: checkTimeout), "S2.2: no \"Buy stock\" in the Propose sheet")
             XCTAssertTrue(buy.label.contains("Buy stock"), "S2.2: the buy row reads \(buy.label)")
@@ -212,8 +207,10 @@ enum GovernanceProposeBuyJourney {
     }
 
     static func pendingCard(_ app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'proposal-card-'"))
-            .firstMatch
+        app.descendants(matching: .any).matching(
+            NSPredicate(
+                format: "identifier BEGINSWITH 'home-vote-open-' OR identifier BEGINSWITH 'cabal-open-proposal-open-'")
+        ).firstMatch
     }
 
     static func openHomeCard(_ app: XCUIApplication, step: String) -> XCUIElement {
@@ -222,30 +219,25 @@ enum GovernanceProposeBuyJourney {
             "\(step): the tab bar did not show within \(Int(screenTimeout)) s"
         )
         app.tab("Home").tap()
-        XCTAssertTrue(
-            GovernanceVoteJourney.waitForText(app, "Needs your vote", timeout: checkTimeout),
-            "\(step): Home shows no proposal needing a vote within \(Int(checkTimeout)) s"
-        )
         let card = pendingCard(app)
         app.scrollIntoReach(card)
         XCTAssertTrue(
-            card.waitForExistence(timeout: checkTimeout), "\(step): no proposal card within \(Int(checkTimeout)) s")
+            card.waitForExistence(timeout: checkTimeout),
+            "\(step): no proposal waiting for a vote within \(Int(checkTimeout)) s")
         return card
     }
 
     static func secondVoterVotes(_ app: XCUIApplication, run: String, recorder: JourneyRecorder) {
-        var proposalID = ""
-
-        recorder.step("S3.1", "Home lists the buy under Your vote") {
+        recorder.step("S3.1", "Home lists the buy") {
             let card = openHomeCard(app, step: "S3.1")
-            proposalID = String(card.identifier.dropFirst("proposal-card-".count))
-            for text in ["Your vote", "✓ 0 · ✕ 0"] {
-                GovernanceVoteJourney.expectText(card, text, step: "S3.1")
-            }
+            XCTAssertTrue(card.label.contains("GOOGL"), "S3.1: the row reads '\(card.label)', not GOOGL")
         }
 
         recorder.step("S3.2", "pick yes and hold") {
-            app.homeVoteCardPickAndHold(proposalID: proposalID, choice: "yes")
+            GovernanceVoteJourney.openProposal(pendingCard(app))
+            GovernanceVoteJourney.waitForProposalScreen(app, step: "S3.2")
+            app.pickAndHold("yes", step: "S3.2")
+            GovernanceVoteJourney.skipVotedSheet(app, title: "You voted yes", step: "S3.2")
             expectSettlingToast(app, "Voted Yes. 1st of 2.", withUndo: true, step: "S3.2")
             XCTAssertTrue(
                 app.element("monaco-toast-banner").waitForNonExistence(timeout: 15),
@@ -272,7 +264,7 @@ enum GovernanceProposeBuyJourney {
 
 extension GovernanceProposeBuyJourney {
     static func fund(_ app: XCUIApplication, cabal: String, dollars: Int, step: String) {
-        app.openCabal(named: cabal)
+        app.openCabal(named: cabal, tab: "portfolio", step: step)
         MoneyFundCabalJourney.fundOnKeypad(
             app, cabalName: cabal, dollars: "\(dollars)", recorder: MoneyFundCabalJourney.recorder())
     }
@@ -301,8 +293,8 @@ extension GovernanceProposeBuyJourney {
 
     static func seeTheTrade(_ app: XCUIApplication, cabal: String, recorder: JourneyRecorder) {
         recorder.step("S4.1", "Treasury shows GOOGL and cash") {
-            app.openCabal(named: cabal)
-            app.openCabalTab("treasury")
+            app.popToRoot()
+            app.openCabal(named: cabal, tab: "portfolio", step: "S4.1")
             let holding = app.element("cabal-holding-GOOGL")
             app.scrollIntoReach(holding)
             XCTAssertTrue(holding.waitForExistence(timeout: 30), "S4.1: no cabal-holding-GOOGL within 30 s")
@@ -311,9 +303,9 @@ extension GovernanceProposeBuyJourney {
         }
 
         recorder.step("S4.2", "Treasury history shows the buy") {
-            let history = app.element("cabal-treasury-history")
+            let history = app.element("cabal-pot-value")
             app.scrollIntoReach(history)
-            XCTAssertTrue(history.waitForExistence(timeout: 30), "S4.2: no Treasury history row within 30 s")
+            XCTAssertTrue(history.waitForExistence(timeout: 30), "S4.2: no treasury figure within 30 s")
             history.tap()
             XCTAssertTrue(
                 app.element("cabal-treasury-history-screen").waitForExistence(timeout: 30),
@@ -332,7 +324,7 @@ extension GovernanceProposeBuyJourney {
     }
 
     static func cashOutAll(_ app: XCUIApplication, cabal: String, step: String) {
-        app.openCabal(named: cabal)
+        app.openCabal(named: cabal, tab: "portfolio", step: step)
         let action = app.buttons["cabal-treasury-cash-out"]
         app.scrollIntoReach(action)
         XCTAssertTrue(action.waitForExistence(timeout: screenTimeout), "\(step): no Cash out action")

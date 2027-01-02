@@ -1,7 +1,12 @@
 import Foundation
 
 public enum OnboardingCopy {
-    public static let handleTitle = "Pick your handle"
+    public static let namePrompt = "Your name"
+    public static let usernamePrompt = "Pick a username"
+    public static let changeFace = "Change"
+    public static let pushTitle = "Don\u{2019}t miss\nany action."
+    public static let pushTurnOn = "Turn on notifications"
+    public static let pushNotNow = "Not now"
     public static let continueLabel = "Continue"
     public static let signOut = "Sign out"
     public static let newAccountTitle = "Create a new account?"
@@ -18,7 +23,8 @@ public enum OnboardingCopy {
     public static let underReviewNotice = "Your account is under review. You can still withdraw and cash out."
 
     public static let auditedStrings = [
-        handleTitle, continueLabel, signOut, newAccountTitle, newAccountBody, createNewAccount, signInAnotherWay,
+        namePrompt, usernamePrompt, changeFace, pushTitle, pushTurnOn, pushNotNow, continueLabel, signOut,
+        newAccountTitle, newAccountBody, createNewAccount, signInAnotherWay,
         restrictedTitle, restrictedBody, withdraw, cashOut, deleteAccount,
         underReviewNotice,
     ]

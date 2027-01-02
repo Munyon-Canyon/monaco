@@ -12,13 +12,13 @@ To change a rule, edit `docs/agents/rules.yaml` and run `go generate ./...` in `
 - PRs build on the trunk `staging` (the default branch) and land by squash merge, one commit per PR.
 - Always land: once `ci / ci-ok` is green on the PR's head commit, run `gh pr merge <n> --squash` without asking, unless the user says in the current conversation not to land.
 - If stage 1 is still running, `land-stack` arms the stack, and `agents watch` lands it once stage 1 passes, or prints `armed stack #<top> disarmed: ...` when it fails. The verifier's `verify` status is advisory: landing does not wait on it. It adds the `merge-queue` label to every PR of the stack, and the queue squashes each PR into one commit on `staging` (title, ` (#N)`, then the body), so a landed PR shows as closed, not merged (merged when it landed on stage 0), a `revert-<top>` PR from `agents watch` is landed, not fought, and `Closes #N` in its body closes the ticket.
-- squash merge on green: enforced by `hook:rule_merge_needs_verify`.
-- no base edits: enforced by `hook:rule_edit_base`.
+- Merge into `staging` only with `gh pr merge <n> --squash`, once `ci / ci-ok` succeeded on the head commit; never merge into `main`.
+- Never `gh pr edit --base`.
 - No `Lands stack:` line and no `<feature>-checkpoint-<N>` branches.
-- queue labels: enforced by `hook:rule_queue_label`.
+- Never add `merge-queue` or `fast-track` by hand (`fast-track` is human only, for PRs under 100 counted lines).
 - If a stack drops out of the queue, fix it with `gt modify` and `gt submit --stack`, then rerun `land-stack`.
 - To change a queued stack, run `monacoctl agents dequeue <top-pr>` first.
-- queued stack guard: enforced by `hook:rule_queued_stack`.
+- Do not run `gt submit`, `gt modify`, `gt restack` or `git push` on a stack while any of its PRs carries `merge-queue`.
 - Land on `staging`, always through `land-stack`. Only the operator merges into `main`: `main` changes only through a promotion PR from `staging` that the operator merges with a merge commit. [Old flow and new flow](../how-to/ship-a-ticket.md#old-flow-and-new-flow) lists what changed from the checkpoint branches. Why: a promotion carries exactly what landed on `staging`. A PR based on `main` puts commits on `main` that `staging` lacks, and the next promotion must merge them back first. Incident: a CI budget fix (#836) was based on `main`, and `main` then held commits the feature branch lacked. Checkpoint 3 needed a merge-back PR (#892) before it could open.
 - Work only in your assigned worktree under `.worktrees/`. `cd` into it first and use absolute paths. Never change the primary checkout. Why: owners run in parallel on one clone. The primary checkout is the operator's build tree and must stay on its branch, clean. Incident: an agent's shell resets its working directory between commands, so a relative path can land in another agent's tree.
 - Only the root restacks, and one stack at a time. Update the trunk with `gt sync --no-interactive --no-restack`, then restack the target stack with `gt restack --upstack` in its worktree. Build every branch of the stack afterwards. Why: a restack moves branches that an owner may be building on. Incident: a plain `gt sync` restacked owners' in-progress branches twice (the #479 stack and the #831 F stack). A clean textual restack of #482 still failed to compile, because the tip had renamed a helper.
@@ -55,21 +55,21 @@ To change a rule, edit `docs/agents/rules.yaml` and run `go generate ./...` in `
 
 ## Enforced by tooling
 
-These original orders are now enforced. The hooks are `scripts/agent-guard.py`, `scripts/agent-guard-dispatch.py` and `scripts/agent-guard-dev-db.sh`. The check is the PR format check (`scripts/check-pr-format.py`), advisory since 2026-10-17.
+Tooling enforces some of these original orders, and `prose` marks the rest. The hooks are `scripts/agent-guard-dispatch.py` and `scripts/agent-guard-dev-db.sh`. The check is the PR format check (`scripts/check-pr-format.py`), advisory since 2026-10-17.
 
 | Order | Rule | Enforced by |
 | --- | --- | --- |
-| 3 | Graphite does all branching. No `git rebase` onto a local branch or interactively (`--continue`, `--abort` and a rebase onto a remote-tracking ref such as `origin/staging` are allowed), no `gh pr create`, no `gh pr edit --base`. | agent guard |
-| 4, 14, 17, 20 | Template sections, `Part of #N` or `Closes #N` under Why, the "Needs from Logan" section on the last PR, Conventional Commit subjects, a title with no issue number or type prefix, and no SHA that is not an ancestor of the head. | PR format check, agent guard |
+| 3 | Graphite does all branching. No `git rebase` onto a local branch or interactively (`--continue`, `--abort` and a rebase onto a remote-tracking ref such as `origin/staging` are allowed), no `gh pr create`, no `gh pr edit --base`. | prose |
+| 4, 14, 17, 20 | Template sections, `Part of #N` or `Closes #N` under Why, the "Needs from Logan" section on the last PR, Conventional Commit subjects, a title with no issue number or type prefix, and no SHA that is not an ancestor of the head. | PR format check |
 | 5, 21 | No build output is committed. | prose |
-| 6, 18 | Stage 0 passes on the current tree before a push. Owners and verifiers run no full suite, no `-race` and no local mutation testing. | agent guard |
-| 7 | No `gh run watch`, no `gh pr checks --watch` and no `sleep` over 10 seconds. | agent guard |
-| 9 | A push never drops commits that the remote has and the local branch lacks. | agent guard |
+| 6, 18 | Stage 0 passes on the current tree before a push. Owners and verifiers run no full suite, no `-race` and no local mutation testing. | prose |
+| 7 | No `gh run watch`, no `gh pr checks --watch` and no `sleep` over 10 seconds. | prose |
+| 9 | A push never drops commits that the remote has and the local branch lacks. | prose |
 | 10, 25 | Owner and verifier spawns are `pstack:poteto-agent` on `opus` or `sonnet`, only for a dispatched ticket. A verdict refuses the owner's model and `fable`. | dispatch hook, `monacoctl agents verdict` |
 | 13 | Nothing turns durability off on the dev database container. | dev database guard |
-| 16 | A plain `gt sync` does not run during a batch. | agent guard |
+| 16 | A plain `gt sync` does not run during a batch. | prose |
 | 23, 24 | A test package warns at 10 seconds and fails at 20. A laptop run fails past 90 seconds. | `just test backend`, CI |
-| 28 | Submit with `gt submit --stack --no-interactive --draft`, then set each PR with `scripts/pr-body.sh`. No `--publish` and no `gh pr ready`. | agent guard |
+| 28 | Submit with `gt submit --stack --no-interactive --draft`, then set each PR with `scripts/pr-body.sh`. No `--publish` and no `gh pr ready`. | prose |
 
 ## Superseded
 

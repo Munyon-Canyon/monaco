@@ -7,43 +7,18 @@ struct NewAccountStepView: View {
     let onConfirm: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-                Text(OnboardingCopy.newAccountTitle)
-                    .font(MonacoTheme.Typo.display)
-                    .foregroundStyle(MonacoTheme.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Text(OnboardingCopy.newAccountBody)
-                    .font(MonacoTheme.Typo.callout)
-                    .foregroundStyle(MonacoTheme.secondaryText)
-                    .accessibilityIdentifier("new-account-step-body")
+        MonacoAskPage(title: OnboardingCopy.newAccountTitle) {
+            MonacoAskNote(OnboardingCopy.newAccountBody)
+                .accessibilityIdentifier("new-account-step-body")
+        } dock: {
+            Button(OnboardingCopy.createNewAccount, action: onConfirm)
+                .buttonStyle(.monacoPrimary)
+                .accessibilityIdentifier("new-account-step-create")
+            MonacoQuietAction(title: OnboardingCopy.signInAnotherWay) {
+                Task { await environment.signOut() }
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, MonacoTheme.Space.gutter)
-            .padding(.top, MonacoTheme.Space.xl)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("new-account-step-sign-in")
         }
-        .safeAreaInset(edge: .bottom) {
-            BottomCTA {
-                VStack(spacing: MonacoTheme.Space.xs) {
-                    Button(action: onConfirm) {
-                        Text(OnboardingCopy.createNewAccount)
-                    }
-                    .buttonStyle(.monacoPrimary)
-                    .accessibilityIdentifier("new-account-step-create")
-                    Button {
-                        Task { await environment.signOut() }
-                    } label: {
-                        Text(OnboardingCopy.signInAnotherWay)
-                    }
-                    .buttonStyle(.monacoText)
-                    .accessibilityIdentifier("new-account-step-sign-in")
-                }
-            }
-        }
-        .monacoCanvas()
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("onboarding-new-account-step")
     }

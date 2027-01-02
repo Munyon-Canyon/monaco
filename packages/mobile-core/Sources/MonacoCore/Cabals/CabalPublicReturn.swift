@@ -3,9 +3,7 @@ import Foundation
 public enum CabalPublicReturn: Equatable, Sendable {
     case pending
     case none
-    case value(percent: String, pnl: String)
-
-    public static let range = "1M"
+    case value(percent: String, pnl: String, direction: PortfolioSummary.Direction)
 
     public init(_ curve: ValueCurve?) {
         guard let curve else {
@@ -22,8 +20,10 @@ public enum CabalPublicReturn: Equatable, Sendable {
         let scaled = delta * 10_000
         let half = firstNav / 2
         let basisPoints = (scaled >= 0 ? scaled + half : scaled - half) / firstNav
+        let gained = last.pnl - first.pnl
         self = .value(
             percent: PercentFormatter.format(basisPoints: basisPoints, signed: true, fractionDigits: 1),
-            pnl: UsdAmountFormatter.format(signedMicros: last.pnl - first.pnl))
+            pnl: CabalsTabCopy.shortDollars(signedMicros: gained),
+            direction: PortfolioSummary.Direction(pnlMicros: gained))
     }
 }

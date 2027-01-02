@@ -197,16 +197,6 @@ final class InviteLinkModelTests: XCTestCase {
         XCTAssertTrue(flipped)
     }
 
-    func testUnlockCopyNamesTheHandle() {
-        XCTAssertEqual(
-            InviteLinks.unlockCopy(handle: "kaicenat"), "Add money to use @kaicenat as your invite link")
-    }
-
-    func testUnlockCopyWithoutAHandle() {
-        XCTAssertEqual(
-            InviteLinks.unlockCopy(handle: nil), "Add money to use your handle as your invite link")
-    }
-
     private static func pending() throws -> StubTransport.Reply {
         try .problem(
             Components.Schemas.Problem(

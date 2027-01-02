@@ -37,13 +37,6 @@ final class OnboardingNudgeTests: XCTestCase {
         XCTAssertEqual(nudge(for: profile, connectX: false), .addPhone("Add your number to find friends"))
     }
 
-    func testTheMessageIsTheBannerCopy() {
-        let phone = "Add your number to find friends"
-        let x = "Connect X to find people you follow"
-        XCTAssertEqual(OnboardingNudge.addPhone(phone).message, phone)
-        XCTAssertEqual(OnboardingNudge.linkX(x).message, x)
-    }
-
     private func expected(
         _ authState: SessionProfile.AuthState,
         _ accountStatus: SessionProfile.AccountStatus

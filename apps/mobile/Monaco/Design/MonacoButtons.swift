@@ -272,7 +272,7 @@ struct SubmitLabel: View {
     }
 }
 
-private struct MonacoDockBackground: View {
+struct MonacoDockBackground: View {
     @MonacoReduceTransparency private var reduceTransparency
 
     @ViewBuilder

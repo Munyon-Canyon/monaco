@@ -82,7 +82,7 @@ Pull these levers in order, cheapest win first:
 
 Rules that cost a day of throughput to learn:
 
-- Never `pkill` or `killall` by pattern. One pattern kill cancels every lane's queued checks and the shared watch. Kill a pid after `lsof -a -p <pid> -d cwd` shows your own worktree. The agent guard blocks the rest.
+- Never `pkill` or `killall` by pattern. One pattern kill cancels every lane's queued checks and the shared watch. Kill a pid after `lsof -a -p <pid> -d cwd` shows your own worktree.
 - Only a session runs `monacoctl agents check`, in the background (`nohup ... &`) and never in a foreground tool call, whose 10-minute cap kills it. A subagent that returns while its check waits loses the check to the reaper. Restate both rules every time you brief or resume a coder.
 - A stacked PR must pass its check without the PR above it. If two PRs each need the other's fix, fold them into one PR.
 - `agents batch` replaces the whole batch. Read `.git/pstack/<milestone>/batch.json` and include the tickets already there.
