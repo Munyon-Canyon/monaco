@@ -15,7 +15,6 @@ final class CabalsTabModelTests: XCTestCase {
         XCTAssertEqual(content.tiles.map(\.shortName), ["AC Capital", "Tech Titans", "Degens"])
         XCTAssertEqual(content.tiles.map(\.returnText), ["+4.7%", "−1.7%", "+11.2%"])
         XCTAssertEqual(content.invites.map(\.shortName), ["Quant Kids"])
-        XCTAssertEqual(content.countText, "3 · 1 invited")
     }
 
     func testAJoinedButUnfundedCabalIsATileAndNotAnInvitation() async throws {
@@ -30,7 +29,6 @@ final class CabalsTabModelTests: XCTestCase {
         XCTAssertTrue(content.invites.isEmpty)
         XCTAssertEqual(content.tiles.map(\.isFunded), [false, false])
         XCTAssertEqual(content.tiles.map(\.returnText), ["0%", "0%"])
-        XCTAssertEqual(content.countText, "2")
     }
 
     func testATileTakesItsDirectionFromTheCentsRoundedPnL() async throws {
@@ -47,85 +45,16 @@ final class CabalsTabModelTests: XCTestCase {
         XCTAssertEqual(content.tiles.map(\.direction), [.flat, .down])
     }
 
-    func testTheHintShowsFromTwoCabals() async throws {
-        var portfolio = Components.Schemas.MyPortfolio.sampleOwnProfile
-        portfolio.cabals = Array(portfolio.cabals.prefix(1))
-        let one = CabalsTabModel(api: api(try Self.transport(portfolio: portfolio, invites: "[]")))
-        await one.load()
-        let two = CabalsTabModel(api: api(try Self.transport()))
-        await two.load()
-
-        XCTAssertEqual(one.content?.showsReorderHint, false)
-        XCTAssertEqual(two.content?.showsReorderHint, true)
-        XCTAssertEqual(CabalsTabCopy.reorderHint, "Hold a cabal for quick actions.")
-    }
-
-    func testTheNextStepAndItsLineFollowTheViewersPartInTheCabal() async throws {
-        var portfolio = Components.Schemas.MyPortfolio.sampleOwnProfile
-        let parts: [(Int32, Bool, Int32)] = [(1, true, 2), (4, true, 0), (4, true, 1), (4, false, 0)]
-        portfolio.cabals = parts.map { members, canVote, open in
-            var cabal = portfolio.cabals[0]
-            (cabal.memberCount, cabal.canVote, cabal.openVoteCount) = (members, canVote, open)
-            return cabal
-        }
-        let model = CabalsTabModel(api: api(try Self.transport(portfolio: portfolio, invites: "[]")))
-
-        await model.load()
-
-        let tiles = try XCTUnwrap(model.content?.tiles)
-        XCTAssertEqual(tiles.map(\.openVoteCount), [2, 0, 1, 0])
-        XCTAssertEqual(tiles.map(\.nextStep), [.invite, .propose, nil, nil])
-        XCTAssertEqual(tiles.map(\.nextStepLine), ["Just you so far.", "No vote open.", nil, nil])
-    }
-
-    func testUpNextListsTheTilesWithANextStepInTabOrder() async throws {
-        let few = CabalsTabModel(api: api(try Self.transport(portfolio: .sampleFewCabals, invites: "[]")))
-        await few.load()
-        let own = CabalsTabModel(api: api(try Self.transport()))
-        await own.load()
-
-        XCTAssertEqual(few.content?.upNext.map(\.name), ["Big Ballers", "AC Capital"])
-        XCTAssertEqual(own.content?.upNext.map(\.shortName), ["Tech Titans", "Degens"])
-    }
-
-    func testUpNextNeverHoldsMoreThanThree() async throws {
-        var portfolio = Components.Schemas.MyPortfolio.sampleOwnProfile
-        portfolio.cabals = portfolio.cabals.map { cabal in
-            var open = cabal
-            open.openVoteCount = 0
-            return open
-        }
-        portfolio.cabals.append(portfolio.cabals[1])
-        let model = CabalsTabModel(api: api(try Self.transport(portfolio: portfolio, invites: "[]")))
-
-        await model.load()
-
-        XCTAssertEqual(model.content?.tiles.count, 4)
-        XCTAssertEqual(model.content?.upNext.count, 3)
-    }
-
-    func testTopCabalsShowForOneOrTwoCabalsOnly() async throws {
-        var shows: [Bool?] = []
-        for count in 0...3 {
-            var portfolio = Components.Schemas.MyPortfolio.sampleOwnProfile
-            portfolio.cabals = Array(portfolio.cabals.prefix(count))
-            let model = CabalsTabModel(api: api(try Self.transport(portfolio: portfolio, invites: "[]")))
-            await model.load()
-            shows.append(model.content?.showsTopCabals)
-        }
-
-        XCTAssertEqual(shows, [false, true, true, false])
-    }
-
-    func testTheShareLineFormatsTheTreasuryAndOwnership() async throws {
+    func testATileShowsWholeDollarsFromTenAndTheFirstFaces() async throws {
         let model = CabalsTabModel(api: api(try Self.transport()))
 
         await model.load()
 
         let tiles = try XCTUnwrap(model.content?.tiles)
-        XCTAssertEqual(tiles[0].shareLine, "$20,000 treasury · 35% yours")
-        XCTAssertEqual(tiles[1].shareLine, "$22,580 treasury · 12% yours")
-        XCTAssertEqual(tiles[1].valueText, "$2,710.00")
+        XCTAssertEqual(tiles.map(\.pnlText), ["+$312", "\u{2212}$47", "+$189"])
+        XCTAssertEqual(tiles[0].faces.count, CabalFace.shownOnCover)
+        XCTAssertEqual(CabalsTabCopy.shortDollars(signedMicros: 4_560_000), "+$4.56")
+        XCTAssertEqual(CabalsTabCopy.shortDollars(signedMicros: -9_990_000), "\u{2212}$9.99")
     }
 
     func testALoadedTileCarriesItsUnreadCountFromMyCabalsById() async throws {

@@ -3,7 +3,7 @@ import XCTest
 
 enum JoinJourney {
     static let id = "cabals/join"
-    static let version = 15
+    static let version = 16
 
     static let screenTimeout: TimeInterval = 15
 
@@ -275,12 +275,7 @@ extension JoinJourney {
         recorder.step("S2.2", "find the open cabal and read its policy") {
             app.openCabal(named: name)
             XCTAssertTrue(
-                waitForLabel(
-                    app.element("cabal-join-policy"), containing: "Open: anyone can join.", timeout: screenTimeout),
-                "S2.2: no Open: anyone can join. on the cabal within \(Int(screenTimeout)) s"
-            )
-            XCTAssertTrue(
-                waitForLabel(app.buttons["cabal-join-button"], containing: "Join", timeout: 2),
+                waitForLabel(app.buttons["cabal-join-button"], containing: "Join", timeout: screenTimeout),
                 "S2.2: cabal-join-button does not read Join: \(app.buttons["cabal-join-button"].label)"
             )
             snap(app, "S2-B-open")
@@ -304,9 +299,8 @@ extension JoinJourney {
             app.openCabal(named: gateCabal(run: run))
             XCTAssertTrue(
                 waitForLabel(
-                    app.element("cabal-join-policy"),
-                    containing: "Approval required: the creator reviews each request.", timeout: screenTimeout),
-                "S3.1: no Approval required policy line on the cabal within \(Int(screenTimeout)) s"
+                    app.buttons["cabal-join-button"], containing: "Request to join", timeout: screenTimeout),
+                "S3.1: cabal-join-button does not read Request to join within \(Int(screenTimeout)) s"
             )
             app.buttons["cabal-join-button"].tap()
             waitForToast(app, requestedToast, step: "S3.1")

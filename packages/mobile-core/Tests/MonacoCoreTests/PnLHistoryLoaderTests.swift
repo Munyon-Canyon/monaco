@@ -62,6 +62,17 @@ final class PnLHistoryLoaderTests: XCTestCase {
         XCTAssertEqual(count, 2)
     }
 
+    func testMoreCabalsThanFitInFlightAllLoad() async throws {
+        let ids = (1...6).map { "cabal-\($0)" }
+        let (loader, transport, _) = try make(try ids.map { _ in try pot(._1m) })
+
+        let curves = try await loader.show(ids.map { .cabal(id: $0) }, range: .oneMonth)
+
+        XCTAssertEqual(curves?.count, 6)
+        let count = await transport.sent.count
+        XCTAssertEqual(count, 6)
+    }
+
     func testRapidRangeChangesSendOnlyTheFirstAndTheLatestRequest() async throws {
         let transport = StubTransport(scripted: [.gate, try mine(._1w)])
         let loader = PnLHistoryLoader(api: api(transport), hints: FakeHintStream())

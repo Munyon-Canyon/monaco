@@ -12,59 +12,89 @@ enum CabalsJoinSlot: CabalsTabSection {
 struct CabalsHeaderSection: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.accountRestricted) private var accountRestricted
-    @State private var joining = false
+    @State private var isAdding = false
+    @State private var chosen: CabalsAddChoice?
 
     var body: some View {
-        HStack(spacing: MonacoTheme.Space.s) {
-            Text(CabalsTab.title)
-                .font(MonacoTheme.Typo.display)
-                .foregroundStyle(MonacoTheme.ink)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: MonacoTheme.Space.s)
-            if !accountRestricted {
-                plusMenu
+        VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
+            MonacoPageTitle(text: CabalsTab.title)
+            Button {
+                environment.navigator.open(DiscoverCabalsRoute(focusesSearch: true), in: .cabals)
+            } label: {
+                MonacoSearchField(placeholder: "Search cabals", text: .constant(""))
+                    .allowsHitTesting(false)
+                    .contentShape(Capsule())
             }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Search cabals")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("cabals-search-button")
         }
         .padding(.horizontal, MonacoTheme.Space.gutter)
-        .padding(.vertical, MonacoTheme.Space.m)
         .accessibilityElement(children: .contain)
-        .sheet(isPresented: $joining) { JoinLinkSheet() }
         .accessibilityIdentifier("cabals-header")
-    }
-
-    private var plusMenu: some View {
-        Menu {
-            Button {
-                environment.navigator.open(CreateCabalRoute(), in: .cabals)
-            } label: {
-                Label("Start a cabal", systemImage: MonacoIcon.cabals.symbol)
+        .toolbar {
+            if !accountRestricted {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        isAdding = true
+                    } label: {
+                        Image(monaco: .plus).monacoToolbarIcon()
+                    }
+                    .accessibilityLabel("Add a cabal")
+                    .accessibilityIdentifier("cabals-new-button")
+                }
             }
-            .accessibilityIdentifier("cabals-menu-start")
-            Button {
-                joining = true
-            } label: {
-                Label("Join with a link", systemImage: MonacoIcon.link.symbol)
-            }
-            .accessibilityIdentifier("cabals-menu-join")
-            Button {
-                environment.navigator.open(DiscoverCabalsRoute(query: ""), in: .cabals)
-            } label: {
-                Label("Find a cabal", systemImage: MonacoIcon.search.symbol)
-            }
-            .accessibilityIdentifier("cabals-menu-find")
-        } label: {
-            Image(systemName: MonacoIcon.plus.symbol)
-                .font(.body.weight(.medium))
-                .foregroundStyle(MonacoTheme.primaryText)
-                .frame(width: PlusMetrics.diameter, height: PlusMetrics.diameter)
-                .background(Circle().fill(MonacoTheme.surfaceSunken))
-                .contentShape(Circle())
         }
-        .accessibilityLabel("Add a cabal")
-        .accessibilityIdentifier("cabals-new-button")
+        .sheet(isPresented: $isAdding, onDismiss: openChosen) {
+            CabalsAddSheet { choice in
+                chosen = choice
+                isAdding = false
+            }
+        }
+        #if DEBUG
+        .task {
+            if CabalsTabSampleData.matches(ProcessInfo.processInfo.arguments), CabalsTabSampleData.scenario == .fAdd {
+                isAdding = true
+            }
+        }
+        #endif
     }
 
-    private enum PlusMetrics {
-        static let diameter: CGFloat = 44
+    private func openChosen() {
+        switch chosen {
+        case .start: environment.navigator.open(CreateCabalRoute(), in: .cabals)
+        case .join: environment.navigator.open(JoinCabalRoute(), in: .cabals)
+        case nil: break
+        }
+        chosen = nil
+    }
+}
+
+enum CabalsAddChoice {
+    case start, join
+}
+
+private struct CabalsAddSheet: View {
+    let choose: (CabalsAddChoice) -> Void
+
+    var body: some View {
+        VStack(spacing: MonacoTheme.Space.sm) {
+            Text("Add a cabal")
+                .font(MonacoTheme.Typo.title)
+                .foregroundStyle(MonacoTheme.primaryText)
+                .accessibilityAddTraits(.isHeader)
+            Button("Start a cabal") { choose(.start) }
+                .buttonStyle(.monacoPrimary)
+                .accessibilityIdentifier("cabals-menu-start")
+            Button("Join a cabal") { choose(.join) }
+                .buttonStyle(.monacoSecondary)
+                .accessibilityIdentifier("cabals-menu-join")
+        }
+        .padding(.horizontal, MonacoTheme.Space.l)
+        .padding(.top, MonacoTheme.Space.l)
+        .padding(.bottom, MonacoTheme.Space.m)
+        .monacoFittedSheet(title: "Add a cabal", showsHeading: false)
     }
 }

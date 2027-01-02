@@ -1,4 +1,5 @@
 #if DEBUG
+import MonacoCore
 import SwiftUI
 
 struct GalleryCoverSamples: View {
@@ -30,6 +31,19 @@ struct GalleryCoverSamples: View {
                                     .frame(width: 44)
                             }
                         }
+                    }
+                }
+                GalleryCase(caption: "Cover card: a result, then not funded") {
+                    VStack(spacing: MonacoTheme.Space.sm) {
+                        CabalCoverCard(
+                            id: "gallery-long-game", name: "Long Game", pictureURL: nil, members: "12 members",
+                            faces: [
+                                CabalFace(id: "mia", name: "Mia", photoURL: nil),
+                                CabalFace(id: "leo", name: "Leo", photoURL: nil),
+                            ], trailing: .result(pnl: "+$6,240", percent: "+18.2%"), votes: 2)
+                        CabalCoverCard(
+                            id: "gallery-night-owls", name: "Night Owls", pictureURL: nil, members: "5 members",
+                            faces: [], trailing: .note("Not funded"))
                     }
                 }
                 GalleryCase(caption: "CoverShareDisc on a hero cover") {

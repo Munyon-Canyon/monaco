@@ -1,7 +1,7 @@
 ---
 id: cabals/create-cabal
 title: Create a cabal
-version: 16
+version: 17
 milestone: M10
 requires: [auth/sign-in]
 actors: [A, B]
@@ -31,9 +31,9 @@ The format of this doc is in [App journeys](../README.md).
 
 | Step | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- |
-| S1.1 | tap | the Cabals tab | | The "+" round (`cabals-new-button`) shows, with the "New cabal" tile (`cabals-new-tile`) beside the cabal tiles; both open the form, and the journey uses the "+" within 15 s. Old app: the Cabals tab "+" in `CabalsTabView` |
-| S1.2 | tap, then tap | `cabals-new-button`, then "Start a cabal" in the menu | | The menu shows "Start a cabal" within 10 s, and after the tap the form shows `create-group-name` within 10 s, with no sheet in between. Old app: the "New cabal" sheet's two rows in `CabalsTabView` came first |
-| S1.3 | wait | the form | | The form shows "Cabal name", the "Cover image" picker (`create-cover-picker`) and three rule blocks: `create-rule-join` ("Who can join"), `create-rule-voters` ("Who votes") and `create-rule-expiry` ("Votes stay open"), with no "To pass" block and an info notice with the passing rule. `create-rule-expiry` starts on "1 week". Old app: `CreateGroupView` |
+| S1.1 | tap | the Cabals tab | | The "+" round (`cabals-new-button`) shows within 15 s. Old app: the Cabals tab "+" in `CabalsTabView` |
+| S1.2 | tap, then tap | `cabals-new-button`, then "Start a cabal" in the sheet | | The sheet shows "Start a cabal" within 10 s, and after the tap the form shows `create-group-name` within 10 s. Old app: the "New cabal" sheet's two rows in `CabalsTabView` came first |
+| S1.3 | wait | the form | | The form shows the cover with "Change" (`create-cover-picker`), the name and four rule rows: `create-rule-join` ("Who can join"), `create-rule-voters` ("Who votes"), `create-rule-threshold` ("To pass") and `create-rule-expiry` ("Votes stay open"), which starts on "1 week". Old app: `CreateGroupView` |
 
 ### S2 Create a cabal
 
@@ -41,8 +41,8 @@ Starts on the form (S1).
 
 | Step | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- |
-| S2.1 | type | `create-group-name` | `QA pot <run>`, where `<run>` makes the name unique to the run | `create-group-submit` ("Create cabal") is enabled. Old app: the "Cabal name" field in `CreateGroupView` |
-| S2.2 | tap | "Approval required" in `create-rule-join`, "People I pick" in `create-rule-voters`, "1 hour" in `create-rule-expiry` | | Each choice is selected. The journey picks the join rule itself, so it does not depend on which choice the form starts on. Old app: the four segmented rules in `CreateGroupView` |
+| S2.1 | type | `create-group-name` | `QA pot <run>`, where `<run>` makes the name unique to the run | `create-group-submit` ("Create") is enabled. Old app: the "Cabal name" field in `CreateGroupView` |
+| S2.2 | tap | "Approval required" in `create-rule-join`, "People I pick" in `create-rule-voters`, "1 hour" in `create-rule-expiry` | | Each row reads its choice. The journey picks the join rule itself, so it does not depend on which choice the form starts on. Old app: the four segmented rules in `CreateGroupView` |
 | S2.3 | tap twice | `create-group-submit` | | The cabal screen shows within 20 s: the cabal title (`cabal-inline-title` on Chat, or `cabal-header-name`) reads the typed name, and the form is gone. The second tap proves "Creating…" holds off a duplicate. Old app: Create pushed `GroupDetailView` |
 | S2.4 | wait | the toast | | "Cabal created." shows within 20 s of the S2.3 tap, read while the cabal screen loads because the toast stays up 2.5 s. Old app: the same toast over `GroupDetailView` |
 | S2.5 | wait | `cabal-member-count` | | Starts with "1 member" (the label goes on: "1 member · started today"), the `CabalHeaderSlot` count. Old app: the member count on `GroupDetailView`'s header |
@@ -54,7 +54,7 @@ Starts on the form (S1).
 
 | Step | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- |
-| S3.1 | wait | `create-group-submit` | | "Create cabal" is disabled while the name is empty. Old app: `CreateGroupView` disabled Create on an empty name |
+| S3.1 | wait | `create-group-submit` | | "Create" is disabled while the name is empty. Old app: `CreateGroupView` disabled Create on an empty name |
 | S3.2 | type | `create-group-name` | three spaces | `create-group-submit` stays disabled. Old app: `CreateGroupView` trimmed the name the same way |
 
 ### S4 A friend asks to join

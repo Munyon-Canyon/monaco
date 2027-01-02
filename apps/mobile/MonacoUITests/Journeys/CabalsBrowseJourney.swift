@@ -2,7 +2,7 @@ import XCTest
 
 enum CabalsBrowseJourney {
     static let id = "cabals/browse"
-    static let version = 11
+    static let version = 12
 
     static let screenTimeout: TimeInterval = 15
 
@@ -25,25 +25,6 @@ enum CabalsBrowseJourney {
         ).firstMatch
     }
 
-    static func hint(_ app: XCUIApplication) -> XCUIElement { app.element("cabals-reorder-hint") }
-
-    static func waitForHintGone(_ app: XCUIApplication, timeout: TimeInterval = 5) -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
-        while hint(app).exists, Date() < deadline { Thread.sleep(forTimeInterval: 0.25) }
-        return !hint(app).exists
-    }
-
-    static func assertUpNext(_ app: XCUIApplication, tile mineTile: XCUIElement) {
-        let id = mineTile.identifier.replacingOccurrences(of: "cabals-tile-", with: "")
-        let row = app.element("cabals-upnext-row-\(id)")
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "S1.1: no Up next row for the new cabal")
-        XCTAssertTrue(
-            app.staticTexts["Just you so far."].exists, "S1.1: the Up next row does not read Just you so far.")
-        let action = app.element("cabals-upnext-action-\(id)")
-        XCTAssertTrue(action.exists, "S1.1: the Up next row has no action")
-        XCTAssertEqual(action.label, "Invite", "S1.1: the Up next action reads \(action.label), not Invite")
-    }
-
     static func assertResult(_ app: XCUIApplication, named name: String, reads caption: String, step: String) {
         let row = JoinJourney.result(app, named: name).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "\(step): no search result named \(name) within 10 s")
@@ -53,45 +34,31 @@ enum CabalsBrowseJourney {
     }
 
     static func browses(_ app: XCUIApplication, run: String, recorder: JourneyRecorder) {
-        recorder.step("S1.1", "open the Cabals tab and see your tiles") {
-            app.terminate()
-            app.launchArguments.append("-MonacoResetHoldTip")
-            app.launch()
-            XCTAssertTrue(app.tab("Cabals").waitForExistence(timeout: 30), "S1.1: no tab bar after the launch")
-            app.launchArguments.removeAll { $0 == "-MonacoResetHoldTip" }
+        recorder.step("S1.1", "open the Cabals tab and see your cabals") {
             app.tab("Cabals").tap()
             let mineTile = tile(app, named: mine(run: run))
             XCTAssertTrue(
-                mineTile.waitForExistence(timeout: screenTimeout) || app.revealInGrid(mineTile),
-                "S1.1: no Your cabals tile for \(mine(run: run))")
-            for _ in 0..<8 where !app.staticTexts["Your cabals"].isHittable { app.swipeDown() }
-            XCTAssertTrue(app.staticTexts["Your cabals"].exists, "S1.1: no Your cabals header")
-            XCTAssertTrue(app.element("cabals-new-tile").exists, "S1.1: no New cabal tile")
-            assertUpNext(app, tile: mineTile)
-            XCTAssertTrue(hint(app).waitForExistence(timeout: 10), "S1.1: no hold hint")
-            XCTAssertTrue(
-                hint(app).staticTexts["Hold a cabal for quick actions."].exists,
-                "S1.1: the hint does not read Hold a cabal for quick actions.")
-            XCTAssertTrue(
-                app.element("cabals-reorder-hint-dismiss").exists, "S1.1: the hint has no dismiss button")
+                mineTile.waitForExistence(timeout: screenTimeout), "S1.1: no My cabals card for \(mine(run: run))")
+            XCTAssertTrue(app.staticTexts["My cabals"].exists, "S1.1: no My cabals header")
+            XCTAssertTrue(app.element("cabals-search-button").exists, "S1.1: no search field")
             JoinJourney.snap(app, "S1-A-cabals-tab")
         }
 
-        recorder.step("S1.2", "dismiss the hold hint and keep it dismissed across a relaunch") {
-            app.element("cabals-reorder-hint-dismiss").tap()
-            XCTAssertTrue(waitForHintGone(app), "S1.2: the hint is still there 5 s after dismissing it")
-            app.terminate()
-            app.launch()
-            XCTAssertTrue(app.tab("Cabals").waitForExistence(timeout: 30), "S1.2: no tab bar after the relaunch")
-            app.tab("Cabals").tap()
+        recorder.step("S1.2", "the + offers to start or join a cabal") {
+            app.element("cabals-new-button").tap()
             XCTAssertTrue(
-                app.element("cabals-grid").waitForExistence(timeout: screenTimeout),
-                "S1.2: no Cabals grid after the relaunch")
-            XCTAssertTrue(waitForHintGone(app), "S1.2: the hint came back after the relaunch")
+                app.element("cabals-menu-start").waitForExistence(timeout: 10), "S1.2: the sheet has no Start a cabal")
+            XCTAssertTrue(app.element("cabals-menu-join").exists, "S1.2: the sheet has no Join a cabal")
+            app.element("cabals-menu-join").tap()
+            XCTAssertTrue(
+                app.element("join-link-field").waitForExistence(timeout: 10), "S1.2: no invite link field")
+            app.tapBack()
         }
 
         recorder.step("S1.3", "open a tile") {
-            tile(app, named: mine(run: run)).tap()
+            let mineTile = tile(app, named: mine(run: run))
+            XCTAssertTrue(app.revealInGrid(mineTile), "S1.3: the card for \(mine(run: run)) is out of reach")
+            mineTile.tap()
             XCTAssertTrue(
                 app.waitForCabalTitle(mine(run: run), timeout: screenTimeout),
                 "S1.3: the cabal screen for \(mine(run: run)) did not show"

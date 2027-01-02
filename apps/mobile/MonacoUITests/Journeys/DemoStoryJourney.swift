@@ -233,21 +233,14 @@ enum DemoStoryJourney {
     }
 
     static func seeWhosUp(_ app: XCUIApplication, friend: String, recorder: JourneyRecorder) {
-        recorder.step("S8.1", "Profile's standing line opens Leaderboard C") {
+        recorder.step("S8.1", "the Cabals tab opens the Leaderboard") {
             RankingLeaderboardsJourney.openPage(app, step: "S8.1")
         }
 
-        recorder.step("S8.2", "the friend is not ranked yet") {
-            let section = app.element("leaderboard-section-unranked")
-            app.scrollIntoReach(section)
-            XCTAssertTrue(section.waitForExistence(timeout: screenTimeout), "S8.2: no \"Not ranked yet\" section")
-            let row = app.descendants(matching: .any).matching(
-                NSPredicate(format: "identifier BEGINSWITH 'leaderboard-row-' AND label CONTAINS %@", friend)
-            ).firstMatch
-            app.scrollIntoReach(row)
-            XCTAssertTrue(row.waitForExistence(timeout: screenTimeout), "S8.2: no unranked row names \(friend)")
-            XCTAssertTrue(
-                row.label.contains("4 more to rank"), "S8.2: the row reads '\(row.label)', not '4 more to rank'")
+        recorder.step("S8.2", "People shows dollars and percent") {
+            let chip = RankingLeaderboardsJourney.chip(app, "People")
+            chip.tap()
+            RankingLeaderboardsJourney.showsResults(app, step: "S8.2")
         }
     }
 }

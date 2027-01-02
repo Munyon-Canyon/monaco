@@ -9,7 +9,7 @@ enum MonacoIcon: String, CaseIterable {
     case wallet, card, receipt, qr, copy, link, globe
     case clock, alert, offline, refresh, lock
     case mail, phone, bot, pause, play, trash, news, delete
-    case smiley, hand, leaf, flag, replyArrow, plusCircle, report, thesis, pollCheck, invite, gif, pin, unpin
+    case smiley, hand, leaf, flag, replyArrow, plusCircle, report, thesis, pollCheck, invite, gif, pin, unpin, camera
 
     var symbol: String {
         switch self {
@@ -76,6 +76,7 @@ enum MonacoIcon: String, CaseIterable {
         case .gif: return "play.square.stack"
         case .pin: return "pin"
         case .unpin: return "pin.slash"
+        case .camera: return "camera.fill"
         }
     }
 

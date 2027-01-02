@@ -5,10 +5,15 @@ import SwiftUI
 struct PublicCabalView: View {
     let cabal: CabalModel
     var isPrivate = false
-    var returns: CabalPublicReturn = .none
+    var chart: ValueChartModel?
     let retry: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.cabalBarTop) private var barTop
+
+    private static let faceSize: CGFloat = 36
+    private static let chartHeight: CGFloat = 140
+    private static let rulesShown = 3
 
     var body: some View {
         content
@@ -30,7 +35,7 @@ struct PublicCabalView: View {
         } else {
             switch cabal.state {
             case .idle, .loading:
-                PublicCabalSkeleton()
+                PublicCabalSkeleton(barTop: barTop)
             case .failed:
                 CabalFullScreenError(identifier: "public-cabal-failed", retry: retry)
             case .loaded(let loaded):
@@ -41,35 +46,77 @@ struct PublicCabalView: View {
 
     private func loadedContent(_ loaded: Components.Schemas.Cabal) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.section) {
-                CabalHeroCover(cabal: loaded, tall: true)
+            VStack(alignment: .leading, spacing: 0) {
+                identity(loaded)
                 returnsBlock
-                membership(loaded)
-                cta(loaded)
+                    .padding(.horizontal, MonacoTheme.Space.gutter)
+                    .padding(.top, MonacoTheme.Space.l)
+                MonacoPerformanceChart(
+                    model: chart, plot: .pnl, thing: "the chart", identifier: "public-cabal-chart",
+                    statePrefix: "public-cabal-chart", rangePrefix: "public-cabal-range", height: Self.chartHeight)
+                rules(loaded)
+                    .padding(.horizontal, MonacoTheme.Space.gutter)
+                    .padding(.top, MonacoTheme.Space.m)
             }
-            .padding(.horizontal, MonacoTheme.Space.gutter)
-            .padding(.top, MonacoTheme.Space.s)
-            .padding(.bottom, MonacoTheme.Space.l)
+            .padding(.bottom, MonacoTheme.Space.m)
         }
         .refreshable { retry() }
+        .safeAreaInset(edge: .bottom) { BottomCTA { cta(loaded) } }
     }
 
-    @ViewBuilder private var returnsBlock: some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
+    private func identity(_ loaded: Components.Schemas.Cabal) -> some View {
+        VStack(spacing: MonacoTheme.Space.sm) {
+            CabalHeroCover(cabal: loaded, style: .bannerLook)
+                .padding(.top, -barTop)
+            Text(loaded.name)
+                .font(MonacoTheme.Typo.nameplate)
+                .foregroundStyle(MonacoTheme.primaryText)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, MonacoTheme.Space.gutter)
+                .padding(.top, -CabalBannerMetrics.tallNameOverlap)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("cabal-header-name")
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear.preference(key: CabalHeaderNameBottom.self, value: proxy.frame(in: .global).maxY)
+                    }
+                }
+            MonacoFaceStack(
+                members: loaded.members.map {
+                    .init(id: $0.userId, displayName: $0.displayName, photoURL: $0.photoUrl)
+                },
+                total: Int(loaded.memberCount), size: Self.faceSize
+            )
+            .accessibilityIdentifier("cabal-member-count")
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var returnsBlock: some View {
+        let returns = CabalPublicReturn(chart?.curve)
+        return VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
+            Text((chart?.shownRange ?? .oneMonth).profitTitle)
+                .font(MonacoTheme.Typo.subhead)
+                .foregroundStyle(MonacoTheme.secondaryText)
             switch returns {
-            case .value(let percent, let pnl):
-                PercentText(percentReturn: percent, style: .large)
-                    .accessibilityIdentifier("public-cabal-return")
-                Text("\(pnl) \u{00B7} \(CabalPublicReturn.range) P&L")
-                    .font(MonacoTheme.Typo.caption)
-                    .foregroundStyle(MonacoTheme.secondaryText)
-                    .accessibilityIdentifier("public-cabal-pnl")
+            case .value(let percent, let pnl, let direction):
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: MonacoTheme.Space.sm) {
+                        figure(pnl, direction)
+                        PercentChip(text: percent)
+                    }
+                    VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
+                        figure(pnl, direction)
+                        PercentChip(text: percent)
+                    }
+                }
             case .none, .pending:
                 Text("\u{2014}")
-                    .moneyFont(.large)
+                    .moneyFont(.home, scale: PublicFigureMetrics.scale)
                     .foregroundStyle(MonacoTheme.secondaryText)
-                    .accessibilityLabel("Return unavailable")
-                    .accessibilityIdentifier("public-cabal-return")
+                    .accessibilityLabel("Profit unavailable")
+                    .accessibilityIdentifier("public-cabal-pnl")
                 if returns == .none {
                     Text(CabalCopy.noReturnYet)
                         .font(MonacoTheme.Typo.caption)
@@ -78,28 +125,32 @@ struct PublicCabalView: View {
                 }
             }
         }
-        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func membership(_ loaded: Components.Schemas.Cabal) -> some View {
-        let summary = CabalRulesSummary(loaded)
+    private func figure(_ pnl: String, _ direction: PortfolioSummary.Direction) -> some View {
+        Text(pnl)
+            .moneyFigure(.home, scale: PublicFigureMetrics.scale)
+            .foregroundStyle(direction.pnlTone.color)
+            .lineLimit(1)
+            .accessibilityLabel(PnLSpeech.dollars(pnl))
+            .accessibilityIdentifier("public-cabal-pnl")
+    }
+
+    private func rules(_ loaded: Components.Schemas.Cabal) -> some View {
+        let facts = CabalRulesRows.facts(loaded).prefix(Self.rulesShown)
         return VStack(alignment: .leading, spacing: 0) {
-            MonacoSectionHeader("Membership")
+            MonacoSectionHeader("Rules")
             MonacoCard(style: .inset) {
                 MonacoKeyRows {
-                    ReceiptLine(label: "Joining", value: .words(summary.join.value))
-                        .accessibilityIdentifier("public-cabal-joining")
-                    ReceiptLine(
-                        label: "Voting",
-                        value: .words(
-                            loaded.rules.voterMode == CabalVoterMode.picked.rawValue ? "Eligible members" : "Everyone")
-                    )
-                    .accessibilityIdentifier("public-cabal-voting")
-                    ReceiptLine(label: "Voting window", value: .words(summary.expiry.value), isLast: true)
-                        .accessibilityIdentifier("public-cabal-window")
+                    ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
+                        ReceiptLine(label: fact.title, value: .words(fact.value), isLast: index == facts.count - 1)
+                    }
                 }
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("public-cabal-rules")
     }
 
     @ViewBuilder private func cta(_ loaded: Components.Schemas.Cabal) -> some View {
@@ -114,17 +165,43 @@ struct PublicCabalView: View {
     }
 }
 
+private enum PublicFigureMetrics {
+    static let scale: CGFloat = 0.85
+}
+
+private struct PercentChip: View {
+    let text: String
+
+    private static let wash = 0.14
+
+    var body: some View {
+        Text(text)
+            .moneyFigure(.caption)
+            .foregroundStyle(MonacoTheme.signed(text))
+            .lineLimit(1)
+            .padding(.horizontal, MonacoTheme.Space.sm)
+            .padding(.vertical, MonacoTheme.Space.xs)
+            .background(MonacoTheme.signed(text).opacity(Self.wash), in: Capsule())
+            .accessibilityLabel(PnLSpeech.percent(text))
+            .accessibilityIdentifier("public-cabal-return")
+    }
+}
+
 private struct PublicCabalSkeleton: View {
+    let barTop: CGFloat
+
     var body: some View {
         VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
-            SkeletonBlock(height: CabalHeroMetrics.tallSkeletonHeight, radius: MonacoTheme.Radius.identity)
-            SkeletonBar()
-            SkeletonBar()
-            SkeletonCardBlock()
+            SkeletonBlock(height: MonacoTheme.Size.banner, radius: 0)
+                .padding(.top, -barTop)
+            VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
+                SkeletonBar()
+                SkeletonBar()
+                SkeletonCardBlock()
+            }
+            .padding(.horizontal, MonacoTheme.Space.gutter)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, MonacoTheme.Space.gutter)
-        .padding(.top, MonacoTheme.Space.s)
         .accessibilityElement()
         .accessibilityLabel("Loading this cabal")
         .accessibilityIdentifier("public-cabal-loading")

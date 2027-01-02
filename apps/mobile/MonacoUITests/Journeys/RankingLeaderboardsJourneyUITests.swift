@@ -12,16 +12,15 @@ nonisolated final class RankingLeaderboardsJourneyUITests: XCTestCase {
         let recorder = RankingLeaderboardsJourney.recorder()
 
         try session.scenario("S1") {
-            let seed = try RankingLeaderboardsJourney.Seed.handedOff()
             try session.act(as: "A")
-            RankingLeaderboardsJourney.home(app, seed: seed, recorder: recorder)
-            attachScreenshot(of: app, named: "S1-A-leaderboard")
+            RankingLeaderboardsJourney.cabals(app, recorder: recorder)
+            attachScreenshot(of: app, named: "S1-A-cabals")
         }
 
         try session.scenario("S2") {
             try session.act(as: "A")
-            RankingLeaderboardsJourney.cabalsTab(app, recorder: recorder)
-            attachScreenshot(of: app, named: "S2-A-cabals")
+            RankingLeaderboardsJourney.people(app, recorder: recorder)
+            attachScreenshot(of: app, named: "S2-A-people")
         }
 
         try session.scenario("S3") {
