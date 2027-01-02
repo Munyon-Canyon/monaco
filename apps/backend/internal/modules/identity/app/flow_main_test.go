@@ -10,6 +10,7 @@ import (
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity/domain"
+	treasury "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth/authtest"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
@@ -20,8 +21,8 @@ type noHoldings struct{}
 
 func (noHoldings) LockUser(context.Context, *db.Tx, uuid.UUID) error { return nil }
 
-func (noHoldings) Holding(context.Context, *db.Tx, uuid.UUID) (app.Holding, error) {
-	return app.Holding{}, nil
+func (noHoldings) Holding(context.Context, *db.Tx, uuid.UUID) (treasury.Holding, error) {
+	return treasury.Holding{}, nil
 }
 
 type photoURLs struct{}
