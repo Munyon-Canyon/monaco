@@ -116,7 +116,7 @@ nonisolated final class HomeCabalsSampleUITests: XCTestCase {
         attachScreenshot(app, name: "home-cabal-first-frame")
 
         let deadline = Date().addingTimeInterval(20)
-        let identifiers = ["cabal-opening", "cabal-tabs-pinned", "chat-view"]
+        let identifiers = ["cabal-opening", "cabal-tabs", "chat-view"]
         var opened = false
         while !opened && Date() < deadline {
             opened = identifiers.contains { anyElement(app, $0).exists }

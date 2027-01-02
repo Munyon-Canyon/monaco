@@ -59,7 +59,5 @@ extension View {
         frame(maxHeight: hidden ? 0 : nil)
             .opacity(hidden ? 0 : 1)
             .allowsHitTesting(!hidden)
-            .accessibilityElement(children: .contain)
-            .accessibilityHidden(hidden)
     }
 }
