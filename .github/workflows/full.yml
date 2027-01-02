@@ -1,0 +1,41 @@
+name: full
+
+on:
+  push:
+    branches: [mvp]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-mvp
+  cancel-in-progress: false
+
+jobs:
+  full:
+    name: full
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: apps/backend/go.mod
+          cache: false
+      # The same keys as check.yml: a PR can read only the caches saved on its base branch.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/.cache/golangci-lint
+            ~/go/pkg/mod
+          key: mvp-go-${{ runner.os }}-${{ hashFiles('apps/backend/go.sum') }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .bin
+          key: mvp-tools-${{ runner.os }}-${{ hashFiles('scripts/install-tools.sh') }}
+      - run: ./scripts/install-tools.sh
+      - run: .bin/just full
