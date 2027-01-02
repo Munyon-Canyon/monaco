@@ -10,12 +10,6 @@ enum HomeFigureSlot: HomeSection {
     }
 }
 
-enum HomeFigureMetrics {
-    static let skeletonFigureWidth: CGFloat = 180
-    static let skeletonLineWidth: CGFloat = 140
-    static let lineReach: CGFloat = 12
-}
-
 struct HomeFigureView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(PortfolioModel.self) private var portfolio: PortfolioModel?
@@ -67,14 +61,8 @@ struct HomeFigureView: View {
     }
 
     private func worth(_ micros: Int64) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(HomeFigureCopy.title)
-                .font(MonacoTheme.Typo.subhead)
-                .foregroundStyle(MonacoTheme.secondaryText)
-            figure(micros)
-        }
-        .contentShape(Rectangle())
-        .accessibilityHint(HomeFigureCopy.sharesHint)
+        MonacoFigure(title: HomeFigureCopy.title, micros: micros, identifier: "home-portfolio-total")
+            .accessibilityHint(HomeFigureCopy.sharesHint)
     }
 
     @ViewBuilder private var stale: some View {
@@ -90,61 +78,25 @@ struct HomeFigureView: View {
         }
     }
 
-    private func figure(_ micros: Int64) -> some View {
-        let parts = HomeFigureCopy.netWorth(micros: micros)
-        return HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text(parts.whole).foregroundStyle(MonacoTheme.ink)
-            Text(parts.cents).moneyFigure(.home, scale: 0.56).foregroundStyle(MonacoTheme.secondaryText)
-        }
-        .moneyFigure(.home)
-        .lineLimit(1)
-        .minimumScaleFactor(MoneyStyle.home.minimumScaleFactor)
-        .accessibilityIdentifier("home-portfolio-total")
-    }
-
     @ViewBuilder private func line(_ netWorth: Int64) -> some View {
         if let portfolio, let pnl = portfolio.pnl, let bps = portfolio.returnBps {
             let range = portfolio.shownRange
             let copy = HomeFigureCopy.line(pnlMicros: pnl, returnBps: bps, range: range)
-            Text("\(copy.amount) \u{00B7} \(copy.percent)")
-                .font(MonacoTheme.Typo.headline.monospacedDigit())
-                .foregroundStyle(color(copy.direction))
-                .contentShape(
-                    .accessibility, Rectangle().inset(by: -HomeFigureMetrics.lineReach)
-                )
-                .accessibilityElement(children: .ignore)
+            MonacoFigureChange(text: "\(copy.amount) \u{00B7} \(copy.percent)", direction: copy.direction)
                 .accessibilityLabel(
                     HomeFigureCopy.spoken(netWorthMicros: netWorth, pnlMicros: pnl, returnBps: bps, range: range)
                 )
                 .accessibilityIdentifier("home-portfolio-chip")
         }
     }
-
-    private func color(_ direction: PortfolioSummary.Direction) -> Color {
-        switch direction {
-        case .up: MonacoTheme.profit
-        case .down: MonacoTheme.loss
-        case .flat: MonacoTheme.muted
-        }
-    }
 }
 
 struct HomeFigureSkeleton: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
-            Text(" ").font(MonacoTheme.Typo.subhead)
-                .skeletonBar(width: HomeFigureMetrics.skeletonLineWidth, radius: MonacoTheme.Radius.chip)
-            Text(UsdAmountFormatter.format(micros: 0))
-                .moneyFigure(.home)
-                .skeletonBar(width: HomeFigureMetrics.skeletonFigureWidth)
-            Text(" ").font(MonacoTheme.Typo.headline)
-                .skeletonBar(width: HomeFigureMetrics.skeletonLineWidth, radius: MonacoTheme.Radius.chip)
-        }
-        .padding(.horizontal, MonacoTheme.Space.gutter)
-        .padding(.top, MonacoTheme.Space.s)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement()
-        .accessibilityLabel("Loading your net worth")
-        .accessibilityIdentifier("home-portfolio-loading")
+        MonacoFigureSkeleton()
+            .padding(.horizontal, MonacoTheme.Space.gutter)
+            .padding(.top, MonacoTheme.Space.s)
+            .accessibilityLabel("Loading your net worth")
+            .accessibilityIdentifier("home-portfolio-loading")
     }
 }

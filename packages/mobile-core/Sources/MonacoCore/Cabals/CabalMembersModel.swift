@@ -15,7 +15,7 @@ public struct CabalMemberEntry: Identifiable, Equatable, Sendable {
 @MainActor
 public final class CabalMembersModel {
     public static let pageSize = 50
-    public static let previewCount = 5
+    public static let previewCount = 4
 
     public var totals: Components.Schemas.CabalMemberTotals? { totalsBox.value }
     public private(set) var toast: CabalInviteToast?
@@ -79,10 +79,6 @@ public final class CabalMembersModel {
     public func rows(in group: CabalMemberGroup) -> [CabalMemberEntry] {
         rows.filter { CabalMemberGroup($0.row) == group }
     }
-
-    public var voting: [CabalMemberEntry] { rows.filter { CabalMemberGroup($0.row).votes } }
-
-    public var notVoting: [CabalMemberEntry] { rows.filter { !CabalMemberGroup($0.row).votes } }
 
     public func loadFirst() async {
         async let members: Void = pager.loadFirst()

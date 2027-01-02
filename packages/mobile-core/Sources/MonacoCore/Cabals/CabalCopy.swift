@@ -76,14 +76,11 @@ public enum CabalCopy {
     public static let fundToPot = "Shared pot"
     public static let fundNeedsCash = "Not enough cash. Reduce the amount or deposit to your cash."
     public static let depositToCash = "Deposit to your cash"
-    public static let noShareNotice = "You’re a member. Your share is $0.00 until you fund this cabal."
-
     public static func fundAction(amount: String) -> String { "Fund \(amount)" }
 
     public static func fundActivityTitle(cabalName: String) -> String { "Funding \(cabalName)" }
 
     public static func cashAfterFunding(_ amount: String) -> String { "Cash after funding \(amount)" }
-    public static let onlyVotersCaption = "Only voters can propose"
     public static let cashOutUnavailable = "Cash out unavailable: no funded share"
     public static let noReturnYet = "No return yet"
     public static let linkCopied = "Link copied."

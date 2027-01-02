@@ -1,8 +1,8 @@
 import SwiftUI
 
 enum MonacoUnderlineTabsMetrics {
-    static let minHeight: CGFloat = 44
-    static let barHeight: CGFloat = 2
+    static let minHeight = MonacoTheme.Size.tab
+    static let barSize = CGSize(width: 44, height: 3)
     static let labelSpacing: CGFloat = 24
     static let countGap: CGFloat = 4
     static let dotSize: CGFloat = 7
@@ -35,8 +35,10 @@ struct MonacoUnderlineTabs<T: Hashable>: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            row.frame(maxWidth: .infinity, alignment: .leading)
-            ScrollView(.horizontal, showsIndicators: false) { row }
+            row(fills: true)
+            ScrollView(.horizontal, showsIndicators: false) {
+                row(fills: false).padding(.horizontal, MonacoTheme.Space.gutter)
+            }
         }
         .frame(minHeight: MonacoUnderlineTabsMetrics.minHeight)
         .overlay(alignment: .bottom) {
@@ -44,13 +46,12 @@ struct MonacoUnderlineTabs<T: Hashable>: View {
         }
     }
 
-    private var row: some View {
-        HStack(spacing: MonacoUnderlineTabsMetrics.labelSpacing) {
+    private func row(fills: Bool) -> some View {
+        HStack(spacing: fills ? 0 : MonacoUnderlineTabsMetrics.labelSpacing) {
             ForEach(options, id: \.self) { option in
-                tab(option)
+                tab(option, fills: fills)
             }
         }
-        .padding(.horizontal, MonacoTheme.Space.gutter)
     }
 
     private func accessibilityText(_ option: T, number: Int?, dotted: Bool) -> String {
@@ -58,7 +59,7 @@ struct MonacoUnderlineTabs<T: Hashable>: View {
         return parts.joined(separator: ", ")
     }
 
-    private func tab(_ option: T) -> some View {
+    private func tab(_ option: T, fills: Bool) -> some View {
         let isSelected = option == selection
         let number = count?(option)
         let dotted = dot?(option) == true
@@ -91,15 +92,18 @@ struct MonacoUnderlineTabs<T: Hashable>: View {
                     Text("\(number)").foregroundStyle(MonacoTheme.secondaryText)
                 }
             }
-            .font(MonacoTheme.Typo.section)
+            .font(MonacoTheme.Typo.subheadStrong)
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
-            .frame(minHeight: MonacoUnderlineTabsMetrics.minHeight)
+            .frame(maxWidth: fills ? .infinity : nil, minHeight: MonacoUnderlineTabsMetrics.minHeight)
             .overlay(alignment: .bottom) {
                 if isSelected {
-                    Rectangle()
+                    Capsule()
                         .fill(MonacoTheme.primaryText)
-                        .frame(height: MonacoUnderlineTabsMetrics.barHeight)
+                        .frame(
+                            width: MonacoUnderlineTabsMetrics.barSize.width,
+                            height: MonacoUnderlineTabsMetrics.barSize.height
+                        )
                         .matchedGeometryEffect(id: "bar", in: bar)
                 }
             }

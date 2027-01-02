@@ -70,6 +70,10 @@
   --s-tab-bar-margin: 21px;
   --s-chart: 176px;
   --s-hero: 280px;
+  --s-banner: 170px;
+  --s-banner-tall: 300px;
+  --s-tab: 46px;
+  --s-crest: 72px;
   --s-label: 28px;
   --m-glass: linear-gradient(180deg, rgba(255,249,236,0.15) 0%, rgba(255,249,236,0.03) 55%, rgba(255,249,236,0.07) 100%), rgba(30,26,20,0.66);
   --m-glass-light: rgba(255,249,236,0.42);

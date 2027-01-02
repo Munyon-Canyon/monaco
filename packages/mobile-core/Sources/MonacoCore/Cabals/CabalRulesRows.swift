@@ -33,6 +33,24 @@ public struct CabalRulesRows: Equatable, Sendable {
         ]
     }
 
+    public struct Fact: Equatable, Sendable, Identifiable {
+        public let title: String
+        public let value: String
+        public var id: String { title }
+    }
+
+    public static func facts(_ cabal: Components.Schemas.Cabal) -> [Fact] {
+        [
+            Fact(title: "To pass", value: votesToPass(cabal)),
+            Fact(title: "Votes stay open", value: window(cabal.rules.proposalExpirySeconds)),
+            Fact(
+                title: "Who votes",
+                value: cabal.voterCount >= cabal.memberCount
+                    ? "Everyone" : "\(cabal.voterCount) of \(cabal.memberCount)"),
+            Fact(title: "Started", value: cabal.createdAt.formatted(.dateTime.month().day().year())),
+        ]
+    }
+
     static func votesToPass(_ cabal: Components.Schemas.Cabal) -> String {
         let voters = Int(cabal.voterCount)
         let needed = CabalThreshold(rawValue: cabal.rules.threshold) == .unanimous ? voters : voters / 2 + 1

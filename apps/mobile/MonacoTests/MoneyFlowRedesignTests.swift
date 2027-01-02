@@ -47,7 +47,6 @@ struct MoneyFlowCopyTests {
                 CabalYield.fundNote,
                 FundNoteCopy.share,
                 FundSourceCopy.title,
-                CabalCopy.noShareNotice,
                 CabalCopy.fundAmountCaption,
                 CabalCopy.fundFromCash,
                 CabalCopy.fundToPot,

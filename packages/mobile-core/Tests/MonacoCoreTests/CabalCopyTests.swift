@@ -23,7 +23,7 @@ final class CabalCopyTests: XCTestCase {
             CabalCopy.fundTerm, CabalCopy.fundAction(amount: "$250.00"),
             CabalCopy.fundActivityTitle(cabalName: "Sunday Investors"),
             CabalCopy.fundActivityTitle(cabalName: "a cabal"),
-            CabalCopy.fundAmountCaption, CabalCopy.fundSettledTitle, CabalCopy.noShareNotice,
+            CabalCopy.fundAmountCaption, CabalCopy.fundSettledTitle,
             CabalCopy.cashAfterFunding("$250.00"), FundProgress.funding, FundOutcome.settledTitle,
         ]
         for line in cashToCabal {
@@ -37,7 +37,7 @@ final class CabalCopyTests: XCTestCase {
         XCTAssertTrue(
             MainFlowCopyAudit.stringsAreClean([
                 CabalCopy.fundTerm, CabalCopy.fundAmountCaption, CabalCopy.fundSettledTitle, CabalCopy.fundFromCash,
-                CabalCopy.fundToPot, CabalCopy.fundNeedsCash, CabalCopy.depositToCash, CabalCopy.noShareNotice,
+                CabalCopy.fundToPot, CabalCopy.fundNeedsCash, CabalCopy.depositToCash,
                 CabalCopy.cashAfterFunding("$1.00"), CabalCopy.fundActivityTitle(cabalName: "a cabal"),
             ]))
     }

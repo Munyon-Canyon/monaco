@@ -5,46 +5,44 @@ import MonacoTestSupport
 import XCTest
 
 @MainActor
-final class CabalEmptyGateTests: XCTestCase {
+final class CabalSetupTests: XCTestCase {
     private static let cabalID = "cabal-1"
     private static let closedPath = "/v1/cabals/cabal-1/proposals?filter=closed&limit=1"
 
-    func testAFundedCabalWithNoProposalsIsEmpty() {
-        XCTAssertTrue(CabalEmptyGate.isEmpty(cabal: cabal(), hasClosedProposal: false, potState: .cashOnly))
+    func testAFreshCabalStartsByInvitingFriends() {
+        let setup = CabalSetup(cabal: cabal(members: 1), hasClosedProposal: false, potState: .zero)
+        XCTAssertEqual(setup?.done, [.start])
+        XCTAssertEqual(setup?.current, .invite)
+        XCTAssertEqual(setup?.isAlone, true)
+        XCTAssertEqual(setup?.hasMoney, false)
     }
 
-    func testAClosedProposalEndsItEvenWithNoPositions() {
-        XCTAssertFalse(CabalEmptyGate.isEmpty(cabal: cabal(), hasClosedProposal: true, potState: .cashOnly))
-    }
-
-    func testAnOpenProposalEndsIt() {
-        XCTAssertFalse(CabalEmptyGate.isEmpty(cabal: cabal(open: 1), hasClosedProposal: false, potState: .cashOnly))
-    }
-
-    func testAZeroPotIsNotEmpty() {
-        XCTAssertFalse(CabalEmptyGate.isEmpty(cabal: cabal(), hasClosedProposal: false, potState: .zero))
-    }
-
-    func testNothingShowsBeforeTheReadsLand() {
-        XCTAssertFalse(CabalEmptyGate.isEmpty(cabal: nil, hasClosedProposal: false, potState: .cashOnly))
-        XCTAssertFalse(CabalEmptyGate.isEmpty(cabal: cabal(), hasClosedProposal: nil, potState: .cashOnly))
-        XCTAssertFalse(CabalEmptyGate.isEmpty(cabal: cabal(), hasClosedProposal: false, potState: nil))
-    }
-
-    func testANonMemberNeverSeesIt() {
-        XCTAssertFalse(CabalEmptyGate.isEmpty(cabal: .sample(role: nil), hasClosedProposal: false, potState: .invested))
-    }
-
-    func testTheSentenceUsesTheShortNameAndThePot() {
+    func testFriendsThenMoneyMoveTheStepOn() {
         XCTAssertEqual(
-            CabalEmptyGate.sentence(cabalName: "Garage Fund Management", potValue: "$600.00"),
-            "Garage Fund has $600.00 and no plan yet. The first proposal starts it.")
+            CabalSetup(cabal: cabal(), hasClosedProposal: false, potState: .zero)?.current, .fund)
+        XCTAssertEqual(
+            CabalSetup(cabal: cabal(), hasClosedProposal: false, potState: .cashOnly)?.current, .propose)
     }
 
-    func testProposeBuyNeedsCanPropose() {
-        XCTAssertTrue(CabalEmptyGate.showsPropose(canPropose: true))
-        XCTAssertFalse(CabalEmptyGate.showsPropose(canPropose: false))
-        XCTAssertFalse(CabalEmptyGate.showsPropose(canPropose: nil))
+    func testMoneyBeforeFriendsKeepsInvitingCurrentAndMoneyDone() {
+        let setup = CabalSetup(cabal: cabal(members: 1), hasClosedProposal: false, potState: .cashOnly)
+        XCTAssertEqual(setup?.current, .invite)
+        XCTAssertEqual(setup?.hasMoney, true)
+    }
+
+    func testAnyProposalEndsTheSetup() {
+        XCTAssertNil(CabalSetup(cabal: cabal(), hasClosedProposal: true, potState: .cashOnly))
+        XCTAssertNil(CabalSetup(cabal: cabal(open: 1), hasClosedProposal: false, potState: .cashOnly))
+    }
+
+    func testNothingShowsBeforeTheReadsLandOrToAnOutsiderOrInAClosedCabal() {
+        XCTAssertNil(CabalSetup(cabal: nil, hasClosedProposal: false, potState: .zero))
+        XCTAssertNil(CabalSetup(cabal: cabal(), hasClosedProposal: nil, potState: .zero))
+        XCTAssertNil(CabalSetup(cabal: cabal(), hasClosedProposal: false, potState: nil))
+        XCTAssertNil(CabalSetup(cabal: .sample(role: nil), hasClosedProposal: false, potState: .zero))
+        var closed = cabal()
+        closed.status = CabalClosedModel.closedStatus
+        XCTAssertNil(CabalSetup(cabal: closed, hasClosedProposal: false, potState: .zero))
     }
 
     func testTheModelReadsOneClosedProposalAndFollowsTheAnswer() async throws {
@@ -55,7 +53,9 @@ final class CabalEmptyGateTests: XCTestCase {
         ])
 
         XCTAssertNil(model.hasClosedProposal)
+        XCTAssertFalse(model.isSettled)
         await model.load()
+        XCTAssertTrue(model.isSettled)
         XCTAssertEqual(model.hasClosedProposal, false)
         await model.load()
         XCTAssertEqual(model.hasClosedProposal, true)
@@ -80,9 +80,10 @@ final class CabalEmptyGateTests: XCTestCase {
         observer.cancel()
     }
 
-    private func cabal(open: Int32 = 0) -> Components.Schemas.Cabal {
+    private func cabal(open: Int32 = 0, members: Int32 = 3) -> Components.Schemas.Cabal {
         var cabal = Components.Schemas.Cabal.sample(role: "member")
         cabal.openProposalCount = open
+        cabal.memberCount = members
         return cabal
     }
 
