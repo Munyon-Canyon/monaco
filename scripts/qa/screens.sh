@@ -5,7 +5,7 @@
 #   scripts/qa/screens.sh <sim udid> <Monaco.app> <dir> # install, launch each screen, shoot
 #
 # The manifest is every file of scripts/qa/sample-screens/, one line per screen: <name> <launch arguments...>.
-# Each file holds the lines of one harness flag, so two lanes on two screens never edit the same file.
+# Each file holds lines of one harness flag.
 # The manifest is the only list of screens. --check reads the app sources and fails both ways.
 # Forward: a `-Monaco…Sample`/`…Gallery` or `-…Harness` launch flag, or a scenario of a
 # `…Sample…` enum in a file that declares a SampleHarnessEntry, has no manifest line. Reverse: a
@@ -14,8 +14,7 @@
 # the login screen. It also fails when a `-MonacoFlow <id> <outcome>` line of the generated block
 # has no SampleHarnessEntry that reads Flow<id>Scenario.matching. -MonacoSampleAct and
 # -MonacoSampleScroll are shared flags that no manifest line carries, so the forward check skips
-# them. It fails too when a flag is spread over two files, a file holds two flags, or two lines share
-# a name. The Journeys CI job runs it.
+# them. It fails too when a file holds two flags or two lines share a name. The Journeys CI job runs it.
 # Capture runs the check too and exits 1 when a screen failed to launch or shoot, or the check
 # failed.
 #
@@ -113,10 +112,8 @@ check() {
     { file=FILENAME; sub(/.*\//, "", file) }
     $1 in name { print "screens: " $1 " is in " name[$1] " and " file > "/dev/stderr"; bad=1 }
     { name[$1]=file }
-    ($2, file) in seen { next }
-    $2 in home { print "screens: " $2 " has lines in " home[$2] " and " file ", keep them in one file" > "/dev/stderr"; bad=1 }
-    file in flag { print "screens: " file " holds " flag[file] " and " $2 ", give each flag its own file" > "/dev/stderr"; bad=1 }
-    { seen[$2, file]=1; home[$2]=file; flag[file]=$2 }
+    (file in flag) && flag[file] != $2 { print "screens: " file " holds " flag[file] " and " $2 ", give each flag its own file" > "/dev/stderr"; bad=1 }
+    { flag[file]=$2 }
     END { exit bad }' "${manifest[@]}" || missing=1
 
   while read -r flag; do
@@ -272,7 +269,7 @@ same_pictures() {
 
 case "${1:-}" in
   --check) check ;;
-  -h|--help|"") sed -n '2,32p' "$0"; [[ -n "${1:-}" ]] ;;
+  -h|--help|"") sed -n '2,31p' "$0"; [[ -n "${1:-}" ]] ;;
   *)
     [[ $# -eq 3 ]] || { echo "usage: $0 --check | <sim udid> <Monaco.app> <out dir>" >&2; exit 2; }
     capture "$@"

@@ -1,6 +1,5 @@
 # Profile tab
 
-
 F frames: [10-profile-other-cabals](../design/f/screens/10-profile-other-cabals.png), [10-profile-other](../design/f/screens/10-profile-other.png), [10-profile-own-scrolled](../design/f/screens/10-profile-own-scrolled.png), [10-profile-own](../design/f/screens/10-profile-own.png), [10-season-sheet](../design/f/screens/10-season-sheet.png), [11-invite-sheet](../design/f/screens/11-invite-sheet.png), [11-share-A](../design/f/screens/11-share-A.png), [11-share-B](../design/f/screens/11-share-B.png), [11-share-C](../design/f/screens/11-share-C.png), [11-share-card-vote](../design/f/screens/11-share-card-vote.png), [11-share-sticker-on](../design/f/screens/11-share-sticker-on.png), [11-share-sticker](../design/f/screens/11-share-sticker.png).
 
 Frames: `profx`, `person3`, `followers` and `race` in [layouts.html](../design/layouts/layouts.html). They win over the F frames above.

@@ -1,6 +1,5 @@
 # Your money (`BalancesRoute`)
 
-
 F frames: [09-fund-cabal](../design/f/screens/09-fund-cabal.png), [09-withdraw](../design/f/screens/09-withdraw.png).
 
 Opens from the Home money strip (the "Net worth" and "Cash" metrics). A pushed screen with the inline title "Your money", the tab bar visible and pull to refresh, which reloads both reads. `BalancesModel` composes `GET /v1/me/portfolio` and `GET /v1/me/balance`; net worth is the portfolio total plus available cash, summed in `Int64` micros in MonacoCore.

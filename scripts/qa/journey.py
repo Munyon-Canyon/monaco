@@ -2175,9 +2175,7 @@ def load_app_ids():
     for tsv, pattern, file in composed_rows():
         name = os.path.relpath(str(tsv), str(ROOT))
         path = ROOT / file
-        if path.stem != tsv.stem:
-            problems.append("%s: %r names %s, so its row belongs in %s.tsv" % (name, pattern, file, path.stem))
-        elif path not in composing:
+        if path not in composing:
             problems.append("%s: %r names %s, which has no accessibilityIdentifier( call that builds its argument at run time"
                             % (name, pattern, file))
         elif any(part.strip("-") and not any(part.strip("-") in text for text in every)

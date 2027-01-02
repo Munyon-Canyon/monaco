@@ -1,6 +1,5 @@
 # Money
 
-
 F frames: [09-fund-cabal-empty](../design/f/screens/09-fund-cabal-empty.png), [09-fund-cabal-invalid](../design/f/screens/09-fund-cabal-invalid.png), [09-fund-cabal-settled](../design/f/screens/09-fund-cabal-settled.png), [09-fund-cabal](../design/f/screens/09-fund-cabal.png), [09-withdraw-empty](../design/f/screens/09-withdraw-empty.png), [09-withdraw-invalid](../design/f/screens/09-withdraw-invalid.png), [09-withdraw-settled](../design/f/screens/09-withdraw-settled.png), [09-withdraw](../design/f/screens/09-withdraw.png).
 
 **Shared rules (UI v3).** Cream canvas, `Space.gutter` sides, a `ScrollView` with the primary in a form footer, or in the glass `BottomCTA` while a keypad is up. Notices are `MonacoNotice` (info, warn, error). Key rows sit in a `MonacoCard(.inset)` of `ReceiptLine`s. A confirmed result is an `OutcomeView` over a key-row card (`MoneyOutcome`). A full-screen read failure is "Couldn't load this view" with "Try again". Service refusals keep their toasts. No screen shows a success state before the service has confirmed it.

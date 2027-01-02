@@ -22,9 +22,7 @@ Start here if you are picking this work up on another machine.
 
 ## Steps
 
-Finish, look at and commit each step before the next. Each step's file says what is left.
-
-The steps are the files of `docs/design/system/steps/`, one per step, with its screens, frame ids and state. A new step is a new file, and a finished step changes only its own.
+Finish, look at and commit each step before the next. The steps are the files of `docs/design/system/steps/`, one per step, with its screens, frame ids and state. A new step is a new file, and a finished step changes only its own.
 
 Steps 6 to 13 can change order. Each needs only steps 1 and 2.
 

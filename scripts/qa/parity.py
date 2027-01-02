@@ -5,7 +5,7 @@
       The f__<frame> names of the launch frames, one per line, or one anchored alternation for
       MONACO_QA_SCREEN_ONLY.
   parity.py lines [--design f|v5|r13] [--manifest FILE] [--strict]
-      Read the f__ lines of scripts/qa/sample-screens/ (the  block) and print each
+      Read the f__ lines of scripts/qa/sample-screens/ and print each
       screen or board frame that has no line, with its owner. Exits 1 on an f__ line whose frame
       is not a launch frame, or on a line for a system frame; with --strict also when any screen
       or board frame has no line.

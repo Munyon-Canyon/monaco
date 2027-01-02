@@ -1,6 +1,5 @@
 # Home
 
-
 v5 frames: `docs/design/v5/screens/02-home-dark.png` (the greeting over the figure) and `docs/design/v5/screens/02-home-empty.png` (first-use Home).
 
 F frames: [02-home-dark](../design/f/screens/02-home-dark.png), [02-home-empty](../design/f/screens/02-home-empty.png), [02-home-light](../design/f/screens/02-home-light.png), [02-home-scrolled](../design/f/screens/02-home-scrolled.png), [04b-hold-1-pick](../design/f/screens/04b-hold-1-pick.png), [04b-hold-2-holding](../design/f/screens/04b-hold-2-holding.png), [04b-hold-3-committed](../design/f/screens/04b-hold-3-committed.png), [12-toast](../design/f/screens/12-toast.png).

@@ -1,11 +1,10 @@
 # Cabal screen (`CabalRoute`)
 
-
 F frames: [03-cabal-empty](../design/f/screens/03-cabal-empty.png), [03-cabal-members-all](../design/f/screens/03-cabal-members-all.png), [03-cabal-members-scrolled](../design/f/screens/03-cabal-members-scrolled.png), [03-cabal-members](../design/f/screens/03-cabal-members.png), [03-cabal-rules-scrolled](../design/f/screens/03-cabal-rules-scrolled.png), [03-cabal-rules-sides](../design/f/screens/03-cabal-rules-sides.png), [03-cabal-rules](../design/f/screens/03-cabal-rules.png), [03-cabal-treasury-light](../design/f/screens/03-cabal-treasury-light.png), [03-cabal-treasury-scrolled](../design/f/screens/03-cabal-treasury-scrolled.png), [03-cabal-treasury](../design/f/screens/03-cabal-treasury.png).
 
 Layouts frames: `portfolio`, `chatcards`, `cabalabout`, `members`, `cabalmenu`, `invite`, `rules` and `empty3` in `designs/layouts`.
 
-Toolbar: the system back button, the cabal name once the header name scrolls under the bar, and one round on the right, "···" (`cabal-more-button`, "More"). Members only; a non-member gets the Public cabal screen below. While loading: a banner, crest and name skeleton, then the treasury figure and chart skeletons. Load error: the full-screen "Couldn't load this view" with "Try again" (`cabal-failed`). Dark only.
+Toolbar: the system back button, the cabal name once the header name scrolls under the bar, and one round on the right, "···" (`cabal-more-button`, "More"). Members only; a non-member gets the [Public cabal](public-cabal.md) screen. While loading: a banner, crest and name skeleton, then the treasury figure and chart skeletons. Load error: the full-screen "Couldn't load this view" with "Try again" (`cabal-failed`). Dark only.
 
 The page is the header and then three underlined tabs. `CabalRoute(id:tab:)` opens the page on a tab (`CabalTab`, MonacoCore): every `CabalRoute(id:)` opens Portfolio. A chat push opens Chat, and switches an open page of that cabal to Chat instead of adding a screen.
 

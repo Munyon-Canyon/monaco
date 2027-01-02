@@ -1,6 +1,6 @@
 # Screen map
 
-This map says what every screen in the iOS app shows, top to bottom, which button goes where, and which ticket builds each part. Each screen has its own file in `docs/screens/`, such as [home](screens/home.md) or [cabal](screens/cabal.md). This page holds only the rules that every screen shares. A new screen is a new file, with no list to add it to, so two people on two screens never edit the same page. It is the layout source for the mobile tickets in M9 to M23. A ticket that builds a slot or a route follows its screen's file. When a ticket and that file disagree, fix whichever is wrong in the same PR.
+This map says what every screen in the iOS app shows, top to bottom, which button goes where, and which ticket builds each part. Each screen has its own file in `docs/screens/`, such as [home](screens/home.md) or [cabal](screens/cabal.md). This page holds what screens share. A new screen is a new file, with no list to add it to. It is the layout source for the mobile tickets in M9 to M23. A ticket that builds a slot or a route follows its screen's file. When a ticket and that file disagree, fix whichever is wrong in the same PR.
 
 The demo film (`docs/demo/storyboard.md`) and the last pre-rewrite build (`015447d8`, read old views with `git show 015447d8:<path>`) are the visual reference. Copy in quotes is the exact string. Words follow [product.md](product.md#words): "cabal", "pot", "your slice", "deposit", "fund", "cash out" (sell your slice back to the cabal) and "withdraw" (send USDC out of Monaco). Look and feel follow [design.md](design.md) and `.claude/skills/ios-screen/SKILL.md`. Wiring follows [mobile-navigation.md](how-to/mobile-navigation.md).
 
@@ -11,13 +11,13 @@ The demo film (`docs/demo/storyboard.md`) and the last pre-rewrite build (`01544
 | State | Shows |
 | --- | --- |
 | Loading, first load | A skeleton shaped like the rows it stands in for (`BoardRowSkeleton`, `AmountEntrySkeleton`). Never a bare spinner on a blank screen |
-| Empty | `EmptyState(title:message:actionTitle:)` with the copy this page gives. A slot marked "hidden when empty" renders nothing instead |
+| Empty | `EmptyState(title:message:actionTitle:)` with the copy the screen's file gives. A slot marked "hidden when empty" renders nothing instead |
 | Error, nothing on screen yet | An inline row: "Couldn't load <thing>." with a secondary "Try again" button |
 | Error, content already on screen | Keep the content and show a toast from `ToastCopy.message(for:)` |
 
-**No blank screens.** A tab or pushed screen never renders an empty page. Until a screen's slots are live it shows `NotMigratedView`. Once one slot is live, every always-visible slot on that screen must also be live, or the screen keeps a slot that explains what is coming. #713 deletes `NotMigratedView` only after every slot below is live.
+**No blank screens.** A tab or pushed screen never renders an empty page. Until a screen's slots are live it shows `NotMigratedView`. Once one slot is live, every always-visible slot on that screen must also be live, or the screen keeps a slot that explains what is coming. #713 deletes `NotMigratedView` only after every slot in the screen files is live.
 
-**Coming soon.** A slot whose route is not implemented yet keeps its section header and shows one grey caption, "<Thing> shows up here soon." (for example "Holdings" over "Holdings show up here soon."), in `Typo.caption` with `MonacoTheme.muted`, or `MonacoTheme.onHeroMuted` on the ink hero. A disabled action keeps its label from this page, is disabled, and has one caption in the same style, "<Thing> opens soon." (for example "Funding opens soon."). Such a slot never shows a made-up figure, never uses this page's real-empty copy ("$0.00", "No investors yet") as a placeholder, and never calls a legacy route. Where an implemented route fails, the slot shows its normal error state. The owning ticket replaces the caption with the real content.
+**Coming soon.** A slot whose route is not implemented yet keeps its section header and shows one grey caption, "<Thing> shows up here soon." (for example "Holdings" over "Holdings show up here soon."), in `Typo.caption` with `MonacoTheme.muted`, or `MonacoTheme.onHeroMuted` on the ink hero. A disabled action keeps its label from the screen's file, is disabled, and has one caption in the same style, "<Thing> opens soon." (for example "Funding opens soon."). Such a slot never shows a made-up figure, never uses the screen's real-empty copy ("$0.00", "No investors yet") as a placeholder, and never calls a legacy route. Where an implemented route fails, the slot shows its normal error state. The owning ticket replaces the caption with the real content.
 
 **Type scale.** Text sets in SF Pro through a `MonacoTheme.Typo` role, which scales with Dynamic Type. No role is smaller than F's 13pt. Figures are tabular. Sizes are the base at the default text size; the full table is in [design.md](design.md).
 

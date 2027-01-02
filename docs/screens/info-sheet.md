@@ -1,6 +1,5 @@
 # Info sheet (`MonacoInfoSheet`)
 
-
 F frames: [12-info-sheet](../design/f/screens/12-info-sheet.png).
 
 A half sheet with a title, a close button, one explanatory line, a ruled card of facts and a full-width "OK". It fits 426 pt and gains the large detent at accessibility text sizes. Two contents:

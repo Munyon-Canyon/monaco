@@ -1,6 +1,5 @@
 # The Ledger (`LedgerSheet`, `FullLedgerRoute`)
 
-
 F frames: [14-ledger-story](../design/f/screens/14-ledger-story.png), [14-wrap-sheet](../design/f/screens/14-wrap-sheet.png).
 
 Opens from the Sunday "The Ledger · Week 42" push (`kind = weekly_ledger`, `week = 2026-W42`) as a half-height sheet over the current tab, through the push-sheet path the hold sheet uses. It never reaches the large detent. `LedgerModel` (`MonacoRanking`, flow 37) makes one `getMyLedger(week)` read; a stored Ledger never changes, so there are no hints.

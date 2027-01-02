@@ -31,7 +31,7 @@ Read before coding: [build-plan.md](build-plan.md), `AGENTS.md`, `docs/design/sy
 
 ## Where each step stands
 
-Each step has its own file in `docs/design/system/steps/`: its screens, its state, what was checked, the parts to reuse, what the API cannot supply and where it differs from the drawings. A screen change edits only its own step, so lanes that work side by side never edit the same page.
+Each step has its own file in `docs/design/system/steps/`: its screens, its state, what was checked, the parts to reuse, what the API cannot supply and where it differs from the drawings.
 
 **Never run for any step:** the full `just test mobile`, `just build mobile`, the full MonacoTests, and the UI journeys.
 
