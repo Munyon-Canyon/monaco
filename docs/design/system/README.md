@@ -11,14 +11,38 @@ The page has two halves. **Primitives** are final. **Combined** shows primitives
 - Dark only.
 - Orbs in amber, copper and green are background. They never sit behind bare text, and their colours are not used on buttons.
 - Controls, bars, sheets and toasts are glass lit from above. Cards are solid. Nothing you can press is flat, disabled controls included.
+- A button has a thin edge under it and sinks onto that edge when pressed. Round glass buttons and hold to vote have no edge.
+- A card goes only around something you act on or a key number. Lists sit straight on the page.
+- Corners have three sizes: 26 for a card, 14 inside a card, and fully round for controls. A sheet uses 49 and a pop-up uses 38. Small pictures scale down.
 - An inside corner is the outside corner minus the gap between them.
+- A balance is 40 pt with a label above it and small grey cents. An amount being typed is 52 pt.
+- Labels are outlines with no fill. The result of a trade or transfer is a small badge on its picture.
+- A cabal's row shows a small chart of its week.
+- The tab bar has Home, Cabals, Markets and Profile, with a round Propose button beside it.
 - Inter for text and numbers, with equal-width digits.
 - Bright green means money went up. A button that retries failed money or a failed trade is red.
 - The ribbon is the only chart. There are no candle charts.
-- Allocation bar slices use each stock's brand colour, and cash is warm grey. The app stores stock logos but no colours yet.
+- Allocation bar slices use each stock's brand colour, and cash is warm grey. The bar names the top five stocks and joins the rest into one striped slice, such as "4 others". The app stores stock logos but no colours yet.
 - Vote and poll totals stay hidden until the person has voted.
 - There is no "prices delayed" state.
 - Motion has four speeds: press 0.16 s, change 0.25 s, move 0.4 s, and a spring for anything that follows a finger. Hold to vote takes 0.6 s.
+
+## Long values
+
+- A row cuts a long name with an ellipsis. It never cuts money, dates or badges.
+- In "Rex replied", the name is cut and the verb stays.
+- Toasts and notices wrap onto more lines.
+- A proposal's reason shows in full, up to its 280 characters.
+- A picture that fails to load shows the first letter of the name.
+
+## Gestures
+
+- Hold to vote cancels when the finger slides off the button. Only one button can be held at a time.
+- A row swipe acts past 96 px or on an outward flick. A flick back cancels it, and so does an interruption by the system.
+- Swiping left declines. A toast offers Undo for 5 seconds, and the app sends the decline only after the toast has gone.
+- The sheet can be caught while it closes. Its dimming follows the same movement.
+- A menu, sheet or pop-up takes no taps while it closes.
+- With Reduce Motion on, sheets, menus and toasts fade and do not travel.
 
 ## Known conflicts with the current app
 

@@ -34,13 +34,13 @@
 - PR titles say what the PR changes, present tense, with no issue number or commit-type prefix (link the issue under Why), and bodies follow `.github/pull_request_template.md` (pr-summary style: TLDR, Why, What changed, Proof, What came up, Reviewer focus), set with `scripts/pr-body.sh <pr> "<title>" <file>`, which runs the PR format check and marks the draft ready.
 - PRs build on the trunk `staging` (the default branch) and land by squash merge, one commit per PR.
 - Always land: once `ci / ci-ok` is green on the PR's head commit, run `gh pr merge <n> --squash` without asking, unless the user says in the current conversation not to land.
-- squash merge on green: enforced by `hook:rule_merge_needs_verify`.
-- no base edits: enforced by `hook:rule_edit_base`.
+- Merge into `staging` only with `gh pr merge <n> --squash`, once `ci / ci-ok` succeeded on the head commit; never merge into `main`.
+- Never `gh pr edit --base`.
 - No `Lands stack:` line and no `<feature>-checkpoint-<N>` branches.
-- queue labels: enforced by `hook:rule_queue_label`.
+- Never add `merge-queue` or `fast-track` by hand (`fast-track` is human only, for PRs under 100 counted lines).
 - To change a queued stack, run `monacoctl agents dequeue <top-pr>` first.
-- queued stack guard: enforced by `hook:rule_queued_stack`.
-- force push: enforced by `hook:rule_push_behind`.
+- Do not run `gt submit`, `gt modify`, `gt restack` or `git push` on a stack while any of its PRs carries `merge-queue`.
+- Before a force push, confirm the remote branch has no commits the local stack lacks.
 - Rules: `docs/architecture/backend-platform.md#pull-requests-small-and-stacked`.
 - test gates: enforced by `hook:agent-guard-gates.sh`.
 - The `gate-changes` CI job flags such a PR with a warning annotation (it stays green and does not block); only a human adds the `gate-change-approved` label that silences it, and the author explains the change under Reviewer focus (`docs/architecture/ci.md#what-runs-where`).
@@ -59,7 +59,6 @@
 - User-facing copy uses "cabal" (not club/group), and so do new API routes, Go types, tables and event subjects (`/v1/cabals/{id}`; see `docs/architecture/backend-platform.md#decided`).
 - Use "deposit" for inbound USDC to platform balance; "fund this cabal" for sweeping platform USDC into a group treasury; partial cabal stake sales use a sell flow without leaving the group.
 - For a CI flake with no code change, rerun only the failed jobs with `gh run rerun <run-id> --failed`; don't rerun the whole run. A fix commit starts a new run on its own; don't also trigger a rerun.
-- Never wrap a guarded command (a raw `git rebase`, a repo-wide `go test`, `pkill`, a push) in a `bash` or `sh` heredoc to get past `scripts/agent-guard.py`. When the guard blocks something you need, take its sanctioned path, such as `gt restack --only` or `agents check`, or ask the user and change the guard in a PR. Heredocs for data (`cat > file`, `--body-file`) are fine. Why: a guard rule exists for a reason, and going around it silently costs the operator's trust. The CI manager session did this on 2026-10-07 and was called out.
 - Never change the user's network settings: no VPN, Tailscale, firewall, DNS or proxy commands, even to unblock an unattended run and even when the change is reversible. Measure, report the evidence and the exact command, put it on the morning list, and land the work that does not depend on it. Why: an overnight run disconnected a VPN after measuring that it dropped loopback connects, and the operator ruled that out for good.
 - A cabal buy spends the USDC amount the cabal voted for at the price when it executes, and a sell spends the token amount. The vote-time quote is display only: a stock move since the vote never fails or blocks the trade, and slippage only bounds the gap between the execution-time quote and the fill. Take the price floor from a fresh quote at execution, never from `proposals.quote_out_amount`. Why: the operator rejected holding orders to the vote-time quote after a staging buy failed `price_moved` on a 1.3% rise, because the share count follows the amount.
 <!-- END GENERATED rules:agents-md -->
