@@ -170,3 +170,19 @@ func (q *Queries) ListFollowing(ctx context.Context, followerID uuid.UUID) ([]uu
 	}
 	return items, nil
 }
+
+const lockPair = `-- name: LockPair :exec
+SELECT pg_advisory_xact_lock(hashtextextended(
+  'follow:' || least($1::uuid, $2::uuid)::text || ':' || greatest($1::uuid, $2::uuid)::text, 0
+))
+`
+
+type LockPairParams struct {
+	UserA uuid.UUID
+	UserB uuid.UUID
+}
+
+func (q *Queries) LockPair(ctx context.Context, arg LockPairParams) error {
+	_, err := q.db.Exec(ctx, lockPair, arg.UserA, arg.UserB)
+	return err
+}
