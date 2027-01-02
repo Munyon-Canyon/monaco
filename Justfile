@@ -9,6 +9,10 @@ default:
 tools:
     ./scripts/install-tools.sh
 
+# The PR check: build everything; vet, lint and test what changed since a base ref
+check base='origin/mvp':
+    ./scripts/check.sh --base {{base}}
+
 [working-directory: 'apps/backend']
 build:
     go build ./...
