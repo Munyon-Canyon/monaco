@@ -42,9 +42,6 @@ func FindDead(ctx context.Context, q db.Querier, consumer string, eventID uuid.U
 }
 
 func Redrive(ctx context.Context, tx *db.Tx, consumer string, eventID uuid.UUID) (wasOpen bool, err error) {
-	if err := sqlc.New(tx).LockPublishing(ctx); err != nil {
-		return false, errs.Wrap(err, "lock publishing")
-	}
 	done, err := sqlc.New(tx).DeleteDeadDelivery(ctx, sqlc.DeleteDeadDeliveryParams{
 		Consumer: consumer, EventID: eventID,
 	})

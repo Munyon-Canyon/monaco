@@ -18,8 +18,8 @@ const (
 )
 
 type Actor struct {
-	Kind ActorKind
-	ID   uuid.UUID
+	Kind ActorKind `json:"kind"`
+	ID   uuid.UUID `json:"id"`
 }
 
 func ByUser(id uuid.UUID) Actor  { return Actor{Kind: ActorUser, ID: id} }
@@ -32,17 +32,17 @@ type Payload interface {
 }
 
 type Event struct {
-	Type    string
-	Version int32
-	Subject string
-	Actor   Actor
-	Payload json.RawMessage
+	Type    string          `json:"type"`
+	Version int32           `json:"version"`
+	Subject string          `json:"subject"`
+	Actor   Actor           `json:"actor"`
+	Payload json.RawMessage `json:"payload"`
 }
 
 type Envelope struct {
 	Event
-	ID         uuid.UUID
-	OccurredAt time.Time
+	ID         uuid.UUID `json:"id"`
+	OccurredAt time.Time `json:"occurred_at"`
 }
 
 func New(subject string, actor Actor, payload Payload) (Event, error) {

@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/nats-io/nats.go"
+
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	ranking "github.com/monaco/monaco/apps/backend/internal/modules/ranking/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/bus"
@@ -13,8 +15,8 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/poller"
 )
 
-func (b Backend) Jobs() ([]poller.Job, error) {
-	jobs, err := bus.Bus{UoW: b.UoW, Log: b.Log, Now: b.Now}.Jobs(b.consumers())
+func (b Backend) Jobs(ctx context.Context, conn *nats.Conn) ([]poller.Job, error) {
+	jobs, err := bus.Bus{UoW: b.UoW, NATS: conn, Log: b.Log, Now: b.Now}.Jobs(ctx, b.consumers())
 	return append(jobs, b.pollers()...), err
 }
 

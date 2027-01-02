@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/nats-io/nats.go"
+	"github.com/nats-io/nats.go/jetstream"
 
 	"github.com/monaco/monaco/apps/backend/cmd/internal/wire"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
@@ -24,6 +26,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/apns/apnstest"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth/authtest"
+	"github.com/monaco/monaco/apps/backend/internal/platform/bus"
 	"github.com/monaco/monaco/apps/backend/internal/platform/coingecko/coingeckotest"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/idem"
@@ -91,6 +94,7 @@ func (o *outside) Capture(context.Context, app.Capture) error {
 type world struct {
 	t       *testing.T
 	uow     *db.UnitOfWork
+	nats    *nats.Conn
 	server  *httptest.Server
 	chain   *chain
 	outside *outside
@@ -105,7 +109,7 @@ func newWorld(t *testing.T) *world {
 	prices.Set(tesla, 250*dollar)
 	solana := &chain{jupiter: swaps, lamports: map[string]int64{}}
 	world := &world{
-		t: t, uow: db.New(testkit.DB(t)), chain: solana,
+		t: t, uow: db.New(testkit.DB(t)), nats: testkit.NATS(t), chain: solana,
 		outside: &outside{Privy: authtest.NewPrivy(), channels: map[string]bool{}},
 	}
 	log := slog.New(slog.NewTextHandler(t.Output(), &slog.HandlerOptions{Level: slog.LevelWarn}))
@@ -118,7 +122,7 @@ func newWorld(t *testing.T) *world {
 			Reports: world.outside, PostHog: world.outside,
 		},
 	})
-	jobs, err := backend.Jobs()
+	jobs, err := backend.Jobs(t.Context(), world.nats)
 	world.must(err)
 	for i := range jobs {
 		jobs[i].Every = 200 * time.Millisecond
@@ -278,13 +282,29 @@ func TestFromSignInToCashOut(t *testing.T) {
 	})
 	w.requireBooksMatchTheChain(pot, ana, ben)
 	w.until("every event reached every consumer", func() bool {
-		return w.text(`SELECT count(*)::text FROM events WHERE published_at IS NULL`) == "0"
+		return w.text(`SELECT count(*)::text FROM events WHERE published_at IS NULL`) == "0" && w.isBusQuiet()
 	})
 	if dead := w.text(`SELECT string_agg(consumer || ': ' || error, E'\n') FROM event_deliveries
 		WHERE status = 'dead'`); dead != "" {
 		t.Errorf("dead letters:\n%s", dead)
 	}
 	w.ok("ben", "DELETE "+path+"/members/me", "", nil)
+}
+
+func (w *world) isBusQuiet() bool {
+	w.t.Helper()
+	js, err := jetstream.New(w.nats)
+	w.must(err)
+	stream, err := js.Stream(w.t.Context(), bus.Stream)
+	w.must(err)
+	isFound, isQuiet := false, true
+	list := stream.ListConsumers(w.t.Context())
+	for consumer := range list.Info() {
+		isFound = true
+		isQuiet = isQuiet && consumer.NumPending == 0 && consumer.NumAckPending == 0
+	}
+	w.must(list.Err())
+	return isFound && isQuiet
 }
 
 func (w *world) requireBooksMatchTheChain(pot ledger.Owner, people ...person) {

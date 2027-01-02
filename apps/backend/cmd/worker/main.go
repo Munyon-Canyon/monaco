@@ -9,6 +9,7 @@ import (
 	"syscall"
 
 	"github.com/monaco/monaco/apps/backend/cmd/internal/wire"
+	"github.com/monaco/monaco/apps/backend/internal/platform/bus"
 	"github.com/monaco/monaco/apps/backend/internal/platform/poller"
 )
 
@@ -29,7 +30,12 @@ func run(ctx context.Context, log *slog.Logger) error {
 		return fmt.Errorf("open backend: %w", err)
 	}
 	defer backend.UoW.Close()
-	jobs, err := backend.Jobs()
+	conn, err := bus.Connect(os.Getenv("NATS_URL"))
+	if err != nil {
+		return fmt.Errorf("open bus: %w", err)
+	}
+	defer conn.Close()
+	jobs, err := backend.Jobs(ctx, conn)
 	if err != nil {
 		return fmt.Errorf("list jobs: %w", err)
 	}

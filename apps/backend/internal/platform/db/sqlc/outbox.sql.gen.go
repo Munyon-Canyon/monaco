@@ -190,44 +190,36 @@ func (q *Queries) ListDeadDeliveries(ctx context.Context, arg ListDeadDeliveries
 	return items, nil
 }
 
-const listUndeliveredEvents = `-- name: ListUndeliveredEvents :many
-SELECT id, type, version, subject, payload, actor_kind, actor_id, occurred_at, published_at FROM events e
-WHERE e.published_at IS NULL AND e.type = ANY($1::text[]) AND e.id <> ALL($2::uuid[])
-  AND NOT EXISTS (SELECT 1 FROM event_deliveries d WHERE d.consumer = $3 AND d.event_id = e.id)
-ORDER BY e.occurred_at, e.id LIMIT $4
+const listUnpublishedEvents = `-- name: ListUnpublishedEvents :many
+SELECT e.id, e.type, e.version, e.subject, e.payload, e.actor_kind, e.actor_id, e.occurred_at, e.published_at, e.xmin::text AS revision FROM events e
+WHERE e.published_at IS NULL ORDER BY e.occurred_at, e.id LIMIT $1
 `
 
-type ListUndeliveredEventsParams struct {
-	Types      []string
-	WaitingIds []uuid.UUID
-	Consumer   string
-	MaxRows    int32
+type ListUnpublishedEventsRow struct {
+	Event    Event
+	Revision string
 }
 
-func (q *Queries) ListUndeliveredEvents(ctx context.Context, arg ListUndeliveredEventsParams) ([]Event, error) {
-	rows, err := q.db.Query(ctx, listUndeliveredEvents,
-		arg.Types,
-		arg.WaitingIds,
-		arg.Consumer,
-		arg.MaxRows,
-	)
+func (q *Queries) ListUnpublishedEvents(ctx context.Context, maxRows int32) ([]ListUnpublishedEventsRow, error) {
+	rows, err := q.db.Query(ctx, listUnpublishedEvents, maxRows)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Event
+	var items []ListUnpublishedEventsRow
 	for rows.Next() {
-		var i Event
+		var i ListUnpublishedEventsRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.Type,
-			&i.Version,
-			&i.Subject,
-			&i.Payload,
-			&i.ActorKind,
-			&i.ActorID,
-			&i.OccurredAt,
-			&i.PublishedAt,
+			&i.Event.ID,
+			&i.Event.Type,
+			&i.Event.Version,
+			&i.Event.Subject,
+			&i.Event.Payload,
+			&i.Event.ActorKind,
+			&i.Event.ActorID,
+			&i.Event.OccurredAt,
+			&i.Event.PublishedAt,
+			&i.Revision,
 		); err != nil {
 			return nil, err
 		}
@@ -239,32 +231,19 @@ func (q *Queries) ListUndeliveredEvents(ctx context.Context, arg ListUndelivered
 	return items, nil
 }
 
-const lockPublishing = `-- name: LockPublishing :exec
-SELECT pg_advisory_xact_lock(hashtextextended('bus.publish', 0))
-`
-
-func (q *Queries) LockPublishing(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, lockPublishing)
-	return err
-}
-
-const markDeliveredEventsPublished = `-- name: MarkDeliveredEventsPublished :execrows
-WITH subscriptions AS (SELECT unnest($1::text[]) AS consumer, unnest($2::text[]) AS type)
+const markEventsPublished = `-- name: MarkEventsPublished :execrows
 UPDATE events e SET published_at = now()
-WHERE e.published_at IS NULL AND NOT EXISTS (
-  SELECT 1 FROM subscriptions s
-  WHERE s.type = e.type
-    AND NOT EXISTS (SELECT 1 FROM event_deliveries d WHERE d.consumer = s.consumer AND d.event_id = e.id)
-)
+FROM (SELECT unnest($1::uuid[]) AS id, unnest($2::text[]) AS revision) sent
+WHERE e.id = sent.id AND e.xmin::text = sent.revision AND e.published_at IS NULL
 `
 
-type MarkDeliveredEventsPublishedParams struct {
-	Consumers []string
-	Types     []string
+type MarkEventsPublishedParams struct {
+	Ids       []uuid.UUID
+	Revisions []string
 }
 
-func (q *Queries) MarkDeliveredEventsPublished(ctx context.Context, arg MarkDeliveredEventsPublishedParams) (int64, error) {
-	result, err := q.db.Exec(ctx, markDeliveredEventsPublished, arg.Consumers, arg.Types)
+func (q *Queries) MarkEventsPublished(ctx context.Context, arg MarkEventsPublishedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markEventsPublished, arg.Ids, arg.Revisions)
 	if err != nil {
 		return 0, err
 	}

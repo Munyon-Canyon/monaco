@@ -13,16 +13,20 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/monaco/monaco/apps/backend/internal/platform/bus"
+	"github.com/monaco/monaco/apps/backend/internal/platform/clock"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
 	"github.com/monaco/monaco/apps/backend/internal/platform/faultpoint"
+	"github.com/monaco/monaco/apps/backend/internal/testkit"
 )
 
-func (w *world) relay(ctx context.Context, publish func(id uuid.UUID)) error {
+func (w *world) relay(publish func(id uuid.UUID)) map[string]func(ctx context.Context) error {
 	jobs, err := bus.Bus{
-		UoW: w.uow,
-		Log: slog.New(slog.DiscardHandler),
-		Now: func() time.Time { return w.now },
+		UoW:  w.uow,
+		NATS: testkit.NATS(w.t),
+		Log:  slog.New(slog.DiscardHandler),
+		Now:  func() time.Time { return w.now },
 	}.Jobs(
+		w.t.Context(),
 		[]bus.Consumer{
 			bus.HandlerFirst("test", func(_ context.Context, event events.Envelope) error {
 				publish(event.ID)
@@ -30,13 +34,27 @@ func (w *world) relay(ctx context.Context, publish func(id uuid.UUID)) error {
 			}, "proposal.created", "vote.cast", "proposal.passed", "proposal.withdrawn", "proposal.voided", "admin.action"),
 		},
 	)
-	if err != nil {
-		return err
+	w.must(err)
+	run := map[string]func(ctx context.Context) error{}
+	for _, job := range jobs {
+		run[job.Name] = job.Run
 	}
-	return jobs[0].Run(ctx)
+	return run
 }
 
-func TestACrashAfterPublishResendsTheSameEvents(t *testing.T) {
+func (w *world) receive(run func(ctx context.Context) error, isAll func() bool) {
+	w.t.Helper()
+	for range 1000 {
+		w.must(run(w.t.Context()))
+		if isAll() {
+			break
+		}
+		w.must(clock.Wait(w.t.Context(), 10*time.Millisecond))
+	}
+	w.must(run(w.t.Context()))
+}
+
+func TestACrashAfterPublishLosesAndRepeatsNothing(t *testing.T) {
 	t.Parallel()
 	for flow, c := range map[string]struct {
 		run    func(w *world, proposal uuid.UUID)
@@ -65,20 +83,22 @@ func TestACrashAfterPublishResendsTheSameEvents(t *testing.T) {
 			c.run(w, w.proposed("ana"))
 			w.requireEvents(append([]string{"proposal.created"}, c.events...)...)
 			sent := map[uuid.UUID]int{}
-			publish := func(id uuid.UUID) { sent[id]++ }
+			run := w.relay(func(id uuid.UUID) { sent[id]++ })
 			ctx, _ := faultpoint.Arm(t.Context(), faultpoint.AfterPublish, 1)
-			if err := w.relay(ctx, publish); !errors.As(err, new(faultpoint.CrashError)) {
+			if err := run["bus.relay"](ctx); !errors.As(err, new(faultpoint.CrashError)) {
 				t.Fatalf("the relay survived the crash: %v", err)
 			}
-			w.must(w.relay(t.Context(), publish))
-			w.must(w.relay(t.Context(), publish))
-			var written, resent int
-			w.must(w.uow.QueryRow(t.Context(), `SELECT count(*) FROM events`).Scan(&written))
+			w.must(run["bus.relay"](t.Context()))
+			var written, unpublished int
+			w.must(w.uow.QueryRow(t.Context(), `SELECT count(*), count(*) FILTER (WHERE published_at IS NULL)
+				FROM events`).Scan(&written, &unpublished))
+			w.receive(run["bus.test"], func() bool { return len(sent) == written })
+			repeated := 0
 			for _, times := range sent {
-				resent += times - 1
+				repeated += times - 1
 			}
-			if len(sent) != written || resent != 1 {
-				t.Fatalf("%d events written, %d sent, %d sent again", written, len(sent), resent)
+			if len(sent) != written || repeated != 0 || unpublished != 0 {
+				t.Fatalf("%d written, %d arrived, %d again, %d unpublished", written, len(sent), repeated, unpublished)
 			}
 		})
 	}

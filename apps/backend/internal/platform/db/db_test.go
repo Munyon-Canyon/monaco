@@ -32,11 +32,9 @@ func emitPaid(t *testing.T, tx *db.Tx) uuid.UUID {
 	return id
 }
 
-func unpublished(ctx context.Context, t *testing.T, q db.Querier) []sqlc.Event {
+func unpublished(ctx context.Context, t *testing.T, q db.Querier) []sqlc.ListUnpublishedEventsRow {
 	t.Helper()
-	rows, err := sqlc.New(q).ListUndeliveredEvents(ctx, sqlc.ListUndeliveredEventsParams{
-		Consumer: "test", Types: []string{paid{}.EventType()}, WaitingIds: []uuid.UUID{}, MaxRows: 10,
-	})
+	rows, err := sqlc.New(q).ListUnpublishedEvents(ctx, 10)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +62,7 @@ func TestAnEventExistsOnlyIfItsTransactionCommitted(t *testing.T) {
 		t.Fatal(err)
 	}
 	rows := unpublished(t.Context(), t, uow)
-	if len(rows) != 1 || rows[0].ID != id || string(rows[0].Payload) != `{"Cents": 5}` {
+	if len(rows) != 1 || rows[0].Event.ID != id || string(rows[0].Event.Payload) != `{"Cents": 5}` {
 		t.Fatalf("outbox: %+v", rows)
 	}
 }

@@ -13,25 +13,23 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/faultpoint"
 )
 
-func TestACrashAfterTheHandlerDeliversTheSameEventAgain(t *testing.T) {
+func TestARelayThatCrashesAfterPublishingSendsTheEventOnce(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
 	var seen []uuid.UUID
-	consumer := bus.HandlerFirst("a", func(_ context.Context, e events.Envelope) error {
+	w.start(bus.HandlerFirst("a", func(_ context.Context, e events.Envelope) error {
 		seen = append(seen, e.ID)
 		return nil
-	}, "test.paid")
-	w.start(consumer)
+	}, "test.paid"))
 	id := w.emit()
 	ctx, _ := faultpoint.Arm(t.Context(), faultpoint.AfterPublish, 1)
-	if err := w.jobs[0].Run(ctx); err == nil {
-		t.Fatal("the worker did not crash")
+	if err := w.job("relay").Run(ctx); err == nil {
+		t.Fatal("the relay did not crash")
 	}
-	w.requireDeliveries("")
-	w.start(consumer)
-	w.tick()
-	w.requireDeliveries("a done 1")
-	if len(seen) != 2 || seen[0] != id || seen[1] != id {
-		t.Fatalf("delivered %v, want %s twice", seen, id)
+	w.requirePublished(false)
+	w.untilDeliveries("a done 1")
+	w.requirePublished(true)
+	if len(seen) != 1 || seen[0] != id {
+		t.Fatalf("delivered %v, want %s once", seen, id)
 	}
 }
