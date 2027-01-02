@@ -89,6 +89,51 @@ func (q *Queries) GetAssetBySymbol(ctx context.Context, symbol string) (Asset, e
 	return i, err
 }
 
+const listAssetsByMint = `-- name: ListAssetsByMint :many
+SELECT id, symbol, mint, decimals, display_name, logo_url, ui_multiplier_num, ui_multiplier_den, ui_multiplier_next_num, ui_multiplier_next_den, ui_multiplier_next_at, issuer_tradable, tradable_override, popular_rank, verified_at, enabled, volume_24h_micros, volume_as_of, created_at, updated_at FROM assets WHERE mint = ANY($1::text[])
+`
+
+func (q *Queries) ListAssetsByMint(ctx context.Context, mints []string) ([]Asset, error) {
+	rows, err := q.db.Query(ctx, listAssetsByMint, mints)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Asset
+	for rows.Next() {
+		var i Asset
+		if err := rows.Scan(
+			&i.ID,
+			&i.Symbol,
+			&i.Mint,
+			&i.Decimals,
+			&i.DisplayName,
+			&i.LogoUrl,
+			&i.UiMultiplierNum,
+			&i.UiMultiplierDen,
+			&i.UiMultiplierNextNum,
+			&i.UiMultiplierNextDen,
+			&i.UiMultiplierNextAt,
+			&i.IssuerTradable,
+			&i.TradableOverride,
+			&i.PopularRank,
+			&i.VerifiedAt,
+			&i.Enabled,
+			&i.Volume24hMicros,
+			&i.VolumeAsOf,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listEnabledAssets = `-- name: ListEnabledAssets :many
 SELECT id, symbol, mint, decimals, display_name, logo_url, ui_multiplier_num, ui_multiplier_den, ui_multiplier_next_num, ui_multiplier_next_den, ui_multiplier_next_at, issuer_tradable, tradable_override, popular_rank, verified_at, enabled, volume_24h_micros, volume_as_of, created_at, updated_at FROM assets WHERE enabled ORDER BY popular_rank NULLS LAST, symbol
 `
@@ -132,6 +177,15 @@ func (q *Queries) ListEnabledAssets(ctx context.Context) ([]Asset, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockCatalogSync = `-- name: LockCatalogSync :exec
+SELECT pg_advisory_xact_lock(hashtextextended('market.catalog', 0))
+`
+
+func (q *Queries) LockCatalogSync(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockCatalogSync)
+	return err
 }
 
 const upsertAssets = `-- name: UpsertAssets :execrows

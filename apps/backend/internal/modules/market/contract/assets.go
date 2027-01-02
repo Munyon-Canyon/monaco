@@ -49,5 +49,6 @@ func (a Asset) SharesPerToken(at time.Time) Multiplier {
 type Assets interface {
 	Asset(ctx context.Context, q db.Querier, id uuid.UUID) (Asset, error)
 	BySymbol(ctx context.Context, q db.Querier, symbol string) (Asset, error)
+	ByMint(ctx context.Context, q db.Querier, mints []string) (map[string]Asset, error)
 	Tradable(ctx context.Context, q db.Querier, id uuid.UUID) (Tradability, error)
 }

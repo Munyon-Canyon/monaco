@@ -13,6 +13,9 @@ SELECT
   slippage_bps, max_trade_bps, status, banned_at, closed_at, pause_reasons::text[] AS pause_reasons, paused_at, created_at
 FROM cabals WHERE id = ANY(@ids::uuid[]);
 
+-- name: ListWindingDownCabalIDs :many
+SELECT id FROM cabals WHERE status = 'winding_down' ORDER BY wind_down_started_at, id;
+
 -- name: GetCabalIDByJoinCode :one
 SELECT id FROM cabals WHERE join_code = @join_code;
 

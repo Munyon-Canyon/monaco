@@ -70,6 +70,11 @@ func (c Cabals) IsPaused(ctx context.Context, q db.Querier, id uuid.UUID) (bool,
 	return isOn, errs.Wrap(err, "read the global pause")
 }
 
+func (Cabals) WindingDown(ctx context.Context, q db.Querier) ([]uuid.UUID, error) {
+	ids, err := store.New(q).ListWindingDownCabalIDs(ctx)
+	return ids, errs.Wrap(err, "list cabals winding down")
+}
+
 type Members struct{}
 
 func (Members) IsMember(ctx context.Context, q db.Querier, cabalID, userID uuid.UUID) (bool, error) {

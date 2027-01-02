@@ -5,7 +5,10 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
+	"github.com/monaco/monaco/apps/backend/internal/modules/market/domain"
 	"github.com/monaco/monaco/apps/backend/internal/modules/market/store"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
@@ -20,15 +23,53 @@ func (a App) SyncCatalog(ctx context.Context) error {
 	if len(tokens) == 0 {
 		return errs.NewCode(errs.Unavailable, contract.UpstreamUnavailable, "the xStocks list holds no usable stock")
 	}
-	rows := a.catalogRows(tokens)
 	return a.UoW.Do(ctx, func(tx *db.Tx) error {
 		q := store.New(tx)
+		if err := q.LockCatalogSync(ctx); err != nil {
+			return errs.Wrap(err, "lock the catalog sync")
+		}
+		known, err := readStored(ctx, tx, tokens)
+		if err != nil {
+			return err
+		}
 		if _, err := q.DelistAllAssets(ctx); err != nil {
 			return errs.Wrap(err, "delist assets")
 		}
-		_, err := q.UpsertAssets(ctx, rows)
+		_, err = q.UpsertAssets(ctx, a.catalogRows(tokens, known))
 		return errs.Wrap(err, "upsert assets")
 	})
+}
+
+type stored struct {
+	multipliers domain.Multipliers
+	pricedAt    time.Time
+}
+
+func readStored(ctx context.Context, tx *db.Tx, tokens []Token) (map[string]stored, error) {
+	mints := make([]string, len(tokens))
+	for i, t := range tokens {
+		mints[i] = t.Mint
+	}
+	assets, err := Assets{}.ByMint(ctx, tx, mints)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]uuid.UUID, 0, len(assets))
+	for _, asset := range assets {
+		ids = append(ids, asset.ID)
+	}
+	prices, err := Prices{}.Latest(ctx, tx, ids)
+	if err != nil {
+		return nil, err
+	}
+	known := make(map[string]stored, len(assets))
+	for mint, asset := range assets {
+		known[mint] = stored{
+			multipliers: domain.Multipliers{Current: asset.Multiplier, Next: asset.NextMultiplier},
+			pricedAt:    prices[asset.ID].At,
+		}
+	}
+	return known, nil
 }
 
 func (a App) usable(ctx context.Context, tokens []Token) []Token {
@@ -51,21 +92,26 @@ func (a App) usable(ctx context.Context, tokens []Token) []Token {
 	return kept
 }
 
-func (a App) catalogRows(tokens []Token) store.UpsertAssetsParams {
+func (a App) catalogRows(tokens []Token, known map[string]stored) store.UpsertAssetsParams {
 	var rows store.UpsertAssetsParams
+	now := a.Now()
 	for _, t := range tokens {
-		next := t.NextMultiplier
+		multipliers := domain.Multipliers{Current: t.Multiplier, Next: t.NextMultiplier}
+		if old, isKnown := known[t.Mint]; isKnown {
+			multipliers = old.multipliers.Update(multipliers, now, old.pricedAt)
+		}
+		current, next := multipliers.Current, multipliers.Next
 		var volumeAsOf time.Time
 		if t.Volume24h != nil {
-			volumeAsOf = a.Now()
+			volumeAsOf = now
 		}
 		rows.Symbols = append(rows.Symbols, t.Symbol)
 		rows.Mints = append(rows.Mints, t.Mint)
 		rows.Decimals = append(rows.Decimals, t.Decimals)
 		rows.DisplayNames = append(rows.DisplayNames, t.DisplayName)
 		rows.LogoUrls = append(rows.LogoUrls, t.LogoURL)
-		rows.MultiplierNums = append(rows.MultiplierNums, t.Multiplier.Num)
-		rows.MultiplierDens = append(rows.MultiplierDens, t.Multiplier.Den)
+		rows.MultiplierNums = append(rows.MultiplierNums, current.Num)
+		rows.MultiplierDens = append(rows.MultiplierDens, current.Den)
 		rows.NextMultiplierNums = append(rows.NextMultiplierNums, next.Num)
 		rows.NextMultiplierDens = append(rows.NextMultiplierDens, next.Den)
 		rows.NextMultiplierAts = append(rows.NextMultiplierAts, next.At)

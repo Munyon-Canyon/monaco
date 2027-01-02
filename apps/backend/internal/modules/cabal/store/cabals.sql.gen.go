@@ -177,6 +177,30 @@ func (q *Queries) ListCabals(ctx context.Context, ids []uuid.UUID) ([]ListCabals
 	return items, nil
 }
 
+const listWindingDownCabalIDs = `-- name: ListWindingDownCabalIDs :many
+SELECT id FROM cabals WHERE status = 'winding_down' ORDER BY wind_down_started_at, id
+`
+
+func (q *Queries) ListWindingDownCabalIDs(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listWindingDownCabalIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockCabalRow = `-- name: LockCabalRow :one
 SELECT id, creator_id, status, join_mode, voter_mode, pause_reasons::text[] AS pause_reasons FROM cabals WHERE id = $1 FOR NO KEY UPDATE
 `

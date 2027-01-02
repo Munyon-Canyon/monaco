@@ -355,6 +355,27 @@ func TestABanWaitsForTheMoneyLockAndWindDownClosesOnce(t *testing.T) {
 	w.requireEvents("cabal.created", "cabal.banned", "admin.action", "cabal.wound_down")
 }
 
+func TestOnlyABannedCabalIsWindingDownUntilItCloses(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	banned := w.create("open")
+	w.ok("ana", "POST /v1/cabals", createBody("open"))
+	requireWindingDown := func(want ...uuid.UUID) {
+		t.Helper()
+		if got, err := w.module.Cabals.WindingDown(t.Context(), w.uow); err != nil || !slices.Equal(got, want) {
+			t.Errorf("winding down are %v (%v), want %v", got, err, want)
+		}
+	}
+	requireWindingDown()
+	w.ban(banned)
+	requireWindingDown(banned.ID)
+	w.do(func(tx *db.Tx) error {
+		_, err := w.module.Lifecycle.MarkWoundDown(t.Context(), tx, banned.ID)
+		return err
+	})
+	requireWindingDown()
+}
+
 func TestListingVotersFreezesTheCurrentOnes(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
