@@ -12,6 +12,7 @@ import (
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
+	treasury "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/jupiter"
@@ -346,7 +347,11 @@ func TestACashOutSellsEachStockOnceOutOfItsOwnSlice(t *testing.T) {
 	cashOut := w.openCashOut(ledger.Selling, map[string]int64{usdc: 50, stock: 100, gold: 200})
 	other := w.openCashOutOf("other", stock, 300)
 	started := func() error {
-		return w.deliver(t.Context(), "trading.cashout_sell", app.CashOutStarted{CashOutID: cashOut, CabalID: w.pot})
+		return w.deliver(
+			t.Context(),
+			"trading.cashout_sell",
+			treasury.CashOutStarted{CashOutID: cashOut, CabalID: w.pot},
+		)
 	}
 	w.together(started, started)
 	if sells := w.children(cashOut); sells[stock].Units.Big().Int64() != 100 || sells[gold].Units.Big().Int64() != 200 {

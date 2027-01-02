@@ -613,6 +613,55 @@ paths:
         '409': { $ref: '#/components/responses/Error', description: "ProposalClosed, LiveSwapExists or RequestInProgress" }
         '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
         '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/cabals/{id}/fund:
+    post:
+      operationId: fundCabal
+      summary: Move USDC from the person into the pot. Shares are minted when the transfer lands.
+      parameters:
+        - $ref: '#/components/parameters/CabalID'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount: { type: string, example: '25.50', description: 'USDC, at least 1, at most 6 decimals' }
+      responses:
+        '202': { $ref: '#/components/responses/MoneyOp' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: NotCabalMember or AccountDeleted }
+        '409': { $ref: '#/components/responses/Error', description: "InsufficientFunds, CabalPaused, CabalBanned, PotValueZero or RequestInProgress" }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: "PrivyUnavailable. The hold is released, so fund again with a new key." }
+  /v1/cabals/{id}/cashouts:
+    post:
+      operationId: cashOut
+      summary: Give up shares and be paid what selling their slice of the pot raises.
+      parameters:
+        - $ref: '#/components/parameters/CabalID'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shares, expected_value]
+              properties:
+                shares: { type: string, example: '25500000', description: A whole number of share units }
+                expected_value: { type: string, example: '1040.25', description: The pot value the app showed in USDC }
+      responses:
+        '202': { $ref: '#/components/responses/MoneyOp' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '409': { $ref: '#/components/responses/Error', description: "InsufficientShares, CashOutInProgress, CabalPaused, PotValueChanged or RequestInProgress" }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PriceUnavailable or PrivyUnavailable }
   /v1/swaps/{id}/retry:
     post:
       operationId: retryTrade
@@ -738,6 +787,11 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ProposalVotes' }
+    MoneyOp:
+      description: The request is recorded. Its status moves on as the chain settles.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/MoneyOp' }
     Error:
       description: The request was refused
       content:
@@ -829,6 +883,14 @@ components:
               display_name: { type: string }
               photo_url: { type: [string, 'null'] }
               choice: { $ref: '#/components/schemas/VoteChoice' }
+    MoneyOp:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string, format: uuid }
+        status:
+          type: string
+          enum: [created, queued, selling, paying, signing, submitted, landed, settled, completed, failed, refunding, refunded]
     Error:
       type: object
       required: [code]

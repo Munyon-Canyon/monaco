@@ -1,13 +1,14 @@
 package identity_test
 
 import (
+	"math/big"
 	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
 
-	"github.com/monaco/monaco/apps/backend/internal/modules/identity/app"
+	treasury "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth"
 )
 
@@ -59,17 +60,18 @@ func TestFlow01aSetHandleEndsInEveryListedOutcome(t *testing.T) {
 
 func TestFlow01eDeleteAccountEndsInEveryListedOutcome(t *testing.T) {
 	t.Parallel()
-	deleteWith := func(holding app.Holding) func(w *world) reply {
+	deleteWith := func(holding treasury.Holding) func(w *world) reply {
 		return func(w *world) reply {
 			ana := w.signUp("ana")
 			w.balances.holding = holding
 			return w.call(ana, "DELETE /v1/me", "")
 		}
 	}
+	shares := map[uuid.UUID]*big.Int{uuid.Max: big.NewInt(1)}
 	testOutcomes(t, "01e", map[string]func(w *world) reply{
-		"ok":                  deleteWith(app.Holding{}),
-		"AccountHasPositions": deleteWith(app.Holding{HasShares: true, HasCash: true}),
-		"AccountHasBalance":   deleteWith(app.Holding{HasCash: true}),
+		"ok":                  deleteWith(treasury.Holding{}),
+		"AccountHasPositions": deleteWith(treasury.Holding{Cash: big.NewInt(1), Shares: shares}),
+		"AccountHasBalance":   deleteWith(treasury.Holding{Cash: big.NewInt(1)}),
 	})
 }
 

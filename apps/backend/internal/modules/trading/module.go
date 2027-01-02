@@ -9,6 +9,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
 	tradinghttp "github.com/monaco/monaco/apps/backend/internal/modules/trading/http"
+	treasury "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
 	"github.com/monaco/monaco/apps/backend/internal/platform/idem"
@@ -40,7 +41,7 @@ func New(a app.App, authenticate tradinghttp.Authenticate) Module {
 		Routes: api.Routes(),
 		Consumers: []Consumer{
 			{Name: "trading.engine", EventType: governance.ProposalPassed{}.EventType(), Handle: a.ExecuteTrade},
-			{Name: "trading.cashout_sell", EventType: app.CashOutStarted{}.EventType(), Handle: a.SellCashOut},
+			{Name: "trading.cashout_sell", EventType: treasury.CashOutStarted{}.EventType(), Handle: a.SellCashOut},
 		},
 		Pollers: map[string]Poller{
 			"trading.swap_confirm":       {Every: 2 * time.Second, Run: a.ConfirmSwaps},

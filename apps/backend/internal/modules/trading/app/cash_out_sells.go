@@ -9,6 +9,7 @@ import (
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/domain"
+	treasury "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
@@ -16,7 +17,7 @@ import (
 )
 
 func (a App) SellCashOut(ctx context.Context, tx *db.Tx, event events.Event) error {
-	started, err := events.Decode[CashOutStarted](event)
+	started, err := events.Decode[treasury.CashOutStarted](event)
 	if err != nil {
 		return err
 	}

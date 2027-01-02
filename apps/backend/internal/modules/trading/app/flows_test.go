@@ -15,6 +15,7 @@ import (
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/trading/app"
+	treasury "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 )
 
@@ -272,7 +273,7 @@ func TestFlowMain(t *testing.T) {
 	w.requireBalance(ledger.Treasury, stock, 1_980+990-1_000)
 	w.requireBalance(ledger.Treasury, usdc, 10_000-6_000-3_000+2_970)
 	cashOut := w.openCashOut(ledger.Selling, map[string]int64{usdc: 100, stock: 100})
-	w.must(w.deliver(t.Context(), "trading.cashout_sell", app.CashOutStarted{CashOutID: cashOut, CabalID: w.pot}))
+	w.must(w.deliver(t.Context(), "trading.cashout_sell", treasury.CashOutStarted{CashOutID: cashOut, CabalID: w.pot}))
 	w.settle()
 	w.requireStatus(w.children(cashOut)[stock].ID, ledger.Confirmed)
 	w.requireBalance(ledger.CashOut, usdc, 100+297)

@@ -20,16 +20,15 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/jupiter"
 )
 
-const usdcMint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
-
-func newTrading(uow *db.UnitOfWork, people identity.Module, cabals cabal.Module, log *slog.Logger) trading.Module {
+func newTrading(
+	uow *db.UnitOfWork, usdc string, book ledger.Module, people identity.Module, cabals cabal.Module, log *slog.Logger,
+) trading.Module {
 	var missing unbuiltTrading
 	stocks := market.New(market.Deps{UoW: uow, Log: log, Now: time.Now})
-	book := ledger.New(uow, missing, time.Now)
 	return trading.New(app.App{
 		UoW: uow,
 		Money: app.Money{
-			Store: book.Store, Reader: book.Reader, Cycle: book.Cycle, Chain: missing, USDCMint: usdcMint,
+			Store: book.Store, Reader: book.Reader, Cycle: book.Cycle, Chain: unbuiltChain{}, USDCMint: usdc,
 		},
 		Proposals: governanceapp.Proposals{},
 		Cabals:    cabals.Cabals,
@@ -60,16 +59,6 @@ func (unbuiltTrading) SignSwap(
 	context.Context, identitycontract.Wallet, []byte,
 ) (ledgercontract.SignedTx, error) {
 	return ledgercontract.SignedTx{}, notBuilt("the swap signer")
-}
-
-func (unbuiltTrading) Broadcast(context.Context, []byte) error { return notBuilt("the Solana client") }
-
-func (unbuiltTrading) FinalizedHead(context.Context) (ledgercontract.FinalizedHead, error) {
-	return ledgercontract.FinalizedHead{}, notBuilt("the Solana client")
-}
-
-func (unbuiltTrading) Status(context.Context, string, int64) (ledgercontract.Sighting, error) {
-	return ledgercontract.Sighting{}, notBuilt("the Solana client")
 }
 
 type unbuiltJupiter struct{}
