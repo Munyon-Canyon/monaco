@@ -13,20 +13,8 @@ nonisolated struct AccountTxnReceiptRoute: AppRoute {
 struct AccountTxnReceiptView: View {
     let row: AccountActivityRow
 
-    @Environment(AppEnvironment.self) private var environment
-    @Environment(\.dismiss) private var dismiss
-
     var body: some View {
-        ReceiptView(ReceiptContent(row), openAccountActivity: openAccountActivity)
-    }
-
-    private func openAccountActivity() {
-        let navigator = environment.navigator
-        if navigator.path(for: navigator.selectedTab).contains(AnyAppRoute(AccountActivityRoute())) {
-            dismiss()
-        } else {
-            navigator.open(AccountActivityRoute(), in: navigator.selectedTab)
-        }
+        ReceiptView(ReceiptContent(row))
     }
 }
 

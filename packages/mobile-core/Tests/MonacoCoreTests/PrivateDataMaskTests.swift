@@ -22,6 +22,7 @@ final class PrivateDataMaskTests: XCTestCase {
         "apps/mobile/Monaco/Features/Deposit/DepositView.swift": 1,
         "apps/mobile/Monaco/Features/Deposit/FundCabalScreen.swift": 2,
         "apps/mobile/Monaco/Features/Deposit/GroupCashView.swift": 1,
+        "apps/mobile/Monaco/Features/Deposit/MoneyOutcome.swift": 1,
         "apps/mobile/Monaco/Features/Feed/FeedEventParts.swift": 4,
         "apps/mobile/Monaco/Features/Feed/FeedPostHeader.swift": 1,
         "apps/mobile/Monaco/Features/Friends/FriendsPersonRow.swift": 1,
@@ -51,11 +52,12 @@ final class PrivateDataMaskTests: XCTestCase {
         "apps/mobile/Monaco/Features/Proposals/ProposalListRow.swift": 1,
         "apps/mobile/Monaco/Features/Proposals/ProposePotTotalRow.swift": 1,
         "apps/mobile/Monaco/Features/Proposals/ProposeReviewScreen.swift": 1,
+        "apps/mobile/Monaco/Features/Redeem/CashOutView.swift": 2,
         "apps/mobile/Monaco/Features/Referrals/ReferralCodeSheet.swift": 1,
         "apps/mobile/Monaco/Features/Settings/AccountActivityView.swift": 1,
         "apps/mobile/Monaco/Features/Settings/BlockedPeopleRoute.swift": 1,
         "apps/mobile/Monaco/Features/Settings/DeleteAccountView.swift": 1,
-        "apps/mobile/Monaco/Features/Settings/ReceiptView.swift": 1,
+        "apps/mobile/Monaco/Features/Settings/ReceiptView.swift": 2,
         "apps/mobile/Monaco/Features/Settings/WithdrawScreen.swift": 1,
     ]
 

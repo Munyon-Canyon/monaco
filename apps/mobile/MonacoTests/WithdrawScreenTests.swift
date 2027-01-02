@@ -13,7 +13,7 @@ struct WithdrawScreenTests {
         "amount-keypad-screen", "amount-keypad-source", "amount-keypad-close", "amount-keypad-amount",
         "amount-keypad-line",
     ]
-    private static let presetIDs = ["+$1", "+$10", "+$20", "Max"].map { "amount-keypad-preset-\($0)" }
+    private static let presetIDs = ["$25", "$50", "$100", "Max"].map { "amount-keypad-preset-\($0)" }
     private static let keyIDs = (0...9).map { "amount-keypad-\($0)" } + ["amount-keypad-dot", "amount-keypad-delete"]
     private static let fieldIDs = ["withdraw-paste"]
     private static let networkIDs = ["solana", "base"].map { "withdraw-network-\($0)" }
