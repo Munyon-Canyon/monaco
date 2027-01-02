@@ -1,0 +1,82 @@
+name: Go vulnerabilities
+
+# A new advisory hits versions staging already uses, so it must not fail a PR that did not choose them: ci-jobs.yml
+# fails only a PR that changes the Go dependencies. Every day this job scans the default branch and keeps one open
+# issue labelled go-vulnerabilities in step with what it finds.
+on:
+  schedule:
+    - cron: "43 10 * * *"
+  workflow_dispatch:
+  # A change to this workflow runs it on its own PR. PR runs never touch issues.
+  pull_request:
+    branches: [staging]
+    paths:
+      - .github/workflows/vulnerabilities.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: go-vulnerabilities-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/backend/go.mod
+          cache: false
+
+      - name: Install the pinned govulncheck
+        run: scripts/install-govulncheck.sh
+
+      # govulncheck exits 3 when the code reaches a vulnerability. Any other failure is a broken scan.
+      - name: Scan
+        id: scan
+        working-directory: apps/backend
+        run: |
+          code=0
+          ../../.bin/govulncheck ./... > "$RUNNER_TEMP/scan.txt" 2>&1 || code=$?
+          cat "$RUNNER_TEMP/scan.txt"
+          if [[ "$code" -ne 0 && "$code" -ne 3 ]]; then
+            echo "::error::govulncheck did not finish (exit $code)"
+            exit 1
+          fi
+          {
+            echo "The backend reaches these known vulnerabilities. Update the versions in \`apps/backend/go.mod\` in a PR of their own."
+            echo
+            echo '```'
+            grep -E '^Vulnerability #|More info:|Found in:|Fixed in:' "$RUNNER_TEMP/scan.txt" || true
+            echo '```'
+            echo
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > "$RUNNER_TEMP/body.md"
+          if [[ "$code" -eq 3 ]]; then found=true; else found=false; fi
+          echo "found=$found" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Open, update or close the issue
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FOUND: ${{ steps.scan.outputs.found }}
+        run: |
+          body="$RUNNER_TEMP/body.md"
+          number="$(gh issue list --label go-vulnerabilities --state open --limit 1 --json number --jq '.[0].number // empty')"
+          if [[ "$FOUND" != true ]]; then
+            if [[ -n "$number" ]]; then
+              gh issue close "$number" --comment "The daily scan is clean. $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            fi
+          elif [[ -n "$number" ]]; then
+            gh issue edit "$number" --body-file "$body"
+          else
+            gh label create go-vulnerabilities --force --description "Known vulnerabilities the backend reaches"
+            gh issue create --title "The backend reaches known Go vulnerabilities" --label go-vulnerabilities --body-file "$body"
+          fi

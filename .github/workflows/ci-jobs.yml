@@ -143,8 +143,19 @@ jobs:
             ~/go/pkg/mod/cache/download/golang.org/toolchain
           key: govulncheck-${{ runner.os }}-${{ hashFiles('scripts/install-govulncheck.sh') }}
 
+      # A new advisory hits versions staging already uses, so only a PR that changes them fails. vulnerabilities.yml
+      # opens an issue for the rest.
       - name: Reachable vulnerabilities in the backend and its dependencies
-        run: ../../.bin/govulncheck ./...
+        env:
+          GO_DEPS: ${{ needs.plan.outputs.go-deps }}
+        run: |
+          code=0
+          ../../.bin/govulncheck ./... || code=$?
+          if [[ "$code" -ne 0 && "$GO_DEPS" != true ]]; then
+            echo "::warning::govulncheck failed (exit $code), but this change does not touch the Go dependencies, so it does not block"
+            exit 0
+          fi
+          exit "$code"
 
   # Nine legs run the passes of scripts/test-backend.sh side by side on their own runners; backend-report
   # merges their output. A pull request tests the packages its diff reaches (scripts/ci/stage1-packages.sh)
@@ -555,6 +566,7 @@ jobs:
       stage0: ${{ steps.stage0.outputs.skip == 'true' }}
       # Under steps.top.outputs.skip or steps.stage0.outputs.skip every filter is false, so every job skips and ci-ok still passes.
       backend: ${{ steps.top.outputs.skip != 'true' && steps.stage0.outputs.skip != 'true' && steps.filter.outputs.backend == 'true' }}
+      go-deps: ${{ inputs.stage == 'pr' && steps.filter.outputs.go-deps == 'true' }}
       mobile-core: ${{ steps.top.outputs.skip != 'true' && steps.stage0.outputs.skip != 'true' && steps.filter.outputs.mobile-core == 'true' }}
       mobile-tests: ${{ steps.top.outputs.skip != 'true' && steps.stage0.outputs.skip != 'true' && steps.filter.outputs.mobile-tests == 'true' }}
       ios: ${{ steps.top.outputs.skip != 'true' && steps.stage0.outputs.skip != 'true' && steps.filter.outputs.ios == 'true' }}
@@ -667,6 +679,10 @@ jobs:
               - '.github/actions/backend-test-env/**'
               - 'docker-compose.yml'
               - 'Justfile'
+            go-deps:
+              - 'apps/backend/go.mod'
+              - 'apps/backend/go.sum'
+              - 'scripts/install-govulncheck.sh'
             workflows:
               - '.github/workflows/**'
               - '.github/actions/**'
