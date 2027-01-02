@@ -129,7 +129,7 @@ struct CabalScreen: View {
         )
         .navigationTitle(cabal.cabal?.name ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
+        .monacoTabBarHidden()
         .task(id: retryTick) {
             async let loadedCabal: Void = cabal.load()
             async let loadedPot: Void = pot.load()

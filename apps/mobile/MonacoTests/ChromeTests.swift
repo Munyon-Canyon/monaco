@@ -7,17 +7,17 @@ import UIKit
 @MainActor
 struct ChromeTests {
     @Test func tabsKeepTheirOrderAndIdentifiers() {
-        #expect(MainTab.allCases == [.home, .cabals, .stocks, .feed, .profile])
+        #expect(MainTab.allCases == [.home, .cabals, .stocks, .profile])
         #expect(
             MainTab.allCases.map(\.accessibilityIdentifier)
-                == ["tab-home", "tab-cabals", "tab-assets", "tab-feed", "tab-profile"])
-        #expect(MainTab.allCases.map(\.title) == ["Home", "Cabals", "Markets", "Feed", "Profile"])
+                == ["tab-home", "tab-cabals", "tab-assets", "tab-profile"])
+        #expect(MainTab.allCases.map(\.title) == ["Home", "Cabals", "Markets", "Profile"])
     }
 
     @Test func tabsUseFSymbols() {
         #expect(
             MainTab.allCases.map(\.systemImage)
-                == ["house", "person.2", "chart.xyaxis.line", "newspaper", "person.crop.circle"])
+                == ["house", "person.2", "chart.xyaxis.line", "person.crop.circle"])
     }
 
     @Test func aBadgeOfZeroShowsNothing() {

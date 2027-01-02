@@ -24,7 +24,7 @@ struct AssetDetailClientView: View {
     var body: some View {
         content
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .tabBar)
+            .monacoTabBarHidden()
             .toolbar { toolbar }
             .sheet(isPresented: $showsStatsInfo) {
                 if let facts = model?.detail?.marketStats { AssetMarketStatsInfo(facts: facts) }

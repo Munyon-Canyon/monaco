@@ -22,7 +22,8 @@ enum HomeSampleScenario: String, CaseIterable {
     case fReady
     case fReadyLight
     case fScrolled
-    case feedPreviewEveryone
+    case feedSide
+    case plus
     case fUnfunded
     case fFirstUse
     case fArriving
@@ -40,7 +41,8 @@ extension HomeSampleScenario {
     var script: SampleAPIScript {
         switch self {
         case .populated: HomeSampleData.feedPreviewScript(.yourCabals)
-        case .feedPreviewEveryone: HomeSampleData.feedPreviewScript(.everyone)
+        case .feedSide: HomeSampleData.feedPreviewScript(.yourCabals)
+        case .plus: HomeSampleData.script(.fAccount, proposals: [])
         case .empty: HomeSampleData.script(.empty, proposals: [])
         case .loading: SampleAPIScript(mode: .hang)
         case .nudgeX: SampleAPIScript()
@@ -420,14 +422,15 @@ struct HomeSampleHarness: View {
     @ObservedObject var auth: PrivyAuthService
 
     var body: some View {
-        SampleAppFrame(auth: auth, tab: .home, session: session, sheet: sheet, hints: scenario.hints)
+        SampleAppFrame(
+            auth: auth, tab: .home, side: scenario == .feedSide ? .feed : .portfolio, session: session, sheet: sheet,
+            hints: scenario.hints)
     }
 
     private var sheet: (() -> AnyView)? {
         switch scenario {
         case .prePrompt: { AnyView(PushPrePromptSheet(prompt: SamplePushPrePrompt.make())) }
-        case .feedPreviewEveryone:
-            { AnyView(ScrollView { HomeEveryonePreviewSlot.body(for: ()) }.monacoCanvas()) }
+        case .plus: { AnyView(ProposeStartSheet(cabalID: nil) { _ in }) }
         default: nil
         }
     }

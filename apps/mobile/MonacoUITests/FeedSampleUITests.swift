@@ -28,12 +28,12 @@ nonisolated final class FeedSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testFeedRootShowsTheTabBarWithFeedSelected() {
+    func testFeedRootShowsTheTabBarWithHomeSelected() {
         let app = launch("-feedHarness", "items")
         XCTAssertTrue(app.buttons["feed-filter"].waitForExistence(timeout: 15), "the feed did not load")
         XCTAssertTrue(app.tabBars.firstMatch.exists, "the Feed root draws the tab bar")
-        XCTAssertEqual(app.tabBars.buttons.count, 5, "the bar has the five roots")
-        XCTAssertTrue(app.tabBars.buttons["Feed"].isSelected, "Feed is the selected tab")
+        XCTAssertEqual(app.tabBars.buttons.count, 4, "the bar has the four roots")
+        XCTAssertTrue(app.tabBars.buttons["Home"].isSelected, "Feed is a side of Home")
     }
 
     @MainActor

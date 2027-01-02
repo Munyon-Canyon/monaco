@@ -21,7 +21,7 @@ enum FeedBrowseJourney {
     }
 
     static func openFeed(_ app: XCUIApplication, step: String) {
-        app.tab("Feed").tap()
+        app.element("home-side-feed").tap()
         XCTAssertTrue(app.element("feed-root").waitForExistence(timeout: 15), "\(step): no Feed tab within 15 s")
     }
 

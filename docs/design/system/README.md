@@ -28,7 +28,7 @@ The page has two halves. **Primitives** are final. **Combined** shows primitives
 - A balance is 40 pt with a label above it and small grey cents. An amount being typed is 52 pt.
 - Labels are outlines with no fill. The result of a trade or transfer is a small badge on its picture.
 - A cabal's row shows a small chart of its week.
-- The tab bar has Home, Cabals, Markets and Profile, with a round Propose button beside it.
+- The tab bar has Home, Cabals, Markets and Profile, with a round Propose button beside it. Feed is the second side of Home.
 - Inter for text and numbers, with equal-width digits.
 - Bright green means money went up. A button that retries failed money or a failed trade is red.
 - The ribbon is the only chart. There are no candle charts.
@@ -56,5 +56,4 @@ The page has two halves. **Primitives** are final. **Combined** shows primitives
 
 ## Known conflicts with the current app
 
-- The app still uses the system tab bar with five tabs, so that Feed stays reachable.
 - `DelayedTag.swift` and the candle chart files are still in the app.

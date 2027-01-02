@@ -68,17 +68,11 @@ struct ProposeFromAssetScreen: View {
         }
     }
 
-    @ViewBuilder private var emptyState: some View {
-        if model?.destination == .votersOnly {
-            EmptyState(title: "Only voters can propose")
-        } else {
-            EmptyState(
-                title: "Join a cabal first", actionTitle: "Find a cabal", systemImage: MonacoIcon.cabals.symbol
-            ) {
-                let tab = hostMainTab ?? environment.navigator.selectedTab
-                environment.navigator.closeProposeFlow(in: tab)
-                environment.navigator.selectedTab = .cabals
-            }
+    private var emptyState: some View {
+        ProposeNoCabal(isVotersOnly: model?.destination == .votersOnly) {
+            let tab = hostMainTab ?? environment.navigator.selectedTab
+            environment.navigator.closeProposeFlow(in: tab)
+            environment.navigator.selectedTab = .cabals
         }
     }
 
@@ -99,17 +93,9 @@ struct ProposeFromAssetScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, MonacoTheme.Space.gutter)
                     .accessibilityIdentifier("propose-pick-cabal-question")
-                MonacoGroupedList {
-                    ForEach(cabals, id: \.id) { cabal in
-                        Button {
-                            pendingCabal = cabal
-                            showsPicker = false
-                        } label: {
-                            ProposePickCabalRow(cabal: cabal, isLast: cabal.id == cabals.last?.id)
-                        }
-                        .buttonStyle(.monacoRow)
-                        .accessibilityIdentifier("propose-pick-cabal-\(cabal.id)")
-                    }
+                ProposeCabalList(cabals: cabals) { cabal in
+                    pendingCabal = cabal
+                    showsPicker = false
                 }
             }
         }
@@ -184,6 +170,40 @@ struct ProposeFromAssetScreen: View {
             framed { EmptyState(title: ProposeFlowCopy.noHoldingsToSell, systemImage: MonacoIcon.wallet.symbol) }
         } else {
             framed { MonacoRowSkeleton(rows: 4, markShape: .tile, hasTrailing: false) }
+        }
+    }
+}
+
+struct ProposeNoCabal: View {
+    let isVotersOnly: Bool
+    let findCabal: () -> Void
+
+    var body: some View {
+        if isVotersOnly {
+            EmptyState(title: "Only voters can propose")
+        } else {
+            EmptyState(
+                title: "Join a cabal first", actionTitle: "Find a cabal", systemImage: MonacoIcon.cabals.symbol,
+                action: findCabal)
+        }
+    }
+}
+
+struct ProposeCabalList: View {
+    let cabals: [Components.Schemas.MyCabal]
+    let choose: (Components.Schemas.MyCabal) -> Void
+
+    var body: some View {
+        MonacoGroupedList {
+            ForEach(cabals, id: \.id) { cabal in
+                Button {
+                    choose(cabal)
+                } label: {
+                    ProposePickCabalRow(cabal: cabal, isLast: cabal.id == cabals.last?.id)
+                }
+                .buttonStyle(.monacoRow)
+                .accessibilityIdentifier("propose-pick-cabal-\(cabal.id)")
+            }
         }
     }
 }

@@ -42,13 +42,13 @@ struct ReferralDeepLinkTests {
     @Test func aReferralLinkOpensTheReferrerOnTheCurrentTabWhenSignedIn() throws {
         let url = try #require(URL(string: "https://monacolabs.xyz/r/k7m4qx2p"))
 
-        withSession(signedIn: true, tab: .feed) { store, _ in
+        withSession(signedIn: true, tab: .stocks) { store, _ in
             guard case .open(let route, let tab)? = ReferralDeepLink.action(for: url) else {
                 Issue.record("expected .open")
                 return
             }
 
-            #expect(tab == .feed)
+            #expect(tab == .stocks)
             #expect((route as? ReferralRoute)?.code.value == "k7m4qx2p")
             #expect(store.load(now: .now) == nil)
         }
@@ -57,7 +57,7 @@ struct ReferralDeepLinkTests {
     @Test func aCabalLinkOpensTheLandingInTheCabalsTabWhenSignedIn() throws {
         let url = try #require(URL(string: "https://monacolabs.xyz/r/k7m4qx2p?c=\(Self.cabal)"))
 
-        withSession(signedIn: true, tab: .feed) { _, _ in
+        withSession(signedIn: true, tab: .stocks) { _, _ in
             guard case .open(let route, let tab)? = ReferralDeepLink.action(for: url) else {
                 Issue.record("expected .open")
                 return

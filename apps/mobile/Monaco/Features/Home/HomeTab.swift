@@ -11,14 +11,103 @@ enum HomeTab: TabContent {
     }
 }
 
+enum HomeSide: CaseIterable {
+    case portfolio, feed
+
+    var title: String {
+        switch self {
+        case .portfolio: "Portfolio"
+        case .feed: "Feed"
+        }
+    }
+
+    var accessibilityIdentifier: String {
+        switch self {
+        case .portfolio: "home-side-portfolio"
+        case .feed: "home-side-feed"
+        }
+    }
+}
+
 private struct HomeTabRoot: View {
+    @Environment(AppEnvironment.self) private var environment
     @State private var refresh = ScreenRefresh()
+    @State private var hasOpenedFeed = false
 
     var body: some View {
-        HomeScreen()
-            .environment(refresh)
-            .refreshable { await refresh.run() }
-            .navigationBarTitleDisplayMode(.inline)
-            .monacoFrameStats("Home")
+        @Bindable var navigator = environment.navigator
+        GeometryReader { screen in
+            ScrollView(.horizontal) {
+                HStack(spacing: 0) {
+                    ForEach(HomeSide.allCases, id: \.self) { side in
+                        page(side)
+                            .safeAreaPadding(screen.safeAreaInsets)
+                            .containerRelativeFrame(.horizontal)
+                            .environment(\.isPageShowing, side == navigator.homeSide)
+                            .accessibilityHidden(side != navigator.homeSide)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.paging)
+            .defaultScrollAnchor(navigator.homeSide == .feed ? .trailing : .leading, for: .initialOffset)
+            .scrollPosition(id: Binding(get: { navigator.homeSide }, set: { navigator.homeSide = $0 ?? .portfolio }))
+            .scrollIndicators(.hidden)
+            .ignoresSafeArea()
+        }
+        .monacoCanvas()
+        .onChange(of: navigator.homeSide, initial: true) { _, side in
+            if side == .feed { hasOpenedFeed = true }
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) { HomeProfileButton() }
+                .withoutGlass()
+            ToolbarItem(placement: .principal) {
+                MonacoSegmented(
+                    HomeSide.allCases, selection: $navigator.homeSide, layout: .toolbar,
+                    identifier: { $0.accessibilityIdentifier }, label: { $0.title })
+            }
+            ToolbarItem(placement: .topBarTrailing) { HomeBellButton() }
+                .withoutGlass()
+        }
+    }
+
+    @ViewBuilder private func page(_ side: HomeSide) -> some View {
+        switch side {
+        case .portfolio:
+            HomeScreen()
+                .environment(refresh)
+                .refreshable { await refresh.run() }
+                .monacoFrameStats("Home")
+        case .feed:
+            if hasOpenedFeed {
+                FeedView().analyticsScreen("feed")
+            } else {
+                MonacoTheme.canvas
+            }
+        }
+    }
+}
+
+private struct HomeProfileButton: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let profile = environment.sessionStore.profile
+        Button {
+            environment.navigator.selectedTab = .profile
+        } label: {
+            MonacoAvatar(
+                photoURL: profile?.photoURL?.absoluteString,
+                displayName: profile?.displayName ?? "",
+                size: MonacoRowLayout.baseMarkSize,
+                seed: environment.viewer?.userID
+            )
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Profile")
+        .accessibilityIdentifier("home-profile-button")
     }
 }

@@ -119,7 +119,7 @@ struct FeedPost<Foot: View>: View {
     }
 
     private func open(_ route: some AppRoute) {
-        environment.navigator.open(route, in: .feed)
+        environment.navigator.open(route, in: .home)
     }
 }
 
@@ -235,7 +235,7 @@ private struct FeedVoteCardSlot: View {
     @Environment(\.analytics) private var analytics
 
     var body: some View {
-        HomeVoteCard(model: card, identifierPrefix: "feed", tab: .feed, compact: true)
+        HomeVoteCard(model: card, identifierPrefix: "feed", tab: .home, compact: true)
             .onAppear {
                 let model = card
                 model.onCommitted = { [environment, toasts, analytics, weak model] outcome in

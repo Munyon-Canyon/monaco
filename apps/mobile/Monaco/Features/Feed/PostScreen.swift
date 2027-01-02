@@ -47,7 +47,7 @@ struct PostScreen: View {
         }
         .navigationTitle(PostCopy.title)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
+        .monacoTabBarHidden()
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text(PostCopy.title)

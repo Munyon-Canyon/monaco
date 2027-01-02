@@ -180,7 +180,7 @@ enum SignInJourney {
         }
 
         recorder.step(S.s1p6) {
-            let titles = ["Home", "Cabals", "Markets", "Feed", "Profile"]
+            let titles = ["Home", "Cabals", "Markets", "Profile"]
             for title in titles {
                 XCTAssertTrue(app.tab(title).exists, "\(S.s1p6.id): no \(title) tab")
             }

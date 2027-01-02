@@ -9,6 +9,7 @@ struct SampleAppFrame: View {
     let sheet: (() -> AnyView)?
     private let root: (() -> AnyView)?
     private let tab: MainTab
+    private let side: HomeSide
     private let presentsDeposit: Bool
     private let opensWithViewer: Bool
     private let routes: [any AppRoute]
@@ -21,6 +22,7 @@ struct SampleAppFrame: View {
     init(
         auth: PrivyAuthService,
         tab: MainTab = .home,
+        side: HomeSide = .portfolio,
         routes: [any AppRoute] = [],
         presentsDeposit: Bool = false,
         opensWithViewer: Bool = false,
@@ -34,6 +36,7 @@ struct SampleAppFrame: View {
         self.hints = hints
         self.auth = auth
         self.tab = tab
+        self.side = side
         self.routes = routes
         self.presentsDeposit = presentsDeposit
         self.opensWithViewer = opensWithViewer
@@ -88,6 +91,7 @@ struct SampleAppFrame: View {
             made.viewer = Viewer(userID: userID, handle: nil)
         }
         made.navigator.selectedTab = tab
+        made.navigator.homeSide = side
         for route in routes { made.navigator.open(route, in: tab) }
         if presentsDeposit { made.navigator.presentDeposit() }
         return made

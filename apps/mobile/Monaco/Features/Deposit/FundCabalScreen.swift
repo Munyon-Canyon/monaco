@@ -47,7 +47,7 @@ struct FundCabalScreen: View {
                 MonacoTheme.canvas.ignoresSafeArea()
             }
         }
-        .toolbar(.hidden, for: .tabBar)
+        .monacoTabBarHidden()
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden()
         .onScreenVisibilityChange { model?.setVisible($0) }

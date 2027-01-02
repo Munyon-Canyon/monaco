@@ -117,7 +117,7 @@ struct ChatThreadScreen: View {
         }
         .background(MonacoTheme.background)
         .modifier(ChatThreadTitle(subtitle: cabalName))
-        .toolbar(.hidden, for: .tabBar)
+        .monacoTabBarHidden()
         .toolbar {
             if let proposalID, let openProposal {
                 ToolbarItem(placement: .topBarTrailing) {

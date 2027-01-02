@@ -68,13 +68,13 @@ struct AppNavigatorTransactionTests {
 
     @Test func reusingTheCabalSelectsItsTab() {
         let navigator = AppNavigator()
-        navigator.feedPath = [cabal("c1")]
+        navigator.homePath = [cabal("c1")]
         navigator.selectedTab = .home
 
-        navigator.openTransaction(cabalID: "c1", transactionID: "t1", in: .feed)
+        navigator.openTransaction(cabalID: "c1", transactionID: "t1", in: .home)
 
-        #expect(navigator.selectedTab == .feed)
-        #expect(navigator.feedPath == [cabal("c1"), txn("c1", "t1")])
+        #expect(navigator.selectedTab == .home)
+        #expect(navigator.homePath == [cabal("c1"), txn("c1", "t1")])
     }
 
     @Test func backFromTheTransactionLeavesTheCabalAsTheTopScreen() {

@@ -79,7 +79,7 @@ private struct ReactionsSampleScreen: View {
             isSettled = true
         }
         .background(MonacoTheme.background)
-        .navigationTitle(FeedTab.title)
+        .navigationTitle(HomeSide.feed.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

@@ -154,7 +154,8 @@ share-screen-portfolio        -MonacoShareSample screenPortfolio
 
 home-populated                -MonacoHomeSample populated
 home-feed-preview             -MonacoHomeSample populated -MonacoSampleScroll 1
-home-feed-everyone            -MonacoHomeSample feedPreviewEveryone
+home-feed                     -MonacoHomeSample feedSide
+home-plus                     -MonacoHomeSample plus
 home-empty                    -MonacoHomeSample empty
 home-loading                  -MonacoHomeSample loading
 home-nudge-x                  -MonacoHomeSample nudgeX -MonacoFeatureConnectX YES

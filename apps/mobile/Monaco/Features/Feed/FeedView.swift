@@ -21,7 +21,6 @@ struct FeedView: View {
                     .frame(maxHeight: .infinity, alignment: .top)
             }
         }
-        .monacoTopLevelHeader(title: FeedTab.title)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("feed-root")
         .task { await start() }
@@ -94,15 +93,15 @@ private struct FeedScreen: View {
 
     var body: some View {
         ScrollView {
-            content
-                .padding(.bottom, MonacoTheme.Space.m)
+            VStack(alignment: .leading, spacing: 0) {
+                filter
+                content
+            }
+            .padding(.bottom, MonacoTheme.Space.m)
         }
         .scrollPosition(id: $readingID, anchor: .top)
         .refreshable { await model.refresh() }
         .monacoCanvas()
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { filter }
-        }
         .navigationDestination(isPresented: $showsMuted) { FeedMutesView() }
         .reportSheet($reporting)
         .blockConfirmation($blocking)
@@ -129,10 +128,18 @@ private struct FeedScreen: View {
                     .accessibilityIdentifier("feed-muted-link")
             }
         } label: {
-            Image(monaco: .filter, filled: isFiltered)
-                .foregroundStyle(isFiltered ? MonacoTheme.tint : MonacoTheme.primaryText)
+            HStack(spacing: MonacoTheme.Space.xs) {
+                Text(model.query.scope.title)
+                Image(systemName: "chevron.down").accessibilityHidden(true)
+            }
+            .font(MonacoTheme.Typo.subheadStrong)
+            .foregroundStyle(MonacoTheme.secondaryText)
+            .frame(minHeight: MonacoButtonMetrics.hitTarget)
+            .contentShape(Rectangle())
         }
+        .padding(.horizontal, MonacoTheme.Space.gutter)
         .accessibilityLabel("Filter feed")
+        .accessibilityValue(model.query.scope.title)
         .accessibilityIdentifier("feed-filter")
     }
 
@@ -331,26 +338,14 @@ private struct FeedHarnessScreen: View {
 
 struct FeedSampleTabFrame<Content: View>: View {
     @ViewBuilder let content: Content
+    @State private var hidesTabBar = false
 
     var body: some View {
-        TabView(selection: .constant(MainTab.feed)) {
-            ForEach(MainTab.allCases) { tab in
-                Group {
-                    if tab == .feed {
-                        content
-                    } else {
-                        MonacoTheme.canvas.ignoresSafeArea()
-                    }
-                }
-                .tabItem {
-                    Label(tab.title, systemImage: tab.systemImage)
-                        .environment(\.symbolVariants, tab == .feed ? .fill : .none)
-                        .accessibilityIdentifier(tab.accessibilityIdentifier)
-                }
-                .tag(tab)
+        content
+            .onPreferenceChange(MonacoTabBarHiddenKey.self) { hidesTabBar = $0 }
+            .overlay {
+                if !hidesTabBar { MainTabBar(selection: .constant(.home)) {} }
             }
-        }
-        .tint(MonacoTheme.tint)
     }
 }
 #endif

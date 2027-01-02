@@ -19,7 +19,7 @@ struct WithdrawScreen: View {
                 MonacoTheme.canvas.ignoresSafeArea()
             }
         }
-        .toolbar(.hidden, for: .tabBar)
+        .monacoTabBarHidden()
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden()
         .onDisappear { model?.dismiss() }

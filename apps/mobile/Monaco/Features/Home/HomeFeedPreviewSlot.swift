@@ -47,7 +47,7 @@ private struct HomeFeedPreview: View {
         VStack(alignment: .leading, spacing: 0) {
             if !hidden {
                 MonacoSectionHeader(header, trailing: "See all", actionIdentifier: "home-feed-see-all") {
-                    environment.navigator.selectedTab = .feed
+                    environment.navigator.openFeed()
                 }
                 .padding(.horizontal, MonacoTheme.Space.gutter)
                 MonacoGroupedList {

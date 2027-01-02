@@ -29,7 +29,7 @@ struct CatchUpView: View {
             .navigationTitle(CatchUpCopy.title)
             .navigationBarTitleDisplayMode(.large)
             .navigationBarBackButtonHidden()
-            .toolbar(.hidden, for: .tabBar)
+            .monacoTabBarHidden()
             .toolbar { oneByOne }
             .fullScreenCover(item: $deckStart) { start in deck(start) }
             .task { await start() }
@@ -150,7 +150,7 @@ struct CatchUpView: View {
 
     private func openFeed() {
         AppAnalytics.current.step(.catchUp(.openFeed))
-        environment.navigator.selectedTab = .feed
+        environment.navigator.openFeed()
     }
 
     private func open(_ item: Components.Schemas.CatchUpItem) {

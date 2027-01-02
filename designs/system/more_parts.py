@@ -3,10 +3,11 @@ edge=lambda h,c='':f'<div class="stage {c}">'+orb().replace('"Stage"','"Edge"')+
 R3=[(crest("cover-26"),"AC Capital","35% yours","$7,000","+4.7%","up"),(crest("cover-23"),"Tech Titans","12% yours","$2,710","−1.7%","down"),(crest("cover-13"),"Degens","8% yours","$1,872","+11.2%","up"),(crest("cover-05"),"Long Game","20% yours","$940","+0.8%","up"),(crest("cover-08"),"Night Owls","50% yours","$410","−0.3%","down")]
 bar=lambda l,t,r,c='':f'<div class="topbar {c}">{l}<span class="t-headline">{t}</span>{r}</div>'
 stk=[("NVDA","NVIDIA","$219.40","+1.2%","up"),("AAPL","Apple","$264.10","−0.4%","down"),("TSLA","Tesla","$431.75","+2.6%","up")]
-fig("Top bars",pick('seg',("Tab","Page","Search"),0,'data-show')+'<div class="stage tb"><div class="cases">'
+fig("Top bars",pick('seg',("Tab","Page","Search","Two sides"),0,'data-show')+'<div class="stage tb"><div class="cases">'
  +'<div class="case on"><div class="roll" data-fold tabindex="0" aria-label="Cabals"><div class="big t-title">Cabals</div><div class="card2">'+''.join(row(*r) for r in R3)+'</div></div>'+bar('<i class="gap"></i>','Cabals',ib('plus','Start a cabal'),'fold')+'</div>'
  +'<div class="case"><div class="roll" tabindex="0" aria-label="AC Capital"><div class="sp0"></div><div class="card2">'+''.join(row(tk(s),n,s,m,d,k) for s,n,m,d,k in stk)+''.join(row(*r) for r in R3[1:3])+'</div></div>'+bar(ib('chevron.left','Back'),'AC Capital',ib('ellipsis','More'))+'</div>'
  +'<div class="case"><div class="roll"><div class="sp0"></div><div class="card2" id="hits">'+''.join(row(tk(s),n,s,m,d,k) for s,n,m,d,k in stk)+'</div><div class="say" id="none" hidden><div class="t-headline"></div><div class="t-subhead c2">Try another search.</div></div></div><div class="topbar srch">'+fld("Search stocks",sf("magnifyingglass"),'','id="q"')+b('sm','Cancel','id="qx"')+'</div></div>'
+ +'<div class="case"><div class="roll" tabindex="0" aria-label="Home"><div class="sp0"></div><div class="card2">'+''.join(row(tk(s),n,s,m,d,k) for s,n,m,d,k in stk)+'</div></div><div class="topbar sides">'+face('rex',44)+pick('seg gl',("Portfolio","Feed"))+ib('bell.fill','Notifications')+'</div></div>'
  +'</div></div>')
 mi=lambda i,l,c='':f'<button type="button" class="mi {c}" role="menuitem"><i class="mic">{sf(i,17)}</i><span class="t-body">{l}</span></button>'
 alert=lambda t,m,bs,c='':f'<div class="alrt {c}"><div class="t-headline">{t}</div>{f"""<div class="t-subhead">{m}</div>""" if m else ""}<div class="abtn">{bs}</div></div>'

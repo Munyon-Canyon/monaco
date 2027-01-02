@@ -5,6 +5,7 @@ struct MonacoTabBar<Tab: Hashable, Action: View>: View {
         let tab: Tab
         let title: String
         let systemImage: String
+        var identifier = ""
         var badge = 0
     }
 
@@ -22,6 +23,9 @@ struct MonacoTabBar<Tab: Hashable, Action: View>: View {
             }
             .padding(MonacoTheme.Space.xs)
             .monacoMaterial(.glass, in: .monacoPill)
+            .animation(reduceMotion ? nil : .easeOut(duration: MonacoTheme.Motion.change), value: selection)
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isTabBar)
             action
         }
         .frame(height: MonacoTheme.Size.tabBar)
@@ -31,9 +35,8 @@ struct MonacoTabBar<Tab: Hashable, Action: View>: View {
     private func button(_ item: Item) -> some View {
         let isSelected = item.tab == selection
         return Button {
-            guard !isSelected else { return }
             Haptics.selection()
-            withAnimation(reduceMotion ? nil : .easeOut(duration: MonacoTheme.Motion.change)) { selection = item.tab }
+            selection = item.tab
         } label: {
             VStack(spacing: MonacoTheme.Space.xs) {
                 Image(systemName: item.systemImage)
@@ -56,8 +59,23 @@ struct MonacoTabBar<Tab: Hashable, Action: View>: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(item.title)
+        .accessibilityIdentifier(item.identifier)
         .accessibilityValue(item.badge > 0 ? "\(item.badge) new" : "")
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .accessibilityShowsLargeContentViewer { Label(item.title, systemImage: item.systemImage) }
+    }
+}
+
+struct MonacoTabBarHiddenKey: PreferenceKey {
+    static let defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
+}
+
+extension View {
+    func monacoTabBarHidden(_ isHidden: Bool = true) -> some View {
+        preference(key: MonacoTabBarHiddenKey.self, value: isHidden)
     }
 }

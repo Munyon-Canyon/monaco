@@ -35,7 +35,7 @@ enum HomeDashboardJourney {
             XCTAssertTrue(total.waitForExistence(timeout: 15), "S1.1: no total in the hero within 15 s")
             XCTAssertTrue(total.label.contains("$"), "S1.1: the hero total reads '\(total.label)', not dollars")
             assertWelcomeAbove(total, app)
-            XCTAssertTrue(app.element("home-wordmark").exists, "S1.1: no wordmark")
+            XCTAssertTrue(app.element("home-side-portfolio").exists, "S1.1: no Portfolio and Feed switch")
             XCTAssertTrue(app.element("home-notifications-button").exists, "S1.1: no bell")
             let chip = app.element("home-portfolio-chip")
             XCTAssertTrue(chip.waitForExistence(timeout: 15), "S1.1: no home-portfolio-chip return line within 15 s")

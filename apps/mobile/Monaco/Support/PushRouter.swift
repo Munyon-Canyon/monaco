@@ -85,7 +85,7 @@ final class PushRouter {
         case .ledger(let week):
             navigator.presentLedger(week: week)
         case .feedItem(let feedItemID):
-            navigator.open(FeedItemRoute(itemID: feedItemID), in: .feed)
+            navigator.open(FeedItemRoute(itemID: feedItemID), in: .home)
         case .reply(let destination):
             navigator.open(reply: destination)
         case .cabal(let cabalID):
@@ -106,7 +106,7 @@ extension AppNavigator {
 
     func open(reply destination: ReplyDestination) {
         guard let proposalID = destination.proposalID else {
-            open(FeedItemRoute(itemID: destination.feedItemID, anchorCommentID: destination.commentID), in: .feed)
+            open(FeedItemRoute(itemID: destination.feedItemID, anchorCommentID: destination.commentID), in: .home)
             return
         }
         let route = ProposalRoute(proposalID: proposalID, focus: .anchor(commentID: destination.commentID))

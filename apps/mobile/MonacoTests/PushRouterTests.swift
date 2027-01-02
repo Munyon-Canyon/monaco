@@ -63,14 +63,14 @@ struct PushRouterTests {
         #expect(untouched(navigator, except: .home))
     }
 
-    @Test func aFeedItemPushOpensTheItemOnTheFeedTab() async {
+    @Test func aFeedItemPushOpensTheItemOnHome() async {
         let (router, navigator) = open(sessionOpen: true)
 
         await tap(.feedItem(feedItemID: feedItem), on: router)
 
-        #expect(navigator.selectedTab == .feed)
-        #expect(navigator.feedPath == [AnyAppRoute(FeedItemRoute(itemID: feedItem))])
-        #expect(untouched(navigator, except: .feed))
+        #expect(navigator.selectedTab == .home)
+        #expect(navigator.homePath == [AnyAppRoute(FeedItemRoute(itemID: feedItem))])
+        #expect(untouched(navigator, except: .home))
     }
 
     @Test func aReplyPushOnAProposalOpensTheProposalAnchoredAtTheReply() async {
@@ -109,9 +109,9 @@ struct PushRouterTests {
 
         await tap(.reply(destination), on: router)
 
-        #expect(navigator.selectedTab == .feed)
-        #expect(navigator.feedPath == [AnyAppRoute(FeedItemRoute(itemID: feedItem, anchorCommentID: txn))])
-        #expect(untouched(navigator, except: .feed))
+        #expect(navigator.selectedTab == .home)
+        #expect(navigator.homePath == [AnyAppRoute(FeedItemRoute(itemID: feedItem, anchorCommentID: txn))])
+        #expect(untouched(navigator, except: .home))
     }
 
     @Test func aHomePushSelectsHomeAndPopsItsStackToTheRoot() async {
@@ -163,7 +163,7 @@ struct PushRouterTests {
         while navigator.cabalsPath.isEmpty { await Task.yield() }
 
         #expect(navigator.cabalsPath == [AnyAppRoute(CabalRoute(id: cabal))])
-        #expect(navigator.feedPath.isEmpty)
+        #expect(navigator.homePath.isEmpty)
     }
 
     @Test(.timeLimit(.minutes(1)))

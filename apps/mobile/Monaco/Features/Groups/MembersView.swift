@@ -115,7 +115,7 @@ private struct MembersAllList: View {
                 .accessibilityIdentifier("members-invite-button")
             }
         }
-        .toolbar(.hidden, for: .tabBar)
+        .monacoTabBarHidden()
         .sheet(isPresented: $showsInvite) { CabalInviteSheet(cabal: cabal) }
         .accessibilityIdentifier("members-list")
     }

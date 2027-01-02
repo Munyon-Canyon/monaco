@@ -36,6 +36,59 @@ private struct ProposeChooserModifier: ViewModifier {
     }
 }
 
+struct ProposeStartSheet: View {
+    let cabalID: String?
+    let finish: (ProposeRoute?) -> Void
+
+    @Environment(AppEnvironment.self) private var environment
+    @State private var model: ProposeFromAssetModel?
+    @State private var pickedID: String?
+
+    private var chosenID: String? {
+        if let id = cabalID ?? pickedID { return id }
+        if case .amount(let id) = model?.destination { return id }
+        return nil
+    }
+
+    var body: some View {
+        if let chosenID {
+            ProposeChooserSheet(cabalID: chosenID) { start in
+                finish(start.map { ProposeRoute(cabalID: chosenID, start: $0) })
+            }
+        } else {
+            ScrollView { cabals }
+                .scrollBounceBehavior(.basedOnSize)
+                .monacoSheet(
+                    title: ProposeFlowCopy.chooseCabalTitle, titleIdentifier: "propose-start-sheet", detents: .votes,
+                    showsClose: true
+                )
+                .task { await load() }
+        }
+    }
+
+    @ViewBuilder private var cabals: some View {
+        switch model?.state ?? .loading {
+        case .idle, .loading:
+            MonacoRowSkeleton(rows: 4, markShape: .tile, hasTrailing: false)
+        case .failed:
+            EmptyState.loadFailed(identifier: "propose-start-error") { Task { await load() } }
+        case .loaded(let cabals) where cabals.isEmpty:
+            ProposeNoCabal(isVotersOnly: model?.destination == .votersOnly) {
+                finish(nil)
+                environment.navigator.selectedTab = .cabals
+            }
+        case .loaded(let cabals):
+            ProposeCabalList(cabals: cabals) { pickedID = $0.id }
+        }
+    }
+
+    private func load() async {
+        let model = self.model ?? ProposeFromAssetModel(api: environment.api)
+        self.model = model
+        await model.load(kind: .buy, symbol: "")
+    }
+}
+
 struct ProposeChooserSheet: View {
     let cabalID: String
     let finish: (ProposeStart?) -> Void

@@ -268,7 +268,7 @@ private struct ChatStandaloneChrome<Title: View>: ViewModifier {
         } else {
             content
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar(.hidden, for: .tabBar)
+                .monacoTabBarHidden()
                 .toolbar {
                     ToolbarItem(placement: .principal) { title }
                     ToolbarItem(placement: .topBarTrailing) {

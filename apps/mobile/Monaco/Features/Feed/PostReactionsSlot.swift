@@ -59,7 +59,7 @@ struct PostReactionsSlot: View {
         }
         switch ReplyControlAction.action(for: item) {
         case .openProposal(let proposalID, let focus):
-            environment.navigator.open(ProposalRoute(proposalID: proposalID, focus: focus), in: .feed)
+            environment.navigator.open(ProposalRoute(proposalID: proposalID, focus: focus), in: .home)
         case .presentSheet:
             let feed = model
             let itemID = item.id
@@ -69,7 +69,7 @@ struct PostReactionsSlot: View {
             comments.presentReplySheet(.post(item))
             sheet = ReplySheetState(model: comments)
         case .openPost(let itemID):
-            environment.navigator.open(FeedItemRoute(itemID: itemID), in: .feed)
+            environment.navigator.open(FeedItemRoute(itemID: itemID), in: .home)
         }
     }
 }
