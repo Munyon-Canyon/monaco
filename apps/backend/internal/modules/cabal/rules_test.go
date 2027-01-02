@@ -241,7 +241,7 @@ func TestParallelGuessesAndManyAccountsOnOneAddressStayInsideTheLimits(t *testin
 		t.Fatalf("a burst tested %d codes, want 10", tested)
 	}
 	for i := range 90 {
-		who := "u" + strconv.Itoa(i/10)
+		who := "user" + strconv.Itoa(i/10)
 		if i%10 == 0 {
 			w.signUp(who)
 		}
