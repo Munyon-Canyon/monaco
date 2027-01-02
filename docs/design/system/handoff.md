@@ -11,7 +11,7 @@ Branch `logan/feat/new-layouts`. Paths are relative to the repo root unless they
 
 ## Start here
 
-- The app builds again. Step 4 is done on `logan/feat/layouts-cabal`. Step 5, the proposal, is done on `logan/feat/layouts-proposal`. Step 6 is next.
+- The app builds again. Step 4 is done on `logan/feat/layouts-cabal`. Step 5, the proposal, is done on `logan/feat/layouts-proposal`. Step 7, cabals, leaderboard and joining, is done on `logan/feat/layouts-cabals-tab`. Step 6 is next.
 - The target is `designs/layouts/`. Build it with `sh designs/build.sh`, or open the built copy in `docs/design/layouts/layouts.html`. Steps 1 to 3 were built from an earlier copy of the same screens.
 - Screenshots and my helper scripts are only on the first machine.
 
@@ -38,6 +38,8 @@ Read before coding: [build-plan.md](build-plan.md), `AGENTS.md`, `docs/design/sy
 | 3. Home | Done | `fcc87cd5a` |
 | 4. A cabal | Done | `logan/feat/layouts-cabal` |
 | 5. The proposal | Done | `logan/feat/layouts-proposal` |
+| 7. Cabals, leaderboard, joining | Done | `logan/feat/layouts-cabals-tab` |
+| 11. Money | Done | `logan/feat/layouts-money` |
 
 **Step 1.** App built. MonacoContrastTests passed, 20 of 20. Looked at on the simulator. Commit check passed.
 
@@ -183,6 +185,26 @@ There may be more. This list comes from a text search, not from a compiler.
 - `CommentRow` and `CommentThreadView` draw every reply list. `showsHeader: false` drops the title.
 - `MonacoFaceStack` takes a `size` and `maxFaces`. `MonacoMomentBackdrop` is the glow behind a full-screen moment.
 
+## Step 8, done: Markets and a stock
+
+`docs/screens.md` describes every state. Later steps can reuse these parts:
+
+- `MarketsTileRail` is a titled rail of stock tiles. `MarketsWatchRow` is the 68 pt stock row, and `MarketsRowFrame` is its frame for people and cabals.
+- `MonacoSparkline` now draws a small ribbon everywhere it is used.
+- `MonacoSearchField` is 50 tall with a round clear button, as in the system page.
+- `AssetDiscussionModel` reads the posts about one stock and the trades that put faces on its chart.
+
+## Step 11, done: money
+
+`docs/screens.md` describes every state. Later steps can reuse these parts:
+
+- `MoneyFailure` is the full page for money that did not move: what happened, where the money is now, Try again and Get help. Fund, Withdraw and Cash out share it.
+- `MonacoDome(isStop:)` and `.monacoStop` are the red mark and the red button. They use the `stop` material already in the tokens.
+- Fund, Withdraw and Cash out all sit on `AmountKeypadScreen`. Cash out has no review page now. The facts it showed sit behind the (i) button.
+- `AccountActivityRow` gives a History row its title, second line and date column. `ReceiptContent.shareText` is the text that Share receipt sends.
+
+The API has no fee, card digits or wallet address on a receipt, and does not say whether a deposit came by card. Those are left out.
+
 ## Step 12, done: sign-up
 
 `docs/screens.md` describes every state. Later steps can reuse these parts:
@@ -203,6 +225,9 @@ There may be more. This list comes from a text search, not from a compiler.
 - A cabal description. The header shows only the name and member count.
 - The viewer's own share of each stock. Home's stock list shows what the viewer's cabals hold in total, under "Held by your cabals".
 - Invite codes. The app has links only.
+- A company description, usual-day volume, revenue, profit, price to earnings, dividend, next earnings, analysts and company facts. About leaves them out.
+- Moves over a week. Markets says "Big movers today".
+- How often a person posted about a stock. Search shows the handle.
 
 ## Differences from the drawings so far, for the report
 
@@ -218,6 +243,7 @@ There may be more. This list comes from a text search, not from a compiler.
 - **Looked at once, not opened after its last change:** Home for a new user, after Deposit became a quiet button.
 - **Looked at in step 4:** every cabal tab and state, Home, Pending votes, Leaderboard, Profile and another person's profile.
 - **Looked at in step 5:** every proposal state, with Large Text and Reduce Motion, and Home, Cabal, Leaderboard, Profile and Pending votes in Inter.
+- **Looked at in step 8:** every Markets, search and stock page state, with Large Text and Reduce Motion.
 - **Not looked at:** the cabal ··· menu open.
 
 ## Traps

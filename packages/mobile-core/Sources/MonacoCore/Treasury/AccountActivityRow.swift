@@ -14,14 +14,6 @@ public struct AccountActivityRow: Identifiable, Hashable, Sendable {
             case .failed: "Failed"
             }
         }
-
-        public var receiptLabel: String {
-            switch self {
-            case .pending: "Pending"
-            case .settled: "Done"
-            case .failed: "Not completed"
-            }
-        }
     }
 
     public enum Kind: Hashable, Sendable {
@@ -38,13 +30,15 @@ public struct AccountActivityRow: Identifiable, Hashable, Sendable {
 
     public let id: String
     public let kind: Kind
-    private let settledTitle: String
+    public let title: String
     public let subtitle: String
     public let glyph: String
-    public let date: String
+    public let month: String
+    public let day: String
     public let fullDate: String
     public let status: Status
     public let amount: String
+    public let isIncoming: Bool
     public let cabal: Cabal?
     public let solscanURL: URL?
 
@@ -57,43 +51,46 @@ public struct AccountActivityRow: Identifiable, Hashable, Sendable {
         calendar.timeZone = timeZone
         let cabal = txn.cabal.map { Cabal(id: $0.id, name: $0.name) }
         let sameYear = calendar.component(.year, from: txn.createdAt) == calendar.component(.year, from: now)
-        let headline = Self.headline(txn.kind, cabalName: cabal?.name ?? "a cabal")
+        let headline = Self.headline(txn.kind)
         self.id = txn.id
         self.kind = Kind(txn.kind)
-        self.settledTitle = headline.title
         self.glyph = headline.glyph
-        let short: SharedFormatters.DatePattern = sameYear ? .template("MMMdjmm") : .template("yMMMd")
-        self.date = Self.string(txn.createdAt, short, calendar, locale)
-        self.subtitle = "\(headline.subtitleLead) · \(date)"
+        self.title = Self.title(
+            txn.kind, isSettled: txn.status == .settled, cabalName: cabal?.name ?? "a cabal")
+        self.month = Self.string(txn.createdAt, .template("MMM"), calendar, locale)
+        self.day = String(calendar.component(.day, from: txn.createdAt))
+        let lead = Status(txn.status).rowLabel ?? headline.subtitleLead
+        let year = sameYear ? nil : String(calendar.component(.year, from: txn.createdAt))
+        self.subtitle = [lead, year].compactMap { $0 }.joined(separator: " · ")
         self.fullDate = Self.string(txn.createdAt, .template("yMMMdjmm"), calendar, locale)
         self.status = Status(txn.status)
         self.amount = UsdAmountFormatter.format(signedMicros: micros)
+        self.isIncoming = micros > 0
         self.cabal = cabal
         self.solscanURL = txn.txSignature.flatMap { URL(string: "https://solscan.io/tx/\($0)") }
     }
 
-    public var title: String { title(for: ReceiptContent.Status(status)) }
+    public var listAmount: String { amount.hasSuffix(".00") ? String(amount.dropLast(3)) : amount }
 
-    public func title(for status: ReceiptContent.Status) -> String {
-        switch (kind, status) {
-        case (.deposit, .pending): "Deposit pending"
-        case (.deposit, .failed): "Deposit not completed"
-        case (.deposit, .unknown): "Checking deposit status"
-        case (.cashOut, .pending): "Cash-out pending"
-        case (.cashOut, .failed): "Cash-out not completed"
-        case (.cashOut, .unknown): "Checking cash-out status"
-        default: settledTitle
+    private static func title(
+        _ kind: Components.Schemas.UserTxn.KindPayload, isSettled: Bool, cabalName: String
+    ) -> String {
+        switch kind {
+        case .deposit: "Deposit"
+        case .withdrawal: "Withdrawal"
+        case .fund: isSettled ? "Funded \(cabalName)" : CabalCopy.fundActivityTitle(cabalName: cabalName)
+        case .cashOut: isSettled ? "Cashed out of \(cabalName)" : "Cash-out from \(cabalName)"
         }
     }
 
     private static func headline(
-        _ kind: Components.Schemas.UserTxn.KindPayload, cabalName: String
-    ) -> (title: String, glyph: String, subtitleLead: String) {
+        _ kind: Components.Schemas.UserTxn.KindPayload
+    ) -> (glyph: String, subtitleLead: String) {
         switch kind {
-        case .deposit: ("Deposit received", "arrow.down", "USDC")
-        case .withdrawal: ("Withdrawal", "arrow.up.right", "USDC")
-        case .fund: (CabalCopy.fundActivityTitle(cabalName: cabalName), "person.3", "From cash")
-        case .cashOut: ("Cashed out of \(cabalName)", "arrow.down.left", "To cash")
+        case .deposit: ("arrow.down", "USDC")
+        case .withdrawal: ("arrow.up.right", "USDC")
+        case .fund: ("person.3", "From cash")
+        case .cashOut: ("arrow.down.left", "To cash")
         }
     }
 

@@ -9,31 +9,25 @@ struct AssetDetailSeedHeader: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: MonacoTheme.Space.sm) {
                 StockMark(symbol: symbol, displayName: seed.name, assetKind: seed.kind, size: 48, logoURL: seed.logoURL)
-                VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
+                VStack(alignment: .leading, spacing: 0) {
                     Text(seed.name)
-                        .font(MonacoTheme.Typo.section)
+                        .font(MonacoTheme.Typo.title)
                         .foregroundStyle(MonacoTheme.primaryText)
                     Text(seed.ticker)
-                        .font(MonacoTheme.Typo.caption)
+                        .font(MonacoTheme.Typo.subhead)
                         .foregroundStyle(MonacoTheme.secondaryText)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.bottom, MonacoTheme.Space.m)
+            .padding(.bottom, MonacoTheme.Space.sm)
             if let micros = seed.priceMicros {
                 Text(UsdAmountFormatter.format(micros: micros))
-                    .moneyFont(.display)
+                    .moneyFont(.home)
                     .lineLimit(1)
-                    .minimumScaleFactor(MoneyStyle.display.minimumScaleFactor)
+                    .minimumScaleFactor(MoneyStyle.home.minimumScaleFactor)
             }
             if let basisPoints = seed.changeBasisPoints {
-                HStack(spacing: MonacoTheme.Space.sm) {
-                    PercentText(basisPoints: basisPoints, style: .row)
-                    Text("Past day · \(seed.ticker)")
-                        .font(MonacoTheme.Typo.caption)
-                        .foregroundStyle(MonacoTheme.secondaryText)
-                }
-                .padding(.top, MonacoTheme.Space.s)
+                MarketsDayChange(basisPoints: basisPoints).font(MonacoTheme.Typo.subhead.monospacedDigit())
             }
         }
         .accessibilityElement(children: .combine)

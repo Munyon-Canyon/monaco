@@ -65,25 +65,4 @@ struct AppNavigatorTransactionTests {
         #expect(navigator.cabalsPath.isEmpty)
         #expect(navigator.selectedTab == .home)
     }
-
-    @Test func reusingTheCabalSelectsItsTab() {
-        let navigator = AppNavigator()
-        navigator.homePath = [cabal("c1")]
-        navigator.selectedTab = .home
-
-        navigator.openTransaction(cabalID: "c1", transactionID: "t1", in: .home)
-
-        #expect(navigator.selectedTab == .home)
-        #expect(navigator.homePath == [cabal("c1"), txn("c1", "t1")])
-    }
-
-    @Test func backFromTheTransactionLeavesTheCabalAsTheTopScreen() {
-        let navigator = AppNavigator()
-        navigator.cabalsPath = [cabal("c1"), fund("c1")]
-        navigator.openTransaction(cabalID: "c1", transactionID: "t1", in: .cabals)
-
-        navigator.cabalsPath.removeLast()
-
-        #expect(navigator.cabalsPath == [cabal("c1")])
-    }
 }

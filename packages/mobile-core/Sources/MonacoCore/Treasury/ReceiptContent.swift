@@ -27,11 +27,7 @@ public struct ReceiptContent: Equatable, Sendable {
     public enum Field: Hashable, Sendable {
         case from
         case to
-        case asset
-        case requestedAmount
         case when
-        case status
-        case recordID
     }
 
     public struct KeyRow: Equatable, Sendable {
@@ -41,33 +37,31 @@ public struct ReceiptContent: Equatable, Sendable {
         public let isData: Bool
     }
 
-    public enum Related: Equatable, Sendable {
-        case accountActivity
-        case proposal(String)
-    }
-
     public let mark: Mark
     public let eyebrow: String
     public let amount: String
     public let status: Status
     public let isPersonal: Bool
+    public let recordID: String
     public let keyRows: [KeyRow]
     public let cabal: AccountActivityRow.Cabal?
-    public let related: Related?
+    public let proposalID: String?
     public let explorerURL: URL?
 
     public init(
-        mark: Mark, eyebrow: String, amount: String, status: Status, isPersonal: Bool, keyRows: [KeyRow],
-        cabal: AccountActivityRow.Cabal? = nil, related: Related? = nil, explorerURL: URL? = nil
+        mark: Mark, eyebrow: String, amount: String, status: Status, isPersonal: Bool, recordID: String,
+        keyRows: [KeyRow],
+        cabal: AccountActivityRow.Cabal? = nil, proposalID: String? = nil, explorerURL: URL? = nil
     ) {
         self.mark = mark
         self.eyebrow = eyebrow
         self.amount = amount
         self.status = status
         self.isPersonal = isPersonal
+        self.recordID = recordID
         self.keyRows = keyRows
         self.cabal = cabal
-        self.related = related
+        self.proposalID = proposalID
         self.explorerURL = explorerURL
     }
 
@@ -78,27 +72,31 @@ public struct ReceiptContent: Equatable, Sendable {
     public init(_ row: AccountActivityRow, status: Status) {
         let ends = Self.ends(row)
         self.init(
-            mark: .glyph(row.glyph), eyebrow: row.title(for: status), amount: row.amount, status: status,
-            isPersonal: true,
-            keyRows: Self.keyRows(
-                from: ends.from, to: ends.to, asset: "USDC", amount: row.amount, when: row.fullDate,
-                status: status, recordID: row.id),
-            cabal: row.kind == .fund || row.kind == .cashOut ? row.cabal : nil, related: .accountActivity,
+            mark: .glyph(row.glyph), eyebrow: Self.outcome(row, status: status), amount: row.amount, status: status,
+            isPersonal: true, recordID: row.id,
+            keyRows: Self.keyRows(from: ends.from, to: ends.to, when: row.fullDate),
+            cabal: row.kind == .fund || row.kind == .cashOut ? row.cabal : nil,
             explorerURL: row.solscanURL)
     }
 
-    public static func keyRows(
-        from: String, to: String, asset: String, amount: String, when: String, status: Status, recordID: String
-    ) -> [KeyRow] {
+    public static func keyRows(from: String, to: String, when: String) -> [KeyRow] {
         [
             KeyRow(field: .from, label: "From", value: from, isData: false),
             KeyRow(field: .to, label: "To", value: to, isData: false),
-            KeyRow(field: .asset, label: "Asset", value: asset, isData: false),
-            KeyRow(field: .requestedAmount, label: "Requested amount", value: amount, isData: true),
             KeyRow(field: .when, label: "When", value: when, isData: true),
-            KeyRow(field: .status, label: "Status", value: status.rowValue, isData: false),
-            KeyRow(field: .recordID, label: "Record ID", value: recordID, isData: true),
         ]
+    }
+
+    private static func outcome(_ row: AccountActivityRow, status: Status) -> String {
+        let cabalName = row.cabal?.name ?? "a cabal"
+        return switch (row.kind, status) {
+        case (.deposit, .completed), (.cashOut, .completed): "Landed in your cash"
+        case (.withdrawal, .completed): "Sent to your wallet"
+        case (.fund, .completed): "Added to \(cabalName)"
+        case (_, .pending): "On its way"
+        case (_, .failed): "Didn’t go through"
+        case (_, .unknown): "Checking the status"
+        }
     }
 
     private static func ends(_ row: AccountActivityRow) -> (from: String, to: String) {
@@ -111,15 +109,13 @@ public struct ReceiptContent: Equatable, Sendable {
         }
     }
 
-    public var badgeText: String { status.badgeText(isPersonal: isPersonal) }
-
-    public var amountCaption: String? { status.amountCaption }
-
-    public var badgeTone: Tone { status.tone }
+    public var shareText: String {
+        let rows = keyRows.map { "\($0.label): \($0.value)" }
+        return ([amount, eyebrow] + rows + ["Record: \(recordID)"] + (explorerURL.map { [$0.absoluteString] } ?? []))
+            .joined(separator: "\n")
+    }
 
     public var notice: Notice? { status.notice(isPersonal: isPersonal) }
-
-    public var canOpenExplorer: Bool { explorerURL != nil }
 }
 
 extension ReceiptContent.Status {
@@ -128,40 +124,6 @@ extension ReceiptContent.Status {
         case .settled: self = .completed
         case .pending: self = .pending
         case .failed: self = .failed
-        }
-    }
-
-    public var rowValue: String {
-        switch self {
-        case .completed: "Done"
-        case .pending: "Pending"
-        case .failed: "Not completed"
-        case .unknown: "Unknown"
-        }
-    }
-
-    public var tone: ReceiptContent.Tone {
-        switch self {
-        case .completed: .brand
-        case .pending, .unknown: .warn
-        case .failed: .negative
-        }
-    }
-
-    public var amountCaption: String? {
-        switch self {
-        case .completed: nil
-        case .pending: "Expected amount"
-        case .failed, .unknown: "Requested amount"
-        }
-    }
-
-    public func badgeText(isPersonal: Bool) -> String {
-        switch self {
-        case .completed: "Completed"
-        case .pending: isPersonal ? "Processing" : "Execution pending"
-        case .failed: "Not completed"
-        case .unknown: "Status unconfirmed"
         }
     }
 
@@ -188,24 +150,14 @@ extension ReceiptContent.Status {
 
 #if DEBUG
 extension ReceiptContent {
-    public func with(status: Status) -> ReceiptContent {
-        ReceiptContent(
-            mark: mark, eyebrow: eyebrow, amount: amount, status: status, isPersonal: isPersonal,
-            keyRows: keyRows.map { row in
-                row.field == .status
-                    ? KeyRow(field: .status, label: row.label, value: status.rowValue, isData: false) : row
-            }, cabal: cabal, related: related, explorerURL: explorerURL)
-    }
-
     public static func sampleTrade(status: Status) -> ReceiptContent {
         let eyebrow = status == .completed ? "Bought NVIDIA" : "Buy NVIDIA"
         return ReceiptContent(
             mark: .stock(symbol: "NVDAx", logoURL: nil), eyebrow: eyebrow, amount: "$400.00", status: status,
-            isPersonal: false,
+            isPersonal: false, recordID: "trade-sample-record",
             keyRows: keyRows(
-                from: "Big Ballers", to: "Cabal holdings", asset: "NVIDIA · NVDA", amount: "$400.00",
-                when: "Oct 3, 2026 at 3:00\u{202F}PM", status: status, recordID: "trade-sample-record"),
-            related: .proposal("sample-proposal"),
+                from: "Big Ballers", to: "Cabal holdings", when: "Oct 3, 2026 at 3:00\u{202F}PM"),
+            proposalID: "sample-proposal",
             explorerURL: status == .pending ? nil : URL(string: "https://solscan.io/tx/sample-signature"))
     }
 }

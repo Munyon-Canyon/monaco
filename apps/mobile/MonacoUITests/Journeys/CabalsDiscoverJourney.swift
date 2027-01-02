@@ -2,7 +2,7 @@ import XCTest
 
 enum CabalsDiscoverJourney {
     static let id = "cabals/discover"
-    static let version = 3
+    static let version = 4
 
     static let screenTimeout: TimeInterval = 15
 
@@ -15,12 +15,9 @@ enum CabalsDiscoverJourney {
     static func openFind(_ app: XCUIApplication, step: String) {
         if JoinJourney.searchField(app).exists { return }
         app.tab("Cabals").tap()
-        let plus = app.element("cabals-new-button")
-        XCTAssertTrue(plus.waitForExistence(timeout: 10), "\(step): no + round on the Cabals tab")
-        plus.tap()
-        let find = app.buttons["Find a cabal"].firstMatch
-        XCTAssertTrue(find.waitForExistence(timeout: 10), "\(step): the + menu has no Find a cabal")
-        find.tap()
+        let search = app.element("cabals-search-button")
+        XCTAssertTrue(search.waitForExistence(timeout: 10), "\(step): no search field on the Cabals tab")
+        search.tap()
         XCTAssertTrue(
             JoinJourney.searchField(app).waitForExistence(timeout: 10), "\(step): Find a cabal did not open")
     }
@@ -65,12 +62,10 @@ enum CabalsDiscoverJourney {
             JoinJourney.result(app, named: name).firstMatch.tap()
             XCTAssertTrue(app.element("public-cabal").waitForExistence(timeout: screenTimeout), "S2.2: no public cabal")
             XCTAssertTrue(app.navigationBars[name].exists, "S2.2: the screen is not titled \(name)")
-            let joining = app.element("public-cabal-joining")
-            XCTAssertTrue(joining.waitForExistence(timeout: 10), "S2.2: no Membership card")
-            XCTAssertTrue(joining.label.contains("Approval required"), "S2.2: Joining reads '\(joining.label)'")
-            XCTAssertTrue(
-                app.element("public-cabal-return").label.contains("Return unavailable"),
-                "S2.2: the return block reads '\(app.element("public-cabal-return").label)'")
+            XCTAssertTrue(app.element("public-cabal-rules").waitForExistence(timeout: 10), "S2.2: no Rules")
+            XCTAssertEqual(
+                app.element("public-cabal-pnl").label, "Profit unavailable",
+                "S2.2: the profit reads '\(app.element("public-cabal-pnl").label)'")
             let join = app.element("cabal-join-button")
             XCTAssertTrue(join.waitForExistence(timeout: 10), "S2.2: no call to action")
             XCTAssertEqual(join.label, "Request to join", "S2.2: the call to action reads '\(join.label)'")

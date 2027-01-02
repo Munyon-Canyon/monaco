@@ -6,19 +6,19 @@ nonisolated final class SettingsNotificationsSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testNotificationsRowOpensMonacosNotificationSettings() throws {
+    func testTurnOnOpensMonacosNotificationSettings() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-settingsHarness", "off"]
+        app.launchArguments = ["-settingsHarness", "off", "categories"]
         app.launch()
 
-        let row = app.descendants(matching: .any).matching(identifier: "settings-notifications").firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "the Settings list should show the Notifications row")
+        let row = app.descendants(matching: .any).matching(identifier: "settings-notifications-turn-on").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "a denied permission should show Turn on")
         row.tap()
 
         let preferences = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
-        XCTAssertTrue(preferences.wait(for: .runningForeground, timeout: 10), "the row should hand off to iOS Settings")
+        XCTAssertTrue(preferences.wait(for: .runningForeground, timeout: 10), "Turn on should hand off to iOS Settings")
         let screenshot = XCTAttachment(screenshot: preferences.screenshot())
-        screenshot.name = "ios-settings-after-notifications-tap"
+        screenshot.name = "ios-settings-after-turn-on-tap"
         screenshot.lifetime = .keepAlways
         add(screenshot)
 
@@ -45,8 +45,8 @@ nonisolated final class SettingsNotificationsSampleUITests: XCTestCase {
 
         let decisions = app.switches["settings-category-decisions-switch"]
         let replies = app.switches["settings-category-replies-switch"]
-        XCTAssertTrue(decisions.waitForExistence(timeout: 10), "Settings should show the Decision requests switch")
-        XCTAssertTrue(replies.exists, "Settings should show the Replies and mentions switch")
+        XCTAssertTrue(decisions.waitForExistence(timeout: 10), "the page should show the Votes and trades switch")
+        XCTAssertTrue(replies.exists, "the page should show the Replies and mentions switch")
         XCTAssertFalse(app.staticTexts["Notification choices open soon."].exists, "the caption should be gone")
         let unlocked = NSPredicate(format: "isEnabled == true")
         expectation(for: unlocked, evaluatedWith: decisions)

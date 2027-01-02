@@ -8,23 +8,56 @@ extension MarketAsset {
     }
 }
 
+struct MarketsTileRail: View {
+    let title: String
+    let identifier: String
+    let assets: [MarketAsset]
+    let open: (MarketAsset) -> Void
+
+    private static let gap: CGFloat = 10
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            MonacoSectionHeader(title).padding(.horizontal, MonacoTheme.Space.gutter)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Self.gap) {
+                    ForEach(assets) { asset in
+                        MoverTile(asset: asset, identifier: "\(identifier)-\(asset.symbol)") { open(asset) }
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .contentMargins(.horizontal, MonacoTheme.Space.gutter, for: .scrollContent)
+            .scrollTargetBehavior(.viewAligned)
+            .scrollClipDisabled()
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("\(identifier)-rail")
+    }
+}
+
 struct MoverTile: View {
     let asset: MarketAsset
+    let identifier: String
     let action: () -> Void
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .title) private var scaledWidth: CGFloat = MoverTile.width
-    @ScaledMetric(relativeTo: .title) private var scaledHeight: CGFloat = MoverTile.height
+    @ScaledMetric(relativeTo: .body) private var width: CGFloat = MoverTile.width
 
-    static let width: CGFloat = 104
-    static let height: CGFloat = 152
+    static let width: CGFloat = 128
+    static let logo: CGFloat = 40
+    static let padding: CGFloat = 14
+    static let logoGap: CGFloat = 7
+    static let lineGap: CGFloat = 3
 
-    private var move: String? {
-        asset.changeBasisPoints.map { PercentFormatter.format(basisPoints: $0, signed: true, fractionDigits: 1) }
-    }
+    private var name: String { AssetDisplayName.format(catalogName: asset.name, kind: asset.kind) }
+
+    private var price: String { asset.priceMicros.map { UsdAmountFormatter.format(micros: $0) } ?? "—" }
 
     private var spokenLabel: String {
-        "\(asset.ticker), today \(move.map(PnLSpeech.percent) ?? "unavailable")"
+        let move = asset.changeBasisPoints.map {
+            PnLSpeech.percent(PercentFormatter.format(basisPoints: $0, signed: true))
+        }
+        return "\(name), \(price), today \(move ?? "unavailable")"
     }
 
     var body: some View {
@@ -33,38 +66,38 @@ struct MoverTile: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spokenLabel)
             .accessibilityAddTraits(.isButton)
-            .accessibilityIdentifier("markets-mover-\(asset.symbol)")
+            .accessibilityIdentifier(identifier)
     }
 
     private var tile: some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
+        VStack(alignment: .leading, spacing: Self.lineGap) {
             StockMark(
-                symbol: asset.symbol, displayName: asset.name, assetKind: asset.kind, size: 32, logoURL: asset.logoURL)
-            Spacer(minLength: MonacoTheme.Space.xs)
-            Text(asset.ticker)
-                .font(MonacoTheme.Typo.headline)
-                .foregroundStyle(MonacoTheme.primaryText)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(move ?? "—")
-                .font(MonacoTheme.Typo.title2)
-                .foregroundStyle(MonacoTheme.signed(move))
-                .fixedSize()
-            if let series = asset.sparkline, !dynamicTypeSize.isAccessibilitySize {
-                Sparkline(
-                    series: series, tone: asset.dayTone,
-                    width: Self.width - 2 * MonacoTheme.Space.cardPadding, height: 24)
+                symbol: asset.symbol, displayName: asset.name, assetKind: asset.kind, size: Self.logo,
+                logoURL: asset.logoURL
+            )
+            .padding(.bottom, Self.logoGap)
+            Text(name).font(MonacoTheme.Typo.headline)
+            Text(price).font(MonacoTheme.Typo.subhead.monospacedDigit())
+            if let basisPoints = asset.changeBasisPoints {
+                MarketsDayChange(basisPoints: basisPoints).font(MonacoTheme.Typo.headline.monospacedDigit())
+            } else {
+                Text("—").font(MonacoTheme.Typo.headline).foregroundStyle(MonacoTheme.secondaryText)
             }
         }
-        .padding(MonacoTheme.Space.cardPadding)
-        .frame(width: scaledWidth, height: scaledHeight, alignment: .leading)
+        .foregroundStyle(MonacoTheme.primaryText)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .padding(Self.padding)
+        .frame(width: width, alignment: .leading)
     }
 }
 
 private struct MoverTileStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: MonacoTheme.Radius.cardTight, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: MonacoTheme.Radius.card, style: .continuous)
         configuration.label
-            .background(shape.fill(configuration.isPressed ? MonacoTheme.surfaceSunken : MonacoTheme.surface))
+            .monacoMaterial(.solid, in: shape)
+            .opacity(configuration.isPressed ? 0.8 : 1)
             .contentShape(shape)
     }
 }

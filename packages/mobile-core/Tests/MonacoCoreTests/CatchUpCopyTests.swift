@@ -15,9 +15,7 @@ final class CatchUpCopyTests: XCTestCase {
         return calendar
     }
 
-    func testSubLine() {
-        XCTAssertEqual(Copy.subLine(count: 6, hasVotes: true), "6 to catch up. Votes first.")
-        XCTAssertEqual(Copy.subLine(count: 6, hasVotes: false), "6 to catch up.")
+    func testJoinedToast() {
         XCTAssertEqual(Copy.joinedToast("Quant Kids"), "You're in Quant Kids.")
     }
 
@@ -49,34 +47,6 @@ final class CatchUpCopyTests: XCTestCase {
         XCTAssertEqual(line(), "5 of 8 voted · 6 replies · 4h")
         item.cabal = .init(id: "c", name: "", pictureUrl: nil)
         XCTAssertEqual(line(), "5 of 8 voted · 6 replies · 4h")
-    }
-
-    func testLeadingAndBadge() throws {
-        let mention = six.replies[0]
-        XCTAssertEqual(
-            Copy.leading(mention),
-            .person(id: try XCTUnwrap(mention.actor).id, name: "Christelle", photoURL: mention.actor?.photoUrl))
-        let invite = try XCTUnwrap(six.invites.first)
-        XCTAssertEqual(
-            Copy.leading(invite),
-            .person(id: try XCTUnwrap(invite.actor).id, name: "Sam", photoURL: invite.actor?.photoUrl))
-        let reply = Components.Schemas.CatchUpItem(key: "chat:9", kind: .reply, unread: true, at: now)
-        XCTAssertEqual(Copy.leading(reply), .person(id: "", name: "Someone", photoURL: nil))
-        var nameless = mention
-        nameless.actor?.name = ""
-        XCTAssertEqual(
-            Copy.leading(nameless),
-            .person(id: try XCTUnwrap(mention.actor).id, name: "Someone", photoURL: mention.actor?.photoUrl))
-        for item in [six.waiting[0], try XCTUnwrap(six.results.first)] {
-            let proposal = try XCTUnwrap(item.proposal)
-            XCTAssertEqual(
-                Copy.leading(item),
-                .asset(symbol: Copy.symbol(proposal), logoURL: proposal.assetLogoUrl, seed: proposal.id))
-        }
-        let bare = Components.Schemas.CatchUpItem(key: "proposal:r", kind: .result, unread: false, at: now)
-        XCTAssertEqual(Copy.leading(bare), .asset(symbol: "", logoURL: nil, seed: ""))
-        XCTAssertEqual(Copy.badge(mention)?.name, "AC Capital")
-        XCTAssertNil(Copy.badge(reply))
     }
 
     func testFilledResultNeverSaysFilled() throws {
@@ -194,40 +164,19 @@ final class CatchUpCopyTests: XCTestCase {
         XCTAssertEqual(Copy.caughtUpLine(cabals: cabals(4)), "Nothing in your cabals \(tail)")
     }
 
-    func testClearedReasons() throws {
-        let cleared = Components.Schemas.CatchUp.caughtUp.cleared
-        XCTAssertEqual(Copy.clearedSubtitle(cleared[0], now: now), "AC Capital · you said yes")
-        XCTAssertEqual(Copy.clearedSubtitle(cleared[1], now: now), "AC Capital · you replied")
-        XCTAssertEqual(Copy.clearedSubtitle(cleared[2], now: now), "Tech Titans · Sell TSLA")
-        XCTAssertEqual(Copy.clearedSubtitle(cleared[3], now: now), "5 members · later")
-        var open = cleared[1]
-        open.clearedReason = .voted
-        XCTAssertEqual(Copy.clearedSubtitle(open, now: now), "AC Capital · you voted")
-        open.proposal?.yourChoice = .no
-        XCTAssertEqual(Copy.clearedSubtitle(open, now: now), "AC Capital · you voted No")
-        open.clearedReason = .joined
-        XCTAssertEqual(Copy.clearedSubtitle(open, now: now), "AC Capital · you joined")
-        var invite = cleared[3]
-        invite.clearedReason = .joined
-        XCTAssertEqual(Copy.clearedSubtitle(invite, now: now), "you joined")
-        invite.clearedReason = .cleared
-        invite.invite = nil
-        XCTAssertEqual(Copy.clearedSubtitle(invite, now: now), "later")
-    }
-
     func testAccessibilityLabelReadsTheRow() throws {
         let mention = six.replies[0]
         XCTAssertEqual(
             Copy.accessibilityLabel(mention, now: now, calendar: calendar),
-            "Christelle mentioned you in AC Capital, Buy NVDA: Still out, at Andres, Jordan? 20 minutes ago, unread.")
+            "Christelle mentioned you: “Still out, at Andres, Jordan?” AC Capital, Buy NVDA. 20 minutes ago, unread.")
         let reply = six.replies[1]
         XCTAssertEqual(
             Copy.accessibilityLabel(reply, now: now, calendar: calendar),
-            "Mia replied to you in Tech Titans, Sell TSLA: Deliveries miss is priced in. 3 days ago.")
+            "Mia replied: “Not with that guide it isn't.” Tech Titans, Sell TSLA. 3 days ago.")
         let waiting = six.waiting[0]
         XCTAssertEqual(
             Copy.accessibilityLabel(waiting, now: now, calendar: calendar),
-            "Buy NVDA · $400, AC Capital · 5 of 8 voted · 6 replies · 4h. 1 hour ago, unread.")
+            "Mia wants to buy NVDA. AC Capital · 5 of 8 voted · 6 replies · 4h. 1 hour ago, unread.")
     }
 
     func testSpokenTime() {

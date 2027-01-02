@@ -146,11 +146,13 @@
 .board [data-skin="monaco"] .t-moment { font: 700 60px/64px var(--font-text); letter-spacing: -2.6px; }
 .board [data-skin="monaco"] .t-ask { font: 700 40px/44px var(--font-text); letter-spacing: -1.4px; }
 .board [data-skin="monaco"] .t-count { font: 600 40px/44px var(--font-text); letter-spacing: -1.4px; }
+.board [data-skin="monaco"] .t-nameplate { font: 700 40px/44px var(--font-text); letter-spacing: -1.4px; }
 .board [data-skin="monaco"] .t-lead { font: 500 24px/32px var(--font-text); letter-spacing: -0.4px; }
 .board [data-skin="monaco"] .t-section { font: 600 20px/24px var(--font-text); letter-spacing: 0px; }
 .board [data-skin="monaco"] .t-input { font: 400 20px/24px var(--font-text); letter-spacing: 0px; }
 .board [data-skin="monaco"] .t-code { font: 600 28px/34px var(--font-text); letter-spacing: 0px; }
 .board [data-skin="monaco"] .t-headline { font: 600 17px/22px var(--font-text); letter-spacing: -0.2px; }
+.board [data-skin="monaco"] .t-menu { font: 500 17px/22px var(--font-text); letter-spacing: 0px; }
 .board [data-skin="monaco"] .t-body { font: 400 15px/20px var(--font-text); letter-spacing: 0px; }
 .board [data-skin="monaco"] .t-subhead { font: 400 13px/18px var(--font-text); letter-spacing: 0px; }
 .board [data-skin="monaco"] .t-caption { font: 500 13px/18px var(--font-text); letter-spacing: 0px; }

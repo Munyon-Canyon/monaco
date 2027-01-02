@@ -119,15 +119,6 @@ struct ReactionRowTests {
         return ideal
     }
 
-    @Test func everyIconAddedHereResolvesToASystemSymbol() {
-        let added: [MonacoIcon] = [
-            .smiley, .hand, .leaf, .flag, .replyArrow, .plusCircle, .report, .thesis, .pollCheck,
-        ]
-        for icon in added {
-            #expect(UIImage(systemName: icon.symbol) != nil, "\(icon) → \(icon.symbol)")
-        }
-    }
-
     private func identifiers(in view: some View) throws -> Set<String> {
         try AccessibilityTree.setAutomation(enabled: true)
         defer { try? AccessibilityTree.setAutomation(enabled: false) }

@@ -5,14 +5,8 @@ public enum FundCabalCopy {
     public static let funding = "Funding…"
 
     public static func percent(bps: Int32) -> String {
-        let value = Int(max(bps, 0))
-        if value < 1_000 {
-            let tenths = (value + 5) / 10
-            if tenths < 100 {
-                return tenths % 10 == 0 ? "\(tenths / 10)%" : "\(tenths / 10).\(tenths % 10)%"
-            }
-        }
-        return "\((value + 50) / 100)%"
+        let tenths = (Int(max(bps, 0)) + 5) / 10
+        return tenths % 10 == 0 ? "\(tenths / 10)%" : "\(tenths / 10).\(tenths % 10)%"
     }
 
     public static func amount(micros: Int64) -> String {
@@ -30,8 +24,8 @@ public enum FundCabalCopy {
     public static let fromCash = "From your cash"
 
     public static func shareLine(now: Int32, after: Int32? = nil) -> String {
-        guard let after else { return "From your cash. Your share is \(percent(bps: now))." }
-        return "From your cash. Your share goes from \(percent(bps: now)) to \(percent(bps: after))."
+        guard let after else { return "Your share is \(percent(bps: now))" }
+        return "Your share goes from \(percent(bps: now)) to \(percent(bps: after))"
     }
 
     public static func limitLine(availableMicros: Int64, overMicros: Int64) -> String {
@@ -49,6 +43,10 @@ public enum FundCabalCopy {
 
     public static func paused(cabalName: String) -> String {
         "\(cabalName) is paused. Funding opens when it resumes."
+    }
+
+    public static func stillInCash(micros: Int64) -> String {
+        "Your \(amount(micros: micros)) is still in your cash."
     }
 
     public static func button(micros: Int64) -> String {

@@ -73,7 +73,7 @@ private struct CashOutFlowScenarioSample: View {
     var body: some View {
         NavigationStack {
             CashOutContent(
-                model: model, cabalName: "Big Ballers", runningJob: nil, amountText: $amountText, step: .review,
+                model: model, cabalName: "Big Ballers", runningJob: nil, amountText: $amountText,
                 onSubmit: {}, onFund: {})
         }
         .tint(MonacoTheme.ink)

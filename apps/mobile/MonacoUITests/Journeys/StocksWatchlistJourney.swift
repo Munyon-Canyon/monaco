@@ -2,7 +2,7 @@ import XCTest
 
 enum StocksWatchlistJourney {
     static let id = "stocks/watchlist"
-    static let version = 2
+    static let version = 3
 
     static let alpha = StocksBrowseJourney.alpha
     static let starred = "watchlist-star-\(alpha.symbol)"
@@ -25,19 +25,16 @@ enum StocksWatchlistJourney {
     static func starFromManage(_ app: XCUIApplication, recorder: JourneyRecorder) {
         recorder.step("S1.1", "open the Markets tab with an empty Watchlist") {
             StocksBrowseJourney.openStocks(app, step: "S1.1")
+            StocksBrowseJourney.choose(app, "Watchlist", step: "S1.1")
             let add = app.element("markets-watchlist-add")
             app.scrollIntoReach(add)
             XCTAssertTrue(add.waitForExistence(timeout: 15), "S1.1: no Add button in the empty Watchlist section")
             XCTAssertTrue(
                 app.staticTexts["Your market, at a glance"].exists, "S1.1: no empty Watchlist card copy")
-            XCTAssertTrue(
-                app.element("markets-watchlist-manage").exists, "S1.1: no star round in the Markets bar")
         }
 
-        recorder.step("S1.2", "open the watchlist from the star round") {
-            let manage = app.element("markets-watchlist-manage")
-            XCTAssertTrue(manage.waitForExistence(timeout: 10), "S1.2: no star round in the Markets bar")
-            manage.tap()
+        recorder.step("S1.2", "open the watchlist from Add") {
+            app.element("markets-watchlist-add").tap()
             XCTAssertTrue(
                 app.element("watchlist-root").waitForExistence(timeout: 10), "S1.2: Your watchlist did not open")
             XCTAssertTrue(
@@ -74,6 +71,7 @@ enum StocksWatchlistJourney {
             XCTAssertTrue(row.waitForExistence(timeout: 10), "S1.5: no \(marketsRow) on the Markets tab")
             XCTAssertTrue(row.label.contains(alpha.ticker), "S1.5: the row reads '\(row.label)', not '\(alpha.ticker)'")
             XCTAssertFalse(app.element("markets-watchlist-add").exists, "S1.5: the empty Watchlist card is still there")
+            XCTAssertTrue(app.element("markets-watchlist-manage").exists, "S1.5: no Edit on the Watchlist")
         }
     }
 

@@ -39,13 +39,11 @@ public typealias AssetListingPresentation = MarketListing
 public enum AssetNotice: Equatable, Sendable {
     case unavailable
     case paused
-    case delayed
 
     public var text: String {
         switch self {
         case .unavailable: "This stock is unavailable for new proposals."
         case .paused: "Trading paused right now."
-        case .delayed: "Price delayed. This is the last price we have."
         }
     }
 }
@@ -69,6 +67,7 @@ public final class AssetDetailClientModel {
     public internal(set) var chartPhase: Phase = .idle
     public private(set) var detail: AssetDetailPresentation?
     public internal(set) var chart: AssetChartSeries?
+    public internal(set) var day: AssetDayFacts?
     public internal(set) var chartError: APIError?
     public internal(set) var selectedRange: AssetChartRange = .oneDay
     public internal(set) var selectedInterval: ChartInterval = .preferred(for: .oneDay)

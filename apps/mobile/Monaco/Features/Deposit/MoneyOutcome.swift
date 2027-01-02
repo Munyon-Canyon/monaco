@@ -55,6 +55,63 @@ struct MoneyOutcome<Footer: View>: View {
     }
 }
 
+struct MoneyFailure: View {
+    let message: String
+    let onRetry: () -> Void
+    let onClose: () -> Void
+
+    static let title = "Didn't go through"
+    private static let drop: CGFloat = 200
+
+    @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        VStack(spacing: 0) {
+            MonacoGlassButton(systemImage: "xmark", accessibilityLabel: "Close", action: onClose)
+                .accessibilityIdentifier("money-failure-close")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, MonacoTheme.Space.gutter)
+            ScrollView {
+                VStack(spacing: MonacoTheme.Space.s) {
+                    MonacoDome(isStop: true) {
+                        Image(systemName: "exclamationmark").font(MonacoTheme.Typo.headline)
+                    }
+                    .accessibilityHidden(true)
+                    Text(Self.title)
+                        .font(MonacoTheme.Typo.title)
+                        .foregroundStyle(MonacoTheme.primaryText)
+                        .padding(.top, MonacoTheme.Space.s)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(message)
+                        .font(MonacoTheme.Typo.body)
+                        .foregroundStyle(MonacoTheme.secondaryText)
+                        .monacoPrivate()
+                }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, MonacoTheme.Space.gutter)
+                .padding(.top, dynamicTypeSize.isAccessibilitySize ? MonacoTheme.Space.l : Self.drop)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            VStack(spacing: MonacoTheme.Space.xs) {
+                Button("Try again", action: onRetry)
+                    .buttonStyle(.monacoStop)
+                    .accessibilityIdentifier("money-failure-retry")
+                Button("Get help") { openURL(SettingsCopy.supportURL) }
+                    .buttonStyle(.monacoText)
+                    .accessibilityIdentifier("money-failure-help")
+            }
+            .padding(.horizontal, MonacoTheme.Space.gutter)
+            .padding(.vertical, MonacoTheme.Space.s)
+        }
+        .monacoCanvas()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("money-failure")
+        .onAppear { AccessibilityNotification.Announcement(Self.title).post() }
+    }
+}
+
 enum MoneyCashLine {
     static func text(availableMicros: Int64, inFlightMicros: Int64) -> String {
         let cash = "Cash \(UsdAmountFormatter.format(flooredMicros: availableMicros))"

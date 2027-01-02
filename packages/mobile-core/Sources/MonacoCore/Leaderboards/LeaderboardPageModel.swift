@@ -5,18 +5,20 @@ import Observation
 public enum LeaderboardBoardKind: String, CaseIterable, Hashable, Sendable {
     case cabals
     case people
+    case friends
 
     public var label: String {
         switch self {
         case .cabals: "Cabals"
         case .people: "People"
+        case .friends: "Friends"
         }
     }
 
     var board: LeaderboardBoard {
         switch self {
         case .cabals: .cabals
-        case .people: .people
+        case .people, .friends: .people
         }
     }
 }
@@ -233,7 +235,7 @@ public final class LeaderboardPageModel {
     public var liveLoader: LeaderboardLoader? {
         guard !isFixture, let makeLoader else { return nil }
         if let existing = loaders[category] { return existing }
-        let created = makeLoader(category.board, range, appliedFilters)
+        let created = makeLoader(category.board, range, filters(for: category))
         loaders[category] = created
         return created
     }
@@ -255,7 +257,7 @@ public final class LeaderboardPageModel {
     public var pageState: LeaderboardPageState { state() }
 
     public var followingIsEmpty: Bool {
-        category == .people && appliedFilters.scope == .following && pageState == .empty
+        category != .cabals && filters(for: category).scope == .following && pageState == .empty
     }
 
     public func activate() async {
@@ -315,7 +317,13 @@ public final class LeaderboardPageModel {
     private func commit(_ filters: LeaderboardFilters) {
         appliedFilters = filters
         draftFilters = filters
-        for loader in loaders.values { loader.select(filters: filters) }
+        for (kind, loader) in loaders { loader.select(filters: self.filters(for: kind)) }
+    }
+
+    private func filters(for kind: LeaderboardBoardKind) -> LeaderboardFilters {
+        var filters = appliedFilters
+        if kind == .friends { filters.scope = .following }
+        return filters
     }
 
     public static func isStale(_ rows: [LeaderboardRowView]) -> Bool {
@@ -350,6 +358,7 @@ public final class LeaderboardPageModel {
     private var emptyState: LeaderboardPageState {
         var otherFilters = appliedFilters
         otherFilters.scope = .everyone
+        otherFilters.sort = LeaderboardFilters.standard.sort
         return otherFilters == .standard ? .empty : .filteredEmpty
     }
 

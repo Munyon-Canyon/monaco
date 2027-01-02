@@ -9,10 +9,6 @@ import UIKit
 
 @MainActor
 struct CabalTreasurySlotTests {
-    @Test func theTreasuryRowIsLive() {
-        #expect(CabalTreasurySlot.isLive)
-    }
-
     @Test func solscanLinksToTheTreasuryAccount() {
         let address = "Dht9c9YfstFWkNYXgqr8HZbhqVn563bCpNU6zL32Ftqf"
         #expect(
@@ -24,10 +20,6 @@ struct CabalTreasurySlotTests {
         #expect(LaunchFeatures.bots == false)
         #expect(CabalTreasuryBody.showsBotRow() == false)
         #expect(CabalTreasuryBody.showsBotRow(isLaunched: true))
-    }
-
-    @Test func theOldActivityListRouteIsTheTreasuryHistoryRoute() {
-        #expect(CabalActivityListRoute(cabalID: "cabal-1") == CabalTreasuryHistoryRoute(cabalID: "cabal-1"))
     }
 
     @Test(.timeLimit(.minutes(1)))

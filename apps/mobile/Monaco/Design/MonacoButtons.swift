@@ -155,6 +155,15 @@ struct MonacoDestructiveButtonStyle: ButtonStyle {
     }
 }
 
+struct MonacoStopButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.modifier(
+            MonacoButtonChrome(
+                material: .stop, label: MonacoTheme.primaryButtonLabel, isPressed: configuration.isPressed,
+                tapsOnPress: true))
+    }
+}
+
 struct MonacoCompactButtonStyle: ButtonStyle {
     var isProminent = false
 
@@ -182,6 +191,10 @@ extension ButtonStyle where Self == MonacoOutlineButtonStyle {
 
 extension ButtonStyle where Self == MonacoDestructiveButtonStyle {
     static var monacoDestructive: MonacoDestructiveButtonStyle { MonacoDestructiveButtonStyle() }
+}
+
+extension ButtonStyle where Self == MonacoStopButtonStyle {
+    static var monacoStop: MonacoStopButtonStyle { MonacoStopButtonStyle() }
 }
 
 extension ButtonStyle where Self == MonacoCompactButtonStyle {
@@ -259,7 +272,7 @@ struct SubmitLabel: View {
     }
 }
 
-private struct MonacoDockBackground: View {
+struct MonacoDockBackground: View {
     @MonacoReduceTransparency private var reduceTransparency
 
     @ViewBuilder

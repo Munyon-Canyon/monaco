@@ -4,15 +4,14 @@ expect-fail: S6
 The sign-out confirm keeps the old app's "a new code by text". S6.1 reads the spec's copy, so it must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
-diff --git a/apps/mobile/Monaco/Features/Settings/SettingsView.swift b/apps/mobile/Monaco/Features/Settings/SettingsView.swift
 --- a/apps/mobile/Monaco/Features/Settings/SettingsView.swift
 +++ b/apps/mobile/Monaco/Features/Settings/SettingsView.swift
-@@ -93,7 +93,7 @@
+@@ -76,7 +76,7 @@
      static let signOut = "Sign out"
      static let signOutTitle = "Sign out of Monaco?"
      static let signOutMessage =
 -        "You can sign back in with your existing account. This does not withdraw funds or leave your cabals."
 +        "Your money stays where it is. You'll need a new code by text to sign back in."
      static let stayLabel = "Stay signed in"
+     static let yourProfile = "Your profile"
      static let saving = "Saving…"
-     static let errorTitle = "Couldn't load this view"

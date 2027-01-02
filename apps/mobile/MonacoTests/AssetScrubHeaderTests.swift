@@ -16,7 +16,8 @@ struct AssetScrubHeaderTests {
             .init(timestamp: start, priceUsdcMicros: 94_500_000),
             .init(timestamp: start + 86_400, priceUsdcMicros: 99_230_000),
             .init(timestamp: start + 2 * 86_400, priceUsdcMicros: 93_560_000),
-        ])
+        ],
+        interval: .d1)
 
     private static func header(_ index: Int?, chart: AssetChartSeries? = series) -> AssetScrubHeader? {
         AssetScrubHeader(chart: chart, index: index, locale: us, timeZone: utc)
@@ -67,6 +68,17 @@ struct AssetScrubHeaderTests {
         #expect(header.basisPoints == 100)
     }
 
+    @Test func anHourlyWeekChartCaptionCarriesTheTime() throws {
+        let week = AssetChartSeries(
+            range: .oneWeek,
+            points: [
+                .init(timestamp: Self.start + 14 * 3_600, priceUsdcMicros: 100_000_000),
+                .init(timestamp: Self.start + 15 * 3_600, priceUsdcMicros: 101_000_000),
+            ], interval: .h1)
+
+        #expect(try #require(Self.header(1, chart: week)).caption.contains("3:00"))
+    }
+
     @Test func releaseOrAStaleIndexRestoresTheLiveHeader() {
         #expect(Self.header(nil) == nil)
         #expect(Self.header(3) == nil)
@@ -74,39 +86,12 @@ struct AssetScrubHeaderTests {
         #expect(Self.header(0, chart: nil) == nil)
     }
 
-    private static func barHeader(_ index: Int?, chart: AssetChartSeries?) -> AssetScrubHeader? {
-        AssetScrubHeader(chart: chart, barIndex: index, locale: us, timeZone: utc)
-    }
-
-    @Test func aHeldBarShowsThatBarsCloseChangeAndTimeOfDay() throws {
-        let day = AssetChartSeries(
-            range: .oneWeek,
-            points: [
-                .init(timestamp: Self.start + 14 * 3_600, priceUsdcMicros: 100_000_000),
-                .init(timestamp: Self.start + 14 * 3_600 + 900, priceUsdcMicros: 102_000_000),
-            ],
-            interval: .m15)
-
-        let header = try #require(Self.barHeader(1, chart: day))
-
-        #expect(header.price == "$102.00")
-        #expect(header.basisPoints == 200)
-        #expect(header.caption == "Fri, Aug 14 at 2:15\u{202F}PM")
-    }
-
-    @Test func aBarIndexTheSeriesDoesNotHaveRestoresTheLiveHeader() {
-        #expect(Self.barHeader(nil, chart: Self.series) == nil)
-        #expect(Self.barHeader(3, chart: Self.series) == nil)
-        #expect(Self.barHeader(-1, chart: Self.series) == nil)
-        #expect(Self.barHeader(0, chart: nil) == nil)
-    }
-
     @Test func theHeaderReadsNameAndPriceAndTodaysMove() throws {
         let detail = try Self.detail(Components.Schemas.AssetDetail.nvda, priceMicros: 220_000_000, changeBps: 418)
 
         #expect(
             AssetDetailHeader.spokenSummary(detail: detail, scrub: nil)
-                == "NVIDIA, 220 dollars, up 8 dollars 82, 4.18 percent today")
+                == "NVIDIA, 220 dollars, up 8 dollars 82, 4.2 percent today")
     }
 
     @Test func scrubbingTheChartReadsThePointInsteadOfToday() throws {

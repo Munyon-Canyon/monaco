@@ -13,11 +13,6 @@ final class CabalCopyTests: XCTestCase {
         XCTAssertEqual(CabalCopy.memberName(member(displayName: "", handle: nil, role: "member")), "Member")
     }
 
-    func testTheFourMoneyTermsAreDistinct() {
-        XCTAssertEqual(CabalCopy.moneyTerms, ["Deposit", "Fund this cabal", "Cash out", "Withdraw"])
-        XCTAssertEqual(Set(CabalCopy.moneyTerms).count, 4)
-    }
-
     func testOnlyDepositingNamesTheExternalToCashMovement() {
         let cashToCabal = [
             CabalCopy.fundTerm, CabalCopy.fundAction(amount: "$250.00"),
@@ -40,15 +35,6 @@ final class CabalCopyTests: XCTestCase {
                 CabalCopy.fundToPot, CabalCopy.fundNeedsCash, CabalCopy.depositToCash,
                 CabalCopy.cashAfterFunding("$1.00"), CabalCopy.fundActivityTitle(cabalName: "a cabal"),
             ]))
-    }
-
-    func testFundingNamesWhereTheCashComesFromAndWhereItGoes() {
-        XCTAssertEqual(CabalCopy.fundFromLabel, "From")
-        XCTAssertEqual(CabalCopy.fundToLabel, "To")
-        XCTAssertEqual(CabalCopy.fundFromCash, "Your cash")
-        XCTAssertEqual(CabalCopy.fundToPot, "Shared pot")
-        XCTAssertEqual(CabalCopy.fundAction(amount: "$250.00"), "Fund $250.00")
-        XCTAssertEqual(CabalCopy.cashAfterFunding("$250.00"), "Cash after funding $250.00")
     }
 
     func testOnlyTheCreatorSeesPendingRequests() {

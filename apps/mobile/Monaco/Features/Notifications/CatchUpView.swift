@@ -6,9 +6,11 @@ import SwiftUI
 struct CatchUpView: View {
     @State private var model: CatchUpModel?
     @State private var deckStart: CatchUpDeckStart?
+    @State private var network: NetworkPathModel
     private let opensDeckAt: CatchUpDeckStart?
     private let now: @Sendable () -> Date
 
+    @Environment(\.calendar) private var calendar
     @Environment(\.dismiss) private var dismiss
     @Environment(AppEnvironment.self) private var environment
     @Environment(ToastCenter.self) private var toasts
@@ -16,53 +18,50 @@ struct CatchUpView: View {
 
     init(
         model: CatchUpModel? = nil, now: @escaping @Sendable () -> Date = { Date() },
-        opensDeckAt: CatchUpDeckStart? = nil
+        opensDeckAt: CatchUpDeckStart? = nil, isOffline: Bool = false
     ) {
         _model = State(initialValue: model)
+        _network = State(initialValue: NetworkPathModel(forcedOffline: isOffline))
         self.opensDeckAt = opensDeckAt
         self.now = now
     }
 
     var body: some View {
         content
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .monacoCanvas()
             .navigationTitle(CatchUpCopy.title)
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden()
             .monacoTabBarHidden()
-            .toolbar { oneByOne }
+            .toolbar { bar }
             .fullScreenCover(item: $deckStart) { start in deck(start) }
             .task { await start() }
-            .onAppear { model?.setVisible(true) }
-            .onDisappear { model?.setVisible(false) }
+            .onAppear {
+                model?.setVisible(true)
+                network.start()
+            }
+            .onDisappear {
+                model?.setVisible(false)
+                network.stop()
+            }
+            .onChange(of: network.isOnline) { _, isOnline in
+                if isOnline { Task { await model?.load() } }
+            }
     }
 
-    @ToolbarContentBuilder private var oneByOne: some ToolbarContent {
+    @ToolbarContentBuilder private var bar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             MonacoGlassButton(
                 systemImage: "chevron.left", accessibilityLabel: "Back", style: .quiet, placement: .toolbar
             ) { dismiss() }
             .accessibilityIdentifier("BackButton")
         }
-        if case .loaded(let screen) = model?.state, !screen.isCaughtUp {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    deckStart = CatchUpDeckStart(key: nil)
-                } label: {
-                    HStack(spacing: MonacoTheme.Space.xs) {
-                        Image(systemName: "square.stack")
-                            .accessibilityHidden(true)
-                        Text(CatchUpCopy.oneByOne)
-                    }
-                    .font(MonacoTheme.Typo.subheadStrong)
-                    .foregroundStyle(MonacoTheme.primaryText)
-                    .modifier(OneByOnePill())
-                    .frame(minWidth: MonacoButtonMetrics.hitTarget, minHeight: MonacoButtonMetrics.hitTarget)
-                    .contentShape(Rectangle())
-                }
-                .accessibilityLabel(CatchUpCopy.oneByOne)
-                .accessibilityIdentifier("catch-up-one-by-one")
-            }
+        ToolbarItem(placement: .topBarTrailing) {
+            MonacoGlassButton(
+                icon: .settings, accessibilityLabel: "Settings", style: .quiet, placement: .toolbar
+            ) { environment.navigator.open(SettingsRoute(), in: environment.navigator.selectedTab) }
+            .accessibilityIdentifier("catch-up-settings")
         }
     }
 
@@ -93,39 +92,40 @@ struct CatchUpView: View {
             List { sections(screen) }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
+                .refreshable { await model?.load() }
                 .accessibilityIdentifier("catch-up-page")
         }
     }
 
     @ViewBuilder private func sections(_ screen: CatchUpScreen) -> some View {
-        let actions = CatchUpRowActions(
-            vote: vote, open: open, join: join, clear: clear)
+        if !network.isOnline {
+            MonacoOfflineRow(loadedAt: model?.loadedAt, now: now(), retry: retryOffline)
+                .padding(.horizontal, MonacoTheme.Space.gutter)
+                .padding(.vertical, MonacoTheme.Space.s)
+                .catchUpListRow()
+        }
         if screen.isCaughtUp {
             CatchUpCaughtUp(screen: screen, openFeed: openFeed).catchUpListRow()
         } else {
-            Text(CatchUpCopy.subLine(count: screen.count, hasVotes: !screen.waiting.isEmpty))
-                .font(MonacoTheme.Typo.subhead)
-                .foregroundStyle(MonacoTheme.muted)
-                .padding(.horizontal, MonacoTheme.Space.gutter)
-                .padding(.bottom, MonacoTheme.Space.s)
-                .accessibilityIdentifier("catch-up-subline")
-                .catchUpListRow()
-            CatchUpSection(
-                title: CatchUpCopy.waitingHeader, identifier: "waiting", items: screen.waiting, now: now(),
-                actions: actions)
-            CatchUpSection(
-                title: CatchUpCopy.repliesHeader, identifier: "replies", items: screen.replies, now: now(),
-                actions: actions)
-            CatchUpSection(
-                title: CatchUpCopy.invitesHeader, identifier: "invites", items: screen.invites, now: now(),
-                actions: actions)
-            CatchUpSection(
-                title: CatchUpCopy.resultsHeader, identifier: "results", items: screen.results, now: now(),
-                actions: actions)
+            let groups = screen.groups(now: now(), calendar: calendar)
+            ForEach(groups) { group in
+                CatchUpSection(
+                    title: group.period.title, identifier: group.id, items: group.items, now: now(),
+                    actions: rowActions,
+                    openDeck: group.id == groups.first?.id ? { deckStart = CatchUpDeckStart(key: nil) } : nil)
+            }
         }
         CatchUpSection(
             title: CatchUpCopy.clearedHeader, identifier: "cleared", items: screen.cleared, now: now(), actions: nil)
         Color.clear.frame(height: MonacoTheme.Space.l).accessibilityHidden(true).catchUpListRow()
+    }
+
+    private func retryOffline() {
+        guard network.isOnline else {
+            toasts.current = MonacoToast(message: OfflineCopy.stillOffline)
+            return
+        }
+        Task { await model?.load() }
     }
 
     private func markRead(_ item: Components.Schemas.CatchUpItem) {
@@ -201,29 +201,5 @@ struct CatchUpView: View {
         let created = CatchUpModel(api: environment.api, hints: environment.hints, clock: now)
         model = created
         return created
-    }
-}
-
-private struct OneByOnePill: ViewModifier {
-    @MonacoReduceTransparency private var reduceTransparency
-    @Environment(\.displayScale) private var displayScale
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if reduceTransparency {
-            outlined(content, fill: MonacoTheme.surface)
-        } else if #available(iOS 26, *) {
-            content
-        } else {
-            outlined(content, fill: Material.regularMaterial)
-        }
-    }
-
-    private func outlined<S: ShapeStyle>(_ content: Content, fill: S) -> some View {
-        content
-            .padding(.horizontal, MonacoTheme.Space.sm)
-            .padding(.vertical, MonacoTheme.Space.xs)
-            .background(Capsule().fill(fill))
-            .overlay(Capsule().strokeBorder(MonacoTheme.hairline, lineWidth: 1 / displayScale))
     }
 }

@@ -8,30 +8,14 @@ import UIKit
 
 @MainActor
 struct CabalsTabComingSlotsTests {
-    @Test func theSixSectionsAreLive() {
-        let sections = CabalsTabScreen.sections
-        #expect(sections.count == 6)
-        #expect(sections.allSatisfy { $0.isLive })
-        #expect(sections.contains { $0 == CabalsJoinSlot.self })
-        #expect(sections.contains { $0 == CabalsVoteSlot.self })
-        #expect(sections.contains { $0 == CabalsUpNextSlot.self })
-        #expect(sections.contains { $0 == CabalsGridSlot.self })
-        #expect(sections.contains { $0 == CabalsTopSlot.self })
-        #expect(sections.contains { $0 == CabalsShareListSlot.self })
+    @Test func theThreeSectionsAreLive() {
+        #expect(CabalsTabScreen.sections.count == 3)
+        #expect(CabalsTabScreen.sections.allSatisfy { $0.isLive })
     }
 
     @Test func theOldListAndInvitesSlotsAreGoneFromTheTab() {
         let sections = CabalsTabScreen.sections
         #expect(!sections.contains { $0 == CabalsInvitesSlot.self })
-    }
-
-    @Test func invitesLeadOnlyWhenTheGridPassesThreeRows() {
-        #expect(!CabalsGridMetrics.pinsInvitesFirst(tiles: 3, columns: 4))
-        #expect(!CabalsGridMetrics.pinsInvitesFirst(tiles: 12, columns: 4))
-        #expect(CabalsGridMetrics.pinsInvitesFirst(tiles: 13, columns: 4))
-        #expect(CabalsGridMetrics.pinsInvitesFirst(tiles: 149, columns: 4))
-        #expect(!CabalsGridMetrics.pinsInvitesFirst(tiles: 6, columns: 2))
-        #expect(CabalsGridMetrics.pinsInvitesFirst(tiles: 7, columns: 2))
     }
 
     @Test(.timeLimit(.minutes(1)))
@@ -55,16 +39,14 @@ struct CabalsTabComingSlotsTests {
     }
 
     @Test(.timeLimit(.minutes(1)))
-    func theGridDrawsEachCabalAndTheInvitationAndTheShareList() async throws {
+    func theTabDrawsEachCabalAndTheInvitation() async throws {
         let labels = try await Self.labels(
             restricted: false, portfolio: .sampleOwnProfile, invites: Self.quantKids, until: "Quant Kids, invited")
 
-        #expect(labels.contains("AC Capital, up 4.7 percent"))
-        #expect(labels.contains("Tech Titans, down 1.7 percent"))
+        #expect(labels.contains("AC Capital, 8 members, up 312 dollars, up 4.7 percent"))
+        #expect(labels.contains { $0.hasPrefix("Tech Titans") && $0.hasSuffix("down 47 dollars, down 1.7 percent") })
         #expect(labels.contains("Quant Kids, invited"))
-        #expect(labels.contains("New cabal"))
-        #expect(labels.contains { $0.contains("Hold a cabal for quick actions.") })
-        #expect(labels.contains { $0.contains("$22,580 treasury · 12% yours") })
+        #expect(labels.contains("Search cabals"))
     }
 
     @Test(.timeLimit(.minutes(1)))
@@ -73,9 +55,9 @@ struct CabalsTabComingSlotsTests {
         portfolio.cabals = Array(portfolio.cabals.suffix(1))
 
         let labels = try await Self.labels(
-            restricted: false, portfolio: portfolio, invites: "[]", until: "Sunday Investors, not funded")
+            restricted: false, portfolio: portfolio, invites: "[]", until: "Sunday Investors")
 
-        #expect(labels.contains("Sunday Investors, not funded"))
+        #expect(labels.contains { $0.hasPrefix("Sunday Investors") && $0.hasSuffix("not funded") })
         #expect(!labels.contains { $0.hasSuffix("invited") })
     }
 

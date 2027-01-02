@@ -9,78 +9,57 @@ enum CabalsTopSlot: CabalsTabSection {
     }
 }
 
-enum CabalsTopMetrics {
-    static let tileWidth: CGFloat = 148
-    static let coverHeight: CGFloat = 96
-}
-
 struct CabalsTopSection: View {
     @Environment(CabalsTabStore.self) private var store
     @Environment(AppEnvironment.self) private var environment
 
-    private var tiles: [CabalsTopTile] {
-        guard store.content?.showsTopCabals == true, case .ready(let tiles) = store.top.phase else { return [] }
-        return tiles
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !tiles.isEmpty {
-                MonacoSectionHeader(
-                    "Top cabals this month", trailing: "Leaderboard", actionIdentifier: "cabals-top-leaderboard"
-                ) {
-                    environment.navigator.open(LeaderboardRoute(tab: .cabals, period: .month), in: .cabals)
+            switch store.top.phase {
+            case .hidden:
+                EmptyView()
+            case .loading:
+                if !store.hasFailed {
+                    header
+                    SkeletonBlock(height: CabalCoverCardMetrics.height, radius: MonacoTheme.Radius.card)
+                        .accessibilityHidden(true)
                 }
-                .padding(.horizontal, MonacoTheme.Space.gutter)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: MonacoTheme.Space.sm) {
-                        ForEach(tiles) { tile in
-                            CabalsTopTileView(tile: tile)
-                        }
-                    }
-                    .padding(.horizontal, MonacoTheme.Space.gutter)
+            case .ready(let tiles):
+                header
+                VStack(spacing: MonacoTheme.Space.sm) {
+                    ForEach(tiles) { card($0) }
                 }
-                .padding(.bottom, MonacoTheme.Space.m)
             }
         }
+        .padding(.horizontal, MonacoTheme.Space.gutter)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("cabals-top")
     }
-}
 
-private struct CabalsTopTileView: View {
-    let tile: CabalsTopTile
+    private var header: some View {
+        MonacoSectionHeader("Top cabals", trailing: "Leaderboard", actionIdentifier: "cabals-top-leaderboard") {
+            environment.navigator.open(LeaderboardRoute(board: .cabals, range: .oneMonth), in: .cabals)
+        }
+        .linkAction()
+    }
 
-    @Environment(AppEnvironment.self) private var environment
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        Button {
+    private func card(_ tile: CabalsTopTile) -> some View {
+        let members = tile.crowd.map { CabalCopy.memberCount($0.memberCount) }
+        return Button {
             Haptics.selection()
             environment.navigator.open(CabalRoute(id: tile.id), in: .cabals)
         } label: {
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
-                CabalCover(
-                    cabalId: tile.id, tint: .forGroupId(tile.id), pictureURL: CabalMark.resolvedURL(tile.pictureURL),
-                    style: .art
-                )
-                .frame(width: CabalsTopMetrics.tileWidth, height: CabalsTopMetrics.coverHeight)
-                Text(tile.name)
-                    .font(MonacoTheme.Typo.headline)
-                    .foregroundStyle(MonacoTheme.primaryText)
-                    .lineLimit(1)
-                Text(tile.line)
-                    .font(MonacoTheme.Typo.subhead)
-                    .foregroundStyle(MonacoTheme.secondaryText)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
-                    .multilineTextAlignment(.leading)
-            }
-            .frame(width: CabalsTopMetrics.tileWidth, alignment: .leading)
-            .contentShape(Rectangle())
+            CabalCoverCard(
+                id: tile.id, name: tile.name, pictureURL: tile.pictureURL, members: members,
+                faces: tile.crowd?.faces ?? [],
+                trailing: .result(pnl: tile.pnlText, percent: tile.returnText))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(tile.name), \(tile.line.replacingOccurrences(of: " · ", with: ", "))")
+        .accessibilityLabel(
+            [tile.name, members, PnLSpeech.dollars(tile.pnlText), PnLSpeech.percent(tile.returnText)]
+                .compactMap { $0 }.joined(separator: ", ")
+        )
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("cabals-top-tile-\(tile.id)")
     }

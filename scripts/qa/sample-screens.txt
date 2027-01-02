@@ -192,6 +192,11 @@ cabals-empty                  -MonacoCabalsTabSample -MonacoCabalsTabSampleScena
 cabals-f-ready                -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fReady
 cabals-f-unfunded             -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fUnfunded
 cabals-f-menu                 -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fMenu
+cabals-add                    -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fAdd
+cabals-f-ready-large-text     -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fReady -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
+join-cabal                    -MonacoJoinCabalSample empty
+join-cabal-refused            -MonacoJoinCabalSample refused
+join-cabal-large-text         -MonacoJoinCabalSample refused -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
 discover-results              -MonacoDiscoverSample results
 discover-results-dark         -MonacoDiscoverSample results -AppleInterfaceStyle Dark
 discover-no-results           -MonacoDiscoverSample noResults
@@ -239,6 +244,7 @@ cabal-votes                       -MonacoGroupDetailSample votes
 cabal-votes-center                -MonacoGroupDetailSample votes -MonacoSampleScroll center
 cabal-public-preview              -MonacoGroupDetailSample publicPreview
 cabal-public-preview-dark         -MonacoGroupDetailSample publicPreview -AppleInterfaceStyle Dark
+cabal-public-preview-large-text   -MonacoGroupDetailSample publicPreview -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
 cabal-public-pending              -MonacoGroupDetailSample publicPending
 cabal-public-member               -MonacoGroupDetailSample publicMember
 cabal-public-private              -MonacoGroupDetailSample publicPrivate
@@ -355,13 +361,18 @@ stocks-tab-watchlist-empty    -MonacoStocksTabSample watchlistEmpty
 stocks-tab-no-results         -MonacoStocksTabSample noResults
 stocks-tab-search             -MonacoStocksTabSample search
 stocks-tab-loading            -MonacoStocksTabSample loading
-stocks-tab-stale              -MonacoStocksTabSample stale
+stocks-tab-watchlist          -MonacoStocksTabSample watchlist
+stocks-tab-pre-ipo            -MonacoStocksTabSample preIpo
+stocks-tab-results            -MonacoStocksTabSample results
+stocks-tab-results-people     -MonacoStocksTabSample resultsPeople
+stocks-tab-results-cabals     -MonacoStocksTabSample resultsCabals
 stocks-tab-failed             -MonacoStocksTabSample failed
 stocks-tab-empty              -MonacoStocksTabSample empty
 stocks-tab-paused             -MonacoStocksTabSample paused
 stocks-tab-held               -MonacoStocksTabSample held
 stocks-tab-movers             -MonacoStocksTabSample movers -MonacoSampleScroll 1
 stocks-list-movers            -MonacoStocksTabSample listMovers
+stocks-tab-results-large-text -MonacoStocksTabSample results -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
 stocks-tab-ready-large-text   -MonacoStocksTabSample ready -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
 asset-open                    -MonacoAssetDetailSample open
 asset-many-closed             -MonacoAssetDetailSample manyClosed
@@ -380,13 +391,17 @@ asset-pre-ipo-scrolled        -MonacoAssetDetailSample preIpo -MonacoSampleScrol
 asset-pre-ipo-no-profile      -MonacoAssetDetailSample preIpoNoProfile
 asset-paused                  -MonacoAssetDetailSample paused
 asset-untradable              -MonacoAssetDetailSample untradable
-asset-stale                   -MonacoAssetDetailSample stale
+asset-about                   -MonacoAssetDetailSample about
+asset-about-bottom            -MonacoAssetDetailSample about -MonacoSampleScroll bottom
+asset-about-sparse            -MonacoAssetDetailSample aboutSparse -MonacoSampleScroll bottom
+asset-discussion-empty        -MonacoAssetDetailSample discussionEmpty
 asset-empty-chart             -MonacoAssetDetailSample emptyChart
 asset-chart-failed            -MonacoAssetDetailSample chartFailed
 asset-loading                 -MonacoAssetDetailSample loading
 asset-failed                  -MonacoAssetDetailSample failed
 asset-open-bottom             -MonacoAssetDetailSample open -MonacoSampleScroll bottom
 asset-pre-ipo-bottom          -MonacoAssetDetailSample preIpo -MonacoSampleScroll bottom
+asset-about-large-text        -MonacoAssetDetailSample about -MonacoSampleScroll bottom -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
 asset-open-large-text         -MonacoAssetDetailSample open -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
 
 watchlist-ready               -MonacoWatchlistSample ready
@@ -477,6 +492,7 @@ withdraw-evm-fee              -MonacoWithdrawSample evmFee
 withdraw-fee-unknown          -MonacoWithdrawSample feeUnknown
 withdraw-fee-failed           -MonacoWithdrawSample feeFailed
 withdraw-submitting           -MonacoWithdrawSample submitting
+withdraw-failed               -MonacoWithdrawSample failed
 
 chat-loading                      -MonacoChatSampleQA -MonacoChatSampleLoading
 
@@ -650,15 +666,18 @@ settings-error                -settingsHarness on error
 settings-sign-out             -settingsHarness on signOut
 settings-sign-out-everywhere  -settingsHarness on signOutEverywhere
 settings-categories           -settingsHarness on categories
+settings-categories-off       -settingsHarness categories
+settings-privacy              -settingsHarness on privacy
 cash-out-slice                -cashOutHarness slice
 cash-out-deposit              -cashOutHarness deposit
 cash-out-none                 -cashOutHarness none
 cash-out-small                -cashOutHarness small
 cash-out-paused               -cashOutHarness paused
 cash-out-insufficient         -cashOutHarness slice 8000
-cash-out-review               -cashOutHarness review 250
+cash-out-amount               -cashOutHarness slice 250
 cash-out-processing           -cashOutHarness processing
 cash-out-completed            -cashOutHarness completed
+cash-out-failed               -cashOutHarness failed
 cash-out-error                -cashOutHarness error
 invite-locked                 -inviteHarness locked
 invite-unlocked               -inviteHarness unlocked
@@ -815,20 +834,15 @@ chat-thread-dark              -MonacoChatSampleQA -MonacoChatSampleProposal -App
 chat-thread-ax                -MonacoChatSampleQA -MonacoChatSampleProposal -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
 cabal-holding-ready-dark      -MonacoCabalHoldingSample ready -AppleInterfaceStyle Dark
 cabal-holding-ready-ax        -MonacoCabalHoldingSample ready -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
-leaderboard-people-month      -MonacoLeaderboardSample peopleMonth
-leaderboard-people-month-dark -MonacoLeaderboardSample peopleMonth -AppleInterfaceStyle Dark
-leaderboard-people-long-docked  -MonacoLeaderboardSample peopleLong -MonacoSampleScroll bottom
-leaderboard-lead-change         -MonacoLeaderboardSample leadChange
-leaderboard-lead-change-dark    -MonacoLeaderboardSample leadChange -AppleInterfaceStyle Dark
-leaderboard-friends-month       -MonacoLeaderboardSample friendsMonth
-leaderboard-friends-month-dark  -MonacoLeaderboardSample friendsMonth -AppleInterfaceStyle Dark
+leaderboard-people            -MonacoLeaderboardSample people
+leaderboard-people-large-text -MonacoLeaderboardSample people -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
+leaderboard-people-docked     -MonacoLeaderboardSample peopleDocked
+leaderboard-cabals            -MonacoLeaderboardSample cabals
+leaderboard-friends           -MonacoLeaderboardSample friends
+leaderboard-friends-empty     -MonacoLeaderboardSample friendsEmpty
 leaderboard-empty             -MonacoLeaderboardSample empty
 leaderboard-loading           -MonacoLeaderboardSample loading
 leaderboard-error             -MonacoLeaderboardSample error
-leaderboard-cabals-month       -MonacoLeaderboardSample cabalsMonth
-leaderboard-cabals-month-dark  -MonacoLeaderboardSample cabalsMonth -AppleInterfaceStyle Dark
-leaderboard-cabals-unranked    -MonacoLeaderboardSample cabalsUnranked
-leaderboard-people-unranked    -MonacoLeaderboardSample peopleWeekUnranked
 
 
 # F parity: one line per launch frame, named f__<frame> after docs/design/f/screens. #6583 adds the screen lines.
@@ -845,7 +859,6 @@ f__3B-home-scrolled                  -MonacoHomeSample fScrolled -MonacoSampleSc
 f__03-cabals-tab                    -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fReady
 f__03-cabals-tab-few                -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fFew
 f__03-cabals-tab-menu               -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fMenu
-f__3-cabals-tab-share              -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fReady -MonacoSampleScroll bottom
 f__03-cabal-treasury                -MonacoGroupDetailSample fTreasury
 f__03-cabal-treasury-light          -MonacoGroupDetailSample fTreasuryLight
 f__03-cabal-treasury-scrolled       -MonacoGroupDetailSample fTreasuryScrolled -MonacoSampleScroll 1
@@ -922,12 +935,6 @@ f__11-share-C                       -MonacoShareSample screenStake
 f__11-share-card-vote               -MonacoShareSample screenVote
 f__11-share-sticker                 -MonacoShareSample screenSticker
 f__11-share-sticker-on              -MonacoShareSample stickerOn
-f__13-leaderboard-C-people          -MonacoLeaderboardSample peopleMonth
-f__13-leaderboard-C                 -MonacoLeaderboardSample friendsMonth
-f__13-leaderboard-C-scrolled        -MonacoLeaderboardSample friendsMonth -MonacoSampleScroll 1
-f__13-leaderboard-C-cabals          -MonacoLeaderboardSample cabalsMonth
-f__13-leaderboard-C-unranked        -MonacoLeaderboardSample peopleWeekUnranked -MonacoSampleScroll 1
-f__15-leaderboard-moment            -MonacoLeaderboardSample leadChange
 f__14-wrap-sheet                    -MonacoLedgerSample week42
 f__14-ledger-story                  -MonacoLedgerSample story
 f__16-catch-up                      -MonacoCatchUpSample six
@@ -937,6 +944,7 @@ f__16-catch-up-empty                -MonacoCatchUpSample caughtUp
 f__16-catch-up-empty-scrolled       -MonacoCatchUpSample caughtUp -MonacoSampleScroll bottom
 catch-up-six                  -MonacoCatchUpSample six
 catch-up-six-dark             -MonacoCatchUpSample six -AppleInterfaceStyle Dark
+catch-up-offline              -MonacoCatchUpSample offline
 catch-up-loading              -MonacoCatchUpSample loading
 catch-up-error                -MonacoCatchUpSample error
 catch-up-legacy-unread        -activityFeedHarness unread

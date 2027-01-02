@@ -149,17 +149,15 @@ struct FundCabalKeypadView: View {
     }
 
     var body: some View {
-        AmountKeypadScreen(
-            amountText: $model.amountText,
-            state: keypadState,
-            line: AmountKeypadLine(text: model.line, info: { showsNote = true }),
-            max: max,
-            emptySlot: emptySlot,
-            action: action,
-            onClose: onClose,
-            onSource: locksSource ? nil : { showsSources = true },
-            source: { sourcePill }
-        )
+        Group {
+            if model.transferFailed {
+                MoneyFailure(
+                    message: FundCabalCopy.stillInCash(micros: AmountText.micros(model.amountText) ?? 0),
+                    onRetry: { model.amountChanged() }, onClose: onClose)
+            } else {
+                keypad
+            }
+        }
         .onChange(of: model.amountText) { model.amountChanged() }
         .onChange(of: model.firstFund) { _, first in
             if first { onFirstFund?() }
@@ -172,6 +170,21 @@ struct FundCabalKeypadView: View {
                 if id != model.cabalID { onPick(id) }
             }
         }
+    }
+
+    private var keypad: some View {
+        AmountKeypadScreen(
+            amountText: $model.amountText,
+            state: keypadState,
+            line: AmountKeypadLine(text: model.line, info: { showsNote = true }),
+            presets: [.dollars(25), .dollars(50), .dollars(100), .fraction(1, label: "Max")],
+            max: max,
+            emptySlot: emptySlot,
+            action: action,
+            onClose: onClose,
+            onSource: locksSource ? nil : { showsSources = true },
+            source: { sourcePill }
+        )
     }
 
     private var pillCashMicros: Int64 {
