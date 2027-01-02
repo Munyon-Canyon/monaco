@@ -1,14 +1,9 @@
--- name: LockCabal :exec
-SELECT pg_advisory_xact_lock(hashtextextended('cabal:' || @cabal_id::uuid::text, 0));
-
--- name: LockUser :exec
-SELECT pg_advisory_xact_lock(hashtextextended('user:' || @user_id::uuid::text, 0));
-
 -- name: InsertOp :one
 INSERT INTO money_ops (
   kind, status, request_key, parent_id, user_id, cabal_id, proposal_id, side, asset, amount, units, detail
 ) VALUES (
-  @kind, @status, @request_key, @parent_id, @user_id, @cabal_id, @proposal_id, @side, @asset, @amount, @units, @detail
+  @kind, @status, @request_key, @parent_id, @user_id, @cabal_id, @proposal_id, @side, @asset, @amount, @units,
+  @detail::jsonb || jsonb_strip_nulls(jsonb_build_object('destination', sqlc.narg(destination)::text))
 )
 ON CONFLICT (request_key) DO NOTHING
 RETURNING *;
@@ -22,9 +17,9 @@ SELECT * FROM money_ops WHERE request_key = @request_key;
 -- name: GetOnrampByLinkToken :one
 SELECT * FROM money_ops WHERE kind = 'onramp' AND detail ->> 'link_token_hash' = @link_token_hash::text;
 
--- name: ListLiveOps :many
+-- name: ListOps :many
 SELECT * FROM money_ops
-WHERE kind = @kind AND status = ANY(@statuses::text[]::op_status[]) ORDER BY updated_at, id LIMIT @max_rows;
+WHERE kind = @kind AND status = ANY(@statuses::text[]::op_status[]) AND id > @after_id ORDER BY id LIMIT @max_rows;
 
 -- name: ListChildOps :many
 SELECT * FROM money_ops WHERE parent_id = @parent_id::uuid ORDER BY created_at, id;
@@ -44,7 +39,7 @@ UPDATE money_ops
 SET
   status = @to_status,
   detail = detail || coalesce(sqlc.narg(detail_patch)::jsonb, '{}'),
-  settled_at = coalesce(sqlc.narg(settled_at), settled_at),
+  settled_at = CASE WHEN @is_terminal::boolean THEN now() END,
   lease_until = NULL,
   lease_token = NULL,
   updated_at = now()
@@ -53,8 +48,8 @@ WHERE id = @id AND status = @from_status;
 -- name: LeaseOp :one
 UPDATE money_ops
 SET
-  status = 'signing', lease_until = @lease_until::timestamptz, lease_token = gen_random_uuid(), settled_at = NULL,
+  status = 'signing', lease_until = clock_timestamp() + @lease::interval, lease_token = gen_random_uuid(), settled_at = NULL,
   updated_at = now()
 WHERE id = @id AND status = @from_status
-  AND (status <> 'signing' OR lease_until IS NULL OR lease_until <= now())
+  AND (status <> 'signing' OR lease_until IS NULL OR lease_until <= clock_timestamp())
 RETURNING lease_token::uuid;

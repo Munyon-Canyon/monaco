@@ -7,7 +7,6 @@ package store
 
 import (
 	"context"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -156,25 +155,27 @@ const insertOp = `-- name: InsertOp :one
 INSERT INTO money_ops (
   kind, status, request_key, parent_id, user_id, cabal_id, proposal_id, side, asset, amount, units, detail
 ) VALUES (
-  $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
+  $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
+  $12::jsonb || jsonb_strip_nulls(jsonb_build_object('destination', $13::text))
 )
 ON CONFLICT (request_key) DO NOTHING
 RETURNING id, kind, status, request_key, parent_id, parent_kind, user_id, cabal_id, proposal_id, side, asset, amount, units, lease_until, lease_token, detail, created_at, updated_at, settled_at
 `
 
 type InsertOpParams struct {
-	Kind       OpKind
-	Status     OpStatus
-	RequestKey string
-	ParentID   pgtype.UUID
-	UserID     pgtype.UUID
-	CabalID    pgtype.UUID
-	ProposalID pgtype.UUID
-	Side       NullTradeSide
-	Asset      string
-	Amount     pgtype.Numeric
-	Units      pgtype.Numeric
-	Detail     []byte
+	Kind        OpKind
+	Status      OpStatus
+	RequestKey  string
+	ParentID    pgtype.UUID
+	UserID      pgtype.UUID
+	CabalID     pgtype.UUID
+	ProposalID  pgtype.UUID
+	Side        NullTradeSide
+	Asset       string
+	Amount      pgtype.Numeric
+	Units       pgtype.Numeric
+	Detail      []byte
+	Destination pgtype.Text
 }
 
 func (q *Queries) InsertOp(ctx context.Context, arg InsertOpParams) (MoneyOp, error) {
@@ -191,6 +192,7 @@ func (q *Queries) InsertOp(ctx context.Context, arg InsertOpParams) (MoneyOp, er
 		arg.Amount,
 		arg.Units,
 		arg.Detail,
+		arg.Destination,
 	)
 	var i MoneyOp
 	err := row.Scan(
@@ -220,21 +222,21 @@ func (q *Queries) InsertOp(ctx context.Context, arg InsertOpParams) (MoneyOp, er
 const leaseOp = `-- name: LeaseOp :one
 UPDATE money_ops
 SET
-  status = 'signing', lease_until = $1::timestamptz, lease_token = gen_random_uuid(), settled_at = NULL,
+  status = 'signing', lease_until = clock_timestamp() + $1::interval, lease_token = gen_random_uuid(), settled_at = NULL,
   updated_at = now()
 WHERE id = $2 AND status = $3
-  AND (status <> 'signing' OR lease_until IS NULL OR lease_until <= now())
+  AND (status <> 'signing' OR lease_until IS NULL OR lease_until <= clock_timestamp())
 RETURNING lease_token::uuid
 `
 
 type LeaseOpParams struct {
-	LeaseUntil time.Time
+	Lease      pgtype.Interval
 	ID         uuid.UUID
 	FromStatus OpStatus
 }
 
 func (q *Queries) LeaseOp(ctx context.Context, arg LeaseOpParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, leaseOp, arg.LeaseUntil, arg.ID, arg.FromStatus)
+	row := q.db.QueryRow(ctx, leaseOp, arg.Lease, arg.ID, arg.FromStatus)
 	var lease_token uuid.UUID
 	err := row.Scan(&lease_token)
 	return lease_token, err
@@ -284,19 +286,25 @@ func (q *Queries) ListChildOps(ctx context.Context, parentID uuid.UUID) ([]Money
 	return items, nil
 }
 
-const listLiveOps = `-- name: ListLiveOps :many
+const listOps = `-- name: ListOps :many
 SELECT id, kind, status, request_key, parent_id, parent_kind, user_id, cabal_id, proposal_id, side, asset, amount, units, lease_until, lease_token, detail, created_at, updated_at, settled_at FROM money_ops
-WHERE kind = $1 AND status = ANY($2::text[]::op_status[]) ORDER BY updated_at, id LIMIT $3
+WHERE kind = $1 AND status = ANY($2::text[]::op_status[]) AND id > $3 ORDER BY id LIMIT $4
 `
 
-type ListLiveOpsParams struct {
+type ListOpsParams struct {
 	Kind     OpKind
 	Statuses []string
+	AfterID  uuid.UUID
 	MaxRows  int32
 }
 
-func (q *Queries) ListLiveOps(ctx context.Context, arg ListLiveOpsParams) ([]MoneyOp, error) {
-	rows, err := q.db.Query(ctx, listLiveOps, arg.Kind, arg.Statuses, arg.MaxRows)
+func (q *Queries) ListOps(ctx context.Context, arg ListOpsParams) ([]MoneyOp, error) {
+	rows, err := q.db.Query(ctx, listOps,
+		arg.Kind,
+		arg.Statuses,
+		arg.AfterID,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -335,30 +343,12 @@ func (q *Queries) ListLiveOps(ctx context.Context, arg ListLiveOpsParams) ([]Mon
 	return items, nil
 }
 
-const lockCabal = `-- name: LockCabal :exec
-SELECT pg_advisory_xact_lock(hashtextextended('cabal:' || $1::uuid::text, 0))
-`
-
-func (q *Queries) LockCabal(ctx context.Context, cabalID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, lockCabal, cabalID)
-	return err
-}
-
-const lockUser = `-- name: LockUser :exec
-SELECT pg_advisory_xact_lock(hashtextextended('user:' || $1::uuid::text, 0))
-`
-
-func (q *Queries) LockUser(ctx context.Context, userID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, lockUser, userID)
-	return err
-}
-
 const moveOp = `-- name: MoveOp :execrows
 UPDATE money_ops
 SET
   status = $1,
   detail = detail || coalesce($2::jsonb, '{}'),
-  settled_at = coalesce($3, settled_at),
+  settled_at = CASE WHEN $3::boolean THEN now() END,
   lease_until = NULL,
   lease_token = NULL,
   updated_at = now()
@@ -368,7 +358,7 @@ WHERE id = $4 AND status = $5
 type MoveOpParams struct {
 	ToStatus    OpStatus
 	DetailPatch []byte
-	SettledAt   pgtype.Timestamptz
+	IsTerminal  bool
 	ID          uuid.UUID
 	FromStatus  OpStatus
 }
@@ -377,7 +367,7 @@ func (q *Queries) MoveOp(ctx context.Context, arg MoveOpParams) (int64, error) {
 	result, err := q.db.Exec(ctx, moveOp,
 		arg.ToStatus,
 		arg.DetailPatch,
-		arg.SettledAt,
+		arg.IsTerminal,
 		arg.ID,
 		arg.FromStatus,
 	)
