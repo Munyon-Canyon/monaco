@@ -2,9 +2,8 @@ set dotenv-load := true
 set dotenv-filename := ".env"
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-# Re-exec recipe under dotenvx once (decrypts .env.local into the process).
-# Usage inside a recipe body: _dotenvx just <recipe> <args...>
-_dotenvx := "./scripts/with-dotenv-local.sh"
+# Runs a command with the local backend's variables (docker compose and bin/fakes); decrypts nothing.
+_local := "./scripts/with-local-env.sh"
 
 default:
     @just --list
@@ -13,52 +12,6 @@ default:
 install *flags:
     ./scripts/install-dev.sh {{flags}}
 
-# Encrypt or decrypt repo-root .env.local via dotenvx (file ops — not with-dotenv-local re-exec).
-encrypt:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    if [[ ! -f .env.local ]]; then
-      echo "error: .env.local missing — copy .env.example to .env.local, or place a teammate encrypted .env.local plus .env.keys in the clone root." >&2
-      exit 1
-    fi
-    if ! command -v dotenvx >/dev/null 2>&1; then
-      echo "error: dotenvx not on PATH. Install: https://dotenvx.com/docs/install" >&2
-      exit 1
-    fi
-    dotenvx encrypt -f .env.local
-    for f in .env.production .env.staging; do
-      if [[ -f "$f" ]]; then
-        dotenvx encrypt -f "$f"
-      fi
-    done
-
-decrypt:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    if [[ ! -f .env.local ]]; then
-      echo "error: .env.local missing — copy .env.example to .env.local, or place a teammate encrypted .env.local plus .env.keys in the clone root." >&2
-      exit 1
-    fi
-    if ! command -v dotenvx >/dev/null 2>&1; then
-      echo "error: dotenvx not on PATH. Install: https://dotenvx.com/docs/install" >&2
-      exit 1
-    fi
-    dotenvx decrypt -f .env.local
-    for f in .env.production .env.staging; do
-      if [[ -f "$f" ]]; then
-        dotenvx decrypt -f "$f"
-      fi
-    done
-
-# Print decrypted .env.local keys/values (.env.production omitted).
-show-env:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    {{_dotenvx}} dotenvx get -f .env.local --format eval-export
-    if [[ -f .env.production ]]; then
-      echo "note: .env.production exists but is omitted (dev default)." >&2
-    fi
-
 build app:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -66,15 +19,13 @@ build app:
       backend)
         mkdir -p bin
         (cd apps/backend && go build -o ../../bin/ ./cmd/...)
-        echo "built bin/api bin/worker bin/monacoctl"
+        echo "built bin/api bin/worker bin/monacoctl bin/fakes"
         ;;
       mobile)
         if [[ ! -d apps/mobile ]]; then
           echo "error: apps/mobile is not scaffolded yet (M0-T4)."
           exit 1
         fi
-        # ensure-ios-privy-config reads .env.local via dotenvx get → Privy.local.xcconfig
-        ./scripts/ensure-ios-privy-config.sh generate
         ./scripts/ios-build
         ;;
       *)
@@ -178,12 +129,13 @@ run *args:
         monaco_step "backend: starting postgres and nats"
         docker compose up -d --wait postgres nats
         monaco_init_logs
-        monaco_step "backend: starting api and worker"
+        monaco_step "backend: starting the fakes, api and worker"
         # Set before anything can fail or block, so a failing step never orphans api or worker. By
-        # name, not by pid: the pids are the dotenvx wrappers, and the INT trap never fires when
+        # name, not by pid: the pids are the with-local-env wrappers, and the INT trap never fires when
         # `just run` started this as a background job (SIGINT ignored). The fund page is stopped only
         # when this run started it, and only this checkout's Vite.
         ready_pid=""
+        fakes_pid=""
         fund_pid=""
         api_pid=""
         worker_pid=""
@@ -191,11 +143,18 @@ run *args:
         trap 'if [[ -n "$ready_pid" ]]; then kill "$ready_pid" 2>/dev/null || true; fi; pkill -TERM -f "^${PWD}/bin/(api|worker)$" || true
           for pid in "$api_pid" "$worker_pid"; do if [[ -n "$pid" ]]; then kill -TERM "$pid" 2>/dev/null || true; fi; done
           if [[ -n "$fund_pid" ]]; then kill "$fund_pid" 2>/dev/null || true; pkill -TERM -f "$fund_vite" || true; fi
+          if [[ -n "$fakes_pid" ]]; then kill -TERM "$fakes_pid" 2>/dev/null || true; fi
           for pid in "$api_pid" "$worker_pid"; do if [[ -n "$pid" ]]; then wait "$pid" 2>/dev/null || true; fi; done' INT TERM EXIT
+        # Every upstream goes to bin/fakes. A journey slot runs its own on QA_FAKES_URL; reuse a listening one.
+        fakes_addr="${FAKES_ADDR:-${QA_FAKES_URL#http://}}"; fakes_addr="${fakes_addr:-127.0.0.1:8099}"
+        if ! lsof -nP -iTCP:"${fakes_addr##*:}" -sTCP:LISTEN -t >/dev/null 2>&1; then
+          FAKES_ADDR="$fakes_addr" "$PWD/bin/fakes" > >(tee -a "${MONACO_LOG_DIR}/fakes.log") 2>&1 &
+          fakes_pid=$!
+        fi
         # MONACO_FUND_PAGE_PORT is ours, and the backend refuses unknown MONACO_ variables at boot.
-        env -u MONACO_LOG_DIR -u MONACO_DOTENVX -u MONACO_FUND_PAGE_PORT {{_dotenvx}} "$PWD/bin/api" > >(tee -a "${MONACO_LOG_DIR}/api.log") 2>&1 &
+        env -u MONACO_LOG_DIR -u MONACO_FUND_PAGE_PORT {{_local}} "$PWD/bin/api" > >(tee -a "${MONACO_LOG_DIR}/api.log") 2>&1 &
         api_pid=$!
-        env -u MONACO_LOG_DIR -u MONACO_DOTENVX -u MONACO_FUND_PAGE_PORT {{_dotenvx}} "$PWD/bin/worker" > >(tee -a "${MONACO_LOG_DIR}/worker.log") 2>&1 &
+        env -u MONACO_LOG_DIR -u MONACO_FUND_PAGE_PORT {{_local}} "$PWD/bin/worker" > >(tee -a "${MONACO_LOG_DIR}/worker.log") 2>&1 &
         worker_pid=$!
         api_port="${MONACO_HTTP_ADDR:-:8080}"; api_port="${api_port##*:}"
         worker_port="${MONACO_WORKER_HEALTH_ADDR:-:8081}"; worker_port="${worker_port##*:}"
@@ -213,7 +172,7 @@ run *args:
           echo "fund page not started: npm ci failed; see ${MONACO_LOG_DIR}/fund.log"
         else
           monaco_step "fund page: starting on http://localhost:${fund_port}/fund"
-          env -u MONACO_LOG_DIR -u MONACO_DOTENVX -u MONACO_FUND_PAGE_PORT {{_dotenvx}} bash -c 'cd apps/web && VITE_MONACO_API_URL="http://localhost:$1" VITE_PRIVY_APP_ID="$PRIVY_APP_ID" VITE_PRIVY_ENV=sandbox exec npx vite --port "$2" --strictPort' _ "$api_port" "$fund_port" > >(tee -a "${MONACO_LOG_DIR}/fund.log") 2>&1 &
+          env -u MONACO_LOG_DIR -u MONACO_FUND_PAGE_PORT {{_local}} bash -c 'cd apps/web && VITE_MONACO_API_URL="http://localhost:$1" VITE_PRIVY_APP_ID="$PRIVY_APP_ID" VITE_PRIVY_ENV=sandbox exec npx vite --port "$2" --strictPort' _ "$api_port" "$fund_port" > >(tee -a "${MONACO_LOG_DIR}/fund.log") 2>&1 &
           fund_pid=$!
         fi
         (
@@ -231,23 +190,15 @@ run *args:
         wait "$api_pid" "$worker_pid"
         ;;
       mobile)
-        if [[ "${MONACO_DOTENVX:-}" != "1" ]]; then
-          exec {{_dotenvx}} env MONACO_DOTENVX=1 just run mobile --env "$env_name"
-        fi
         if [[ ! -d apps/mobile ]]; then
           echo "error: apps/mobile is not scaffolded yet (M0-T4)."
           exit 1
         fi
-        # Privy: xcconfig + SIMCTL_CHILD_* via with-ios-privy-env, then scripts/ios-sim
         source ./scripts/run-with-logs.sh
         monaco_init_logs
         if [[ "$env_name" == staging ]]; then
-          if [[ "${MONACO_STAGING_API_BASE_URL:-}" != https://* ]]; then
-            echo "error: MONACO_STAGING_API_BASE_URL in .env.local must be the https staging API" >&2
-            exit 1
-          fi
-          export MONACO_ENVIRONMENT=staging MONACO_API_BASE_URL="$MONACO_STAGING_API_BASE_URL"
-          monaco_step "mobile: Debug build against staging ${MONACO_API_BASE_URL}"
+          export MONACO_ENVIRONMENT=staging
+          monaco_step "mobile: Debug build against staging (apps/mobile/Config/Environments/Staging.xcconfig)"
         fi
         ./scripts/ios-sim 2>&1 | tee -a "${MONACO_LOG_DIR}/mobile.log"
         ;;
@@ -274,7 +225,7 @@ stop *app:
     fi
     case "{{app}}" in
       backend)
-        pattern="^${PWD}/bin/(api|worker)$"
+        pattern="^${PWD}/bin/(api|worker|fakes)$"
         pkill -TERM -f "$pattern" || true
         # Only this checkout's fund page: another checkout's Vite, or an unrelated app, may hold the port.
         pkill -TERM -f "^(node )?${PWD}/apps/web/node_modules/.bin/vite( |$)" || true
@@ -299,10 +250,7 @@ reset *target:
     set -euo pipefail
     if [[ -z "{{target}}" ]]; then
       just stop
-      if [[ "${MONACO_DOTENVX:-}" != "1" ]]; then
-        exec {{_dotenvx}} env MONACO_DOTENVX=1 just reset
-      fi
-      ./scripts/reset-db.sh --all
+      {{_local}} ./scripts/reset-db.sh --all
       exit 0
     fi
     case "{{target}}" in
@@ -325,10 +273,7 @@ reset *target:
         echo "xcodebuild clean complete"
         ;;
       db)
-        if [[ "${MONACO_DOTENVX:-}" != "1" ]]; then
-          exec {{_dotenvx}} env MONACO_DOTENVX=1 just reset db
-        fi
-        ./scripts/reset-db.sh
+        {{_local}} ./scripts/reset-db.sh
         ;;
       *)
         echo "error: unknown target '{{target}}' (use backend, mobile, or db)"
@@ -336,18 +281,18 @@ reset *target:
         ;;
     esac
 
-# Apply pending migrations to the .env.local database, print its revision, then apply the NATS stream config. `just run backend` does neither.
+# Apply pending migrations to the local database, print its revision, then apply the NATS stream config. `just run backend` does neither.
 migrate target:
     #!/usr/bin/env bash
     set -euo pipefail
     case "{{target}}" in
       db)
         mkdir -p bin
-        (cd apps/backend && go build -o ../../bin/ ./cmd/monacoctl)
+        (cd apps/backend && go build -o ../../bin/ ./cmd/monacoctl ./cmd/fakes)
         docker compose up -d --wait postgres nats
-        {{_dotenvx}} "$PWD/bin/monacoctl" migrate apply
-        {{_dotenvx}} "$PWD/bin/monacoctl" migrate status
-        {{_dotenvx}} "$PWD/bin/monacoctl" bus apply
+        {{_local}} "$PWD/bin/monacoctl" migrate apply
+        {{_local}} "$PWD/bin/monacoctl" migrate status
+        {{_local}} "$PWD/bin/monacoctl" bus apply
         ;;
       *)
         echo "error: unknown target '{{target}}' (use db)"
@@ -355,15 +300,15 @@ migrate target:
         ;;
     esac
 
-# Print the relayer's pubkey and its SOL balance from the .env.local key and RPC (`just relayer balance`).
+# Print the local relayer's pubkey and its SOL balance on the fakes (`just relayer balance`).
 relayer target:
     #!/usr/bin/env bash
     set -euo pipefail
     case "{{target}}" in
       balance)
         mkdir -p bin
-        (cd apps/backend && go build -o ../../bin/ ./cmd/monacoctl)
-        {{_dotenvx}} "$PWD/bin/monacoctl" relayer balance
+        (cd apps/backend && go build -o ../../bin/ ./cmd/monacoctl ./cmd/fakes)
+        {{_local}} "$PWD/bin/monacoctl" relayer balance
         ;;
       *)
         echo "error: unknown target '{{target}}' (use balance)"
@@ -394,10 +339,7 @@ killports:
     set -euo pipefail
     # App dev ports only (api, worker health and the fund page); Postgres stays up (just reset db wipes it).
     port_of() {
-      local key=$1 addr="${!1:-}"
-      if [[ -z "$addr" ]] && command -v dotenvx >/dev/null 2>&1 && [[ -f .env.local ]]; then
-        addr="$(dotenvx get "$key" -f .env.local 2>/dev/null || true)"
-      fi
+      local addr="${!1:-}"
       if [[ -n "$addr" ]]; then echo "${addr##*:}"; else echo "$2"; fi
     }
     ./scripts/kill-listeners.sh "$(port_of MONACO_HTTP_ADDR 8080)" "$(port_of MONACO_WORKER_HEALTH_ADDR 8081)" $([[ "${MONACO_FUND_PAGE_PORT:-}" == "off" ]] || echo "${MONACO_FUND_PAGE_PORT:-5173}")

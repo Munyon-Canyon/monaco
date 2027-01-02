@@ -13,11 +13,11 @@ query="UPDATE users SET auth_state = :'state', auth_state_changed_at = now() WHE
 
 error_file="$(mktemp)"
 trap 'rm -f "$error_file"' EXIT
-updated="$(printf '%s\n' "$query" | scripts/with-dotenv-local.sh apps/mobile/qa/journeys/psql.sh \
+updated="$(printf '%s\n' "$query" | scripts/with-local-env.sh apps/mobile/qa/journeys/psql.sh \
   -v ON_ERROR_STOP=1 -v state="$state" -v privy_user_id="$privy_user_id" -tA 2>"$error_file")" || true
 
 if [[ "$updated" != "UPDATE 1" ]]; then
-  grep -v -e '^with-dotenv-local:' -e 'injected env' "$error_file" >&2 || true
+  grep -v -e '^with-local-env:' "$error_file" >&2 || true
   echo "$1: could not set actor A to $state (got '${updated}'). A has no users row until auth/sign-in has run once" >&2
   exit 1
 fi

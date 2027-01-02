@@ -14,7 +14,7 @@ esac
 
 cd "$(git rev-parse --show-toplevel)"
 if [[ "${ACTIVITY_SETUP_ENV:-}" != 1 ]]; then
-  ACTIVITY_SETUP_ENV=1 exec scripts/with-dotenv-local.sh "$0" "$@" 2> >(grep -v -e '^with-dotenv-local:' -e 'injected env' >&2)
+  ACTIVITY_SETUP_ENV=1 exec scripts/with-local-env.sh "$0" "$@" 2> >(grep -v -e '^with-local-env:' >&2)
 fi
 run="${MONACO_QA_RUN:?journey.py sets MONACO_QA_RUN}"
 handoff="${MONACO_QA_HANDOFF:?journey.py sets MONACO_QA_HANDOFF}"

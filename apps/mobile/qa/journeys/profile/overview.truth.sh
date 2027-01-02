@@ -6,9 +6,9 @@ query="SELECT u.auth_state, EXISTS (SELECT 1 FROM cabal_members m WHERE m.user_i
 
 error_file="$(mktemp)"
 trap 'rm -f "$error_file"' EXIT
-if ! row="$(printf '%s\n' "$query" | scripts/with-dotenv-local.sh apps/mobile/qa/journeys/psql.sh \
+if ! row="$(printf '%s\n' "$query" | scripts/with-local-env.sh apps/mobile/qa/journeys/psql.sh \
   -v ON_ERROR_STOP=1 -v did="$did" -tA -F $'\t' 2>"$error_file")"; then
-  grep -v -e '^with-dotenv-local:' -e 'injected env' "$error_file" >&2 || true
+  grep -v -e '^with-local-env:' "$error_file" >&2 || true
   echo "database cannot be reached" >&2
   exit 2
 fi

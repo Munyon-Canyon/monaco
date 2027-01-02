@@ -23,13 +23,19 @@ for name in api worker monacoctl; do
   printf '%s' "$RECORDING_STUB" > "$out/$name"
   chmod +x "$out/$name"
 done
+printf '%s' "$FAKES_STUB" > "$out/fakes"
+chmod +x "$out/fakes"
 `
 
-const fakeDotenvx = `#!/usr/bin/env bash
-while [[ "$1" != "--" ]]; do shift; done
-shift
-if [[ -n "${API_START_DELAY:-}" && "$1" == */bin/api ]]; then sleep "$API_START_DELAY"; fi
-exec "$@"
+// fakesStub stands in for bin/fakes: "env" prints no variables, after API_START_DELAY when
+// with-local-env.sh is starting bin/api, so a test can hold api back; otherwise it stays up until SIGTERM.
+const fakesStub = `#!/usr/bin/env bash
+if [[ "${1:-}" == env ]]; then
+  if [[ -n "${API_START_DELAY:-}" && "$(ps -o args= -p "$PPID")" == */bin/api ]]; then sleep "$API_START_DELAY"; fi
+  exit 0
+fi
+trap 'exit 0' TERM
+while :; do sleep 0.2; done
 `
 
 // writeExecutable holds syscall.ForkLock while the file is open for writing, so no fork can copy the
@@ -142,10 +148,9 @@ func newRecipeSandbox(t *testing.T) recipeSandbox {
 	repo := repoRoot(t)
 	root := t.TempDir()
 	copyFile(t, filepath.Join(repo, "Justfile"), filepath.Join(root, "Justfile"))
-	for _, script := range []string{"with-dotenv-local.sh", "require-docker.sh", "run-with-logs.sh", "kill-listeners.sh"} {
+	for _, script := range []string{"with-local-env.sh", "require-docker.sh", "run-with-logs.sh", "kill-listeners.sh"} {
 		copyFile(t, filepath.Join(repo, "scripts", script), filepath.Join(root, "scripts", script))
 	}
-	writeExecutable(t, filepath.Join(root, ".env.local"), "MONACO_ENV=local\n")
 	if err := os.MkdirAll(filepath.Join(root, "apps", "backend"), 0o750); err != nil {
 		t.Fatal(err)
 	}
@@ -166,7 +171,6 @@ func newRecipeSandbox(t *testing.T) recipeSandbox {
 	writeExecutable(t, filepath.Join(fakebin, "npx"), fakeNpx)
 	writeExecutable(t, filepath.Join(fakebin, "npm"), recordingStub+"exit ${NPM_EXIT:-0}\n")
 	writeExecutable(t, filepath.Join(fakebin, "docker"), recordingStub)
-	writeExecutable(t, filepath.Join(fakebin, "dotenvx"), fakeDotenvx)
 	writeExecutable(t, filepath.Join(root, ".bin", "atlas"), recordingStub)
 	calls := filepath.Join(t.TempDir(), "calls")
 	t.Cleanup(func() {
@@ -175,6 +179,8 @@ func newRecipeSandbox(t *testing.T) recipeSandbox {
 	return recipeSandbox{root: root, calls: calls, fundPort: fundPort, env: append(os.Environ(),
 		"PATH="+fakebin+string(os.PathListSeparator)+os.Getenv("PATH"),
 		"CALLS="+calls,
+		"FAKES_STUB="+fakesStub,
+		"LOCAL_ENV_FILE=/nonexistent",
 		// With WAIT_FOR_FUND_PAGE set, api and worker stay up until the fund page's npx call is
 		// recorded (30s at most), so the recipe's exit trap cannot kill Vite before it logs.
 		"RECORDING_STUB="+recordingStub+"[[ -z \"${MONACO_FUND_PAGE_PORT:-}\" || \"$(basename \"$0\")\" == monacoctl ]] || echo \"leak $(basename \"$0\")\" >> \"$CALLS\"\n"+

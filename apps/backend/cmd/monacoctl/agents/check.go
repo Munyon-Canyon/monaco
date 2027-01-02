@@ -700,22 +700,12 @@ func (env *Env) lookPath(name string) (string, error) {
 	return found, nil
 }
 
-const xcodePrivyGuard = `set -euo pipefail
-has_key() { [[ -f "$1" ]] && grep -q '^DOTENV_PRIVATE_KEY_LOCAL=' "$1"; }
-primary=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || echo .git)")
-if has_key .env.keys || has_key "$primary/.env.keys" || [[ -n ${DOTENV_PRIVATE_KEY_LOCAL:-} ]] || [[ -n ${DOTENV_PRIVATE_KEY:-} ]]; then
-  scripts/ensure-ios-privy-config.sh generate
-else
-  scripts/ensure-ios-privy-config.sh placeholder
-fi
-`
-
 func xcodeScript(action string) string {
 	fields := strings.Fields(action)
 	if last := fields[len(fields)-1]; last == "test" || last == "test-without-building" {
 		action = "-collect-test-diagnostics never " + action
 	}
-	return xcodePrivyGuard +
+	return "set -euo pipefail\n" +
 		`cache_args=(); while IFS= read -r a; do cache_args+=("$a"); done < <(scripts/xcode-cache-args.sh)` + "\n" +
 		`udid=$(scripts/resolve-ios-sim.sh)` + "\n" +
 		`booted=$(xcrun simctl list devices booted)` + "\n" +

@@ -10,7 +10,7 @@ fail() {
 }
 
 if [[ "${DELETE_ACCOUNT_SETUP_ENV:-}" != 1 ]]; then
-  DELETE_ACCOUNT_SETUP_ENV=1 exec scripts/with-dotenv-local.sh "$0" "$@" 2> >(grep -v -e '^with-dotenv-local:' -e 'injected env' >&2)
+  DELETE_ACCOUNT_SETUP_ENV=1 exec scripts/with-local-env.sh "$0" "$@" 2> >(grep -v -e '^with-local-env:' >&2)
 fi
 
 : "${MONACO_QA_HANDOFF:?journey.py sets MONACO_QA_HANDOFF}"

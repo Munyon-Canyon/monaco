@@ -21,7 +21,7 @@ fi
 
 query="SELECT id FROM users WHERE privy_user_id = :'value' LIMIT 1"
 set +e
-user_id="$(printf '%s\n' "$query" | scripts/with-dotenv-local.sh apps/mobile/qa/journeys/psql.sh \
+user_id="$(printf '%s\n' "$query" | scripts/with-local-env.sh apps/mobile/qa/journeys/psql.sh \
   -v ON_ERROR_STOP=1 -v value="$privy_user_id" -tA 2>/dev/null)"
 status=$?
 set -e

@@ -31,16 +31,15 @@ if [[ -n "${MONACO_APP:-}" ]]; then
   xcrun simctl install "$udid" "$MONACO_APP" </dev/null
 fi
 
-# Fresh launch against the demo backend, Privy creds the way scripts/ios-sim passes them.
+# Fresh launch against the demo backend, with the overrides scripts/ios-sim passes.
 export MONACO_API_BASE_URL="$api"
 export MONACO_SIM_UDID="$udid"
 xcrun simctl terminate "$udid" xyz.monacolabs.app >/dev/null 2>&1 || true
 (
   cd "$root"
   # shellcheck source=/dev/null
-  source scripts/ensure-ios-privy-config.sh
-  generate_xcconfig
-  export_launch_env
+  source scripts/ios-launch-env.sh
+  ios_launch_env
   xcrun simctl launch "$udid" xyz.monacolabs.app >/dev/null
 )
 

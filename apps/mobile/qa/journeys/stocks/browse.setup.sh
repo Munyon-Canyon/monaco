@@ -28,11 +28,11 @@ fi
 
 error_file="$(mktemp)"
 trap 'rm -f "$error_file"' EXIT
-samples="$(scripts/with-dotenv-local.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -tA -q \
+samples="$(scripts/with-local-env.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -tA -q \
   <apps/mobile/qa/journeys/stocks/browse.catalogue.sql 2>"$error_file")" || true
 
 if [[ "$samples" != "128" ]]; then
-  grep -v -e '^with-dotenv-local:' -e 'injected env' "$error_file" >&2 || true
+  grep -v -e '^with-local-env:' "$error_file" >&2 || true
   echo "${1:?usage: browse.setup.sh <scenario>}: could not seed the journey catalogue (got '${samples}' samples)" >&2
   exit 1
 fi

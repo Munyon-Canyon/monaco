@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # Archive the iOS app and upload it to TestFlight.
 # Usage, from the repo root: scripts/ios-release.sh staging|production
-# Secrets come from .env.local through scripts/with-dotenv-local.sh, except the
-# App Store Connect key (ASC_*), which comes from .env.staging for both environments.
+# Nothing is decrypted. The app's config is committed in apps/mobile/Config. Signing and upload
+# use an App Store Connect API key when one is set up (apps/mobile/TestFlight.md): ASC_KEY_ID and
+# ASC_ISSUER_ID exported or in the login keychain (service monaco-asc, accounts key-id and
+# issuer-id), and its .p8 at ASC_KEY_PATH or ~/.appstoreconnect/private_keys/AuthKey_<id>.p8.
+# Without one, Xcode's signed-in account signs and uploads.
 # There is no just recipe: release stays this script.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-# Set by decode_asc_key and main. Global so the EXIT trap can see them after those functions return.
-asc_key_path=""
+# Set by main. Global so the EXIT trap can see it after main returns.
 export_dir=""
 
 usage() {
@@ -25,34 +27,28 @@ refuse_dirty_tree() {
   exit 1
 }
 
-# ${!name+x} is set (including empty) under bash 3.2 with nounset.
-asc_var_explicitly_empty() {
-  local name="$1"
-  [[ "${!name+x}" == x && -z "${!name}" ]]
+# An exported value wins over the keychain item of the same account.
+asc_value() {
+  local name="$1" account="$2"
+  if [[ -n "${!name:-}" ]]; then
+    printf '%s' "${!name}"
+    return 0
+  fi
+  /usr/bin/security find-generic-password -s monaco-asc -a "$account" -w 2>/dev/null || true
 }
 
-refuse_empty_asc_vars() {
-  local name
-  for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64; do
-    if [[ -z "${!name:-}" ]]; then
-      echo "error: ${name} is empty" >&2
-      exit 1
-    fi
-  done
-}
-
-# Fill each unset ASC_* from .env.staging. An exported value wins.
-load_asc_vars() {
-  local name value
-  for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64; do
-    if [[ -n "${!name+x}" ]]; then
-      continue
-    fi
-    if ! value="$(dotenvx get "$name" -f "${repo_root}/.env.staging" 2>/dev/null)"; then
-      value=""
-    fi
-    export "${name}=${value}"
-  done
+# Prints the xcodebuild authentication arguments, one per line, or nothing for Xcode's account.
+asc_auth_args() {
+  local key_id issuer key_path
+  key_id="$(asc_value ASC_KEY_ID key-id)"
+  [[ -n "$key_id" ]] || return 0
+  issuer="$(asc_value ASC_ISSUER_ID issuer-id)"
+  key_path="${ASC_KEY_PATH:-${HOME}/.appstoreconnect/private_keys/AuthKey_${key_id}.p8}"
+  if [[ -z "$issuer" || ! -f "$key_path" ]]; then
+    echo "error: App Store Connect key ${key_id} needs an issuer id and its .p8 at ${key_path}" >&2
+    return 1
+  fi
+  printf '%s\n' -authenticationKeyPath "$key_path" -authenticationKeyID "$key_id" -authenticationKeyIssuerID "$issuer"
 }
 
 refuse_unpushed_head() {
@@ -64,24 +60,11 @@ refuse_unpushed_head() {
   exit 1
 }
 
-cleanup_asc_key() {
-  if [[ -n "${asc_key_path}" ]]; then
-    rm -f "${asc_key_path}"
-    asc_key_path=""
-  fi
+cleanup_export_dir() {
   if [[ -n "${export_dir}" ]]; then
-    rm -rf "${export_dir}"
+    rm -rf "${export_dir:?}"
     export_dir=""
   fi
-}
-
-# Decode ASC_KEY_P8_BASE64 into a mode-600 file. The EXIT trap removes it.
-decode_asc_key() {
-  trap cleanup_asc_key EXIT
-  asc_key_path="$(mktemp "${TMPDIR:-/tmp}/monaco-asc-key.XXXXXX")"
-  chmod 600 "${asc_key_path}"
-  ASC_KEY_PATH="${asc_key_path}" python3 -c 'import base64, os
-open(os.environ["ASC_KEY_PATH"], "wb").write(base64.b64decode(os.environ["ASC_KEY_P8_BASE64"]))'
 }
 
 # Stop before upload when the archived Info.plist does not match this release.
@@ -120,7 +103,7 @@ run_xcodebuild() {
 }
 
 main() {
-  local env_name name build_number day archive_dir archive plist tag commit url_var
+  local env_name build_number day archive_dir archive plist tag commit auth a auth_args=()
   cd "$repo_root"
 
   if [[ $# -ne 1 ]]; then
@@ -140,38 +123,17 @@ main() {
 
   refuse_dirty_tree
 
-  # An explicit empty value fails before dotenv, so a planted missing-key run
-  # does not decrypt .env.local. Unset means the value is loaded from .env.staging.
-  if [[ "${MONACO_IOS_RELEASE_WRAPPED:-}" != 1 ]]; then
-    for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64; do
-      if asc_var_explicitly_empty "$name"; then
-        echo "error: ${name} is empty" >&2
-        exit 1
-      fi
-    done
-    refuse_unpushed_head
-    exec "${repo_root}/scripts/with-dotenv-local.sh" env MONACO_IOS_RELEASE_WRAPPED=1 "${repo_root}/scripts/ios-release.sh" "$@"
-  fi
-
   refuse_unpushed_head
-  load_asc_vars
-  refuse_empty_asc_vars
-
-  case "$env_name" in
-    staging) url_var=MONACO_STAGING_API_BASE_URL ;;
-    production) url_var=MONACO_PRODUCTION_API_BASE_URL ;;
-  esac
-  if [[ "${!url_var:-}" != https://?* ]]; then
-    echo "error: ${url_var} must be an https:// URL for a ${env_name} release" >&2
-    exit 1
-  fi
+  auth="$(asc_auth_args)" || exit 1
+  while IFS= read -r a; do
+    if [[ -n "$a" ]]; then auth_args+=("$a"); fi
+  done <<<"$auth"
 
   if ! build_number="$(git rev-list --count HEAD)"; then
     echo "error: could not count commits for the build number" >&2
     exit 1
   fi
-  decode_asc_key
-  "${repo_root}/scripts/ensure-ios-privy-config.sh" generate
+  trap cleanup_export_dir EXIT
 
   day="$(date +%Y-%m-%d)"
   archive_dir="${HOME}/Library/Developer/Xcode/Archives/${day}"
@@ -179,14 +141,14 @@ main() {
   archive="${archive_dir}/Monaco-${env_name}-${build_number}.xcarchive"
 
   echo "archiving ${archive} (build ${build_number}, ${env_name})"
-  run_xcodebuild xcodebuild archive -project apps/mobile/Monaco.xcodeproj -scheme Monaco -configuration Release -destination 'generic/platform=iOS' -archivePath "$archive" "MONACO_ENVIRONMENT=${env_name}" "CURRENT_PROJECT_VERSION=${build_number}" -authenticationKeyPath "$asc_key_path" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" -allowProvisioningUpdates -skipPackagePluginValidation
+  run_xcodebuild xcodebuild archive -project apps/mobile/Monaco.xcodeproj -scheme Monaco -configuration Release -destination 'generic/platform=iOS' -archivePath "$archive" "MONACO_ENVIRONMENT=${env_name}" "CURRENT_PROJECT_VERSION=${build_number}" ${auth_args[@]+"${auth_args[@]}"} -allowProvisioningUpdates -skipPackagePluginValidation
 
   plist="${archive}/Products/Applications/Monaco.app/Info.plist"
   check_archived_plist "$plist" "$build_number" "$env_name"
 
   export_dir="$(mktemp -d "${TMPDIR:-/tmp}/monaco-ios-export.XXXXXX")"
   echo "uploading ${archive}"
-  run_xcodebuild xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist apps/mobile/ExportOptions-testflight.plist -exportPath "$export_dir" -authenticationKeyPath "$asc_key_path" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" -allowProvisioningUpdates
+  run_xcodebuild xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist apps/mobile/ExportOptions-testflight.plist -exportPath "$export_dir" ${auth_args[@]+"${auth_args[@]}"} -allowProvisioningUpdates
 
   tag="ios/${env_name}/${build_number}"
   git tag "$tag" HEAD

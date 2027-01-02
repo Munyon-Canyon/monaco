@@ -25,12 +25,10 @@ just qa-night --until 07:30       # loop until 07:30 local time
 just qa-night --rounds 4
 just qa-night --only-ui CabalsTabSampleUITests,ProposalFeedSampleUITests
 just qa-night --screenshots       # also shoot every sample screen (round 1)
-MONACO_QA_IOS_CONFIG=placeholder just qa-night   # what the nightly does
 ```
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `MONACO_QA_IOS_CONFIG` | `generate` | `generate`: Privy config from `.env.local`. `placeholder`: compile-only config, no Privy app ID |
 | `MONACO_QA_SIM` / `--sim` | "Monaco Night QA" | Simulator UDID; without either, `scripts/resolve-ios-sim.sh` picks one |
 | `MONACO_QA_SCREENSHOTS` / `--screenshots` | off | Shoot the screenshot gallery |
 | `MONACO_QA_CLASS_TIMEOUT` | 1500 s | Watchdog per UI class |
@@ -51,17 +49,8 @@ is over the `Home` budget in `apps/mobile/MonacoUITests/perf-budgets.tsv`. Run i
 
 ## App config
 
-The app's xcconfig includes a generated, gitignored `apps/mobile/Config/Privy.local.xcconfig`
-(plus `Privy.local.Info.plist`).
-
-| Mode | Command | Result |
-| --- | --- | --- |
-| `generate` | `scripts/ensure-ios-privy-config.sh generate` | Real config from `PRIVY_APP_ID` and `PRIVY_APP_CLIENT_ID` in `.env.local` |
-| `placeholder` | `scripts/ensure-ios-privy-config.sh placeholder` | Empty app ID: builds, sample screens work, sign-in does not |
-
-`placeholder` refuses to overwrite a real config; delete the file first (`generate` recreates
-it). `generate` always replaces a placeholder. Without a config the round records
-`ios-config: fail` and skips the app steps.
+The app's Privy ids and API URLs are committed in `apps/mobile/Config`, so a round builds without
+writing any config first.
 
 ## Simulator
 

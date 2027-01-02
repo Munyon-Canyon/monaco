@@ -791,8 +791,8 @@ def refuse_copied_identity(url, slot, out):
 def apply_event_streams(log, nats_url=None, dev_database_url=None, slot=0):
     """Brings the slot's database and the local JetStream streams up to this checkout, so a new migration or event
     subject on staging cannot stop the backend at boot (db_schema_behind, bus.VerifyStreams). Idempotent, local dev
-    only. With `dev_database_url` the slot's own database is created when missing and migrated; with-dotenv-local.sh
-    keeps a DATABASE_URL already in the environment over the one in .env.local, so the override reaches
+    only. With `dev_database_url` the slot's own database is created when missing and migrated; with-local-env.sh
+    keeps a DATABASE_URL already in the environment over its local default, so the override reaches
     migrate apply and bus apply."""
     env = backend_environment()
     if nats_url:
@@ -804,9 +804,9 @@ def apply_event_streams(log, nats_url=None, dev_database_url=None, slot=0):
             if sh(step, env=env, stdout=out, stderr=subprocess.STDOUT).returncode != 0:
                 raise JourneyError("%s failed, see %s" % (" ".join(step[:3]), log))
         created = dev_database_url and ensure_slot_database(dev_database_url, slot, out)
-        steps = [["scripts/with-dotenv-local.sh", "bin/monacoctl", "bus", "apply"]]
+        steps = [["scripts/with-local-env.sh", "bin/monacoctl", "bus", "apply"]]
         if dev_database_url:
-            steps.insert(0, ["scripts/with-dotenv-local.sh", "bin/monacoctl", "migrate", "apply"])
+            steps.insert(0, ["scripts/with-local-env.sh", "bin/monacoctl", "migrate", "apply"])
         for step in steps:
             if sh(step, env=env, stdout=out, stderr=subprocess.STDOUT).returncode != 0:
                 raise JourneyError("%s failed, see %s" % (" ".join(step[:4]), log))
@@ -978,8 +978,8 @@ def fake_rpc_environment(slot, trade=False):
 def slot_database_environment(slot):
     """Points DATABASE_URL at the slot's own database for the run, so the backend, the setup and truth scripts, prune
     and the psql helper all read it from the environment. The dev database URL comes from the exported one, else from
-    .env.local; with neither the run goes on with the environment as it is."""
-    dev_url = os.environ.get("DATABASE_URL") or with_dotenv(["printenv", "DATABASE_URL"])
+    the local defaults; with neither the run goes on with the environment as it is."""
+    dev_url = os.environ.get("DATABASE_URL") or with_local_env(["printenv", "DATABASE_URL"])
     if not dev_url:
         yield
         return
@@ -1427,7 +1427,6 @@ def build(sim, log, current=None):
     """Build the app and the UI tests, and stamp the build with the sources it came from."""
     with contextlib.suppress(FileNotFoundError):
         stamp_file().unlink()
-    sh(["scripts/ensure-ios-privy-config.sh", "generate"], check=True, stdout=subprocess.DEVNULL)
     print("building (log: %s)" % os.path.relpath(str(log), str(ROOT)))
     descriptor, waited = tempfile.mkstemp(prefix="journey-lock-waited-")
     os.close(descriptor)
@@ -1837,8 +1836,8 @@ def monacoctl():
     return ["go", "-C", "apps/backend", "run", "./cmd/monacoctl"]
 
 
-def with_dotenv(args):
-    result = sh(["scripts/with-dotenv-local.sh"] + args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+def with_local_env(args):
+    result = sh(["scripts/with-local-env.sh"] + args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     return result.stdout.strip() if result.returncode == 0 else ""
 
 
@@ -1848,7 +1847,7 @@ def actor_user_id(row):
     if not re.match(r"^did:privy:[a-z0-9]+$", privy_user_id):
         return ""
     query = "SELECT id FROM users WHERE privy_user_id = '%s'" % privy_user_id
-    return with_dotenv(["apps/mobile/qa/journeys/psql.sh", "-tAc", query])
+    return with_local_env(["apps/mobile/qa/journeys/psql.sh", "-tAc", query])
 
 
 def funding_notice(journey, accounts, user_id=actor_user_id):
@@ -1860,7 +1859,7 @@ def funding_notice(journey, accounts, user_id=actor_user_id):
              "(docs/journeys/README.md, Journeys that move money):"]
     for actor, amount in sorted(journey.funds.items()):
         user = user_id(accounts.get(actor, {})) or "<%s's user id, after its first sign-in>" % actor
-        lines.append("  actor %s, %s USDC: scripts/with-dotenv-local.sh bin/monacoctl qa fund --user %s --usdc %s, "
+        lines.append("  actor %s, %s USDC: scripts/with-local-env.sh bin/monacoctl qa fund --user %s --usdc %s, "
                      "or send %s USDC from the Phantom agent wallet to %s's deposit address"
                      % (actor, amount, user, amount, amount, actor))
     return "\n".join(lines)
@@ -1872,7 +1871,7 @@ def actor_balance(actor, accounts, api_base_url):
     user = actor_user_id(accounts.get(actor, {}))
     if not user:
         return "", None
-    token = with_dotenv(monacoctl() + ["dev", "token", "--user", user, "--ttl", "1h"])
+    token = with_local_env(monacoctl() + ["dev", "token", "--user", user, "--ttl", "1h"])
     try:
         request = urllib.request.Request(api_base_url + "/v1/me/balance", headers={"Authorization": "Bearer " + token})
         with urllib.request.urlopen(request, timeout=30) as response:
@@ -1931,7 +1930,7 @@ def setup_needed(journey, problems):
 def refund_address():
     """{QA.refund_address}: where a money journey sends what is left. An exported MONACO_QA_REFUND_ADDRESS
     (the Phantom agent wallet) wins; otherwise it is the QA pot's address from monacoctl qa pot --address."""
-    address = os.environ.get("MONACO_QA_REFUND_ADDRESS") or with_dotenv(monacoctl() + ["qa", "pot", "--address"])
+    address = os.environ.get("MONACO_QA_REFUND_ADDRESS") or with_local_env(monacoctl() + ["qa", "pot", "--address"])
     if not address:
         raise JourneyError("this journey moves real USDC and has no refund address: decrypt .env.local so "
                            "monacoctl qa pot --address works, or export MONACO_QA_REFUND_ADDRESS, the Phantom "
@@ -2711,7 +2710,7 @@ def prune_qa_cabals(started_at, runner=sh):
     env = dict(os.environ)
     env["JOURNEY_RUN_STARTED"] = started_at.strftime("%Y-%m-%dT%H:%M:%SZ")
     try:
-        done = runner(["scripts/with-dotenv-local.sh", "apps/mobile/qa/journeys/prune.sh"], timeout=120, env=env)
+        done = runner(["scripts/with-local-env.sh", "apps/mobile/qa/journeys/prune.sh"], timeout=120, env=env)
     except (OSError, BudgetExpired) as error:
         print("warning: prune of old QA cabals failed: %s" % error, file=sys.stderr)
         return
@@ -3038,7 +3037,6 @@ def folder_bytes(path):
 
 def build_mutants(sim, patches, mutants):
     """Builds every patch in one Xcode slot hold. Returns per-patch build seconds and the folder's peak bytes."""
-    sh(["scripts/ensure-ios-privy-config.sh", "generate"], check=True, stdout=subprocess.DEVNULL)
     descriptor, waited = tempfile.mkstemp(prefix="journey-lock-waited-")
     os.close(descriptor)
     report = Path(waited + ".json")

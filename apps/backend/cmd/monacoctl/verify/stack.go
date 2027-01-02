@@ -18,7 +18,6 @@ import (
 
 	"github.com/monaco/monaco/apps/backend/internal/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/bus"
-	"github.com/monaco/monaco/apps/backend/internal/platform/chain"
 	"github.com/monaco/monaco/apps/backend/internal/platform/clock"
 	"github.com/monaco/monaco/apps/backend/internal/platform/config"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
@@ -27,7 +26,7 @@ import (
 )
 
 const (
-	PrivyAppID   = "verify-app"
+	PrivyAppID   = upstreams.PrivyAppID
 	pollEvery    = 50 * time.Millisecond
 	logPollEvery = 10 * time.Millisecond
 	procFakes    = "fakes"
@@ -204,33 +203,10 @@ func (s *Stack) processes(ctx context.Context) error {
 		"DATABASE_URL="+s.DBURL,
 		"NATS_URL="+s.NATS.URL,
 		"MONACO_DEV_TOKEN_KEY="+s.TokenKey,
-		"MONACO_JUPITER_SWAP_BASE_URL=http://"+fakes.addr+"/jupiter/swap/v2",
-		"MONACO_JUPITER_PRICE_BASE_URL=http://"+fakes.addr+"/jupiter/price/v3",
-		"MONACO_JUPITER_RATE_LIMIT=10000",
-		"XSTOCKS_BASE_URL=http://"+fakes.addr+"/xstocks",
-		"TESSERA_API_BASE_URL=http://"+fakes.addr+"/tessera",
-		"PRESTOCKS_API_BASE_URL=http://"+fakes.addr+"/prestocks",
-		"COINGECKO_BASE_URL=http://"+fakes.addr+"/coingecko",
-		"SOLANA_RPC_URL=http://"+fakes.addr+"/rpc/",
-		"SOLANA_USDC_MINT="+string(testkit.USDCMint),
-		"SUPABASE_URL=http://"+fakes.addr,
-		"SUPABASE_SERVICE_ROLE_KEY=verify-service-role",
-		"POSTHOG_API_KEY=verify-posthog-key",
-		"POSTHOG_HOST=http://"+fakes.addr+"/posthog",
-		"ABLY_API_KEY=verify.key:verify-ably-secret",
-		"ABLY_REST_HOST=http://"+fakes.addr+"/ably",
 		"MONACO_BUS_ACK_WAIT=100ms",
-		"PRIVY_APP_ID="+PrivyAppID,
-		"PRIVY_APP_SECRET=verify-app-secret",
-		"PRIVY_VERIFICATION_KEY="+upstreams.PrivyVerificationKey(),
-		"PRIVY_BASE_URL=http://"+fakes.addr+"/privy",
-		"PRIVY_AUTHORIZATION_KEY_ID="+upstreams.PrivyAuthorizationKeyID,
-		"PRIVY_AUTHORIZATION_PRIVATE_KEY="+upstreams.PrivyAuthorizationKeyConfig(),
-		"RELAYER_PRIVATE_KEY="+chain.EncodeBase58(upstreams.FixtureKey("verify-relayer")),
-		"APNS_BASE_URL=http://"+fakes.addr+"/apns",
 		"APP_STORE_URL=https://apps.apple.com/app/id6820853661",
 	)
-	s.env = append(s.env, testkit.APNsEnv()...)
+	s.env = append(s.env, upstreams.BackendEnv("http://"+fakes.addr)...)
 	s.Fakes = "http://" + fakes.addr
 	apiEnv, workerEnv := []string{"TRUST_PROXY_HEADERS=true", rpcBreakerOpen, fundSigningLease}, []string(nil)
 	if s.opts.Faultpoint != "" {

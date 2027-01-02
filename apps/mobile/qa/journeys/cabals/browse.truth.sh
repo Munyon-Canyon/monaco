@@ -7,8 +7,8 @@ b=""
 a="$(apps/mobile/qa/journeys/privy-user-id.sh A)"
 
 sql() {
-  scripts/with-dotenv-local.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -tA -F ' ' \
-    -v run="$run" -v a="$a" -v b="$b" 2> >(grep -v -e '^with-dotenv-local:' -e 'injected env' >&2) ||
+  scripts/with-local-env.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -tA -F ' ' \
+    -v run="$run" -v a="$a" -v b="$b" 2> >(grep -v -e '^with-local-env:' >&2) ||
     { echo "database cannot be reached" >&2; exit 2; }
 }
 

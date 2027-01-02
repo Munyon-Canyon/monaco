@@ -202,20 +202,6 @@ if ! have just; then
   fi
 fi
 
-if ! have dotenvx; then
-  missing_required=1
-  say "dotenvx is missing (decrypts .env.local)."
-  if ask_yes "Install dotenvx with Homebrew (dotenvx/brew/dotenvx)?"; then
-    if have brew; then
-      brew tap dotenvx/brew
-      brew trust dotenvx/brew || true
-      brew install dotenvx || missing_required=1
-    else
-      err "Homebrew is not on PATH."
-    fi
-  fi
-fi
-
 if ! have gt; then
   missing_required=1
   say "Graphite (gt) is missing. PRs are opened as stacks with gt submit (https://graphite.dev)."
@@ -287,45 +273,13 @@ if [[ -d .git && ! -f .git/hooks/pre-commit ]]; then
   fi
 fi
 
-# --- env files ---
-if [[ ! -f .env.local ]]; then
-  missing_required=1
-  err ".env.local is missing."
-  say "Put an encrypted .env.local next to .env.keys (from a teammate), or copy .env.example to .env.local and fill Privy + relayer values with dotenvx set."
-  if [[ "$check_only" -eq 0 ]] && ask_yes "Copy .env.example to .env.local now (you still must set secrets)?"; then
-    cp .env.example .env.local
-    say "wrote .env.local from .env.example"
-  fi
-fi
-
-if [[ ! -f .env.keys ]] && [[ -z "${DOTENV_PRIVATE_KEY:-}" ]]; then
-  say "No .env.keys and DOTENV_PRIVATE_KEY is unset. dotenvx may still use macOS Keychain if you created the key on this Mac."
-  say "If a teammate encrypted .env.local, place their .env.keys in the repo root (gitignored)."
-fi
-
-if have dotenvx && [[ -f .env.local ]]; then
-  if ! dotenvx get PRIVY_APP_ID -f .env.local >/dev/null 2>&1; then
-    missing_required=1
-    err "dotenvx cannot read PRIVY_APP_ID from .env.local. check .env.keys and that the file is encrypted for that key."
-  else
-    client="$(dotenvx get PRIVY_APP_CLIENT_ID -f .env.local 2>/dev/null || true)"
-    auth="$(dotenvx get PRIVY_AUTH_ID -f .env.local 2>/dev/null || true)"
-    if [[ -z "$client" && -z "$auth" ]]; then
-      missing_required=1
-      err "PRIVY_APP_CLIENT_ID (or PRIVY_AUTH_ID) is empty. iOS will show Privy not configured."
-    else
-      say "Privy app id is readable from .env.local."
-    fi
-  fi
-fi
-
 if [[ -d .git/hooks ]] && [[ ! -f .git/hooks/pre-commit ]] && [[ "$check_only" -eq 1 ]]; then
   say "note: git pre-commit hook is not installed. run ./scripts/install-dev.sh to copy it."
 fi
 
 say ""
 if [[ "$missing_required" -ne 0 ]]; then
-  err "required setup is incomplete. install missing tools, then place .env.local and .env.keys, then rerun --check."
+  err "required setup is incomplete. install the missing tools, then rerun --check."
   exit 1
 fi
 

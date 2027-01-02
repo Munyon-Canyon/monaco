@@ -1,11 +1,16 @@
 // Local: Go API from `just run backend` on this Mac. Debug builds only — a Release
 // build refuses this environment at launch.
+// Every value in the Environments files ships inside the app binary, so none is a secret.
 // `$()` keeps xcconfig from reading `//` as the start of a comment.
 MONACO_API_BASE_URL_local = http:/$()/localhost:8080
 // Hosts the notification service extension may load push pictures from (comma separated):
 // the Supabase project behind the public `avatars` bucket.
 MONACO_IMAGE_HOSTS_local = komoccjaeypsrgocrnht.supabase.co
-PRIVY_APP_ID_local = $(PRIVY_APP_ID_DEV)
-PRIVY_APP_CLIENT_ID_local = $(PRIVY_APP_CLIENT_ID_DEV)
-// The GIPHY client key from .env.local. Left empty, GIFs show as unavailable.
-GIPHY_SDK_KEY_local = $(GIPHY_SDK_KEY_DEV)
+// The local backend runs on fakes and takes dev tokens (MONACO_DEV_USER), so the app only needs
+// a Privy app that loads the sign-in screen: the staging one.
+PRIVY_APP_ID_local = $(PRIVY_APP_ID_staging)
+PRIVY_APP_CLIENT_ID_local = $(PRIVY_APP_CLIENT_ID_staging)
+GIPHY_SDK_KEY_local = $(GIPHY_SDK_KEY_staging)
+// No analytics from local runs.
+POSTHOG_API_KEY_local =
+POSTHOG_SESSION_REPLAY_local = false

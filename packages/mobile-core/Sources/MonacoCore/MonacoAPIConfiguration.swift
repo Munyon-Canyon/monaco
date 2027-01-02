@@ -34,12 +34,12 @@ public enum MonacoAPIConfigurationError: Error, Equatable, LocalizedError {
         switch self {
         case .missingEnvironment:
             return
-                "MONACO_ENVIRONMENT is missing from Info.plist. Regenerate apps/mobile/Config with scripts/ensure-ios-privy-config.sh."
+                "MONACO_ENVIRONMENT is missing from Info.plist. It comes from apps/mobile/Config/Info.plist."
         case .unknownEnvironment(let raw):
             return "MONACO_ENVIRONMENT \"\(raw)\" is not one of local, staging, production."
         case .missingBaseURL:
             return
-                "MONACO_API_BASE_URL is empty for the selected environment. Set MONACO_STAGING_API_BASE_URL / MONACO_PRODUCTION_API_BASE_URL (see apps/mobile/TestFlight.md)."
+                "MONACO_API_BASE_URL is empty for the selected environment. Set MONACO_API_BASE_URL_<environment> in apps/mobile/Config/Environments."
         case .malformedBaseURL(let raw):
             return
                 "MONACO_API_BASE_URL \"\(raw)\" is not an absolute http(s) URL with a host and no credentials, query, or fragment."
