@@ -98,11 +98,15 @@ jobs:
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Post the commit status
+        env:
+          PASS: The app builds and MonacoTests pass
+          FAIL: The app build or MonacoTests failed
+          NONE: "No verdict: no Mac runner was free, or the job was cancelled or timed out"
         run: |
           case "$RESULT" in
-            success) state=success text="The app builds and MonacoTests pass" ;;
-            failure) state=failure text="The app build or MonacoTests failed" ;;
-            *) state=error text="No verdict: no Mac runner was free, or the job was cancelled or timed out" ;;
+            success) state=success text="$PASS" ;;
+            failure) state=failure text="$FAIL" ;;
+            *) state=error text="$NONE" ;;
           esac
           echo "TEXT=$text" >> "$GITHUB_ENV"
           gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f context=ios-after-merge \
@@ -118,7 +122,7 @@ jobs:
             fi
             exit 0
           fi
-          body="$(printf '%s on %s.\n\nRun: %s\n\nFix it forward in a new PR. This issue closes itself on the next pass.' "$TEXT" "$GITHUB_SHA" "$RUN_URL")"
+          body="$(printf '%s on %s.\n\nRun: %s\n\nFix a failure forward in a new PR. With no verdict, the hourly run tries again. This issue closes itself on the next pass.' "$TEXT" "$GITHUB_SHA" "$RUN_URL")"
           if [[ -n "$number" ]]; then
             gh issue edit "$number" --body "$body"
           else

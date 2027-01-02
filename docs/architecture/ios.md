@@ -66,7 +66,7 @@ No Clean Architecture use-case layer, MVC, TCA, reducers or coordinator framewor
 
 ## Rules
 
-`RepoRulesTests` (#938 and #943). A failing message can point at this table.
+`RepoRulesTests` (#938 and #943). A failing message can point at this table. `AppRepoRulesTests` and `RepoRulesGradientTests`, beside it, hold the app rules that need more than one pattern.
 
 | Rule | Bans | Why |
 | --- | --- | --- |
