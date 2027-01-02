@@ -34,7 +34,11 @@ SELECT * FROM event_deliveries WHERE consumer = @consumer AND event_id = @event_
 SELECT * FROM event_deliveries WHERE status = 'dead' AND dead_at > @dead_after::timestamptz ORDER BY dead_at LIMIT @max_rows;
 
 -- name: DeleteDeadDelivery :execrows
-DELETE FROM event_deliveries WHERE consumer = @consumer AND event_id = @event_id AND status = 'dead';
+WITH redriven AS (
+  DELETE FROM event_deliveries d
+  WHERE d.consumer = @consumer AND d.event_id = @event_id AND d.status = 'dead' RETURNING d.event_id
+)
+UPDATE events SET published_at = now() FROM redriven WHERE events.id = redriven.event_id;
 
 -- name: DiscardDeadDelivery :execrows
 UPDATE event_deliveries SET status = 'discarded'
