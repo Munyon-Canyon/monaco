@@ -1,0 +1,18 @@
+journey: cabals/pot
+expect-fail: S1
+
+The setup list calls its third step "Fund the pot". S1.2 expects "Put money in", so S1 must fail.
+scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
+
+diff --git a/packages/mobile-core/Sources/MonacoCore/Cabals/CabalSetup.swift b/packages/mobile-core/Sources/MonacoCore/Cabals/CabalSetup.swift
+--- a/packages/mobile-core/Sources/MonacoCore/Cabals/CabalSetup.swift
++++ b/packages/mobile-core/Sources/MonacoCore/Cabals/CabalSetup.swift
+@@ -9,7 +9,7 @@
+         switch self {
+         case .start: "Start a cabal"
+         case .invite: "Invite friends"
+-        case .fund: "Put money in"
++        case .fund: "Fund the pot"
+         case .propose: "Propose a stock"
+         }
+     }

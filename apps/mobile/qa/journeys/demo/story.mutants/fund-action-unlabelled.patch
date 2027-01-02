@@ -4,14 +4,15 @@ expect-fail: S2
 The Fund button loses cabal-action-fund. S2.2 taps it, so it must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
+diff --git a/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalActionsSlot.swift b/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalActionsSlot.swift
 --- a/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalActionsSlot.swift
 +++ b/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalActionsSlot.swift
-@@ -136,7 +136,7 @@
+@@ -151,7 +151,7 @@
+                         Button("Fund") { open(FundRoute(cabalID: cabalID, cabalName: cabalModel?.cabal?.name)) }
+                             .buttonStyle(.monacoCompactProminent)
+                             .accessibilityLabel(CabalCopy.fundTerm)
+-                            .accessibilityIdentifier("cabal-action-fund")
++                            .accessibilityIdentifier("cabal-action-add")
+                     }
                  }
-                 .buttonStyle(.monacoPrimary)
-                 .accessibilityLabel(CabalCopy.fundTerm)
--                .accessibilityIdentifier("cabal-action-fund")
-+                .accessibilityIdentifier("cabal-action-add")
-             }
-             if canPropose {
-                 Button {
+                 .fixedSize(horizontal: true, vertical: false)

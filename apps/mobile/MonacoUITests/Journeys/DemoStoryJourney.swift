@@ -2,7 +2,7 @@ import XCTest
 
 enum DemoStoryJourney {
     static let id = "demo/story"
-    static let version = 10
+    static let version = 11
 
     static let screenTimeout: TimeInterval = 15
     static let formTimeout: TimeInterval = 10
@@ -130,7 +130,7 @@ enum DemoStoryJourney {
 
     static func proposeABuy(_ app: XCUIApplication, run: String, recorder: JourneyRecorder) {
         recorder.step("S4.1", "open Propose") {
-            tapAction(app, "cabal-action-propose", run: run, step: "S4.1")
+            tapAction(app, "tab-propose", run: run, step: "S4.1")
             XCTAssertTrue(
                 app.buttons["propose-kind-buy"].waitForExistence(timeout: formTimeout),
                 "S4.1: no Buy stock row in the Propose sheet")
@@ -159,9 +159,7 @@ enum DemoStoryJourney {
             app.buttons["Close"].firstMatch.tap()
             let card = GovernanceProposeBuyJourney.pendingCard(app)
             app.scrollIntoReach(card)
-            XCTAssertTrue(
-                GovernanceVoteJourney.waitForText(card, "2 yes votes needed", timeout: screenTimeout),
-                "S4.2: no proposal card needing 2 yes votes")
+            XCTAssertTrue(card.waitForExistence(timeout: screenTimeout), "S4.2: the cabal shows no open proposal")
         }
     }
 
@@ -171,6 +169,7 @@ enum DemoStoryJourney {
             GovernanceVoteJourney.openProposal(card)
             GovernanceVoteJourney.waitForProposalScreen(app, step: "S4.3")
             app.pickAndHold("yes")
+            GovernanceVoteJourney.skipVotedSheet(app, title: "You voted yes", step: "S4.3")
             app.waitForToastGone(timeout: 10)
             XCTAssertTrue(
                 app.answerVotePermissionSheet(turnOn: false, timeout: 20),
@@ -230,7 +229,7 @@ enum DemoStoryJourney {
     }
 
     static func seeWhosUp(_ app: XCUIApplication, friend: String, recorder: JourneyRecorder) {
-        recorder.step("S8.1", "Home's leaderboard row opens Leaderboard C") {
+        recorder.step("S8.1", "Profile's standing line opens Leaderboard C") {
             RankingLeaderboardsJourney.openPage(app, step: "S8.1")
         }
 

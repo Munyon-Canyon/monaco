@@ -1,19 +1,18 @@
 journey: cabals/info-and-members
 expect-fail: S1
 
-The member list calls the creator owner. S1.2 expects the creator's row to read admin, so S1 must fail.
+The member list calls the creator Owner. S1.2 expects the creator's row to read Creator, so S1 must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
 diff --git a/packages/mobile-core/Sources/MonacoCore/Cabals/CabalMemberCopy.swift b/packages/mobile-core/Sources/MonacoCore/Cabals/CabalMemberCopy.swift
-index b44eba238..d96985539 100644
 --- a/packages/mobile-core/Sources/MonacoCore/Cabals/CabalMemberCopy.swift
 +++ b/packages/mobile-core/Sources/MonacoCore/Cabals/CabalMemberCopy.swift
-@@ -62,7 +62,7 @@ public enum CabalMemberCopy {
+@@ -38,7 +38,7 @@
  
-     public static func tabLine(_ row: Components.Schemas.CabalMemberRow) -> String {
-         switch CabalMemberGroup(row) {
--        case .admin: "\(tabRecord(row.month)) \u{00B7} admin"
-+        case .admin: "\(tabRecord(row.month)) \u{00B7} owner"
-         case .voter: tabRecord(row.month)
-         case .member: holdsAShare
+     public static func roleWord(_ row: Components.Schemas.CabalMemberRow) -> String? {
+         switch row.role {
+-        case .creator: "Creator"
++        case .creator: "Owner"
+         case .admin: "Admin"
+         case .member: nil
          }

@@ -17,3 +17,4 @@ Journey Zulu	stocks/browse.catalogue.sql	a seeded stock name
 JRNYA	stocks/browse.catalogue.sql	a seeded stock symbol
 Buy Journey Alpha	stocks/browse.catalogue.sql	a button label built from a seeded stock name
 Add Journey Alpha	stocks/browse.catalogue.sql	a button label built from a seeded stock name
+Buy TSLA passed, 2 to 0	packages/mobile-core/Sources/MonacoCore/Push/PushSample.swift	the push sample title; check skips files with Sample in the name
