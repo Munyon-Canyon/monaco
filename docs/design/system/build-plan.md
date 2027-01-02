@@ -56,9 +56,13 @@ Do not build these without asking Logan: `dm`, `refcode`, `refer`, `taste` and `
 - Look at every state in the simulator, beside its frame at the same width, before you call a screen done.
 - Run one Xcode build at a time.
 
-## Open questions for Logan
+## Decided by Logan, 2027-01-01
 
-- **Who can see vote totals?** The layouts show totals once you have voted. The first-version plan hides which way people voted until the vote closes. Ask before step 5 ships.
+- **Vote totals.** A person sees the totals once they have voted, as the layouts show. Before that they see only how many people have voted.
+- **Where this goes.** Build these screens in the current app, on this branch. Do not build them on the `mvp` branch.
+
+## Open question for Logan
+
 - **Should the app use Inter?** It uses the system font until the Inter files are added.
 
 ## Shipping
