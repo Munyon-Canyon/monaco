@@ -152,6 +152,7 @@
 .board [data-skin="monaco"] .t-input { font: 400 20px/24px var(--font-text); letter-spacing: 0px; }
 .board [data-skin="monaco"] .t-code { font: 600 28px/34px var(--font-text); letter-spacing: 0px; }
 .board [data-skin="monaco"] .t-headline { font: 600 17px/22px var(--font-text); letter-spacing: -0.2px; }
+.board [data-skin="monaco"] .t-menu { font: 500 17px/22px var(--font-text); letter-spacing: 0px; }
 .board [data-skin="monaco"] .t-body { font: 400 15px/20px var(--font-text); letter-spacing: 0px; }
 .board [data-skin="monaco"] .t-subhead { font: 400 13px/18px var(--font-text); letter-spacing: 0px; }
 .board [data-skin="monaco"] .t-caption { font: 500 13px/18px var(--font-text); letter-spacing: 0px; }

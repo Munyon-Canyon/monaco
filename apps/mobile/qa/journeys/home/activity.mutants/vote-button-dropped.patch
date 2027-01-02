@@ -1,0 +1,17 @@
+journey: home/activity
+expect-fail: S1
+
+A waiting vote has no Vote button. S1.2 looks for it, so S1 must fail.
+scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
+
+--- a/apps/mobile/Monaco/Features/Notifications/CatchUpRows.swift
++++ b/apps/mobile/Monaco/Features/Notifications/CatchUpRows.swift
+@@ -157,7 +157,7 @@
+         case .waitingVote:
+             Button("Vote") { actions.vote(item) }
+                 .buttonStyle(.monacoCompactProminent)
+-                .accessibilityIdentifier("catch-up-vote-\(item.key)")
++                .accessibilityIdentifier("catch-up-gone-\(item.key)")
+         case .invite:
+             Button("Join") { actions.join(item) }
+                 .buttonStyle(.monacoCompact)

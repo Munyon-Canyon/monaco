@@ -36,7 +36,7 @@ struct SkeletonBlock: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .fill(MonacoTheme.surfaceSunken)
+            .fill(MonacoTheme.border)
             .frame(width: width, height: height)
             .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
             .modifier(SkeletonPulse(active: true))
@@ -48,8 +48,8 @@ enum SkeletonMetrics {
     static let titleHeight: CGFloat = 42
     static let titleWidthFraction: CGFloat = 0.7
     static let titleRadius: CGFloat = 6
-    static let barHeight: CGFloat = 16
-    static let barRadius: CGFloat = 6
+    static let barHeight: CGFloat = 14
+    static let barRadius: CGFloat = 7
     static let cardHeight: CGFloat = 126
     static let lineHeight: CGFloat = 14
     static let lineRadius: CGFloat = 5
@@ -141,13 +141,13 @@ private struct SkeletonModifier: ViewModifier {
     }
 }
 
-/// 1.2s opacity pulse 0.55 ↔ 1. Static under Reduce Motion.
+/// 1.6s opacity pulse 0.5 ↔ 1. Static under Reduce Motion.
 private struct SkeletonPulse: ViewModifier {
     let active: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        content.opacityLoop(to: 0.55, halfPeriod: 1.2, active: active && !reduceMotion)
+        content.opacityLoop(to: 0.5, halfPeriod: 1.6, active: active && !reduceMotion)
     }
 }
 

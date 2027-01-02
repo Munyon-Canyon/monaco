@@ -1,7 +1,7 @@
 ---
 id: settings/delete-account
 title: Delete your account
-version: 6
+version: 7
 milestone: M9
 requires: []
 actors: [C]
@@ -33,7 +33,7 @@ Starts with a new dev user (P1, P2).
 | Step | Action | Target | Input | Expect | Old app |
 | --- | --- | --- | --- | --- | --- |
 | S1.1 | launch, sign out when signed in, then tap | the app, `profile-settings-row`, `profileSignOutButton` and `profile-sign-out-confirm` when C is signed in, then `devSignInButton` | | The tab bar shows on Home within 30 s | None, new in spec |
-| S1.2 | tap, then tap | the Profile tab, then `profile-settings-row` | | The "Settings" screen shows within 10 s, and `settings-delete-account` reads "Delete account" | None, new in spec |
+| S1.2 | tap, then tap | the Profile tab, then `profile-settings-row` and `settings-privacy` | | The "Privacy" screen shows within 10 s, and `settings-delete-account` reads "Delete account" | None, new in spec |
 | S1.3 | tap | `settings-delete-account` | | Within 10 s, the "Delete account" screen shows, and `delete-account-explainer` reads "Deleting your account removes your name, photo and phone from Monaco. Your handle stays reserved. Your transaction history stays, because cabal records need it. This can't be undone." | None, new in spec |
 | S1.4 | wait | `delete-account-step-cash-out`, `delete-account-step-withdraw` | | Within 15 s, "Cash out of every cabal" reads "Done" and "No cabal holds money of yours.", and "Withdraw your balance" reads "Done" and "$0.00" | None, new in spec |
 | S1.5 | tap | `delete-account-button` | | Within 5 s the confirm shows "Delete your Monaco account?", with `delete-account-confirm` ("Delete"). On iOS 27 the confirm is a popover that shows no Cancel button | None, new in spec |
@@ -45,7 +45,7 @@ Starts with a new dev user (P1, P2).
 
 | Step | Action | Target | Input | Expect | Old app |
 | --- | --- | --- | --- | --- | --- |
-| S2.1 | launch, sign out when signed in, tap, then open | the app, `devSignInButton`, then the Profile tab, `profile-settings-row` and `settings-delete-account` | | `delete-account-explainer` shows within 30 s, and "Withdraw your balance" reads "Done" | None, new in spec |
+| S2.1 | launch, sign out when signed in, tap, then open | the app, `devSignInButton`, then the Profile tab, `profile-settings-row`, `settings-privacy` and `settings-delete-account` | | `delete-account-explainer` shows within 30 s, and "Withdraw your balance" reads "Done" | None, new in spec |
 | S2.2 | tap, then tap | `delete-account-button`, then `delete-account-confirm` | | Within 20 s, `monaco-toast-banner` reads "Your account was deleted.", and the login form shows with `devSignInButton` | None, new in spec |
 
 ### S3 An empty cabal is not on the checklist
@@ -54,7 +54,7 @@ Starts with a new dev user who is the only member of a cabal that holds no money
 
 | Step | Action | Target | Input | Expect | Old app |
 | --- | --- | --- | --- | --- | --- |
-| S3.1 | launch, sign out when signed in, tap, then open | the app, `devSignInButton`, then the Profile tab, `profile-settings-row` and `settings-delete-account` | | `delete-account-explainer` shows within 30 s | None, new in spec |
+| S3.1 | launch, sign out when signed in, tap, then open | the app, `devSignInButton`, then the Profile tab, `profile-settings-row`, `settings-privacy` and `settings-delete-account` | | `delete-account-explainer` shows within 30 s | None, new in spec |
 | S3.2 | wait | `delete-account-step-cash-out` | | Within 15 s, "Cash out of every cabal" reads "Done" and "No cabal holds money of yours.", and no `delete-account-cabal-{cabalID}` row shows | None, new in spec |
 
 ## Ground truth

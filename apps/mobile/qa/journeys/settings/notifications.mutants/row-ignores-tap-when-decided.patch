@@ -1,19 +1,17 @@
 journey: settings/notifications
-expect-fail: S3
+expect-fail: S3, S4
 
-Once permission is decided, the Notifications row does nothing. S3.2 waits for iOS Settings, so it must fail.
+The Notifications row does nothing. S3.2 and S4.1 open the Notifications page from it, so both must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
-diff --git a/apps/mobile/Monaco/Features/Settings/SettingsView.swift b/apps/mobile/Monaco/Features/Settings/SettingsView.swift
 --- a/apps/mobile/Monaco/Features/Settings/SettingsView.swift
 +++ b/apps/mobile/Monaco/Features/Settings/SettingsView.swift
-@@ -250,8 +250,7 @@
-             if await authorization.request() { register() }
-             await readNotifications()
-         case .denied, .authorized:
--            guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return }
--            openURL(url)
-+            return
-         }
-     }
- }
+@@ -296,7 +296,7 @@
+ 
+     private func tap(_ row: SettingsRow) {
+         switch row {
+-        case .notifications: open(NotificationSettingsRoute())
++        case .notifications: break
+         case .privacy: open(PrivacySettingsRoute())
+         case .cash: open(BalancesRoute())
+         case .withdraw: open(WithdrawRoute())
