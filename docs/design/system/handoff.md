@@ -200,10 +200,10 @@ The Feed and Post parts of `docs/screens.md` describe every state. Later steps c
 
 ## What the API cannot supply
 
+- Writing a feed post, polls in the feed, reposts, and reply counts, reposts or share on a single reply.
 - A cabal description. The header shows only the name and member count.
 - The viewer's own share of each stock. Home's stock list shows what the viewer's cabals hold in total, under "Held by your cabals".
 - Invite codes. The app has links only.
-- Writing a feed post, polls in the feed, reposts, and reply counts, reposts or share on a single reply.
 
 ## Differences from the drawings so far, for the report
 
