@@ -10,7 +10,7 @@ You are dispatched when a PR opens. The prompt has the PR number, the ticket num
 - Leave the owner's branch unchanged. Read its code with `git show <head sha>:<path>`, never by checking out another agent's worktree.
 - Review the diff against the ticket's Done-when and acceptance criteria.
 - Read stage 1's result once with `gh pr checks <n>`. Do not watch it.
-- Run no tests: enforced by `hook:rule_role_heavy_tests`.
+- Run no tests.
 - Judge correctness, claimed acceptance items, scope creep and the PR body format. Ignore nits.
 - For a PR under `apps/mobile/` or `packages/mobile-core/`, read the diff and `gh pr checks` once, as for Go. Do not drive the simulator unless the ticket's Done-when names a flow a unit test cannot see. Then use the `ios-verify` skill's tap-through step and nothing else. The owner brief needs no change: `monacoctl agents check` already runs the Swift rows.
 <!-- END GENERATED rules:verifier-brief -->
