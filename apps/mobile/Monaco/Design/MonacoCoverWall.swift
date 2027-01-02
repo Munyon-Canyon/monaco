@@ -21,7 +21,7 @@ struct MonacoCoverWall: View {
     private static let loop = CGFloat(7) * (cover.height + MonacoTheme.Space.s)
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var hasDrifted = false
+    @State private var started = Date.now
 
     var body: some View {
         GeometryReader { screen in
@@ -38,10 +38,23 @@ struct MonacoCoverWall: View {
         .background(MonacoTheme.canvas)
         .ignoresSafeArea()
         .accessibilityHidden(true)
-        .onAppear { hasDrifted = !reduceMotion }
     }
 
     private func strip(_ column: Column) -> some View {
+        let covers = covers(column)
+        return TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { timeline in
+            covers.offset(y: drift(column, at: timeline.date))
+        }
+        .rotationEffect(Self.tilt)
+    }
+
+    private func drift(_ column: Column, at date: Date) -> CGFloat {
+        let elapsed = reduceMotion ? 0 : max(0, date.timeIntervalSince(started))
+        let share = elapsed.truncatingRemainder(dividingBy: column.seconds) / column.seconds
+        return -Self.loop * (column.isReversed ? 1 - share : share)
+    }
+
+    private func covers(_ column: Column) -> some View {
         VStack(spacing: MonacoTheme.Space.s) {
             ForEach(Array((column.covers + column.covers).enumerated()), id: \.offset) { _, cover in
                 Image(MonacoWorldScene(index: cover - 1).imageName)
@@ -51,12 +64,6 @@ struct MonacoCoverWall: View {
                     .clipShape(RoundedRectangle(cornerRadius: MonacoTheme.Radius.art, style: .continuous))
             }
         }
-        .offset(y: hasDrifted != column.isReversed ? -Self.loop : 0)
-        .animation(
-            reduceMotion ? nil : .linear(duration: column.seconds).repeatForever(autoreverses: false),
-            value: hasDrifted
-        )
-        .rotationEffect(Self.tilt)
     }
 
     private func shade(_ size: CGSize) -> some View {
