@@ -1,16 +1,17 @@
 journey: governance/propose-buy
 expect-fail: S2
 
-A voter's Propose action is disabled. S2.1 checks it is enabled, so it must fail.
+The Propose button in the tab bar is disabled. S2.1 checks it is enabled, so it must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
---- a/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalActionsSlot.swift
-+++ b/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalActionsSlot.swift
-@@ -146,6 +146,7 @@
-                 }
-                 .buttonStyle(.monacoSecondary)
-                 .accessibilityIdentifier("cabal-action-propose")
-+                .disabled(true)
-                 .proposeChooser(isPresented: $showsProposeChooser, cabalID: cabalID)
-             }
+diff --git a/apps/mobile/Monaco/Features/Shell/MainTabView.swift b/apps/mobile/Monaco/Features/Shell/MainTabView.swift
+--- a/apps/mobile/Monaco/Features/Shell/MainTabView.swift
++++ b/apps/mobile/Monaco/Features/Shell/MainTabView.swift
+@@ -90,6 +90,7 @@
+                 systemImage: "plus", accessibilityLabel: "Propose", style: .go, size: .large, action: propose
+             )
+             .accessibilityIdentifier("tab-propose")
++            .disabled(true)
          }
+         .padding(MonacoTheme.Size.tabBarMargin)
+         .frame(maxHeight: .infinity, alignment: .bottom)
