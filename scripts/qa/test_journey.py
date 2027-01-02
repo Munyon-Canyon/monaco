@@ -39,6 +39,11 @@ REAL_TAKE_SIM_SLOT, REAL_RELEASE_SIM_SLOT = journey.take_sim_slot, journey.relea
 journey.take_sim_slot = lambda udid: None
 journey.release_sim_slot = lambda udid: None
 
+# No test reads this Mac's local env for a Privy app or trade URLs; the LocalEnvGuards tests use the real checks.
+REAL_REQUIRE_REAL_PRIVY, REAL_REFUSE_FAKE_MONEY = journey.require_real_privy, journey.refuse_fake_money
+journey.require_real_privy = lambda: None
+journey.refuse_fake_money = lambda env: None
+
 DOC = """---
 id: auth/sign-in
 title: Sign in
@@ -88,6 +93,18 @@ TESTS_SWIFT = """nonisolated final class SignInJourneyUITests: XCTestCase {
     }
 }
 """
+
+
+class LocalEnvGuards(unittest.TestCase):
+    def test_a_run_on_the_fakes_privy_app_stops_before_it_takes_a_slot(self):
+        with unittest.mock.patch.object(journey, "with_local_env", lambda args: "verify-app"):
+            with self.assertRaisesRegex(journey.JourneyError, "real Privy app"):
+                REAL_REQUIRE_REAL_PRIVY()
+
+    def test_a_real_money_run_refuses_an_rpc_on_the_fakes(self):
+        with unittest.mock.patch.object(journey, "with_local_env", lambda args: "http://127.0.0.1:8099/rpc/"):
+            with self.assertRaisesRegex(journey.JourneyError, "SOLANA_RPC_URL points at the fakes"):
+                REAL_REFUSE_FAKE_MONEY({})
 
 
 class SharedBuildLock(unittest.TestCase):

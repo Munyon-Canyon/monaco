@@ -145,11 +145,17 @@ run *args:
           if [[ -n "$fund_pid" ]]; then kill "$fund_pid" 2>/dev/null || true; pkill -TERM -f "$fund_vite" || true; fi
           if [[ -n "$fakes_pid" ]]; then kill -TERM "$fakes_pid" 2>/dev/null || true; fi
           for pid in "$api_pid" "$worker_pid"; do if [[ -n "$pid" ]]; then wait "$pid" 2>/dev/null || true; fi; done' INT TERM EXIT
-        # Every upstream goes to bin/fakes. A journey slot runs its own on QA_FAKES_URL; reuse a listening one.
-        fakes_addr="${FAKES_ADDR:-${QA_FAKES_URL#http://}}"; fakes_addr="${fakes_addr:-127.0.0.1:8099}"
-        if ! lsof -nP -iTCP:"${fakes_addr##*:}" -sTCP:LISTEN -t >/dev/null 2>&1; then
+        # Every upstream goes to bin/fakes. A journey slot runs its own at QA_FAKES_URL; otherwise this run starts one.
+        journey_fakes="${QA_FAKES_URL:-}"
+        if [[ -z "$journey_fakes" ]]; then
+          fakes_addr="${FAKES_ADDR:-127.0.0.1:8099}"
+          if lsof -nP -iTCP:"${fakes_addr##*:}" -sTCP:LISTEN -t >/dev/null 2>&1; then
+            echo "error: the fakes port ${fakes_addr##*:} is taken; set FAKES_ADDR to a free host:port" >&2
+            exit 1
+          fi
           FAKES_ADDR="$fakes_addr" "$PWD/bin/fakes" > >(tee -a "${MONACO_LOG_DIR}/fakes.log") 2>&1 &
           fakes_pid=$!
+          export FAKES_ADDR="$fakes_addr"
         fi
         # MONACO_FUND_PAGE_PORT is ours, and the backend refuses unknown MONACO_ variables at boot.
         env -u MONACO_LOG_DIR -u MONACO_FUND_PAGE_PORT {{_local}} "$PWD/bin/api" > >(tee -a "${MONACO_LOG_DIR}/api.log") 2>&1 &
@@ -164,6 +170,8 @@ run *args:
         fund_port="${MONACO_FUND_PAGE_PORT:-5173}"
         if [[ "$fund_port" == "off" ]]; then
           :
+        elif [[ "$({{_local}} printenv PRIVY_APP_ID)" == verify-app ]]; then
+          monaco_step "fund page: not started; it needs a real Privy app (PRIVY_APP_ID in ~/.config/monaco/local.env)"
         elif lsof -nP -iTCP:"$fund_port" -sTCP:LISTEN -t >/dev/null 2>&1; then
           monaco_step "fund page: port ${fund_port} is taken; not started"
         elif ! command -v npx >/dev/null 2>&1; then

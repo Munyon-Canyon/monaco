@@ -845,6 +845,8 @@ def start_backend(base_url, timeout=300, trade_engine="stub", slot=0):
         env.update(fake_trade_environment(fakes_url))
         require_fakes_only(env, fakes_url)
     env.setdefault("TRADE_ENGINE", trade_engine)
+    if env["TRADE_ENGINE"] == "live" and env.get("QA_FAKE_TRADE") != "1":
+        refuse_fake_money(env)
     with open(str(log), "a") as out:
         process = subprocess.Popen(["just", "run", "backend"], cwd=str(ROOT), env=env, stdout=out,
                                    stderr=subprocess.STDOUT, start_new_session=True)
@@ -910,6 +912,15 @@ def require_fakes_only(env, fakes_url):
         if not str(env.get(name, "")).startswith(fakes_url):
             raise JourneyError("%s is not on the fakes (%s): refusing to start a live-trade-engine backend that "
                                "could trade for real" % (name, fakes_url))
+
+
+def refuse_fake_money(env):
+    """Fails closed the other way: a run that moves real USDC must not trade through the fakes."""
+    for name in FAKE_TRADE_URLS:
+        value = env.get(name) or with_local_env(["printenv", name])
+        if value.startswith("http://127.0.0.1"):
+            raise JourneyError("%s points at the fakes (%s): a journey that moves real USDC needs the real "
+                               "upstreams in ~/.config/monaco/local.env" % (name, value))
 
 
 def fake_trade_environment(fakes_url):
@@ -1003,6 +1014,7 @@ def journey_backend(forced_slot=None, fake_rpc=False, fake_trade=False):
     if "MONACO_API_BASE_URL" in os.environ:
         yield require_backend()
         return
+    require_real_privy()
     slot, lock = take_slot(forced_slot)
     try:
         print("journey slot %d: api :%d, worker :%d" % ((slot,) + SLOT_PORTS[slot]), flush=True)
@@ -1018,6 +1030,14 @@ def journey_backend(forced_slot=None, fake_rpc=False, fake_trade=False):
                 stop_backend(process)
     finally:
         lock.close()
+
+
+def require_real_privy():
+    """Journeys sign in with real Privy test logins, which the fakes' Privy app cannot verify."""
+    if with_local_env(["printenv", "PRIVY_APP_ID"]) in ("", "verify-app"):
+        raise JourneyError("journeys sign in with Privy test logins, so the backend needs a real Privy app: put "
+                           "PRIVY_APP_ID, PRIVY_APP_SECRET, PRIVY_VERIFICATION_KEY and PRIVY_BASE_URL in "
+                           "~/.config/monaco/local.env (README, Clone setup)")
 
 
 def require_backend():
@@ -1932,8 +1952,8 @@ def refund_address():
     (the Phantom agent wallet) wins; otherwise it is the QA pot's address from monacoctl qa pot --address."""
     address = os.environ.get("MONACO_QA_REFUND_ADDRESS") or with_local_env(monacoctl() + ["qa", "pot", "--address"])
     if not address:
-        raise JourneyError("this journey moves real USDC and has no refund address: decrypt .env.local so "
-                           "monacoctl qa pot --address works, or export MONACO_QA_REFUND_ADDRESS, the Phantom "
+        raise JourneyError("this journey moves real USDC and has no refund address: put QA_POT_PRIVATE_KEY in "
+                           "~/.config/monaco/local.env so monacoctl qa pot --address works, or export MONACO_QA_REFUND_ADDRESS, the Phantom "
                            "agent wallet's address (docs/journeys/README.md)")
     os.environ["MONACO_QA_REFUND_ADDRESS"] = address
     return address

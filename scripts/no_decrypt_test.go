@@ -11,7 +11,7 @@ import (
 )
 
 // decryptCall matches a command that decrypts an env file.
-var decryptCall = regexp.MustCompile(`\bdotenvx\s+(run|get|decrypt)\b|with-dotenv-local\.sh`)
+var decryptCall = regexp.MustCompile(`\bdotenvx\b["',\s]+(-\S+\s+)*["']?(run|get|decrypt)\b|with-dotenv-local\.sh`)
 
 // Staging and money operations that read real secrets on purpose. Every other script a build, test, simulator
 // run, journey, seed or release uses must work without .env.keys.
@@ -48,7 +48,7 @@ func decryptCallers(t *testing.T, root string, files []string) []string {
 func TestEverydayScripts_neverDecrypt(t *testing.T) {
 	t.Parallel()
 	root := repoRoot(t)
-	out, err := exec.Command("git", "-C", root, "ls-files", "-z", "--", "scripts", "Justfile", "bin", "apps/mobile").Output()
+	out, err := exec.Command("git", "-C", root, "ls-files", "-z", "--", "scripts", "Justfile", "bin", "apps/mobile", "apps/backend/cmd").Output()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,11 +69,13 @@ func TestEverydayScripts_neverDecrypt_catchesAPlantedCall(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "scripts", "ios-build"), "#!/usr/bin/env bash\nscripts/with-dotenv-local.sh xcodebuild\n")
 	writeFile(t, filepath.Join(root, "Justfile"), "run:\n    id=\"$(dotenvx get PRIVY_APP_ID -f .env.local)\"\n")
+	writeFile(t, filepath.Join(root, "scripts", "qa", "journey.py"), "sh([\"dotenvx\", \"-q\", \"run\", \"--\", \"env\"])\n")
 	writeFile(t, filepath.Join(root, "scripts", "grafana-sync.sh"), "dotenvx run -f .env.staging -- true\n")
 
-	found := decryptCallers(t, root, []string{"scripts/ios-build", "Justfile", "scripts/grafana-sync.sh"})
+	found := decryptCallers(t, root, []string{"scripts/ios-build", "Justfile", "scripts/qa/journey.py", "scripts/grafana-sync.sh"})
 
-	if len(found) != 2 || !strings.HasPrefix(found[0], "scripts/ios-build:2: ") || !strings.HasPrefix(found[1], "Justfile:2: ") {
-		t.Fatalf("found %q, want the planted ios-build and Justfile calls only", found)
+	if len(found) != 3 || !strings.HasPrefix(found[0], "scripts/ios-build:2: ") || !strings.HasPrefix(found[1], "Justfile:2: ") ||
+		!strings.HasPrefix(found[2], "scripts/qa/journey.py:1: ") {
+		t.Fatalf("found %q, want the planted ios-build, Justfile and journey.py calls only", found)
 	}
 }

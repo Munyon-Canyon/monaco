@@ -13,9 +13,9 @@ if [[ $# -lt 1 ]]; then
   echo "usage: scripts/with-local-env.sh <command> [args...]" >&2
   exit 1
 fi
-if [[ ! -x bin/fakes ]]; then
-  echo "bin/fakes is missing: run just build backend first" >&2
-  exit 1
+if [[ ! -x bin/fakes ]] || [[ -n "$(find apps/backend/cmd/fakes apps/backend/internal/testkit/fakes -name '*.go' -newer bin/fakes -print -quit)" ]]; then
+  mkdir -p bin
+  go -C apps/backend build -o "$repo_root/bin/fakes" ./cmd/fakes
 fi
 
 local_env_file="${LOCAL_ENV_FILE:-${HOME}/.config/monaco/local.env}"
@@ -30,5 +30,10 @@ fi
 if [[ -n "${QA_FAKES_URL:-}" && -z "${FAKES_ADDR:-}" ]]; then
   export FAKES_ADDR="${QA_FAKES_URL#http://}"
 fi
-eval "$("$repo_root/bin/fakes" env)"
+local_env="$("$repo_root/bin/fakes" env)"
+if [[ "$local_env" != *DATABASE_URL=* && -z "${DATABASE_URL:-}" ]]; then
+  echo "with-local-env: bin/fakes env printed no DATABASE_URL" >&2
+  exit 1
+fi
+eval "$local_env"
 exec "$@"

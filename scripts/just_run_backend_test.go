@@ -27,11 +27,12 @@ printf '%s' "$FAKES_STUB" > "$out/fakes"
 chmod +x "$out/fakes"
 `
 
-// fakesStub stands in for bin/fakes: "env" prints no variables, after API_START_DELAY when
+// fakesStub stands in for bin/fakes: "env" prints only DATABASE_URL, after API_START_DELAY when
 // with-local-env.sh is starting bin/api, so a test can hold api back; otherwise it stays up until SIGTERM.
 const fakesStub = `#!/usr/bin/env bash
 if [[ "${1:-}" == env ]]; then
   if [[ -n "${API_START_DELAY:-}" && "$(ps -o args= -p "$PPID")" == */bin/api ]]; then sleep "$API_START_DELAY"; fi
+  echo "export DATABASE_URL='postgres://localhost/stub'"
   exit 0
 fi
 trap 'exit 0' TERM
@@ -181,6 +182,7 @@ func newRecipeSandbox(t *testing.T) recipeSandbox {
 		"CALLS="+calls,
 		"FAKES_STUB="+fakesStub,
 		"LOCAL_ENV_FILE=/nonexistent",
+		fmt.Sprintf("FAKES_ADDR=127.0.0.1:%d", freePort(t)),
 		// With WAIT_FOR_FUND_PAGE set, api and worker stay up until the fund page's npx call is
 		// recorded (30s at most), so the recipe's exit trap cannot kill Vite before it logs.
 		"RECORDING_STUB="+recordingStub+"[[ -z \"${MONACO_FUND_PAGE_PORT:-}\" || \"$(basename \"$0\")\" == monacoctl ]] || echo \"leak $(basename \"$0\")\" >> \"$CALLS\"\n"+
