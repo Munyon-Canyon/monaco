@@ -9,7 +9,7 @@ Written 2027-01-01. Research only: nothing in the repo, its workflows, settings 
 - Today the same kind of PR takes 9.3 min at p50 and 17.1 min at p95 (measured, 67 runs).
 - Nothing here has run on a GitHub runner yet. The 54 s is an estimate built from measured parts.
 - It does not hold for every PR. See "Which targets GitHub-hosted runners cannot reach".
-- **You need to confirm one thing:** "affected packages only" has to mean "the changed module". Read literally, it means almost the whole suite.
+- **Decided (Logan, 2027-01-01):** "affected packages only" means "the changed module". Read literally, it meant almost the whole suite.
 
 **How numbers are labelled.** *Measured (CI)* comes from GitHub run data or job logs. *Measured (Mac)* was timed on this M2 with 4 CPUs allowed, while other work kept the load between 15 and 88, so treat it as slow and noisy. *Estimated* is worked out from those. *Vendor claim* is a seller's own number.
 
@@ -97,7 +97,7 @@ Queueing is self-inflicted. In the quiet Nov 4 to 6 stretch, 90% of jobs in the 
 **Adding one constant to a domain package made `golangci-lint ./...` take 221 s with warm caches. Linting only that package took 4 s (measured, Mac).**
 
 - A change in an outer package, `governance/adapters`, still cost 98 s for `./...` and 2.4 s for `governance/...`.
-- So a PR lints its changed module, and the hourly run lints everything.
+- So a PR lints its changed module, and the full run lints everything.
 
 ## The 1-minute budget
 
@@ -136,12 +136,12 @@ Two lines are the risk, and together they are 35 of the 54 seconds:
 
 ### What a one-module rule gives up
 
-**A behaviour break in a different module is found by the hourly run, not by the PR.**
+**A behaviour break in a different module is found by the full run, not by the PR.** Logan took this trade on 2027-01-01: a PR tests only the module it changed, and a red full run stops merges.
 
 - Production code that stops compiling in another module is still caught, because the PR builds `./...`.
-- A test file that stops compiling in another module is caught hourly.
+- A test file that stops compiling in another module is caught by the full run.
 - **Shared code is the weak spot.** 100 of the last 176 backend commits touched `platform`, `testkit`, `events` or `errs` (measured). Many of those edits were to flow files and fakes, which can map to one module.
-- For shared code, run that package's tests, build everything, and run one main flow per module. Expect 60 to 90 s (estimated).
+- **Decided:** for shared code, run that package's tests, build everything, and run one main flow per module. Expect 60 to 90 s (estimated).
 
 ## Which targets GitHub-hosted runners cannot reach
 
@@ -167,7 +167,7 @@ Two lines are the risk, and together they are 35 of the 54 seconds:
 - **Price.** Namespace lists 8 CPUs at $0.008 per minute prepaid ([pricing](https://namespace.so/pricing), vendor claim), so about one cent per PR push. Blacksmith claims microVMs that boot in under 3 s ([docs](https://docs.blacksmith.sh/blacksmith-runners/overview), vendor claim). Depot uses a standby pool and gives no start time ([docs](https://depot.dev/docs/github-actions/overview)).
 - **Not confirmed:** none of the vendor pages I read says how it treats pull requests from forks of a public repo. Ask before choosing one. `scripts/ci/check-runners.sh` also blocks non-GitHub labels today.
 - **GitHub's own larger runners are a poor fit.** They need a Team or Enterprise plan, are billed even on public repos, and [may not be warm](https://docs.github.com/en/actions/reference/runners/larger-runners) on the first request. Baked [custom images](https://docs.github.com/en/actions/how-tos/manage-runners/larger-runners/use-custom-images) work only on those runners.
-- **No self-hosted runner.** GitHub says they "should almost never be used for public repositories" ([secure use](https://docs.github.com/en/actions/reference/security/secure-use)), because a fork PR can take over the machine. The stolen login makes that worse.
+- **No self-hosted runner.** GitHub says they "should almost never be used for public repositories" ([secure use](https://docs.github.com/en/actions/reference/security/secure-use)), because a fork PR can take over the machine.
 
 ## Local loops
 
@@ -198,7 +198,7 @@ Two lines are the risk, and together they are 35 of the 54 seconds:
 | 4 | Perfetto view | Partly | One job has little to draw | None | One-off tool | Skip |
 | 5 | Critical path first | Yes | Done above | Guides the rest | None | Done |
 | 6 | Cost per merged PR | Partly | Free on a public repo, so track runner-minutes | 66 to about 1 runner-minute per run (M to E) | Same script | Track |
-| 7 | Time budget per required check | Yes | Timing check, see below | Stops regressions | Small job | Do |
+| 7 | Time budget per required check | Yes | A warning over 60 s, never a failure | Shows regressions | Small script | Do |
 | 8 | Warm runners | Partly | GitHub keeps standard ones warm; you cannot reserve one | 0 s when quiet | Paid vendor | Later, if needed |
 | 9 | Toolchain in the image | Partly | Use what `ubuntu-24.04` already has: Go 1.26.11, Postgres 16, Docker | 7.5 s (M) plus the Postgres pull | Follow image updates | Do |
 | 10 | Bigger runner before more shards | Yes | Try 8 CPUs before a second job | About 15 s (E) | About 1 cent per run (vendor price) | Later, if needed |
@@ -223,12 +223,12 @@ Two lines are the risk, and together they are 35 of the 54 seconds:
 | 29 | Old and new tools side by side | Yes | Compare old and new test lists before dropping a leg | None | One comparison | Do once |
 | 30 | Pin tool versions | Yes | Go, lint, atlas and sqlc are pinned; actions use moving tags | Security, not speed | Pin to commit SHAs | Do |
 | 31 | Enable every reasonable lint rule | Yes | About 55 linters are on, plus custom ones (PLA3) | None | None | Keep |
-| 32 | Balance shards by time | Partly | `.test-shards.tsv` does it; only the hourly run has shards | Hourly run only | None | Carry over |
-| 33 | Update timings after full runs | Partly | By hand today; let the hourly run write them | Hourly run only | Small | Do with 32 |
+| 32 | Balance shards by time | Partly | `.test-shards.tsv` does it; only the full run has shards | Full run only | None | Carry over |
+| 33 | Update timings after full runs | Partly | By hand today; let the full run write them | Full run only | Small | Do with 32 |
 | 34 | Same timings on every shard | Yes | The table is committed, so this holds | None | None | Keep |
 | 35 | Split the slowest tests | Yes | Notify, social, treasury and ranking first | Keeps big modules near 30 s (E) | Test edits | Do |
-| 36 | Run only affected tests | Yes | Changed module, not every importer | About 3,000 to 100 test-seconds (M) | Hourly run finds cross-module breaks | Do, confirm the rule |
-| 37 | Full run on shared config changes | Partly | `go.mod`, lint config and `testkit` edits start the full run, not required | None | These PRs pass 60 s or rely on the hourly run | Do |
+| 36 | Run only affected tests | Yes | Changed module, not every importer | About 3,000 to 100 test-seconds (M) | Full run finds cross-module breaks | Do, rule decided |
+| 37 | Full run on shared config changes | Partly | `go.mod`, lint config and `testkit` edits start the full run, not required | None | These PRs pass 60 s or rely on the full run | Do |
 | 38 | Planted breaks test the selection | Yes | A test edits one file per module and checks what is picked | Protects 36 | One test | Do |
 | 39 | Expensive fixtures once per process | Yes | Template database and NATS already work this way | Already in place | None | Keep |
 | 40 | Reuse schema, reset rows | Yes | A pool of databases per process, cleared with `DELETE` | 360 to 16 ms per test (M, Mac) | Change `testkit.DB`; handle append-only tables and sequences | Do, biggest win |
@@ -254,48 +254,48 @@ Two lines are the risk, and together they are 35 of the 54 seconds:
 
 ## Guards against getting slow again
 
-**A slow PR turns a check red the same day, and a daily report names the cause.**
+**Slowness raises an alert and never fails a PR.** Logan decided this on 2027-01-01, because a red timing check would send agents into fix loops over a slow machine. It replaces the "fails a timing check" part of CI1.
 
-### Budgets that fail
+### Alerts, not failures
 
-- **`ci / budget`, a separate check that is not required.** It reads the job's times and fails over 60 s, excluding queue time. A slow GitHub machine then shows red without blocking a correct fix.
-- **Hard stop at 2 minutes.** Set `timeout-minutes: 2` on the required job. Dependency and toolchain PRs need a longer limit, set from the diff.
-- **Step budgets, printed in the job summary with the step that broke:** setup 15 s, compile, vet and lint 20 s, tests 25 s, any single test 2 s.
-- **Local budgets.** The pre-commit script warns over 3 s and the pre-push script over 10 s. They warn and do not fail, because a busy Mac is not a code problem.
-- **Selection guard.** Fail when a one-module change selects packages outside that module, apart from the fixed wiring tests.
-- **Database guard.** Fail when tests create more databases than the pool size plus a short list of allowed exceptions.
+- **PR over 60 s:** the job stays green and prints a warning in its summary, naming the slowest step. Queue time is not counted.
+- **Step budgets, shown in the same summary:** setup 15 s, compile, vet and lint 20 s, tests 25 s, any single test 2 s.
+- **Agents ignore the warning on their own PR.** The daily audit handles speed, from many runs and not one.
+- **Hang limit only.** Set `timeout-minutes: 10` on the required job. It stops a stuck job and is not a speed budget.
+- **Too many databases or packages:** also a warning, when tests create more databases than the pool allows, or a one-module change selects other modules.
+- **Local scripts** warn when pre-commit passes 3 s or pre-push passes 10 s.
 
 ### Daily audit
 
 - One scheduled script reports p50 and p95 from push to required check, the queue, setup and execution split, cache hits with the time of the step they serve, runner-minutes, and the 10 slowest tests.
-- It updates **one** issue. It fails when p50 passes 60 s, p95 passes 120 s, or either is 20% worse than the 7-day average.
-- An agent opens a PR for a regression. It never merges.
+- It updates **one** issue and alerts Logan there when p50 passes 60 s, p95 passes 120 s, or either is 20% worse than the 7-day average. The audit job itself stays green.
+- One agent opens one PR for a regression that lasts more than a day. It never merges.
 - Do not build it on `gardener.yml`, which failed every recent run.
-- Give it only the built-in token with `issues: write`. No personal token, given the account compromise.
+- Give it only the built-in token with `issues: write`. No personal token.
 
-## The hourly run has to be trusted, or the fast check is unsafe
+## The full run has to be trusted, or the fast check is unsafe
 
-**The PR check skips race, E2E, crash points and other modules, so a red hourly run must stop new merges until it is fixed or reverted.**
+**The PR check skips race, E2E, crash points and other modules, so a red full run stops new merges until it is fixed or reverted.**
 
 - It was red in 51% of finished runs during the busy stretch (`ci-cut.md`). At that rate nobody will act on it.
 - It runs the full suite with the race detector, E2E, every crash point, lint and `nogo` over `./...`, coverage for money code, and the vulnerability scan.
-- **GitHub runs schedules only from the default branch, which is `staging`.** The hourly workflow file must live there and check out `mvp`, or run on pushes to `mvp` with one run at a time.
-- Money changes deserve more than an hour's delay. For treasury, funding, trading and ledger PRs, also start race and crash tests as a check that is not required.
+- **It starts on each push to `mvp`, in place of an hourly schedule (Logan, 2027-01-01).** One run at a time, and a newer push replaces a waiting one. This also avoids a schedule, which GitHub runs only from the default branch, `staging`.
+- Money changes should not wait for the full run. For treasury, funding, trading and ledger PRs, also start race and crash tests as a check that is not required.
 
 ## Order of changes
 
-1. **Secure the account and repo.** Follow `security-wfx-loot.md`. Depends on nothing. Every later step trusts the workflows.
-2. **Protect `mvp` with branch rules.** Only `main` and `staging` have them today. Depends on 1.
-3. **Confirm the one-module rule and the shared-code rule.** Depends on nothing. Decides step 7.
+1. **Secure the repo.** Pin actions, no secrets in PR jobs, branch rules. Depends on nothing. Every later step trusts the workflows.
+2. **Protect `mvp` with branch rules.** Done (Logan, 2027-01-01): no deletion, no force push, PR required. The required check is added at step 11, once the PR job runs green.
+3. **One-module rule and shared-code rule.** Decided (Logan, 2027-01-01). Step 7 builds them.
 4. **Land the timing script.** It gives before and after numbers for everything below. Depends on 1.
 5. **Start `mvp` with one baseline migration for the 24 tables.** Depends on D7 and DB1.
 6. **Change `testkit.DB` to a pool of reused databases.** Depends on 5. Check that append-only ledger tables can be cleared, and keep a real clone for tests that need one.
-7. **Replace the package selector with the module rule, and add the planted-break test.** Depends on 3.
+7. **Replace the package selector with the module rule, and add the planted-break test.** Depends on nothing.
 8. **Write `scripts/check.sh` and `just check`.** Depends on 6 and 7.
 9. **Add the single PR job and the cache job together.** Pin `ubuntu-24.04`, Go and every action. Pushes to `mvp` save caches and PRs only restore them. Depends on 2 and 8.
-10. **Add the hourly full run.** Depends on 9. It must be green before step 11.
+10. **Add the full run on each push to `mvp`.** Depends on 9. It must be green before step 11.
 11. **Make the single job the only required check on `mvp`.** Depends on 9 and 10.
-12. **Turn on the budgets and the daily audit.** Depends on 4 and 11.
+12. **Turn on the timing warnings and the daily audit.** Depends on 4 and 11.
 13. **Split the hooks into pre-commit and pre-push.** Depends on 8.
 14. **Split or shrink tests in modules that stay over 25 s.** Depends on real numbers from 11.
 15. **Try one managed 8-CPU runner, only if p50 is still over 60 s.** Depends on 14, and on the vendor's answer about fork PRs.
