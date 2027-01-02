@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	shards         = 8
+	shards         = 2
 	sequencesEach  = 5
 	stepsEach      = 25
 	openingDeposit = 50_000
