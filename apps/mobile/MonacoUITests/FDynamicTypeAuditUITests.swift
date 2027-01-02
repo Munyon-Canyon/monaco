@@ -281,10 +281,10 @@ nonisolated final class FDynamicTypeAuditUITests: XCTestCase {
 }
 
 extension FDynamicTypeAuditUITests {
-    private static let feedWordsReason =
+    nonisolated private static let feedWordsReason =
         "the feed shows three lines of a post by design; the post screen shows all of it"
 
-    private static let drawnWhole: [AllowedIssue] = [
+    nonisolated private static let drawnWhole: [AllowedIssue] = [
         ("f__04-gif-sheet", ["'Trending GIFs'", "'Powered by GIPHY'"]),
         ("f__04-reply-composer", ["'Reply to Nora'"]),
         ("f__05-post-reply", ["'Reply to Logan'"]),
