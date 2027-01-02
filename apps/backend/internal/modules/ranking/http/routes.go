@@ -14,14 +14,10 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 )
 
-type Sessions interface {
-	Authenticate(ctx context.Context, token string) (uuid.UUID, error)
-}
-
 type API struct {
-	Boards   app.Boards
-	Sessions Sessions
-	Log      *slog.Logger
+	Boards       app.Boards
+	Authenticate func(ctx context.Context, token string) (uuid.UUID, error)
+	Log          *slog.Logger
 }
 
 type score struct {
@@ -89,7 +85,7 @@ func (a API) read(r *http.Request, read boardReader) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	viewer, err := a.Sessions.Authenticate(r.Context(), token)
+	viewer, err := a.Authenticate(r.Context(), token)
 	if err != nil {
 		return nil, errs.Wrap(err, "authenticate")
 	}

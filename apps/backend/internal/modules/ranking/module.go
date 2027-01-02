@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ranking/contract"
 	rankinghttp "github.com/monaco/monaco/apps/backend/internal/modules/ranking/http"
@@ -14,14 +16,14 @@ import (
 )
 
 type Deps struct {
-	UoW      *db.UnitOfWork
-	Sessions rankinghttp.Sessions
-	Cabals   app.Cabals
-	Members  app.Members
-	People   app.People
-	Blocks   app.Blocks
-	Follows  app.Follows
-	Log      *slog.Logger
+	UoW          *db.UnitOfWork
+	Authenticate func(ctx context.Context, token string) (uuid.UUID, error)
+	Cabals       app.Cabals
+	Members      app.Members
+	People       app.People
+	Blocks       app.Blocks
+	Follows      app.Follows
+	Log          *slog.Logger
 }
 
 type Module struct {
@@ -34,8 +36,8 @@ func New(d Deps) Module {
 		Boards: app.Boards{
 			UoW: d.UoW, Cabals: d.Cabals, Members: d.Members, People: d.People, Blocks: d.Blocks, Follows: d.Follows,
 		},
-		Sessions: d.Sessions,
-		Log:      d.Log,
+		Authenticate: d.Authenticate,
+		Log:          d.Log,
 	}
 	return Module{Routes: api.Routes(), Values: app.Values{}}
 }
