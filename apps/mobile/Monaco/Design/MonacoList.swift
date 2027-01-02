@@ -137,7 +137,7 @@ struct MonacoSectionHeader: View {
                             .frame(width: StatMetrics.infoTarget, height: StatMetrics.infoTarget)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.monacoPlain)
                     .accessibilityLabel("About \(title)")
                     .accessibilityIdentifier(infoIdentifier ?? "")
                 }
@@ -146,7 +146,7 @@ struct MonacoSectionHeader: View {
             if let trailing {
                 if let action, actionIsLink {
                     Button(action: action) { MonacoLinkLabel(title: trailing) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.monacoPlain)
                         .accessibilityLabel(trailing)
                         .accessibilityIdentifier(actionIdentifier ?? "")
                 } else if let action {
@@ -440,7 +440,9 @@ struct MonacoRowButtonStyle: ButtonStyle {
         configuration.label
             .background(
                 configuration.isPressed ? MonacoTheme.surfaceSunken : .clear,
-                in: RoundedRectangle(cornerRadius: MonacoTheme.Radius.inner, style: .continuous))
+                in: RoundedRectangle(cornerRadius: MonacoTheme.Radius.inner, style: .continuous)
+            )
+            .monacoPressFeedback(configuration.isPressed)
     }
 }
 

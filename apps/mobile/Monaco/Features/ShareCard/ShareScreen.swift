@@ -279,7 +279,6 @@ struct ShareScreenContent: View {
 
     private func replayRow(_ spec: ShareCardSpec, progress: Double?) -> some View {
         Button {
-            Haptics.selection()
             if reduceMotion {
                 Task {
                     jumped = true
@@ -302,7 +301,7 @@ struct ShareScreenContent: View {
             .frame(minHeight: Self.replayHeight)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .padding(.horizontal, MonacoTheme.Space.gutter)
         .accessibilityIdentifier(spec.facts.isLedger ? "ledger-share-replay" : "share-replay")
     }

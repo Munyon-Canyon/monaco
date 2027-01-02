@@ -16,7 +16,6 @@ struct RemindControl: View {
 
     var body: some View {
         Button {
-            Haptics.selection()
             action()
         } label: {
             HStack(spacing: RemindMetrics.gap) {
@@ -33,7 +32,7 @@ struct RemindControl: View {
             .frame(minHeight: RemindMetrics.target)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityIdentifier(RemindMetrics.identifier)
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }

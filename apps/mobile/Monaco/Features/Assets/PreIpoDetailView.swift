@@ -171,7 +171,7 @@ extension PreIpoDetailView {
                         .frame(width: StatMetrics.infoTarget, height: StatMetrics.infoTarget)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityLabel(PreIpoCopy.estimateInfoLabel)
                 .accessibilityIdentifier("asset-pre-ipo-estimate-info-button")
                 Spacer(minLength: 0)

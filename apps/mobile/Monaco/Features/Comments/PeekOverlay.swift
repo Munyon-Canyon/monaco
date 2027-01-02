@@ -107,7 +107,7 @@ struct PeekOverlay<Lifted: View>: View {
                     .frame(minHeight: Self.rowHeight)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityIdentifier(action.id)
             }
         }

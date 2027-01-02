@@ -170,7 +170,7 @@ struct MonacoPlainLabelRow<Item: Hashable>: View {
                 .contentShape(Rectangle())
                 .padding(.horizontal, -hitOutset)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoSelect)
         .accessibilityLabel(accessibilityName(item))
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .accessibilityIdentifier(identifier(item))

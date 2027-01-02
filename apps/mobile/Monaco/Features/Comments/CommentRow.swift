@@ -197,7 +197,7 @@ struct CommentRow: View {
                     .contentShape(Rectangle())
                     .padding(.horizontal, -CommentRowMetrics.nameSlop(overhang: widthOverhang))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.monacoPlain)
             .padding(.vertical, -CommentRowMetrics.replyOverhang(lineHeight: height))
             .padding(.trailing, -widthOverhang)
             .accessibilityIdentifier(identifier)

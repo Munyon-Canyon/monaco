@@ -62,7 +62,7 @@ struct PhoneNumberField: View {
             .monacoMaterial(.glass, in: .monacoPill)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .fixedSize()
         .accessibilityLabel("Country")
         .accessibilityValue("\(country.name()), +\(country.code)")

@@ -92,7 +92,7 @@ struct MonacoDisclosureStyle: DisclosureGroupStyle {
                 .frame(minHeight: MonacoDisclosureMetrics.summaryHeight)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.monacoPlain)
             .accessibilityValue(configuration.isExpanded ? "expanded" : "collapsed")
             if configuration.isExpanded {
                 configuration.content

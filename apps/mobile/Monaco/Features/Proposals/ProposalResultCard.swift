@@ -36,7 +36,7 @@ struct ProposalResultCard<Action: View>: View {
                 } label: {
                     columns.contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityLabel(ProposalResultCopy.tallyLine(tally: tally))
                 .accessibilityHint("Shows who voted")
                 .accessibilityIdentifier("proposal-result-tally")

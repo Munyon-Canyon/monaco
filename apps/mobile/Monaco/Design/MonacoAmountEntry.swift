@@ -275,7 +275,7 @@ struct AmountEntry<Accessory: View>: View {
         } label: {
             Text(preset.label).monacoChipLabel(isSelected: selected)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoSelect)
         .disabled(target == nil || (preset.capsAtMax && isOverMax(target)))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }

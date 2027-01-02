@@ -23,7 +23,7 @@ struct MonacoChipBar<Item: Hashable>: View {
                     } label: {
                         Text(title(item)).monacoChipLabel(isSelected: isSelected)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.monacoSelect)
                     .accessibilityAddTraits(isSelected ? [.isSelected] : [])
                     .accessibilityIdentifier("\(identifierPrefix)-\(title(item))")
                 }

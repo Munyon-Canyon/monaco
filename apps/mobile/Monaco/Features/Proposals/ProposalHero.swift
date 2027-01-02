@@ -99,7 +99,7 @@ struct ProposalHero: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityLabel(askerLabel)
         .accessibilityHint("Opens the cabal")
         .accessibilityIdentifier("proposal-crest-line")
@@ -124,7 +124,7 @@ struct ProposalHero: View {
             .overlay { shape.strokeBorder(MonacoTheme.border, lineWidth: 1) }
             .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .allowsHitTesting(facts?.info != nil)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tradeLabel)

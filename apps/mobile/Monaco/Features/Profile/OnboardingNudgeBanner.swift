@@ -65,7 +65,7 @@ struct OnboardingNudgeBanner: View {
                 } label: {
                     MonacoNotice(.info, message: current.message)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityIdentifier("onboarding-nudge-open")
 
                 Button {

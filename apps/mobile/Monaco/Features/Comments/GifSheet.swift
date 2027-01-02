@@ -157,7 +157,7 @@ private struct GifGrid: View {
                     GifStill(gif: gif)
                         .accessibilityElement(children: .ignore)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityLabel(gif.title.isEmpty ? "GIF" : gif.title)
                 .accessibilityIdentifier("gif-cell-\(gif.id)")
             }

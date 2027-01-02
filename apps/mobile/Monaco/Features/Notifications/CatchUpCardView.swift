@@ -180,7 +180,6 @@ struct CatchUpCardView: View {
 
     private func act(_ verb: Verb) {
         guard let item = deck.deck.current else { return }
-        Haptics.tap()
         leaving = verb == .clear ? .trailing : .leading
         let deck = deck
         let toasts = toasts

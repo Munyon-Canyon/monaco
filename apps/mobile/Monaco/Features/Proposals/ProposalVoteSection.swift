@@ -114,7 +114,7 @@ struct ProposalVoteSection: View {
                     facts: [ProposalVoteCopy.turnoutLine(tally: tally, expiresAt: summary.expiresAt, now: .now)],
                     identifierPrefix: "proposal")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.monacoPlain)
             .accessibilityHint("Shows who voted")
         }
     }

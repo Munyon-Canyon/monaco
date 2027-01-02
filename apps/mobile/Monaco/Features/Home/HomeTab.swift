@@ -133,7 +133,7 @@ private struct HomeProfileButton: View {
             )
             .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityLabel("Profile")
         .accessibilityIdentifier("home-profile-button")
     }

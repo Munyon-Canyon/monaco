@@ -75,7 +75,7 @@ struct FacePickerSheet: View {
                 }
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityLabel(character.spokenName)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
         .accessibilityIdentifier("face-option-\(character.rawValue)")

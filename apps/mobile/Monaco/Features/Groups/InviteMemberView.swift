@@ -179,7 +179,7 @@ private struct PendingInviteRow: View {
                         revokeLabel
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
                 .disabled(isRevoking)

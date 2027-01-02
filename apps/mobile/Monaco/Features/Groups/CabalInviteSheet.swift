@@ -270,7 +270,6 @@ struct CabalInviteSheet: View {
         } else {
             UIPasteboard.general.string = "\(trimmed) \(link.absoluteString)"
         }
-        Haptics.selection()
         toasts.current = MonacoToast(message: CabalCopy.linkCopied, isSuccess: true)
     }
 }

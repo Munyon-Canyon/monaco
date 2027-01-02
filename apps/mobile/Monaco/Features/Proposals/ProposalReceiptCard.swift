@@ -118,7 +118,7 @@ struct ProposalReceiptCard: View {
             NavigationLink(value: AnyAppRoute(TransactionRoute(cabalID: summary.cabalID, transactionID: swapID))) {
                 content()
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.monacoPlain)
             .accessibilityIdentifier("proposal-transaction-record")
         } else {
             content()

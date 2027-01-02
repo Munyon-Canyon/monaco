@@ -64,7 +64,7 @@ private struct CabalMembersTabBody: View {
             } label: {
                 MonacoLinkLabel(title: CabalMemberCopy.seeAll(cabal.memberCount))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.monacoPlain)
             .padding(.horizontal, MonacoTheme.Space.gutter)
             .accessibilityIdentifier("cabal-members-see-all")
         }

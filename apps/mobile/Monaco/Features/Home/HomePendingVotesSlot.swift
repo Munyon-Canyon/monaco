@@ -125,7 +125,7 @@ struct HomeVoteRow: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityIdentifier("\(identifierPrefix)-open-\(row.id)")
                 if showsVote {
                     Button("Vote", action: open)

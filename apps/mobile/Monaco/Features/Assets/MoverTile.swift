@@ -99,5 +99,6 @@ private struct MoverTileStyle: ButtonStyle {
             .monacoMaterial(.solid, in: shape)
             .opacity(configuration.isPressed ? 0.8 : 1)
             .contentShape(shape)
+            .monacoPressFeedback(configuration.isPressed)
     }
 }

@@ -126,7 +126,7 @@ struct StatGrid: View {
                             .frame(width: StatMetrics.infoTarget, height: StatMetrics.infoTarget)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.monacoPlain)
                     .padding(-(StatMetrics.infoTarget - StatMetrics.infoGlyph) / 2)
                     .padding(.leading, MonacoTheme.Space.xs)
                     .accessibilityLabel("About \(item.label)")

@@ -37,7 +37,7 @@ struct ThesisQuoteBubble: View {
                 .frame(minHeight: Self.minTap, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.monacoPlain)
             .accessibilityElement(children: .combine)
             .accessibilityLabel("\(header). \(attachment.text)")
             .accessibilityHint("Opens the proposal")

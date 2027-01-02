@@ -57,7 +57,7 @@ struct MonacoTabBar<Tab: Hashable, Action: View>: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoSelect)
         .accessibilityLabel(item.title)
         .accessibilityIdentifier(item.identifier)
         .accessibilityValue(item.badge > 0 ? "\(item.badge) new" : "")

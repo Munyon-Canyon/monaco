@@ -34,6 +34,14 @@ struct RepoRulesTests {
         #expect(flagged.isEmpty, "a switch ignores a centre tap, use tapSwitch() instead: \(flagged)")
     }
 
+    @Test
+    func everyButtonPlaysThePressHaptic() throws {
+        let flagged = try Self.appSources().flatMap { path, source in
+            PressHapticRule.violations(in: source).map { "\(path):\($0)" }
+        }
+        #expect(flagged.isEmpty, "use .monacoPlain, .monacoSelect or a style with monacoPressFeedback: \(flagged)")
+    }
+
     private static func appSources(
         directory: String = "Monaco", filePath: String = #filePath
     ) throws -> [(String, String)] {
@@ -44,6 +52,25 @@ struct RepoRulesTests {
             let path = String(url.standardizedFileURL.path.dropFirst(root.standardizedFileURL.path.count + 1))
             return (path, try String(contentsOf: url, encoding: .utf8))
         }
+    }
+}
+
+enum PressHapticRule {
+    static let silentStyle = #"\.buttonStyle\((\.plain|\.borderless|PlainButtonStyle\(\)|BorderlessButtonStyle\(\))\)"#
+    static let styleDeclaration = #"^\s*(private |fileprivate )?struct \w+: ButtonStyle \{"#
+    static let hapticMarks = ["monacoPressFeedback(", "MonacoButtonChrome(", ".makeBody(configuration:"]
+
+    static func violations(in source: String) -> [Int] {
+        let lines = source.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let playsSelection = source.contains("Haptics.selection()")
+        return lines.indices.filter { index in
+            let line = lines[index]
+            if line.range(of: silentStyle, options: .regularExpression) != nil { return true }
+            if line.contains(".buttonStyle(.monacoSelect)") { return !playsSelection }
+            guard line.range(of: styleDeclaration, options: .regularExpression) != nil else { return false }
+            let body = lines[index...].prefix { $0 != "}" }.joined(separator: "\n")
+            return !hapticMarks.contains { body.contains($0) }
+        }.map { $0 + 1 }
     }
 }
 

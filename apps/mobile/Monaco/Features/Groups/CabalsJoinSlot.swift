@@ -25,7 +25,7 @@ struct CabalsHeaderSection: View {
                     .allowsHitTesting(false)
                     .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.monacoPlain)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Search cabals")
             .accessibilityAddTraits(.isButton)

@@ -192,7 +192,7 @@ struct EmojiPickerSheet: View {
                         .frame(minHeight: cell)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityLabel(catalog.name(for: emoji) ?? emoji.reactionName)
                 .accessibilityIdentifier("\(identifierPrefix)\(emoji.reactionHex)")
             }
@@ -200,7 +200,6 @@ struct EmojiPickerSheet: View {
     }
 
     private func pick(_ emoji: String) {
-        Haptics.selection()
         frequent.record(emoji)
         onPick(emoji)
         dismiss()

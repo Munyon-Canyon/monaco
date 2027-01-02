@@ -20,7 +20,7 @@ struct ComposerAttachmentPreview: View {
                     .frame(width: CommentRowMetrics.replyTarget, height: CommentRowMetrics.replyTarget)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.monacoPlain)
             .accessibilityLabel("Remove the \(draft.kindName)")
             .accessibilityIdentifier("composer-attachment-remove")
         }

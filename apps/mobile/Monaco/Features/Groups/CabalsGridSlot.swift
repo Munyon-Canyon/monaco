@@ -147,7 +147,6 @@ struct CabalsGridSection: View {
     private func cell(_ tile: CabalTile) -> some View {
         let votes = needs?.byCabal[tile.id] ?? 0
         return Button {
-            Haptics.selection()
             environment.navigator.open(CabalRoute(id: tile.id), in: .cabals)
         } label: {
             CabalCoverCard(
@@ -160,7 +159,7 @@ struct CabalsGridSection: View {
             )
             .frame(width: CabalCoverCardMetrics.scrollerWidth)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .draggable(tile.id)
         .contextMenu {
             CabalContextMenuItems(actions: menuActions(tile)) { perform($0, on: tile) }
@@ -199,7 +198,7 @@ struct CabalsGridSection: View {
             )
             .frame(width: CabalCoverCardMetrics.scrollerWidth)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(tile.shortName), invited")
         .accessibilityAddTraits(.isButton)

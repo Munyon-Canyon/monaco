@@ -87,7 +87,6 @@ private struct MonacoButtonChrome: ViewModifier {
     let label: Color
     let isPressed: Bool
     var kind = MonacoButtonKind.regular
-    var tapsOnPress = false
 
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.monacoButtonFullWidth) private var fullWidth
@@ -120,7 +119,7 @@ private struct MonacoButtonChrome: ViewModifier {
             .animation(reduceMotion ? nil : .easeOut(duration: MonacoTheme.Motion.sink), value: isPressed)
             .frame(minHeight: MonacoButtonMetrics.hitTarget)
             .contentShape(Rectangle())
-            .sensoryFeedback(.impact(weight: .light), trigger: isPressed) { _, pressed in tapsOnPress && pressed }
+            .monacoPressFeedback(isPressed)
     }
 }
 
@@ -129,7 +128,7 @@ struct MonacoPrimaryButtonStyle: ButtonStyle {
         configuration.label.modifier(
             MonacoButtonChrome(
                 material: .go, disabledMaterial: .goOff, label: MonacoTheme.primaryButtonLabel,
-                isPressed: configuration.isPressed, tapsOnPress: true))
+                isPressed: configuration.isPressed))
     }
 }
 
@@ -159,8 +158,7 @@ struct MonacoStopButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.modifier(
             MonacoButtonChrome(
-                material: .stop, label: MonacoTheme.primaryButtonLabel, isPressed: configuration.isPressed,
-                tapsOnPress: true))
+                material: .stop, label: MonacoTheme.primaryButtonLabel, isPressed: configuration.isPressed))
     }
 }
 
@@ -229,6 +227,7 @@ struct MonacoTextButtonStyle: ButtonStyle {
         .frame(minWidth: MonacoButtonMetrics.hitTarget, minHeight: MonacoButtonMetrics.hitTarget)
         .contentShape(Rectangle())
         .opacity(configuration.isPressed ? 0.6 : 1)
+        .monacoPressFeedback(configuration.isPressed)
     }
 }
 
@@ -248,6 +247,7 @@ struct MonacoLoadMoreButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: MonacoButtonMetrics.minimumHeight)
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.6 : 1)
+            .monacoPressFeedback(configuration.isPressed)
     }
 }
 
@@ -358,10 +358,7 @@ struct CircleAction: View {
     }
 
     var body: some View {
-        Button {
-            Haptics.tap()
-            action()
-        } label: {
+        Button(action: action) {
             VStack(spacing: MonacoTheme.Space.s) {
                 Image(systemName: systemImage)
                     .font(.system(size: glyphSize, weight: .medium))
@@ -392,6 +389,7 @@ private struct CircleActionPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .modifier(MonacoPressEffect(isPressed: configuration.isPressed))
+            .monacoPressFeedback(configuration.isPressed)
     }
 }
 

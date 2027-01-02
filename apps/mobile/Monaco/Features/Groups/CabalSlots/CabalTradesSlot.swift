@@ -35,7 +35,6 @@ struct CabalTrades: View {
                 MonacoGroupedList {
                     ForEach(rows) { row in
                         Button {
-                            Haptics.selection()
                             open(ProposalRoute(proposalID: row.id))
                         } label: {
                             MonacoRow(title: row.title, subtitle: row.detail, isLast: row.id == rows.last?.id) {

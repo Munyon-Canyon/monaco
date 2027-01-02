@@ -47,7 +47,7 @@ struct StockShareBubble: View {
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityElement(children: .combine)
         .accessibilityHint("Opens the stock")
         .accessibilityIdentifier("attachment-stock-\(commentID)")

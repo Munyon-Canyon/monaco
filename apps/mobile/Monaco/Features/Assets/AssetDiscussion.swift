@@ -75,7 +75,7 @@ private struct AssetPostRow: View {
             .padding(.horizontal, MonacoTheme.Space.gutter)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(post.authorName), \(post.context). \(post.body)")
         .accessibilityValue(post.replyCount == 1 ? "1 reply" : "\(post.replyCount) replies")

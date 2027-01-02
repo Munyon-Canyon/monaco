@@ -32,7 +32,7 @@ struct FeedShareButton<Label: View>: View {
                 .opacity(isPreparing ? 0 : 1)
                 .overlay { if isPreparing { ProgressView() } }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .disabled(isPreparing)
     }
 

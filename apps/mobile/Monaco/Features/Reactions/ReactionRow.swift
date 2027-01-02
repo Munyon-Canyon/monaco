@@ -97,7 +97,6 @@ struct ReactionRow<Trailing: View>: View {
                 MonacoReactionChip(
                     emoji: reaction.emoji, count: Int(reaction.count), mine: reaction.mine, size: size
                 ) {
-                    Haptics.selection()
                     onToggle(reaction.emoji)
                 }
                 .accessibilityIdentifier("reaction-chip-\(target.key)-\(reaction.emoji.reactionHex)")
@@ -110,7 +109,6 @@ struct ReactionRow<Trailing: View>: View {
     }
 
     private func openTray() {
-        Haptics.selection()
         isTrayOpen = true
         onOpenTray()
     }

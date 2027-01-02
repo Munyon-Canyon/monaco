@@ -69,7 +69,7 @@ struct WithdrawAddressField: View {
                     .frame(maxWidth: .infinity, minHeight: MonacoButtonMetrics.hitTarget, alignment: .leading)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.monacoPlain)
             .disabled(!isEnabled)
             .accessibilityLabel("\(line), edit")
             .accessibilityIdentifier("withdraw-address-ending")
@@ -144,7 +144,7 @@ struct WithdrawAddressField: View {
                         .frame(width: MonacoButtonMetrics.hitTarget, height: MonacoButtonMetrics.hitTarget)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityLabel("Scan a QR code")
                 .accessibilityIdentifier("withdraw-scan")
             }

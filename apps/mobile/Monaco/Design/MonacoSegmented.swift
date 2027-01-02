@@ -99,7 +99,7 @@ struct MonacoSegmented<T: Hashable>: View {
                 }
                 .contentShape(Rectangle().inset(by: -layout.hitOutset))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoSelect)
         .accessibilityLabel(accessibilityName?(option) ?? label(option))
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .segmentIdentifier(identifier?(option))

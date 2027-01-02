@@ -11,7 +11,7 @@ enum ProfilePhotoBadge {
 
 private struct ProfilePhotoButtonStyle: ButtonStyle {
     func makeBody(configuration: ButtonStyleConfiguration) -> some View {
-        configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
+        configuration.label.opacity(configuration.isPressed ? 0.7 : 1).monacoPressFeedback(configuration.isPressed)
     }
 }
 

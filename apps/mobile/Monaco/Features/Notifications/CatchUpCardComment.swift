@@ -87,7 +87,7 @@ struct CatchUpCardComment: View {
                         .frame(minWidth: Self.tap, minHeight: Self.tap, alignment: .leading)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityLabel(CatchUpDeckCopy.reply)
                 .accessibilityIdentifier("catch-up-deck-comment-reply")
             })

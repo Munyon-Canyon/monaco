@@ -218,7 +218,7 @@ struct ChatPinCapsule: View {
             .frame(minHeight: ChatPinMetrics.voteHeight)
             .contentShape(Rectangle().inset(by: -2))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityLabel(vote.spoken)
         .accessibilityAction(named: ChatPinCopy.goToVote) { goToVote() }
         .accessibilityAction(named: ChatPinCopy.showAll) { showAll() }
@@ -250,7 +250,7 @@ struct ChatPinCapsule: View {
                 .padding(.vertical, (ChatPinMetrics.minTarget - ChatPinMetrics.voteButtonHeight) / 2)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityLabel(ChatPinCopy.vote)
         .accessibilityIdentifier("chat-pin-vote-button")
     }
@@ -279,7 +279,7 @@ struct ChatPinCapsule: View {
             .frame(minHeight: ChatPinMetrics.height)
             .contentShape(Rectangle().inset(by: -2))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityLabel(ChatPinCopy.spokenLabel(pinner: pinner, text: text, counter: counter))
         .accessibilityHint(pins.pins.count > 1 ? ChatPinCopy.nextPin : "")
         .accessibilityAction(named: ChatPinCopy.nextPin) { next() }
@@ -295,7 +295,7 @@ struct ChatPinCapsule: View {
                 .frame(minWidth: ChatPinMetrics.minTarget, minHeight: height)
                 .contentShape(Rectangle().inset(by: -2))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityLabel(ChatPinCopy.showAll)
         .accessibilityIdentifier("chat-pin-list-button")
     }

@@ -1,9 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// Haptic vocabulary. `selection` for chips, segments and tabs; `tap` for primary buttons only, which play it
-/// on press themselves (other styles are silent); `success` when something lands (vote, proposal, funding,
-/// cash out, comment, message); `warning` on every error toast. No-ops without a Taptic Engine.
 enum Haptics {
     static func tap() {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -20,6 +17,27 @@ enum Haptics {
     static func selection() {
         UISelectionFeedbackGenerator().selectionChanged()
     }
+}
+
+extension View {
+    func monacoPressFeedback(_ isPressed: Bool, _ feedback: SensoryFeedback? = .impact(weight: .light)) -> some View {
+        sensoryFeedback(trigger: isPressed) { _, pressed in pressed ? feedback : nil }
+    }
+}
+
+struct MonacoPlainButtonStyle: ButtonStyle {
+    var feedback: SensoryFeedback? = .impact(weight: .light)
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.75 : 1)
+            .monacoPressFeedback(configuration.isPressed, feedback)
+    }
+}
+
+extension ButtonStyle where Self == MonacoPlainButtonStyle {
+    static var monacoPlain: MonacoPlainButtonStyle { MonacoPlainButtonStyle() }
+    static var monacoSelect: MonacoPlainButtonStyle { MonacoPlainButtonStyle(feedback: nil) }
 }
 
 /// Placeholder bar in the shape of the content that is loading.

@@ -273,7 +273,7 @@ struct SettingsList: View {
             .padding(.horizontal, MonacoTheme.Space.xs)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityElement(children: .combine)
         .accessibilityHint("Edit profile")
         .accessibilityIdentifier("settings-edit-profile")

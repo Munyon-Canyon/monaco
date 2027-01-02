@@ -142,7 +142,7 @@ struct ProposeAmountScreen: View {
                 .frame(minHeight: MonacoTheme.Size.buttonSmall)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.monacoPlain)
             .padding(.vertical, -MonacoTheme.Space.sm)
             .accessibilityHint("Changes the cabal")
             .accessibilityIdentifier("amount-keypad-source")

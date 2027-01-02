@@ -209,7 +209,7 @@ private struct ComposerGifButton: View {
                 .frame(minWidth: CommentRowMetrics.replyTarget, minHeight: CommentRowMetrics.composerHeight)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .frame(minWidth: CommentRowMetrics.replyTarget, minHeight: CommentRowMetrics.composerHeight)
         .contentShape(Rectangle())
         .accessibilityLabel(CommentsCopy.gifAccessibility)
@@ -238,7 +238,7 @@ struct ComposerSendButton: View {
         } label: {
             ComposerSendDisc(isLive: canPost || model.isPosting, isSending: model.isPosting)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .frame(minWidth: CommentRowMetrics.replyTarget, minHeight: CommentRowMetrics.replyTarget)
         .contentShape(Rectangle())
         .disabled(!canPost)

@@ -74,7 +74,7 @@ struct ChatThreadProposalHead: View {
             .frame(minHeight: MonacoButtonMetrics.hitTarget)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .disabled(parent.author.displayName.isEmpty)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("chat-thread-parent-author")
@@ -137,7 +137,7 @@ struct ChatReplyQuote: View {
             } label: {
                 line
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.monacoPlain)
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("chat-reply-quote-\(rowID)")
         } else {

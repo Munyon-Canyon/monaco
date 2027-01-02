@@ -56,7 +56,6 @@ struct CabalTreasuryFigure: View {
         case .loaded(let summary):
             let change = CabalHeaderCopy.treasuryChange(chart?.curve)
             Button {
-                Haptics.selection()
                 environment.navigator.open(
                     CabalTreasuryHistoryRoute(cabalID: cabalID), in: hostMainTab ?? environment.navigator.selectedTab)
             } label: {
@@ -75,7 +74,7 @@ struct CabalTreasuryFigure: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.monacoPlain)
             .accessibilityHint(CabalTreasuryCopy.historyHint)
         }
     }

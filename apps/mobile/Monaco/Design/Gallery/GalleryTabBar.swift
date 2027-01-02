@@ -63,7 +63,7 @@ struct GalleryTabBar: View {
                         } label: {
                             Text(tab.title).monacoChipLabel(isSelected: tab == selection)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.monacoPlain)
                         .id(tab)
                         .accessibilityAddTraits(tab == selection ? [.isSelected] : [])
                         .accessibilityIdentifier("gallery-tab-\(tab.rawValue)")

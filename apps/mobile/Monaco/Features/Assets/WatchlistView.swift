@@ -67,12 +67,10 @@ struct WatchlistView: View {
     }
 
     private func open(_ asset: MarketAsset) {
-        Haptics.selection()
         environment.navigator.open(AssetRoute(symbol: asset.symbol, seed: AssetSeed(asset)), in: hostMainTab ?? .stocks)
     }
 
     private func toggle(_ asset: MarketAsset) {
-        Haptics.selection()
         if environment.watchlist.toggle(asset.symbol) == .full {
             toasts.current = MonacoToast(message: WatchlistCopy.fullMessage)
         }

@@ -104,7 +104,7 @@ struct StockShareSheet: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("stock-share-row-\(asset.ticker)")
     }

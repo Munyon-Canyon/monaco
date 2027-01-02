@@ -190,7 +190,7 @@ struct HoldingDetails: View {
             .frame(maxWidth: .infinity, minHeight: MonacoRowLayout.minHeight, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityIdentifier("holding-view-market")
     }
 }

@@ -32,7 +32,7 @@ struct ChatThreadLine: View {
     var body: some View {
         if let open {
             Button(action: open) { line }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityLabel(Self.spokenLabel(of: message, now: now))
                 .accessibilityIdentifier("chat-replies-\(message.id)")
         } else {
