@@ -122,6 +122,61 @@ paths:
         '409': { $ref: '#/components/responses/Error', description: NotBanned or RequestInProgress }
         '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
         '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/leaderboards/cabals:
+    get:
+      operationId: readCabalBoard
+      summary: Rank cabals by percent return
+      parameters:
+        - $ref: '#/components/parameters/BoardRange'
+        - $ref: '#/components/parameters/BoardCursor'
+        - $ref: '#/components/parameters/BoardLimit'
+      responses:
+        '200':
+          description: One page of the board
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CabalBoard' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/leaderboards/people:
+    get:
+      operationId: readPeopleBoard
+      summary: Rank people by percent return across their cabals
+      parameters:
+        - $ref: '#/components/parameters/BoardRange'
+        - $ref: '#/components/parameters/BoardCursor'
+        - $ref: '#/components/parameters/BoardLimit'
+        - name: filter
+          in: query
+          description: With friends, only the people the viewer follows and the viewer
+          schema: { type: string, enum: [friends] }
+      responses:
+        '200': { $ref: '#/components/responses/PersonBoard' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/cabals/{id}/leaderboard:
+    get:
+      operationId: readMembersBoard
+      summary: Rank the members of a cabal the viewer belongs to
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/BoardRange'
+        - $ref: '#/components/parameters/BoardCursor'
+        - $ref: '#/components/parameters/BoardLimit'
+      responses:
+        '200': { $ref: '#/components/responses/PersonBoard' }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: CabalNotFound }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
   /v1/devices:
     post:
       operationId: registerDevice
@@ -617,6 +672,20 @@ components:
       required: true
       description: One value per attempt the person makes. A retry sends the same value and gets the first reply.
       schema: { type: string, format: uuid }
+    BoardRange:
+      name: range
+      in: query
+      required: true
+      schema: { type: string, enum: [1H, 1D, 1W, 1M, ALL] }
+    BoardCursor:
+      name: cursor
+      in: query
+      description: The next_cursor of the page before
+      schema: { type: string }
+    BoardLimit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
   responses:
     Me:
       description: The signed-in person
@@ -648,6 +717,11 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
+    PersonBoard:
+      description: One page of the board
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/PersonBoard' }
   schemas:
     Me:
       type: object
@@ -728,6 +802,58 @@ components:
         code:
           type: string
           description: The outcome name, as in packages/flows
+    BoardScore:
+      type: object
+      required: [rank, value, gain, return_bps]
+      properties:
+        rank: { type: integer, format: int64 }
+        value: { type: string, description: Value now in micro-dollars }
+        gain: { type: string, description: Dollars made in the range in micro-dollars. Negative for a loss. }
+        return_bps:
+          type: [integer, 'null']
+          format: int64
+          description: Return in hundredths of a percent. Null when under one cent was put in.
+    CabalBoard:
+      type: object
+      required: [rows, next_cursor]
+      properties:
+        next_cursor: { type: [string, 'null'] }
+        rows:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/BoardScore'
+              - type: object
+                required: [cabal]
+                properties:
+                  cabal:
+                    type: object
+                    required: [id, name, picture_url]
+                    properties:
+                      id: { type: string, format: uuid }
+                      name: { type: string }
+                      picture_url: { type: [string, 'null'] }
+    PersonBoard:
+      type: object
+      required: [rows, next_cursor]
+      properties:
+        next_cursor: { type: [string, 'null'] }
+        rows:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/BoardScore'
+              - type: object
+                required: [person]
+                properties:
+                  person:
+                    type: object
+                    required: [id, handle, display_name, photo_url]
+                    properties:
+                      id: { type: string, format: uuid }
+                      handle: { type: [string, 'null'] }
+                      display_name: { type: string }
+                      photo_url: { type: [string, 'null'] }
     DeviceToken:
       type: string
       pattern: '^[0-9A-Fa-f]{64,200}$'
