@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
+	governance "github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
@@ -21,7 +22,7 @@ type App struct {
 	Blocks    identity.Blocks
 	Cabals    cabal.Cabals
 	Members   cabal.Members
-	Proposals Proposals
+	Proposals governance.Proposals
 	Trades    Trades
 	Realtime  Realtime
 	Reports   ReportGauge

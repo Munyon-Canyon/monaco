@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
+	governance "github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/contract"
@@ -22,13 +23,6 @@ type Consumer struct {
 	Name      string
 	EventType string
 	Handle    func(ctx context.Context, tx *db.Tx, event events.Envelope) error
-}
-
-type proposalCreated struct {
-	ProposalID uuid.UUID `json:"proposal_id"`
-	CabalID    uuid.UUID `json:"cabal_id"`
-	ProposerID uuid.UUID `json:"proposer_id"`
-	AssetID    uuid.UUID `json:"asset_id"`
 }
 
 type proposalMoved struct {
@@ -116,7 +110,7 @@ func (a App) postPriceMove(ctx context.Context, tx *db.Tx, event events.Envelope
 	return err
 }
 
-func (a App) postProposal(ctx context.Context, tx *db.Tx, _ events.Envelope, e proposalCreated) error {
+func (a App) postProposal(ctx context.Context, tx *db.Tx, _ events.Envelope, e governance.ProposalCreated) error {
 	_, err := a.post(ctx, tx, store.UpsertFeedItemParams{
 		Kind: store.FeedItemKindProposal, RefKind: store.FeedRefKindProposal, RefID: e.ProposalID,
 		CabalID: orNull(e.CabalID), ActorID: orNull(e.ProposerID), AssetID: orNull(e.AssetID),

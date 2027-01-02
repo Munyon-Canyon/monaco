@@ -19,12 +19,6 @@ type ProposalCard struct {
 	No         *int32 `json:"no"`
 }
 
-type Proposals interface {
-	Cards(
-		ctx context.Context, q db.Querier, ids []uuid.UUID, viewerID uuid.UUID,
-	) (map[uuid.UUID]ProposalCard, error)
-}
-
 type TradeCard struct {
 	Side      string `json:"side"`
 	AmountIn  string `json:"amount_in"`

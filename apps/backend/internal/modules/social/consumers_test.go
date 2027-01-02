@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	governance "github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 )
 
@@ -34,8 +35,14 @@ func TestAProposalStaysOnePostHoweverManyEventsMoveIt(t *testing.T) {
 	}
 	posts := w.mustCall(ana, "GET /v1/feed", "").Posts
 	if len(posts) != 1 || posts[0].ID != postID || posts[0].Actor.ID != ana || posts[0].Cabal.ID != cabal ||
-		posts[0].Proposal["status"] != "open" || posts[0].Proposal["yes"] != nil || w.proposals.askedBy != ana {
+		posts[0].Proposal["status"] != "open" || posts[0].Proposal["side"] != "buy" ||
+		posts[0].Proposal["amount"] != "5000000" || posts[0].Proposal["yes"] != nil || w.proposals.askedBy != ana {
 		t.Fatalf("the feed reads %+v", posts)
+	}
+	w.proposals.totals = &governance.Totals{Yes: 2, No: 1}
+	card := w.mustCall(ana, "GET /v1/feed", "").Posts[0].Proposal
+	if card["yes"] != 2.0 || card["no"] != 1.0 {
+		t.Fatalf("after the vote the card reads %+v", card)
 	}
 }
 

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -103,8 +104,8 @@ func (a App) feedParts(
 	if parts.cabals, err = a.Cabals.Cabals(ctx, a.UoW, cabals); err != nil {
 		return parts, errs.Wrap(err, "read cabals")
 	}
-	if parts.proposals, err = a.Proposals.Cards(ctx, a.UoW, proposals, viewerID); err != nil {
-		return parts, errs.Wrap(err, "read proposal cards")
+	if parts.proposals, err = a.proposalCards(ctx, viewerID, proposals); err != nil {
+		return parts, err
 	}
 	if parts.trades, err = a.Trades.Cards(ctx, a.UoW, swaps); err != nil {
 		return parts, errs.Wrap(err, "read trade cards")
@@ -120,6 +121,31 @@ func (a App) feedParts(
 		parts.replies[row.ThreadID] = row.Total
 	}
 	return parts, errs.Wrap(err, "count replies")
+}
+
+func (a App) proposalCards(
+	ctx context.Context, viewerID uuid.UUID, ids []uuid.UUID,
+) (map[uuid.UUID]ProposalCard, error) {
+	cards := make(map[uuid.UUID]ProposalCard, len(ids))
+	for _, id := range ids {
+		proposal, err := a.Proposals.Proposal(ctx, a.UoW, id)
+		if err != nil {
+			return nil, errs.Wrap(err, "read proposal")
+		}
+		tally, err := a.Proposals.Card(ctx, a.UoW, id, viewerID)
+		if err != nil {
+			return nil, errs.Wrap(err, "read proposal card")
+		}
+		card := ProposalCard{
+			Status: string(tally.Status), Side: string(proposal.Side), Amount: strconv.FormatInt(proposal.Amount, 10),
+			VotesCast: tally.VotedCount, VoterCount: tally.VoterCount,
+		}
+		if tally.Totals != nil {
+			card.Yes, card.No = &tally.Totals.Yes, &tally.Totals.No
+		}
+		cards[id] = card
+	}
+	return cards, nil
 }
 
 func (p feedParts) post(row store.FeedItem) Post {

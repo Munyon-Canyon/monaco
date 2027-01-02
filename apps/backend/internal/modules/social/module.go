@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
+	governance "github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/contract"
@@ -24,7 +25,7 @@ type Deps struct {
 	Blocks       identity.Blocks
 	Cabals       cabal.Cabals
 	Members      cabal.Members
-	Proposals    app.Proposals
+	Proposals    governance.Proposals
 	Trades       app.Trades
 	Realtime     app.Realtime
 	Reports      app.ReportGauge

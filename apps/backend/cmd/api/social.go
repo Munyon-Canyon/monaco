@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/cabal"
+	governanceapp "github.com/monaco/monaco/apps/backend/internal/modules/governance/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/app"
@@ -20,15 +21,14 @@ func newSocial(uow *db.UnitOfWork, people identity.Module, cabals cabal.Module, 
 		UoW: uow, Authenticate: people.Authenticate,
 		Users: people.Users, Blocks: people.Blocks,
 		Cabals: cabals.Cabals, Members: cabals.Members,
-		Proposals: unbuiltProposalCards{}, Trades: unbuiltTradeCards{},
+		Proposals: governanceapp.Proposals{}, Trades: unbuiltTradeCards{},
 		Realtime: unbuiltForSocial{}, Reports: unbuiltForSocial{}, Log: log, Now: time.Now,
 	})
 }
 
 type (
-	unbuiltForSocial     struct{}
-	unbuiltProposalCards struct{}
-	unbuiltTradeCards    struct{}
+	unbuiltForSocial  struct{}
+	unbuiltTradeCards struct{}
 )
 
 func (unbuiltForSocial) Publish(context.Context, string, string, json.RawMessage) error {
@@ -42,12 +42,6 @@ func (unbuiltForSocial) Token(context.Context, uuid.UUID, []string) (json.RawMes
 func (unbuiltForSocial) Revoke(context.Context, uuid.UUID) error { return notBuilt("the Ably client") }
 
 func (unbuiltForSocial) SetOpenReports(context.Context, int64) {}
-
-func (unbuiltProposalCards) Cards(
-	context.Context, db.Querier, []uuid.UUID, uuid.UUID,
-) (map[uuid.UUID]app.ProposalCard, error) {
-	return nil, notBuilt("governance")
-}
 
 func (unbuiltTradeCards) Cards(
 	context.Context, db.Querier, []uuid.UUID,

@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
+	governance "github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/domain"
@@ -68,13 +69,7 @@ func (oneCabal) IsMember(context.Context, db.Querier, uuid.UUID, uuid.UUID) (boo
 	return true, nil
 }
 
-type noProposals struct{}
-
-func (noProposals) Cards(
-	context.Context, db.Querier, []uuid.UUID, uuid.UUID,
-) (map[uuid.UUID]app.ProposalCard, error) {
-	return map[uuid.UUID]app.ProposalCard{}, nil
-}
+type noProposals struct{ governance.Proposals }
 
 type noTrades struct{}
 

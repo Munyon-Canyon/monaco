@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
+	governance "github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/app"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
@@ -135,17 +136,19 @@ func ids(ctx context.Context, q db.Querier, sql string, arg uuid.UUID) ([]uuid.U
 	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
 }
 
-type proposals struct{ askedBy uuid.UUID }
+type proposals struct {
+	governance.Proposals
+	askedBy uuid.UUID
+	totals  *governance.Totals
+}
 
-func (p *proposals) Cards(
-	_ context.Context, _ db.Querier, wanted []uuid.UUID, viewerID uuid.UUID,
-) (map[uuid.UUID]app.ProposalCard, error) {
-	p.askedBy = viewerID
-	cards := map[uuid.UUID]app.ProposalCard{}
-	for _, id := range wanted {
-		cards[id] = app.ProposalCard{Status: "open", Side: "buy", Amount: "5000000", VotesCast: 1, VoterCount: 3}
-	}
-	return cards, nil
+func (*proposals) Proposal(_ context.Context, _ db.Querier, id uuid.UUID) (governance.Proposal, error) {
+	return governance.Proposal{ID: id, Side: governance.Buy, Amount: 5_000_000}, nil
+}
+
+func (p *proposals) Card(_ context.Context, _ db.Querier, _, viewer uuid.UUID) (governance.Card, error) {
+	p.askedBy = viewer
+	return governance.Card{Status: governance.Open, VotedCount: 1, VoterCount: 3, Totals: p.totals}, nil
 }
 
 type trades struct{}

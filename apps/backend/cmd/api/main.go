@@ -64,6 +64,9 @@ func run(ctx context.Context, log *slog.Logger) error {
 	for pattern, handler := range newRanking(uow, people, cabals, talk, log).Routes {
 		mux.Handle(pattern, handler)
 	}
+	for pattern, handler := range governanceRoutes(uow, people, cabals, log) {
+		mux.Handle(pattern, handler)
+	}
 	server := &http.Server{
 		Addr:              cmp.Or(os.Getenv("API_ADDR"), ":8080"),
 		Handler:           mux,
