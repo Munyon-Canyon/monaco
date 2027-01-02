@@ -6,7 +6,7 @@
 
 - **`cabals`.** Name, picture key, creator id, `join_code` (unique, 8 characters, no look-alike letters), rules (`join_mode` open or by request, `voter_mode`, `threshold`, `proposal_expiry`, `slippage_bps`, `max_trade_bps`), lifecycle (`status` active, winding_down or closed, `banned_at`, `wind_down_started_at`, `wind_down_attempts`, `closed_at`) and pause (`paused_at`, `paused_by`, `pause_note`). Treasury writes the wind-down columns through `contract.Lifecycle`.
 - **`cabal_members`.** One row per person per cabal. `role` creator or member (CAB2). `status` invited, requested, active, removed or expired. `invited_by`, `expires_at` for invites, `joined_at`, `last_seen_at` (the chat read cursor, written by social through `contract.Members.MarkSeen`).
-- **Joining.** Only by code or by a creator's handle invite (CAB4). There is no invite link and no link route.
+- **Joining.** Only by code or by a creator's handle invite (CAB4).
 
 ## Flows
 
@@ -21,7 +21,7 @@
 ### 03 Invite by handle and decide requests
 
 - **Commands.** `POST /v1/cabals/{id}/invites` runs `InviteMember`. `POST /v1/cabals/{id}/access-requests/{user_id}/decision` runs `DecideAccess`. `DELETE /v1/cabals/{id}/access-requests/{user_id}` runs `RevokeAccess`. `poller:cabal.invite_expiry` runs `ExpireInvites`.
-- **Invite.** Creator only (`NotCabalCreator`). Finds the person by handle (`UserNotFound`), refuses a member (`AlreadyMember`), an open row (`RequestPending`), a banned cabal (`CabalBanned`) and a pair with a block either way (`social/contract.Blocks`). Writes an `invited` row with `expires_at` 7 days out.
+- **Invite.** Creator only (`NotCabalCreator`). Finds the person by handle (`UserNotFound`), refuses a member (`AlreadyMember`), an open row (`RequestPending`), a banned cabal (`CabalBanned`) and a pair with a block either way (`identity/contract.Blocks`). Writes an `invited` row with `expires_at` 7 days out.
 - **Decide.** The side that did not start the row decides. The invitee accepts or declines an `invited` row. The creator approves or denies a `requested` row. Anything not pending is refused (`AccessRequestNotPending`); an invite past `expires_at` is refused (`InviteExpired`). Approve or accept sets `active` and `joined_at`.
 - **Revoke.** The side that started the row withdraws it: the creator cancels an invite, the requester withdraws a request (`CannotRevokeAccess` otherwise).
 - **Expire.** Every minute, `invited` rows past `expires_at` become `expired` in one guarded update.
@@ -43,7 +43,7 @@
 - **Rules.** One cabal: set or clear `paused_at`, `paused_by`, `pause_note` (`AlreadyPaused`, `NoOpsPause`). All cabals: set or clear the `global_pause` key through `ops/contract.Settings`.
 - **Emits.** `cabal.paused`, `cabal.resumed`, `admin.action`. Consumed by `cabal.hints.*`, ops `admin.audit`.
 - **Writes.** `cabals`, `ops_settings` (through ops), `events`.
-- **Money.** A pause stops funding, trades and cash-outs. Each money command reads `contract.Cabals.Paused(id)`, which folds in the global key, inside its own transaction. Withdrawals from a person's own cash are not paused by a cabal pause.
+- **Money.** A pause stops funding, trades and cash-outs. Each money command reads `contract.Cabals.Paused(id)`, which folds in the global key, inside its own transaction. Withdrawals from a person's own cash are not paused by a cabal pause. A ban's wind-down sells and payouts skip the pause check, so a paused cabal can still be wound down.
 
 ### 29 Ban cabal
 
@@ -64,10 +64,10 @@
 ### 42 Edit cabal
 
 - **Commands.** `PATCH /v1/cabals/{id}` runs `UpdateCabal`. `PUT` and `DELETE /v1/cabals/{id}/picture` run `SetCabalPicture` and `RemoveCabalPicture`.
-- **Rules.** Creator only (`NotCabalCreator`). Rules change here, since rule proposals are cut (CAB1). Open proposals keep the voters and threshold they started with, because governance copied them onto the proposal and its ballots at creation. Pictures go to `platform/storage` first (`PhotoInvalid`, `StorageUnavailable`).
+- **Rules.** Creator only (`NotCabalCreator`). Rules change here (CAB1). Open proposals keep their rules snapshot (governance flow 09). Pictures go to `platform/storage` first (`PhotoInvalid`, `StorageUnavailable`).
 - **Emits.** `cabal.updated`. Consumed by `cabal.hints.updated`.
 - **Writes.** `cabals`, `events`.
-- **Money.** A lower `max_trade_bps` applies to proposals made after the edit. Trading re-checks caps at execution against the proposal's own snapshot.
+- **Money.** A lower `max_trade_bps` applies to new proposals only; trading checks each proposal's own snapshot.
 
 ## Consumers
 
@@ -80,4 +80,4 @@
 - **`Cabals`.** `Cabal(id)`, `Cabals(ids)`, `Rules(id)`, `Paused(id)`, `Status(id)`.
 - **`Members`.** `IsMember(cabal, user)`, `Members(cabal)`, `VoterSet(cabal)`, `CabalsOf(user)`, `MarkSeen(cabal, user, at)`.
 - **`Lifecycle`.** `RecordWindDownAttempt(id)`, `Close(id)`, `Reopen(id)`. Used by treasury.
-- **Imports.** Platform, `identity/contract`, `treasury/contract`, `market/contract`, `social/contract` (blocks), `ops/contract`.
+- **Imports.** Platform, `identity/contract`, `treasury/contract`, `market/contract`, `ops/contract`.

@@ -1,8 +1,8 @@
 # Identity
 
-**Identity owns people and their wallets: `users` and `wallets`.** It signs people in with a Privy token, sets the handle and profile, deletes accounts and bans people. It keeps no session state. A request is signed in while its Privy token is valid, and Privy tokens expire after one hour (IDE2).
+**Identity owns people: `users`, `wallets`, `device_tokens` and `user_blocks` (DB3).** It signs people in with a Privy token, sets the handle and profile, deletes accounts and bans people. It keeps no session state. A request is signed in while its Privy token is valid, and Privy tokens expire after one hour (IDE2).
 
-This page also states the module shape and rules that every non-money module page (cabal, governance, social, notify, ranking, market, ops) follows. The money modules follow the same shape; `README.md` owns the full module map.
+The module shape below applies to every module.
 
 ## Every module has the same shape
 
@@ -20,7 +20,7 @@ apps/backend/internal/modules/<module>/
 
 - **Import rule.** A module imports platform packages, its own packages, and the `contract` package of another module. It never imports another module's `domain`, `app`, `store` or `http`. `contract` imports only platform packages, never its own module's `domain`. `testkit` imports no module.
 - **One writer per table.** Each of the 28 tables has one owning module, and only that module's `store` writes it. Another module that must change a row calls a method on the owner's `contract`. The method joins the caller's transaction, carried in `ctx` by `platform/db`.
-- **Calls between modules.** A module reads another module through an interface in that module's `contract`. `cmd/api` passes the implementation in when it wires modules. Tests pass fakes.
+- **Calls between modules.** A module reads another module through an interface in that module's `contract`. The one exception is ranking's `leaderboard` materialized view, which reads `value_points`, `ledger_entries` and `balances` in SQL and never writes them ([ranking.md](ranking.md)). `cmd/api` passes the implementation in when it wires modules. Tests pass fakes.
 - **Events.** A command writes its rows and its outbox event in one transaction. Consumers run off NATS, and each consumer dedupes on the event id in `event_deliveries`. Every consumer is safe to run twice.
 - **Idempotent requests.** Every mutating route takes an `Idempotency-Key`. `platform/idem` stores the response in `idempotency_keys` and replays it on a retry. A natural unique key backs the same guarantee where one exists (a follow, a ballot, a notification).
 - **Errors.** Each module's errors live in `domain/errors.go`. The outcome names in `packages/flows` are those error codes.
@@ -29,7 +29,8 @@ apps/backend/internal/modules/<module>/
 
 - **`users`.** Handle (unique, not reserved), display name, photo key, `is_admin` (OPS1 single operator), `banned_at`, `deleted_at`, `push_off push_kind[]` (written only through `contract.Users.SetPushOff`, called by notify).
 - **`wallets`.** One row per person and one per cabal pot (`owner_kind`, `user_id` or `cabal_id`, `privy_wallet_id`, `address`, `last_signature`). Cabal creates the pot row through `contract.Wallets.AttachPotWallet`. Funding moves the chain cursor through `contract.Wallets.AdvanceCursor`. Signing code looks a wallet up by owner, never by address alone.
-- **Not owned here.** `device_tokens` belongs to notify and `user_blocks` to social. DB3 groups them with people in the schema, but the module that writes them owns them.
+- **`device_tokens`.** APNs token (unique), user, APNs environment, `last_seen_at`. Many rows per person. Notify's flow 24 writes them through `contract.Devices`.
+- **`user_blocks`.** Blocker, blocked. Kept apart from mutes (DB2), because a block hides both ways and ends follows. Social's flow 20a writes them through `contract.Blocks`.
 
 ## Flows
 
@@ -52,8 +53,8 @@ apps/backend/internal/modules/<module>/
 ### 01e Delete account
 
 - **Command.** `DELETE /v1/me` runs `DeleteAccount`.
-- **Rules.** Refused while the person holds shares in any cabal (`AccountHasPositions`) or has cash (`AccountHasBalance`). Both come from `treasury/contract.Balances` inside the transaction. The row is kept as a tombstone: `deleted_at` set, handle and profile cleared, so ledger rows still resolve.
-- **Emits.** `user.deleted`. Consumed by `social.realtime_revoke.deleted` (drops live chat access), `cabal.standing.deleted` (removes memberships and passes any creator role per CAB3), `notify.disable_devices_user_deleted` (deletes device tokens).
+- **Rules.** Refused while the person holds shares in any cabal (`AccountHasPositions`) or has cash (`AccountHasBalance`). Also refused while any money operation of theirs is still in flight (`AccountHasPositions`), so a failed fund or cash-out cannot refund onto a tombstone. All three come from `treasury/contract.Balances` inside the transaction. The row is kept as a tombstone: `deleted_at` set, handle and profile cleared, so ledger rows still resolve.
+- **Emits.** `user.deleted`. Consumed by `social.realtime_revoke.deleted` (drops live chat access), `cabal.standing.deleted` (removes memberships and passes any creator role per CAB3), `notify.disable_devices_user_deleted` (deletes device tokens through `contract.Devices`).
 - **Writes.** `users`, `events`.
 - **Money.** The balance check and the tombstone share one transaction. `treasury/contract.Balances.LockUser` must hold the person's balance rows until commit, so a deposit credited at the same moment cannot land on a deleted account. A deposit to a deleted account's address after that is funding's case to handle, not identity's.
 
@@ -83,6 +84,8 @@ apps/backend/internal/modules/<module>/
 ## Contract
 
 - **Events.** `user.created`, `user.profile_updated`, `user.deleted`, `user.account_status_changed`.
-- **`Users`.** `Profile(ids)`, `ByHandle(handle)`, `Standing(id)` (active, banned, deleted), `IsAdmin(id)`, `SetPushOff(id, kinds)`, `PushOff(ids)`.
+- **`Users`.** `Profile(ids)`, `ByHandle(handle)`, `Standing(id)` (active, banned, deleted), `IsAdmin(id)`, `SetPushOff(id, kinds)`, `PushOff(ids)`, `SetAdmin(id, on)`, `CreateDevUser()`, `DeleteDevUser(id)` (the last three for `monacoctl`).
+- **`Devices`.** `Register(user, token, env)`, `Remove(token)`, `TokensOf(users)`, `DeleteFor(user)`. Used by notify.
+- **`Blocks`.** `Block(a, b)`, `Unblock(a, b)`, `IsBlockedEither(a, b)`, `BlockedBy(user)`. Written by social; read by cabal, notify, ranking and social.
 - **`Wallets`.** `UserWallet(id)`, `PotWallet(cabalID)`, `Owner(address)`, `AttachPotWallet(cabalID, privyID, address)`, `AdvanceCursor(walletID, signature)`.
 - **Imports.** Platform, plus `treasury/contract` (balances for delete) and `ops/contract` (the `admin.action` event type).
