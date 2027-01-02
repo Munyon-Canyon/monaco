@@ -136,7 +136,7 @@ struct MonacoFaceStack: View {
     var size: CGFloat = 24
     var maxFaces = 4
 
-    private static let overlap: CGFloat = 0.25
+    private static let overlap: CGFloat = 0.28
     private static let spokenNames = 3
 
     private var count: Int { max(total ?? members.count, members.count) }

@@ -1,7 +1,7 @@
 ---
 id: onboarding/first-run
 title: First run
-version: 7
+version: 8
 milestone: M9
 requires: [auth/sign-in]
 actors: [C, B]
@@ -13,7 +13,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/FirstRunJourney.swift, apps/mobile
 
 # First run
 
-A new member signs in, picks a handle, and skips the phone and X steps to reach the tabs. The nudge lives on Profile, not Home (founder decision Q49, #6496, #6564); Profile nudges them to add a number. They try a number that belongs to someone else, relaunch and stay past the gate, then link a number of their own. A new dev user links a fake X account and the nudge goes away. The design is [Navigation](../../screens.md#navigation), and the states come from [`auth_state`](../../architecture/auth.md#auth_state).
+A new member signs in, picks a name and a handle, and skips the phone, X and notifications steps to reach the tabs. The nudge lives on Profile, not Home (founder decision Q49, #6496, #6564); Profile nudges them to add a number. They try a number that belongs to someone else, relaunch and stay past the gate, then link a number of their own. A new dev user links a fake X account and the nudge goes away. The design is [Navigation](../../screens.md#navigation), and the states come from [`auth_state`](../../architecture/auth.md#auth_state).
 
 The format of this doc is in [App journeys](../README.md). The Old app column names the old app's tap or element at `c838bd24` for each step, or says the step is new in the spec. The old first run was one screen, `Onboarding/OnboardingNameView.swift`.
 
@@ -37,12 +37,12 @@ Starts signed out, with C a new member (P2).
 
 | Step | Action | Target | Input | Expect | Old app |
 | --- | --- | --- | --- | --- | --- |
-| S1.1 | launch, sign in by email, then tap `new-account-step-create` | the login form, as in [auth/sign-in](../auth/sign-in.md) | `{C.email}`, `{C.code}` | `onboarding-new-account-step` shows within 30 s with "Create a new account?", `new-account-step-body` reading "If you already have one, sign in with the method you used before." and `new-account-step-sign-in`. After the tap `onboarding-handle-step` shows within 10 s, not the tab bar, with "Pick your handle" and `handle-step-subtext` reading "This is how people find you on Monaco." | Gate `.nameSetup` opened `OnboardingNameView`, "What should friends call you?" |
+| S1.1 | launch, sign in by email, then tap `new-account-step-create` | the login form, as in [auth/sign-in](../auth/sign-in.md) | `{C.email}`, `{C.code}` | `onboarding-new-account-step` shows within 30 s with "Create a new account?", `new-account-step-body` reading "If you already have one, sign in with the method you used before." and `new-account-step-sign-in`. After the tap `onboarding-handle-step` shows within 10 s, not the tab bar, with `name-step-field`. An empty name field gets a name first | Gate `.nameSetup` opened `OnboardingNameView`, "What should friends call you?" |
 | S1.2 | type | `handle-step-field` | `takenHandle` (P4) | `handle-step-status` reads "That handle is taken." within 5 s, and `onboarding-handle-step-continue` is disabled | None, new in spec (#693) |
 | S1.3 | clear, then type | `handle-step-field` | `qa_cayman` | `handle-step-status` reads "@qa_cayman is available" within 5 s, and `onboarding-handle-step-continue` is enabled | None, new in spec (#693) |
 | S1.4 | tap | `onboarding-handle-step-continue` | | `onboarding-phone-step` shows within 10 s with "Add your number" and "We match your contacts to find friends. Your number stays private." | `onboarding-continue` ("Continue") |
 | S1.5 | tap | `phone-step-skip` | | `onboarding-socials-step` shows within 10 s with "Connect X" and "Find people you follow on Monaco." | None, new in spec (#694) |
-| S1.6 | tap | `socials-step-skip` | | The tab bar shows within 10 s, and after a tap on the Profile tab `onboarding-nudge` reads "Add your number to find friends" | "Continue" went straight to the tabs |
+| S1.6 | tap, then tap only when it shows | `socials-step-skip`, then `push-step-not-now` | | The tab bar shows within 10 s, and after a tap on the Profile tab `onboarding-nudge` reads "Add your number to find friends" | "Continue" went straight to the tabs |
 
 ### S2 A number linked to someone else
 
@@ -91,7 +91,7 @@ After a run, C's `users` row has `handle = 'qa_cayman'`, `phone_e164 = {L.phone}
 
 ## Not covered
 
-- The old app's name step, "What should friends call you?" with "Shown on votes, leaderboards and in chat." and "Add a photo (optional)". The spec's first run is handle, phone and X ([Navigation](../../screens.md#navigation)), and the name and photo moved to the Profile tab, which [profile/edit](../profile/edit.md) covers.
+- The old app's name step, "What should friends call you?" with "Shown on votes, leaderboards and in chat." and "Add a photo (optional)". The first run asks for the name and the handle on one page, with the photo behind "Change" ([Navigation](../../screens.md#navigation)). Picking a photo is in [profile/edit](../profile/edit.md).
 - An X link through the real OAuth sheet on x.com. Only a person can complete it.
 - A dev user linking a phone. The dev sign-in opens a backend session but no Privy session, and Privy refuses a link without one ("Missing auth token."). So C links the number in S4 and a dev user links X in S5.
 - The busy labels "Saving…", "Linking…" and "Connecting…". The local backend answers before a poll sees them. `OnboardingFlowTests` covers the activity states.

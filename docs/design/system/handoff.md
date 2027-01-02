@@ -11,7 +11,7 @@ Branch `logan/feat/new-layouts`. Paths are relative to the repo root unless they
 
 ## Start here
 
-- The app builds again. Step 4 is done on `logan/feat/layouts-cabal`. Step 5, the proposal, is done on `logan/feat/layouts-proposal`. Step 6 is next.
+- The app builds again. Step 4 is done on `logan/feat/layouts-cabal`. Step 5, the proposal, is done on `logan/feat/layouts-proposal`. Step 7, cabals, leaderboard and joining, is done on `logan/feat/layouts-cabals-tab`. Step 6 is next.
 - The target is `designs/layouts/`. Build it with `sh designs/build.sh`, or open the built copy in `docs/design/layouts/layouts.html`. Steps 1 to 3 were built from an earlier copy of the same screens.
 - Screenshots and my helper scripts are only on the first machine.
 
@@ -38,6 +38,7 @@ Read before coding: [build-plan.md](build-plan.md), `AGENTS.md`, `docs/design/sy
 | 3. Home | Done | `fcc87cd5a` |
 | 4. A cabal | Done | `logan/feat/layouts-cabal` |
 | 5. The proposal | Done | `logan/feat/layouts-proposal` |
+| 7. Cabals, leaderboard, joining | Done | `logan/feat/layouts-cabals-tab` |
 
 **Step 1.** App built. MonacoContrastTests passed, 20 of 20. Looked at on the simulator. Commit check passed.
 
@@ -191,6 +192,15 @@ There may be more. This list comes from a text search, not from a compiler.
 - `MonacoSparkline` now draws a small ribbon everywhere it is used.
 - `MonacoSearchField` is 50 tall with a round clear button, as in the system page.
 - `AssetDiscussionModel` reads the posts about one stock and the trades that put faces on its chart.
+
+## Step 12, done: sign-up
+
+`docs/screens.md` describes every state. Later steps can reuse these parts:
+
+- `MonacoAskPage` is a page that asks one question: `MonacoAskTitle`, the content, and a dock over `MonacoDockFade`. `MonacoAskNote` is the line under a title.
+- `monacoLargeField` is the 56 pt carved pill with a 20 pt font. `monacoWell` is the carved box with the orange ring when focused and the red one when wrong. `MonacoClearButton` empties a field.
+- `PhoneNumberField` and `DialCountry` are the country menu and number. Sign-in and the add-number step share them.
+- The type roles `ask`, `input` and `code` are in `designs/tokens.json`.
 
 ## After step 5
 

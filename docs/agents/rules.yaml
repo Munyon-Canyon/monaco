@@ -9,7 +9,7 @@
 # audience    all | root | owner | verifier
 # surface     agents-md | monaco-milestone. Empty means the sentence stays hand-written in the
 #             Learned Workspace Facts section of AGENTS.md and the rule is only recorded here
-# enforced_by prose | hook:<rule_ in scripts/agent-guard.py, or a file in scripts/> |
+# enforced_by prose | hook:<file in scripts/> |
 #             lint:<repo path> | ci:<workflow file stem> | test:<repo path> |
 #             gen:<repo path> | runtime:<repo path>
 # covers      inventory ids this rule's text also states
@@ -247,14 +247,14 @@ rules:
     text: "Merge into `staging` only with `gh pr merge <n> --squash`, once `ci / ci-ok` succeeded on the head commit; never merge into `main`."
     audience: all
     surface: [agents-md, monaco-milestone, standing-orders]
-    enforced_by: hook:rule_merge_needs_verify
+    enforced_by: prose
     phrase: "merge without verify"
   - id: A27E
     title: "no base edits"
     text: "Never `gh pr edit --base`."
     audience: all
     surface: [agents-md, monaco-milestone, standing-orders]
-    enforced_by: hook:rule_edit_base
+    enforced_by: prose
   - id: A29
     title: "no Lands stack line"
     text: "No `Lands stack:` line and no `<feature>-checkpoint-<N>` branches."
@@ -266,7 +266,7 @@ rules:
     text: "Never add `merge-queue` or `fast-track` by hand (`fast-track` is human only, for PRs under 100 counted lines)."
     audience: all
     surface: [agents-md, monaco-milestone, standing-orders]
-    enforced_by: hook:rule_queue_label
+    enforced_by: prose
   - id: A30
     title: "dropped from the queue"
     text: "If a stack drops out of the queue, fix it with `gt modify` and `gt submit --stack`, then rerun `land-stack`."
@@ -280,17 +280,17 @@ rules:
     surface: [agents-md, monaco-milestone, standing-orders]
     enforced_by: prose
   - id: A31
-    title: "queued stack guard"
-    text: "The agent guard hook blocks `gt submit`, `gt modify`, `gt restack` and `git push` on a stack while any of its PRs carries `merge-queue`."
+    title: "queued stack"
+    text: "Do not run `gt submit`, `gt modify`, `gt restack` or `git push` on a stack while any of its PRs carries `merge-queue`."
     audience: all
     surface: [agents-md, monaco-milestone, standing-orders]
-    enforced_by: hook:rule_queued_stack
+    enforced_by: prose
   - id: A32
     title: "force push"
     text: "Before a force push, confirm the remote branch has no commits the local stack lacks."
     audience: all
     surface: [agents-md]
-    enforced_by: hook:rule_push_behind
+    enforced_by: prose
   - id: D15
     title: "stack rules"
     text: "Rules: `docs/architecture/backend-platform.md#pull-requests-small-and-stacked`."
@@ -497,7 +497,7 @@ rules:
     text: "Never edit `.golangci.yml`, which is generated from `.golangci.base.yml`."
     audience: all
     surface: [backend-agents-md]
-    enforced_by: hook:agent-guard.py
+    enforced_by: prose
   - id: B04
     title: "Cross-module means an event, or the other module's query port"
     text: "A module never imports another module. It reacts to that module's events or reads through the query port that module exports."
@@ -682,7 +682,7 @@ rules:
     text: "Run no tests."
     audience: verifier
     surface: [verifier-brief]
-    enforced_by: hook:rule_role_heavy_tests
+    enforced_by: prose
   - id: V05
     title: "Judge defects, not nits"
     text: "Judge correctness, claimed acceptance items, scope creep and the PR body format. Ignore nits."
@@ -794,14 +794,6 @@ rules:
     enforced_by: prose
     why: "the Linux XCTest runner force-casts a synchronous isolated test to a non-isolated type and aborts discovery, and macOS stage 0 passes, so only stage 1 shows it."
     note: "source: operator-memory (mainactor-sync-throws-linux-xctest). A second memory file, linux-xctest-mainactor-sync-throws, says the same."
-  - id: OM07
-    title: "No heredoc around the agent guard"
-    text: "Never wrap a guarded command (a raw `git rebase`, a repo-wide `go test`, `pkill`, a push) in a `bash` or `sh` heredoc to get past `scripts/agent-guard.py`. When the guard blocks something you need, take its sanctioned path, such as `gt restack --only` or `agents check`, or ask the user and change the guard in a PR. Heredocs for data (`cat > file`, `--body-file`) are fine."
-    audience: all
-    surface: [agents-md]
-    enforced_by: prose
-    why: "a guard rule exists for a reason, and going around it silently costs the operator's trust. The CI manager session did this on 2026-10-07 and was called out."
-    note: "source: operator-memory (no-heredoc-guard-bypass)"
   - id: OM08
     title: "Two identical failures mean stop rerunning"
     text: "When a check, journey run or CI job fails twice at the same step, stop rerunning. Diagnose from the code, the accessibility tree or the logs, decide whether the setup or the code is wrong, and fix that before the next run. Never rerun one change at a time with a full rebuild each time."

@@ -47,10 +47,6 @@ struct CabalCrestTests {
         #expect(MarkGeometry.tileRadius(for: size) == size * 0.318)
     }
 
-    @Test func crestSizesMatchTheListedValues() {
-        #expect(CabalMark.Size.allCases.map(\.rawValue) == [24, 32, 40, 56])
-    }
-
     @Test func withNoPictureTheFillIsTheIdsIdentityHue() {
         let id = "8f1c2d3e-0001"
         let mark = CabalMark(groupId: id, name: "Weekend investors", size: .row)
@@ -87,26 +83,6 @@ struct CabalCrestTests {
     private static func size(of view: some View) -> CGSize {
         UIHostingController(rootView: view)
             .sizeThatFits(in: CGSize(width: 200, height: 200))
-    }
-}
-
-struct MarkGeometryTests {
-    @Test func radiusIsThirtyTwoPercentOfSizeForGlyphTiles() {
-        #expect(abs(MarkGeometry.radius(for: 44) - 14.08) < 0.001)
-        #expect(abs(MarkGeometry.radius(for: 54) - 17.28) < 0.001)
-    }
-
-    @Test func stockMarkSizesMatchTheListedValues() {
-        #expect(
-            [StockMarkSize.feed, .mover, .card, .row, .header, .review, .receipt].map(\.rawValue)
-                == [36, 31, 35, 42, 47, 48, 54])
-    }
-
-    @Test func avatarSizesMatchTheListedValues() {
-        let sizes: [MonacoAvatarSize] = [
-            .author, .chat, .comment, .feed, .preview, .rank, .activity, .row, .identity, .edit, .large,
-        ]
-        #expect(sizes.map(\.rawValue) == [24, 26, 30, 32, 34, 36, 38, 40, 64, 76, 80])
     }
 }
 

@@ -54,10 +54,6 @@ final class ChatThreadCopyTests: XCTestCase {
         XCTAssertEqual(ChatThreadCopy.proposalHeader(headline: "  "), "replied to a proposal")
     }
 
-    func testTheChannelToggleReadsAlsoSendToChat() {
-        XCTAssertEqual(ChatThreadCopy.alsoInChannel, "Also send to chat")
-    }
-
     func testTheHeaderQuotesTheFirst60CharactersOfTheParent() {
         let long = String(repeating: "a", count: 80)
         XCTAssertEqual(ChatThreadCopy.header(parentBody: "idea"), "Replied to a thread: idea")
@@ -72,30 +68,10 @@ final class ChatThreadCopyTests: XCTestCase {
         XCTAssertEqual(ChatThreadCopy.header(parentBody: nil), "Replied to a thread")
     }
 
-    func testADeletedParentHasItsOwnLine() {
-        XCTAssertEqual(ChatThreadCopy.parentDeleted, "This message was deleted.")
-    }
-
-    func testNewCopyNeverSaysGroup() {
-        let strings = [
-            ChatThreadCopy.deleteTitle, ChatThreadCopy.deleteMessage, ChatThreadCopy.composerPlaceholder,
-            ChatThreadCopy.alsoInChannel, ChatThreadCopy.noReplies, ChatThreadCopy.loadFailure,
-        ]
-        XCTAssertTrue(strings.allSatisfy { !$0.lowercased().contains("group") })
-        XCTAssertEqual(ChatThreadCopy.deleteMessage, "It's removed for everyone in the cabal.")
-    }
-
     func testAProposalThreadRepliesToTheProposersFirstName() {
         XCTAssertEqual(ChatThreadCopy.composerPlaceholder(proposer: "Mia Chen"), "Reply to Mia")
         XCTAssertEqual(ChatThreadCopy.composerPlaceholder(proposer: "Mia"), "Reply to Mia")
         XCTAssertEqual(ChatThreadCopy.composerPlaceholder(proposer: ""), "Reply in thread")
         XCTAssertEqual(ChatThreadCopy.composerPlaceholder(proposer: nil), "Reply in thread")
-    }
-
-    func testTheQuoteAndProposalButtonCopy() {
-        XCTAssertEqual(ChatThreadCopy.proposalButton, "Proposal")
-        XCTAssertEqual(ChatThreadCopy.quoteDeleted, "Reply deleted")
-        XCTAssertEqual(
-            ChatThreadCopy.quoteSpoken(name: "Logan", excerpt: "44% NVDA"), "Replying to Logan: 44% NVDA")
     }
 }

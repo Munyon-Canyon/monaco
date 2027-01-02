@@ -5,11 +5,10 @@ The Feed vote card's body opens nothing (its onOpen does nothing). S3.2 waits fo
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
 diff --git a/apps/mobile/Monaco/Features/Home/HomeVoteCard.swift b/apps/mobile/Monaco/Features/Home/HomeVoteCard.swift
-index 411fbdbb1..0dd6d0a59 100644
 --- a/apps/mobile/Monaco/Features/Home/HomeVoteCard.swift
 +++ b/apps/mobile/Monaco/Features/Home/HomeVoteCard.swift
-@@ -52,7 +52,7 @@ struct HomeVoteCard: View {
-             yes: tally.yes, no: tally.no, eligible: tally.voters,
+@@ -57,7 +57,7 @@
+             yes: showsTotals ? tally.yes : nil, no: showsTotals ? tally.no : nil, eligible: tally.voters,
              identifierPrefix: identifierPrefix, identifierSuffix: model.id, showsChevron: !compact,
              ruleIcon: inCabal ? .eye : .thesis,
 -            onOpen: { openProposal() }

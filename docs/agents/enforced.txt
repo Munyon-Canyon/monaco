@@ -18,4 +18,3 @@ land, then write
 gt sync
 gh run watch
 pr checks --watch
-merge without verify

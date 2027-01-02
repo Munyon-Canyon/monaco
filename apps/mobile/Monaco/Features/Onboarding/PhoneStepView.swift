@@ -49,7 +49,6 @@ private struct PhoneStepForm: View {
     @Environment(ToastCenter.self) private var toasts
     @Environment(\.analytics) private var analytics
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let mode: LinkStepMode
     let confirmsSignInPhone: Bool
@@ -59,6 +58,7 @@ private struct PhoneStepForm: View {
 
     @State private var model: PhoneLinkModel
     @State private var number = ""
+    @State private var country = DialCountry.unitedStates
     @FocusState private var focused: Field?
 
     private enum Field {
@@ -80,7 +80,7 @@ private struct PhoneStepForm: View {
         _model = State(wrappedValue: model())
     }
 
-    private var e164: String? { E164PhoneNumber(number)?.value }
+    private var e164: String? { country.number(number)?.value }
 
     private var signInNumber: String? {
         if case .code(let sentTo) = model.step { return sentTo }
@@ -103,49 +103,35 @@ private struct PhoneStepForm: View {
     }
 
     private var formBody: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
-                VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-                    if mode == .onboarding {
-                        Text(LinkCopy.phoneTitle)
-                            .font(MonacoTheme.Typo.display)
-                            .foregroundStyle(MonacoTheme.ink)
-                            .accessibilityAddTraits(.isHeader)
-                    }
-                    subtext
+        MonacoAskPage(title: title, isOnCanvas: mode == .onboarding) {
+            subtext
+            if isCodeStep {
+                OTPCodeField(
+                    code: $model.code,
+                    isFocused: focused == .code,
+                    isInvalid: model.caption == .error(LinkCopy.invalidCode),
+                    identifier: "phone-step-code-field",
+                    focus: { focused = .code }
+                ) { _ in
+                    Task { await link() }
                 }
-                .fixedSize(horizontal: false, vertical: true)
-
-                VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-                    if isCodeStep {
-                        OTPCodeField(
-                            code: $model.code,
-                            isFocused: focused == .code,
-                            isInvalid: model.caption == .error(LinkCopy.invalidCode),
-                            identifier: "phone-step-code-field",
-                            focus: { focused = .code }
-                        ) { _ in
-                            Task { await link() }
-                        }
-                        .focused($focused, equals: .code)
-                        .pausesSessionReplay()
-                    } else {
-                        numberField
-                    }
-
-                    LinkCaptionLine(caption: model.caption, identifier: "phone-step-caption")
-                }
-                if isCodeStep { codeActions }
+                .focused($focused, equals: .code)
+                .pausesSessionReplay()
+            } else {
+                PhoneNumberField(
+                    number: $number, country: $country, isFocused: focused == .number,
+                    isInvalid: model.linkedElsewhere, identifier: "phone-step-number-field",
+                    focus: { focused = .number }
+                )
+                .focused($focused, equals: .number)
+                .disabled(model.isBusy)
+                .monacoPrivate()
             }
-            .padding(.horizontal, MonacoTheme.Space.gutter)
-            .padding(.top, MonacoTheme.Space.xl)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            LinkCaptionLine(caption: model.caption, identifier: "phone-step-caption")
+            if isCodeStep { codeActions }
+        } dock: {
+            primaryButton
         }
-        .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) { BottomCTA { primaryButton } }
-        .monacoCanvas(isOn: mode == .onboarding)
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             FirstRunToolbar(
                 signOut: mode == .onboarding
@@ -169,36 +155,17 @@ private struct PhoneStepForm: View {
     @ViewBuilder
     private var subtext: some View {
         if case .code(let sentTo) = model.step {
-            Text(LinkCopy.codeSent(to: PhoneReadBack.format(sentTo)))
-                .font(MonacoTheme.Typo.callout)
-                .foregroundStyle(MonacoTheme.secondaryText)
+            MonacoAskNote(LinkCopy.codeSent(to: PhoneReadBack.format(sentTo)))
                 .accessibilityIdentifier("phone-step-sent-to")
                 .monacoPrivate()
         } else {
-            Text(LinkCopy.phoneSubtext)
-                .font(MonacoTheme.Typo.callout)
-                .foregroundStyle(MonacoTheme.secondaryText)
+            MonacoAskNote(LinkCopy.phoneSubtext)
         }
     }
 
-    private var numberField: some View {
-        TextField(
-            "Phone number", text: $number,
-            prompt: Text("Phone number").foregroundStyle(MonacoTheme.disabledLabel)
-        )
-        .keyboardType(.phonePad)
-        .textContentType(.telephoneNumber)
-        .submitLabel(.send)
-        .onSubmit { Task { await sendCode() } }
-        .focused($focused, equals: .number)
-        .authTextFieldStyle(
-            isFocused: focused == .number,
-            isInvalid: model.linkedElsewhere,
-            focus: { focused = .number }
-        )
-        .disabled(model.isBusy)
-        .accessibilityIdentifier("phone-step-number-field")
-        .monacoPrivate()
+    private var title: String? {
+        guard mode == .onboarding else { return nil }
+        return isCodeStep ? LinkCopy.codeTitle : LinkCopy.phoneTitle
     }
 
     private var primaryAction: PhoneStepPrimary {
@@ -241,32 +208,14 @@ private struct PhoneStepForm: View {
         }
     }
 
-    private var codeActions: some View {
-        let layout =
-            dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
-            : AnyLayout(HStackLayout(spacing: MonacoTheme.Space.l))
-        return layout {
-            TimelineView(.periodic(from: .now, by: 1)) { _ in
-                textAction(model.cooldown.label, identifier: "phone-step-resend") {
-                    Task { await model.resend() }
-                }
-                .disabled(!model.cooldown.canResend || model.isBusy)
-            }
-            textAction(LinkCopy.changeNumber, identifier: "phone-step-change-number") {
-                model.changeNumber()
-            }
+    @ViewBuilder private var codeActions: some View {
+        ResendCodeButton(cooldown: model.cooldown, identifier: "phone-step-resend") { await model.resend() }
             .disabled(model.isBusy)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func textAction(_ title: String, identifier: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-        }
-        .buttonStyle(.monacoText)
-        .accessibilityIdentifier(identifier)
+        Button(LinkCopy.changeNumber) { model.changeNumber() }
+            .buttonStyle(.monacoText)
+            .disabled(model.isBusy)
+            .padding(.horizontal, MonacoTheme.Space.titleGap)
+            .accessibilityIdentifier("phone-step-change-number")
     }
 
     private var skipTitle: String { mode == .sheet ? LinkCopy.notNow : LinkCopy.skip }
@@ -312,18 +261,17 @@ private struct PhoneStepForm: View {
 
 extension PhoneStepForm {
     fileprivate var confirmingBody: some View {
-        PhoneConfirmingSkeleton(subtext: subtext, caption: model.caption)
-            .safeAreaInset(edge: .bottom) {
-                if model.caption != nil {
-                    BottomCTA { retryButton }
-                }
-            }
-            .monacoCanvas(isOn: mode == .onboarding)
-            .navigationTitle("")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { confirmingToolbar }
-            .accessibilityIdentifier("onboarding-phone-confirming")
-            .task { await confirm() }
+        MonacoAskPage(title: LinkCopy.confirmingTitle, isOnCanvas: mode == .onboarding) {
+            subtext
+            SkeletonBlock(height: MonacoFieldChrome.largeHeight, radius: MonacoFieldChrome.largeHeight / 2)
+                .skeleton(model.caption == nil)
+            LinkCaptionLine(caption: model.caption, identifier: "phone-step-confirm-caption")
+        } dock: {
+            if model.caption != nil { retryButton }
+        }
+        .toolbar { confirmingToolbar }
+        .accessibilityIdentifier("onboarding-phone-confirming")
+        .task { await confirm() }
     }
 
     @ToolbarContentBuilder
@@ -363,42 +311,18 @@ struct LinkCaptionLine: View {
         switch caption {
         case .error(let text):
             Text(text)
-                .font(MonacoTheme.Typo.caption)
+                .font(MonacoTheme.Typo.subhead)
                 .foregroundStyle(MonacoTheme.loss)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier(identifier)
         case .note(let text):
             Text(text)
-                .font(MonacoTheme.Typo.caption)
+                .font(MonacoTheme.Typo.subhead)
                 .foregroundStyle(MonacoTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier(identifier)
         case nil:
             EmptyView()
         }
-    }
-}
-
-private struct PhoneConfirmingSkeleton<Subtext: View>: View {
-    let subtext: Subtext
-    let caption: LinkStepCaption?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-                Text(LinkCopy.confirmingTitle)
-                    .font(MonacoTheme.Typo.display)
-                    .foregroundStyle(MonacoTheme.ink)
-                    .accessibilityAddTraits(.isHeader)
-                subtext
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            SkeletonBlock(height: MonacoButtonMetrics.minimumHeight, radius: MonacoTheme.Radius.field)
-            LinkCaptionLine(caption: caption, identifier: "phone-step-confirm-caption")
-        }
-        .padding(.horizontal, MonacoTheme.Space.gutter)
-        .padding(.top, MonacoTheme.Space.xl)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .skeleton(caption == nil)
     }
 }

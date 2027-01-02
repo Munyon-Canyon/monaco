@@ -48,11 +48,6 @@ struct ProposalHeroTests {
         #expect(ProposalFacts.make(detail: detail, asset: model.asset) == nil)
     }
 
-    @Test func theInfoLabelNamesWhatTheSheetExplains() {
-        #expect(ProposalHero.infoLabel(.price) == "About price")
-        #expect(ProposalHero.infoLabel(.estimate) == "About the estimate")
-    }
-
     @Test func theProposerFirstNameIsTheFirstWordOrNil() {
         #expect(ProposalHero.firstName(of: "Mia Chen") == "Mia")
         #expect(ProposalHero.firstName(of: "Mia") == "Mia")

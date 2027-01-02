@@ -2,7 +2,7 @@ import XCTest
 
 enum CabalsPotJourney {
     static let id = "cabals/pot"
-    static let version = 11
+    static let version = 12
 
     static let screenTimeout: TimeInterval = 15
 
@@ -12,51 +12,49 @@ enum CabalsPotJourney {
 
     static func cabal(run: String) -> String { "QA slice \(run)" }
 
-    static func potAndSlice(_ app: XCUIApplication, run: String, recorder: JourneyRecorder) {
-        recorder.step("S1.1", "open the cabal and find the pot") {
-            app.openCabal(named: cabal(run: run))
-            XCTAssertTrue(
-                app.element("cabal-pot-value").waitForExistence(timeout: screenTimeout),
-                "S1.1: the cabal shows no treasury value within 15 s"
-            )
+    static func openFromSearch(_ app: XCUIApplication, run: String, step: String) {
+        JoinJourney.openBySearch(app, cabal(run: run), step: step)
+    }
+
+    static func openShare(_ app: XCUIApplication, step: String) {
+        let more = app.buttons["cabal-more-button"]
+        XCTAssertTrue(more.waitForExistence(timeout: screenTimeout), "\(step): no More button within 15 s")
+        more.tap()
+        let share = app.buttons["Share cabal"].firstMatch
+        XCTAssertTrue(share.waitForExistence(timeout: 5), "\(step): the More menu has no Share cabal")
+        share.tap()
+    }
+
+    static func howToStart(_ app: XCUIApplication, run: String, recorder: JourneyRecorder) {
+        recorder.step("S1.1", "open the cabal") {
+            openFromSearch(app, run: run, step: "S1.1")
         }
 
-        recorder.step("S1.2", "the treasury value reads $0.00") {
-            let value = app.element("cabal-pot-value")
+        recorder.step("S1.2", "the setup list says what comes next") {
             XCTAssertTrue(
-                JoinJourney.waitForLabel(value, containing: "$0.00", timeout: 10),
-                "S1.2: no treasury value of $0.00 within 10 s"
-            )
-        }
-
-        recorder.step("S1.3", "Your share reads $0 and 0%, with no bot wording in the band") {
-            let share = app.element("cabal-share-value")
-            XCTAssertTrue(share.waitForExistence(timeout: 10), "S1.3: no Your share within 10 s")
-            for text in ["Your share", "$0", "0 percent"] {
-                XCTAssertTrue(
-                    JoinJourney.waitForLabel(share, containing: text, timeout: 10),
-                    "S1.3: Your share reads '\(share.label)', not \(text)")
+                app.element("cabal-setup").waitForExistence(timeout: screenTimeout), "S1.2: no cabal-setup within 15 s")
+            for title in ["Start a cabal", "Invite friends", "Put money in", "Propose a stock"] {
+                XCTAssertTrue(app.staticTexts[title].firstMatch.exists, "S1.2: the setup list has no \(title)")
             }
-            XCTAssertFalse(
-                share.label.localizedCaseInsensitiveContains("bot"), "S1.3: Your share reads '\(share.label)'")
-            XCTAssertFalse(
-                app.element("cabal-pot-value").label.localizedCaseInsensitiveContains("bot"),
-                "S1.3: the Treasury line mentions the bot")
-            let bot = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Bot")).firstMatch
-            XCTAssertFalse(bot.exists, "S1.3: the band shows a bot line: '\(bot.label)'")
+            let invite = app.buttons["cabal-empty-invite"]
+            XCTAssertTrue(invite.exists && invite.label == "Invite", "S1.2: no Invite button on the second step")
+        }
+
+        recorder.step("S1.3", "no treasury and no share before any money") {
+            for id in ["cabal-pot-value", "cabal-share-value"] {
+                XCTAssertFalse(app.element(id).exists, "S1.3: \(id) shows in a cabal with no money")
+            }
         }
     }
 
     static func shareGain(_ app: XCUIApplication, run: String, recorder: JourneyRecorder) {
         recorder.step("S2.1", "open the cabal") {
             app.popToRoot()
-            app.openCabal(named: cabal(run: run))
+            openFromSearch(app, run: run, step: "S2.1")
         }
 
         recorder.step("S2.2", "the share button opens the share screen") {
-            let button = app.buttons["cabal-share-button"]
-            XCTAssertTrue(button.waitForExistence(timeout: screenTimeout), "S2.2: no share button within 15 s")
-            button.tap()
+            openShare(app, step: "S2.2")
             XCTAssertTrue(
                 app.element("share-screen").waitForExistence(timeout: screenTimeout),
                 "S2.2: the share screen did not open within 15 s"
@@ -72,9 +70,7 @@ enum CabalsPotJourney {
         }
 
         recorder.step("S2.4", "Copy image says Image copied.") {
-            let button = app.buttons["cabal-share-button"]
-            XCTAssertTrue(button.waitForExistence(timeout: screenTimeout), "S2.4: no share button within 15 s")
-            button.tap()
+            openShare(app, step: "S2.4")
             XCTAssertTrue(
                 app.element("share-screen").waitForExistence(timeout: screenTimeout),
                 "S2.4: the share screen did not open within 15 s"
@@ -98,23 +94,6 @@ enum CabalsPotJourney {
             XCTAssertTrue(
                 app.element("cabal-header-name").waitForExistence(timeout: 5),
                 "S2.5: the cabal screen did not come back within 5 s"
-            )
-        }
-    }
-
-    static func holdings(_ app: XCUIApplication, run: String, recorder: JourneyRecorder) {
-        recorder.step("S3.1", "open the cabal") {
-            app.popToRoot()
-            app.openCabal(named: cabal(run: run))
-            app.openCabalTab("Treasury")
-        }
-
-        recorder.step("S3.2", "an empty treasury says how to start") {
-            let empty = app.element("cabal-holdings-empty")
-            app.scrollIntoReach(empty)
-            XCTAssertTrue(
-                JoinJourney.waitForLabel(empty, containing: "Fund, then propose the first buy.", timeout: 10),
-                "S3.2: no empty-treasury copy within 10 s"
             )
         }
     }

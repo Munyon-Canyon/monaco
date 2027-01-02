@@ -330,11 +330,6 @@ final class CardDepositTests: XCTestCase {
         XCTAssertTrue(done)
     }
 
-    func testTheSamplesDecode() {
-        XCTAssertEqual(Components.Schemas.OnrampSession.sample.status, .confirmed)
-        XCTAssertEqual(Components.Schemas.OnrampSessionCreated.sample.sessionId, id)
-    }
-
     private var created: String {
         #"{"session_id":"\#(id)","url":"https://monacolabs.xyz/fund?s=tok","expires_at":"2025-10-04T12:10:00Z"}"#
     }

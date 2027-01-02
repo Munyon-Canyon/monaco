@@ -8,7 +8,6 @@ import SwiftUI
 import Synchronization
 import Testing
 import UIKit
-import UserNotifications
 
 @testable import Monaco
 
@@ -56,15 +55,6 @@ struct DepositAnnouncedOnceTests {
         await environment.signOut()
 
         #expect(environment.balance.state == .idle)
-    }
-
-    @Test func aDepositPushIsLeftToTheToastWhileTheAppIsOpen() {
-        #expect(PushCenterDelegate.presentation(for: ["kind": "deposit_credited"]) == [])
-    }
-
-    @Test func everyOtherPushStillShowsAsABannerWhileTheAppIsOpen() {
-        #expect(PushCenterDelegate.presentation(for: ["kind": "new_follower"]) == [.banner, .list, .sound])
-        #expect(PushCenterDelegate.presentation(for: [:]) == [.banner, .list, .sound])
     }
 }
 

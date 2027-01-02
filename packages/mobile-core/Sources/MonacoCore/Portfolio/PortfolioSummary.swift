@@ -11,7 +11,7 @@ public struct PortfolioSummary: Equatable, Sendable {
             self = signedMicros > 0 ? .up : (signedMicros < 0 ? .down : .flat)
         }
 
-        init(pnlMicros: Int64) {
+        public init(pnlMicros: Int64) {
             let halfCent: UInt64 = 5_000
             self = pnlMicros.magnitude < halfCent ? .flat : Direction(signedMicros: pnlMicros)
         }

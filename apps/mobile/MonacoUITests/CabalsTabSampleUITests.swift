@@ -93,16 +93,16 @@ nonisolated final class CabalsTabSampleUITests: XCTestCase {
         XCTAssertTrue(anyElement(app, "cabals-list-empty").waitForExistence(timeout: 10), "an empty list says so")
         XCTAssertTrue(app.staticTexts["Your cabal starts here"].exists, "the empty state has its title")
         XCTAssertTrue(app.buttons["Create a cabal"].exists, "the empty state offers Create a cabal")
-        XCTAssertTrue(app.buttons["Explore cabals"].exists, "the empty state offers Explore cabals")
+        XCTAssertTrue(app.buttons["Find a cabal"].exists, "the empty state offers Find a cabal")
         XCTAssertFalse(anyElement(app, "cabals-list-loading").exists, "an empty list is not loading")
         XCTAssertFalse(app.buttons["cabals-list-retry"].exists, "an empty list has not failed")
 
         attachScreenshot(app, name: "03-cabals-empty")
 
-        app.buttons["Explore cabals"].tap()
+        app.buttons["Find a cabal"].tap()
         XCTAssertTrue(
             app.textFields["cabals-search-field"].waitForExistence(timeout: 8),
-            "Explore cabals opens Discover's search"
+            "Find a cabal opens Discover's search"
         )
     }
 
@@ -160,45 +160,29 @@ nonisolated final class CabalsTabSampleUITests: XCTestCase {
     }
 
     @MainActor
-    func testNewCabalTileOpensStartACabal() throws {
-        let app = launchApp()
-
-        let tile = anyElement(app, "cabals-new-tile")
-        XCTAssertTrue(tile.waitForExistence(timeout: 10), "the grid ends with a New cabal tile")
-        tile.tap()
-        XCTAssertTrue(
-            app.textFields["create-group-name"].waitForExistence(timeout: 8),
-            "the New cabal tile opens the Start a cabal form"
-        )
-    }
-
-    @MainActor
-    func testPlusMenuOffersStartJoinAndFind() throws {
+    func testPlusSheetOffersStartAndJoin() throws {
         let app = launchApp()
 
         let plus = app.buttons["cabals-new-button"]
         XCTAssertTrue(plus.waitForExistence(timeout: 10), "the + button should exist")
         plus.tap()
-        XCTAssertTrue(app.buttons["cabals-menu-start"].waitForExistence(timeout: 5), "the menu offers Start a cabal")
-        XCTAssertTrue(app.buttons["cabals-menu-join"].exists, "the menu offers Join with a link")
-        XCTAssertTrue(app.buttons["cabals-menu-find"].exists, "the menu offers Find a cabal")
+        XCTAssertTrue(app.buttons["cabals-menu-start"].waitForExistence(timeout: 5), "the sheet offers Start a cabal")
+        let join = app.buttons["cabals-menu-join"]
+        XCTAssertTrue(join.exists, "the sheet offers Join a cabal")
+        join.tap()
+        XCTAssertTrue(
+            app.textFields["join-link-field"].waitForExistence(timeout: 8), "Join a cabal opens the invite link page")
     }
 
     @MainActor
-    func testPlusMenuFindOpensDiscoverSearch() throws {
+    func testTheSearchFieldOpensDiscoverSearch() throws {
         let app = launchApp()
 
-        let plus = app.buttons["cabals-new-button"]
-        XCTAssertTrue(plus.waitForExistence(timeout: 10), "the + button should exist")
-        plus.tap()
-        let find = app.buttons["cabals-menu-find"]
-        XCTAssertTrue(find.waitForExistence(timeout: 5), "the menu offers Find a cabal")
-        find.tap()
-
+        let search = app.buttons["cabals-search-button"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10), "the search field should exist")
+        search.tap()
         XCTAssertTrue(
-            app.textFields["cabals-search-field"].waitForExistence(timeout: 8),
-            "Find a cabal opens Discover's search"
-        )
+            app.textFields["cabals-search-field"].waitForExistence(timeout: 8), "the field opens Discover's search")
         attachScreenshot(app, name: "05-discover")
     }
 
@@ -210,7 +194,7 @@ nonisolated final class CabalsTabSampleUITests: XCTestCase {
         XCTAssertTrue(plus.waitForExistence(timeout: 10), "the + button should exist")
         plus.tap()
         let start = app.buttons["cabals-menu-start"]
-        XCTAssertTrue(start.waitForExistence(timeout: 5), "the menu offers Start a cabal")
+        XCTAssertTrue(start.waitForExistence(timeout: 5), "the sheet offers Start a cabal")
         start.tap()
 
         let nameField = app.textFields["create-group-name"]

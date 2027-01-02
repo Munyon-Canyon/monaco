@@ -127,6 +127,7 @@ extension HandleReason {
 #if DEBUG
 public enum HandlePreviewAnswer: Sendable {
     case available
+    case taken
     case checking
     case checkFailed
     case saving
@@ -165,7 +166,8 @@ private struct HandlePreviewTransport: ClientTransport {
             let handle = request.path?.split(separator: "/").dropLast().last.map(String.init) ?? ""
             var response = HTTPResponse(status: .ok)
             response.headerFields[.contentType] = "application/json"
-            return (response, HTTPBody(#"{"handle":"\#(handle)","available":true}"#))
+            let answer = answer == .taken ? #""available":false,"reason":"taken""# : #""available":true"#
+            return (response, HTTPBody(#"{"handle":"\#(handle)",\#(answer)}"#))
         }
     }
 }
