@@ -139,7 +139,7 @@ func TestWriteFlowFiles_writesEveryFileAndPrunesStaleFlowFiles(t *testing.T) {
 		path.Join(flowTestsSwiftDir, "Flow00OutcomeTests.gen.swift"): "e\n",
 		scenarioManifest: "d\n",
 	}
-	if err := os.MkdirAll(filepath.Join(root, "scripts/qa"), 0o750); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, path.Dir(scenarioManifest)), 0o750); err != nil {
 		t.Fatal(err)
 	}
 	if err := writeFlowFiles(root, files); err != nil {
