@@ -26,11 +26,7 @@ private struct AssetRowFigures: View {
     let asset: MarketAsset
 
     var body: some View {
-        if asset.isPaused {
-            PausedTag()
-        } else if asset.isDelayed {
-            DelayedTag()
-        }
+        if asset.isPaused { PausedTag() }
         HStack(spacing: MonacoTheme.Space.xs) {
             if !asset.session.isRegularSession {
                 Image(systemName: "moon.fill")

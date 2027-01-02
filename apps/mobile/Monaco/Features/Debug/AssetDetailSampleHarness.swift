@@ -20,22 +20,23 @@ enum AssetDetailSampleScenario: String, CaseIterable {
     case preIpoNoProfile
     case untradable
     case paused
-    case stale
+    case about
+    case aboutSparse
+    case discussionEmpty
     case emptyChart
     case chartFailed
     case loading
     case failed
 
     static let launchArgument = "-MonacoAssetDetailSample"
-    private static let staleMinutes: TimeInterval = 14
 
     var script: SampleAPIScript {
         var script = SampleAPIScript()
         switch self {
-        case .open, .noProposals, .statsInfo: script.show(.nvda)
+        case .open, .about, .noProposals, .discussionEmpty, .statsInfo: script.show(.nvda)
         case .manyClosed: script.show(.nvda)
         case .loss: script.makeLoss()
-        case .statsDashes: script.show(.nvdaDashes)
+        case .statsDashes, .aboutSparse: script.show(.nvdaDashes)
         case .candlesSparse: script.sparseCandles = true
         case .candlesLong: script.candleCount = 2_200
         case .noHolders: script.cabalCount = 0
@@ -54,22 +55,65 @@ enum AssetDetailSampleScenario: String, CaseIterable {
             script.showPreIpoInYourCabals()
         case .untradable: script.asset.tradable = false
         case .paused: script.asset = .paused
-        case .stale: break
         case .emptyChart: script.chart = .empty
         case .chartFailed: script.mode = .chartUnavailable
         case .loading: script.mode = .hang
         case .failed: script.mode = .assetsUnavailable
         }
-        if self == .open { script.makeFrameNVIDIA() }
-        let age = self == .stale ? Self.staleMinutes * 60 : 0
-        script.asset.priceAsOf = Date().addingTimeInterval(-age)
+        if [.open, .about, .discussionEmpty].contains(self) { script.makeFrameNVIDIA() }
+        script.asset.priceAsOf = Date()
         script.assets[script.asset.symbol]?.priceAsOf = script.asset.priceAsOf
-        if self == .open || self == .manyClosed { script.showInYourCabals(closedFirst: self == .manyClosed) }
+        if [.open, .about, .manyClosed].contains(self) {
+            script.showInYourCabals(closedFirst: self == .manyClosed)
+            script.showDiscussion()
+        }
+        if self == .discussionEmpty { script.held = .sampleAndres }
         return script
     }
 }
 
+extension Components.Schemas.FeedItem {
+    static func samplePost(
+        _ number: Int, by name: String, in cabal: String, hoursAgo: Double, replies: Int32, body: String
+    ) -> Self {
+        var item = sampleProposalPost(
+            number: number, cabalID: "01890a5d-ac96-774b-bcce-b302099a8059", cabalName: cabal, symbol: "NVDAx",
+            usdcMicros: 400_000_000, open: true, minutesAgo: hoursAgo * 60)
+        item.actorId = "sample-\(name.lowercased())"
+        item.actorName = name
+        item.body = body
+        item.replyCount = replies
+        return item
+    }
+
+    static func sampleFill(_ number: Int, by name: String, at filledAt: Date) -> Self {
+        var item = samplePost(number, by: name, in: "AC Capital", hoursAgo: 3, replies: 0, body: "")
+        item.kind = "result"
+        item.status = "executed"
+        item.caller = .init(id: "sample-\(name.lowercased())", name: name, photoUrl: nil)
+        item.filledAt = filledAt
+        return item
+    }
+}
+
 extension SampleAPIScript {
+    fileprivate mutating func showDiscussion() {
+        var posts: [Components.Schemas.FeedItem] = [
+            .samplePost(
+                50, by: "Priya", in: "AC Capital", hoursAgo: 2, replies: 6,
+                body: "Data centers can\u{2019}t buy enough of these."),
+            .samplePost(
+                51, by: "Nora", in: "Tech Titans", hoursAgo: 5, replies: 12, body: "Great company, silly price."),
+        ]
+        for index in posts.indices { posts[index].status = "passed" }
+        assetFeed += posts
+        guard let first = chart.points.first?.t, let last = chart.points.last?.t else { return }
+        let span = last.timeIntervalSince(first)
+        assetFeed += zip(["Kai", "Mia", "Rex"], [0.3, 0.52, 0.78]).enumerated().map { index, fill in
+            .sampleFill(52 + index, by: fill.0, at: first.addingTimeInterval(span * fill.1))
+        }
+    }
+
     fileprivate mutating func showInYourCabals(closedFirst: Bool) {
         held = .sampleAndres
         let cabalID = "01890a5d-ac96-774b-bcce-b302099a8059"
@@ -167,7 +211,8 @@ final class AssetDetailSampleHarnessEntry: SampleHarnessEntry {
         ) { scenario in
             let script = scenario.script
             SampleAPIProtocol.install(script)
-            MarketsSampleCatalog.install(watched: scenario == .open ? [script.asset.symbol] : [])
+            MarketsSampleCatalog.install(watched: [.open, .about].contains(scenario) ? [script.asset.symbol] : [])
+            AssetDetailPane.initial = [.about, .aboutSparse].contains(scenario) ? .about : .discussion
             let frame = SampleAppFrame(auth: auth, tab: .stocks, routes: [AssetRoute(symbol: script.asset.symbol)])
             guard scenario == .statsInfo else { return AnyView(frame) }
             let facts = MarketStatsFacts(script.asset)

@@ -17,17 +17,11 @@ final class AssetDetailNoticesTests: XCTestCase {
         XCTAssertEqual(paused.notices.map(\.text), ["Trading paused right now."])
     }
 
-    func testAStalePriceSaysDelayedAndAFreshOneSaysNothing() async throws {
+    func testAnOldPriceShowsNoNotice() async throws {
         let moment = TestMoment()
-        let flagged = try await loaded(priceAsOf: moment.date, stale: true, moment: moment)
-        let live = try await loaded(priceAsOf: moment.date, stale: false, moment: moment)
-        let paused = try await loaded(priceAsOf: moment.date, quotable: false, stale: true, moment: moment)
+        let old = try await loaded(priceAsOf: moment.date, stale: true, moment: moment)
 
-        XCTAssertEqual(flagged.notices, [.delayed])
-        XCTAssertEqual(flagged.notices.map(\.text), ["Price delayed. This is the last price we have."])
-        XCTAssertTrue(flagged.detail?.market.isDelayed == true)
-        XCTAssertEqual(live.notices, [])
-        XCTAssertEqual(paused.notices, [.paused])
+        XCTAssertEqual(old.notices, [])
     }
 
     private func loaded(

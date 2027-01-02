@@ -8,7 +8,8 @@ struct AssetDetailHeader: View {
     let scrub: AssetScrubHeader?
     let priceTick: MonacoPriceTick?
 
-    private static let logoSize: CGFloat = 40
+    private static let logoSize: CGFloat = 48
+    private static let centsScale: CGFloat = 0.56
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -22,19 +23,13 @@ struct AssetDetailHeader: View {
     private var summary: some View {
         VStack(alignment: .leading, spacing: MonacoTheme.Space.sm) {
             identity
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .lastTextBaseline, spacing: MonacoTheme.Space.sm) {
-                    price
-                    change
-                }
-                VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
-                    price
-                    change
-                }
+            VStack(alignment: .leading, spacing: 0) {
+                price
+                change
+                afterHours
             }
-            afterHours
         }
-        .padding(.bottom, MonacoTheme.Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Self.spokenSummary(detail: detail, scrub: scrub))
         .accessibilityIdentifier("asset-detail-header")
@@ -55,12 +50,17 @@ struct AssetDetailHeader: View {
             StockMark(
                 symbol: detail.symbol, displayName: detail.name, assetKind: detail.kind, size: Self.logoSize,
                 logoURL: detail.market.logoURL)
-            Text(detail.name)
-                .font(MonacoTheme.Typo.title2)
-                .foregroundStyle(MonacoTheme.primaryText)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("asset-detail-name")
+            VStack(alignment: .leading, spacing: 0) {
+                Text(detail.name)
+                    .font(MonacoTheme.Typo.title)
+                    .foregroundStyle(MonacoTheme.primaryText)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("asset-detail-name")
+                Text(detail.ticker)
+                    .font(MonacoTheme.Typo.subhead)
+                    .foregroundStyle(MonacoTheme.secondaryText)
+            }
             Spacer(minLength: 0)
         }
     }
@@ -73,36 +73,34 @@ struct AssetDetailHeader: View {
                     MonacoNotice(.warn, message: notice.text)
                 }
             }
-            .padding(.bottom, MonacoTheme.Space.m)
+            .padding(.top, MonacoTheme.Space.sm)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("asset-detail-notices")
         }
     }
 
-    @ViewBuilder private var price: some View {
-        if let scrub {
-            Text(scrub.price)
-                .moneyFont(.display)
-                .lineLimit(1)
-                .minimumScaleFactor(MoneyStyle.display.minimumScaleFactor)
-                .accessibilityIdentifier("asset-detail-price")
-        } else if let micros = detail.priceMicros {
-            Self.hero(UsdAmountFormatter.format(micros: micros))
-                .moneyFont(.display)
-                .lineLimit(1)
-                .minimumScaleFactor(MoneyStyle.display.minimumScaleFactor)
-                .priceTickFlash(
-                    priceTick, in: RoundedRectangle(cornerRadius: MonacoTheme.Radius.chip, style: .continuous),
-                    expand: MonacoTheme.Space.xs
-                )
-                .accessibilityIdentifier("asset-detail-price")
-        } else {
-            Text("—")
-                .moneyFont(.display)
+    private var price: some View {
+        let text = scrub?.price ?? detail.priceMicros.map { UsdAmountFormatter.format(micros: $0) } ?? "—"
+        let parts = Self.heroParts(text)
+        return HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text(verbatim: parts.whole)
+            Text(verbatim: parts.cents)
+                .moneyFont(.home, scale: Self.centsScale)
                 .foregroundStyle(MonacoTheme.secondaryText)
-                .lineLimit(1)
-                .minimumScaleFactor(MoneyStyle.display.minimumScaleFactor)
         }
+        .moneyFont(.home)
+        .foregroundStyle(MonacoTheme.primaryText)
+        .lineLimit(1)
+        .minimumScaleFactor(MoneyStyle.home.minimumScaleFactor)
+        .priceTickFlash(
+            scrub == nil ? priceTick : nil,
+            in: RoundedRectangle(cornerRadius: MonacoTheme.Radius.chip, style: .continuous),
+            expand: MonacoTheme.Space.xs
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
+        .accessibilityAddTraits(.isStaticText)
+        .accessibilityIdentifier("asset-detail-price")
     }
 
     static func heroParts(_ text: String) -> (whole: String, cents: String) {
@@ -110,17 +108,12 @@ struct AssetDetailHeader: View {
         return (String(text[..<point]), String(text[point...]))
     }
 
-    private static func hero(_ text: String) -> Text {
-        let parts = heroParts(text)
-        return Text(verbatim: parts.whole) + Text(verbatim: parts.cents).foregroundStyle(MonacoTheme.secondaryText)
-    }
-
     @ViewBuilder private var change: some View {
         if let scrub {
             scrubLine(basisPoints: scrub.basisPoints, caption: scrub.caption)
         } else if let move = detail.todayMove {
             Text(move.line)
-                .font(MonacoTheme.Typo.caption.monospacedDigit())
+                .font(MonacoTheme.Typo.subhead.monospacedDigit())
                 .foregroundStyle(move.isLoss ? MonacoTheme.loss : MonacoTheme.profit)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -131,7 +124,7 @@ struct AssetDetailHeader: View {
     @ViewBuilder private var afterHours: some View {
         if scrub == nil, let move = detail.afterHoursMove {
             Text(move.line)
-                .font(MonacoTheme.Typo.caption.monospacedDigit())
+                .font(MonacoTheme.Typo.subhead.monospacedDigit())
                 .foregroundStyle(move.isLoss ? MonacoTheme.loss : MonacoTheme.profit)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -141,8 +134,10 @@ struct AssetDetailHeader: View {
 
     private func scrubLine(basisPoints: Int64?, caption: String) -> some View {
         HStack(spacing: MonacoTheme.Space.sm) {
-            if let basisPoints { PercentText(basisPoints: basisPoints, style: .row) }
-            Text(caption).font(MonacoTheme.Typo.caption).foregroundStyle(MonacoTheme.secondaryText)
+            if let basisPoints {
+                MarketsDayChange(basisPoints: basisPoints).font(MonacoTheme.Typo.subhead.monospacedDigit())
+            }
+            Text(caption).font(MonacoTheme.Typo.subhead).foregroundStyle(MonacoTheme.secondaryText)
         }
         .accessibilityIdentifier("asset-detail-range-change")
     }
@@ -156,7 +151,7 @@ struct AssetDetailHeader: View {
                 if let copy = MarketSessionCopy.chip(for: status, now: context.date), !copy.isLive {
                     MarketSessionChip(session: copy)
                         .accessibilityIdentifier("asset-detail-session")
-                        .padding(.bottom, MonacoTheme.Space.s)
+                        .padding(.top, MonacoTheme.Space.s)
                 }
             }
         }
