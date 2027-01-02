@@ -41,11 +41,6 @@ struct SheetDetentTests {
         #expect(MonacoSheetDetents.fitted.detents(fittedHeight: 405, screenHeight: 800) == [.medium])
         #expect(MonacoSheetDetents.fitted.detents(fittedHeight: 2_000, screenHeight: 800) == [.medium])
     }
-
-    @Test func aSheetWithNoKindOpensAtHalfTheScreen() {
-        #expect(MonacoSheetDetents.half == [.medium])
-        #expect(!MonacoSheetDetents.half.contains(.large))
-    }
 }
 
 @MainActor

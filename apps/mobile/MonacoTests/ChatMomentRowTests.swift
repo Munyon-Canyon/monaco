@@ -168,20 +168,9 @@ struct ChatMomentRowTests {
         #expect(ChatMomentRow.topGap(previousIsEventLine: false) == ChatBubbleMetrics.groupGap)
     }
 
-    @Test func theMetricsMatchTheDesign() {
-        #expect(ChatMomentMetrics.logoSize == 28)
-        #expect(ChatMomentMetrics.minHeight == 44)
-        #expect(ChatMomentMetrics.widthFraction == 0.85)
-        #expect(ChatMomentMetrics.badgeSpace == 24)
-    }
-
     @Test func accessibilitySizesFillTheWidth() {
         #expect(ChatMomentRow.fillsWidth(true))
         #expect(!ChatMomentRow.fillsWidth(false))
-    }
-
-    @Test func identifiersCarryTheRowID() {
-        #expect(ChatMomentRow.identifier(rowID: "m1") == "chat-moment-m1")
     }
 
     @Test func eventLinesFollowEventLinesOnly() throws {

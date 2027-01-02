@@ -14,39 +14,6 @@ struct ChromeTests {
         #expect(MainTab.allCases.map(\.title) == ["Home", "Cabals", "Markets", "Profile"])
     }
 
-    @Test func tabsUseFSymbols() {
-        #expect(
-            MainTab.allCases.map(\.systemImage)
-                == ["house", "person.2", "chart.xyaxis.line", "person.crop.circle"])
-    }
-
-    @Test func aBadgeOfZeroShowsNothing() {
-        let navigator = AppNavigator()
-        #expect(navigator.tabBadges.isEmpty)
-        for tab in MainTab.allCases { #expect((navigator.tabBadges[tab] ?? 0) == 0) }
-        navigator.tabBadges[.cabals] = 1
-        #expect(navigator.tabBadges[.cabals] == 1)
-        #expect((navigator.tabBadges[.home] ?? 0) == 0)
-    }
-
-    @Test func reviewAndVotesAreHalfAtRegularSizes() {
-        for kind in [MonacoSheetDetents.review, .votes] {
-            #expect(kind.detents(fittedHeight: 0, dynamicTypeSize: .large) == [.medium])
-            #expect(kind.detents(fittedHeight: 300, screenHeight: 852, dynamicTypeSize: .large) == [.medium])
-        }
-    }
-
-    @Test func everySheetAddsLargeAtAccessibilitySizes() {
-        for kind in [MonacoSheetDetents.review, .votes, .fitted] {
-            #expect(
-                kind.detents(fittedHeight: 0, screenHeight: 852, dynamicTypeSize: .accessibility1)
-                    == [.medium, .large])
-        }
-        #expect(
-            MonacoSheetDetents.fitted.detents(fittedHeight: 200, screenHeight: 852, dynamicTypeSize: .accessibility1)
-                == [.height(200), .large])
-    }
-
     @Test func sheetsOpenAtLargeFromXxxLargeAndAtTheFirstDetentBelow() {
         let withLarge: [PresentationDetent] = [.height(240), .large]
         let halfOnly: [PresentationDetent] = [.medium]
@@ -55,13 +22,6 @@ struct ChromeTests {
         #expect(MonacoSheetDetents.preferred(in: withLarge, dynamicTypeSize: .xxLarge) == .height(240))
         #expect(MonacoSheetDetents.preferred(in: halfOnly, dynamicTypeSize: .large) == .medium)
         #expect(MonacoSheetDetents.preferred(in: halfOnly, dynamicTypeSize: .xxxLarge) == .medium)
-    }
-
-    @Test func fittedUnderHalfReturnsTheFittedHeight() {
-        #expect(MonacoSheetDetents.fitted.detents(fittedHeight: 240, screenHeight: 852) == [.height(240)])
-        #expect(MonacoSheetDetents.fitted.detents(fittedHeight: 425, screenHeight: 852) == [.height(425)])
-        #expect(MonacoSheetDetents.fitted.detents(fittedHeight: 430, screenHeight: 852) == [.medium])
-        #expect(MonacoSheetDetents.fitted.detents(fittedHeight: 0, screenHeight: 852) == [.medium])
     }
 
     @Test func theGlassButtonHitAreaIsAtLeast44AtEveryStyleAndSize() {

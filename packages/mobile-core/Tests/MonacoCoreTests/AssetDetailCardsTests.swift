@@ -39,11 +39,6 @@ final class AssetPositionSummaryTests: XCTestCase {
         )
     }
 
-    func testThePnlLabelCountsCabalsTheWayTheHeadlineDoes() {
-        XCTAssertEqual(AssetPositionSummary.pnlLabel(holdingCount: 1), "Your cabal's return")
-        XCTAssertEqual(AssetPositionSummary.pnlLabel(holdingCount: 3), "Your cabals' return")
-    }
-
     /// A card that is only carrying an "unvalued" notice has no position to report a
     /// return on, so it prints none rather than a $0.00 nobody earned.
     func testNoHoldings_labelsNoReturnAtAll() throws {

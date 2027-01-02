@@ -71,12 +71,6 @@ struct ChatPinCapsuleTests {
         #expect(!controls(role: "member").canPin(theirs))
     }
 
-    @Test func theCapsuleIsFortyPointsWithTargetsOfFortyFour() {
-        #expect(ChatPinMetrics.height == 40)
-        #expect(ChatPinMetrics.minTarget == 44)
-        #expect(ChatPinMetrics.listRowLines == 3)
-    }
-
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func summary(

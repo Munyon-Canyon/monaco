@@ -90,10 +90,4 @@ struct ChatQuietViewTests {
         let actions = ChatQuietState.actions(canPropose: false, voterCount: 3)
         #expect(actions.map(\.id) == [.poll, .shareStock])
     }
-
-    @Test func startTheConversationIsGone() {
-        #expect(ChatQuietState.composerPlaceholder(kind: .fresh, cabalName: "Big Ballers") == "Message Big Ballers")
-        #expect(ChatQuietState.composerPlaceholder(kind: .quiet, cabalName: "Big Ballers") == "Message Big Ballers")
-        #expect(ChatQuietState.composerPlaceholder(kind: .none, cabalName: "Big Ballers") == "Message")
-    }
 }

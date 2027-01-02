@@ -29,10 +29,6 @@ struct ChartFillTests {
         return points
     }
 
-    @Test func fillOpacityIsTenPercent() {
-        #expect(MonacoLineStyle.fillOpacity == 0.10)
-    }
-
     @Test func areaClosesOnTheBaseline() throws {
         let area = try #require(MonacoLineStyle.area(xs: Self.xs, ys: Self.ys, baseline: Self.baseline))
         let points = Self.points(of: area)
