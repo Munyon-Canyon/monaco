@@ -16,7 +16,7 @@ final class ProfileCabalRowsTests: XCTestCase {
         rows.compactMap { if case .member(let member) = $0 { member } else { nil } }
     }
 
-    func testRolesOwnershipAndTonesFollowThePortfolio() {
+    func testValuesAndProfitFollowThePortfolio() {
         let portfolio = Components.Schemas.MyPortfolio.sampleOwnProfile
         let cabals = [
             cabal(.sampleDegens), cabal(.sampleACCapital, role: "creator"),
@@ -24,13 +24,12 @@ final class ProfileCabalRowsTests: XCTestCase {
         ]
         let rows = members(ProfileCabalRows.make(cabals: cabals, portfolio: portfolio, invites: []))
         XCTAssertEqual(rows.map(\.name), ["AC Capital", "Tech Titans", "Degens"])
-        XCTAssertEqual(rows.map(\.subtitle), ["Your 35% · admin", "Your 12% · member", "Your 8%"])
-        XCTAssertEqual(rows.map(\.value), ["$7,000.00", "$2,710.00", "$1,872.00"])
+        XCTAssertEqual(rows.map(\.subtitle), ["$7,000.00", "$2,710.00", "$1,872.00"])
+        XCTAssertEqual(rows.map(\.pnlMicros), [312_400_000, -46_870_000, 188_550_000])
         XCTAssertEqual(rows.map(\.returnText), ["+4.7%", "\u{2212}1.7%", "+11.2%"])
-        XCTAssertEqual(rows.map(\.returnTone), [.gain, .loss, .gain])
     }
 
-    func testSubLinesForAnAdminAVoterAndAnUnknownShare() {
+    func testACabalWithNoValueReadsItsMemberCount() {
         let portfolio = Components.Schemas.MyPortfolio.sampleWithUnfunded
         let noSnapshot = Components.Schemas.CabalRef(id: "no-snapshot", name: "Fresh", pictureUrl: nil)
         let cabals: [Components.Schemas.MyCabal] = [
@@ -38,18 +37,10 @@ final class ProfileCabalRowsTests: XCTestCase {
         ]
         let rows = members(ProfileCabalRows.make(cabals: cabals, portfolio: portfolio, invites: []))
         let byName = Dictionary(uniqueKeysWithValues: rows.map { ($0.name, $0) })
-        XCTAssertEqual(byName["AC Capital"]?.subtitle, "Your 35% · admin")
-        XCTAssertEqual(byName["AC Capital"]?.shareText, "Your 35%")
-        XCTAssertEqual(byName["Quant Kids"]?.subtitle, "voter")
-        XCTAssertNil(byName["Quant Kids"]?.shareText)
-        XCTAssertEqual(byName["Fresh"]?.subtitle, "member")
-    }
-
-    func testAVoterReadsOnlyTheShare() {
-        let portfolio = Components.Schemas.MyPortfolio.sampleOwnProfile
-        let rows = members(
-            ProfileCabalRows.make(cabals: [cabal(.sampleTechTitans)], portfolio: portfolio, invites: []))
-        XCTAssertEqual(rows.first?.subtitle, "Your 12%")
+        XCTAssertEqual(byName["AC Capital"]?.subtitle, "$7,000.00")
+        XCTAssertEqual(byName["Quant Kids"]?.subtitle, "5 members")
+        XCTAssertNil(byName["Quant Kids"]?.pnlMicros)
+        XCTAssertEqual(byName["Fresh"]?.subtitle, "5 members")
     }
 
     func testOwnershipRounding() {
@@ -64,11 +55,11 @@ final class ProfileCabalRowsTests: XCTestCase {
         let cabals = [cabal(.sampleACCapital), cabal(.sampleQuantKids), cabal(noSnapshot)]
         let rows = members(ProfileCabalRows.make(cabals: cabals, portfolio: portfolio, invites: []))
         XCTAssertEqual(rows.map(\.name), ["AC Capital", "Fresh", "Quant Kids"])
-        XCTAssertEqual(rows.map(\.value), ["$7,000.00", "—", "—"])
+        XCTAssertEqual(rows.map(\.value), ["$7,000.00", nil, nil])
         let cashedOut = Components.Schemas.MyPortfolio.sampleLoss
         let after = members(
             ProfileCabalRows.make(cabals: [cabal(.sampleBeta)], portfolio: cashedOut, invites: []))
-        XCTAssertEqual(after.map(\.value), ["—"])
+        XCTAssertEqual(after.map(\.value), [nil])
         XCTAssertNil(after.first?.returnText)
     }
 
@@ -78,13 +69,12 @@ final class ProfileCabalRowsTests: XCTestCase {
         let rows = members(
             ProfileCabalRows.make(cabals: [cabal(.sampleBeta)], portfolio: portfolio, invites: []))
         XCTAssertEqual(rows.first?.value, "$0.00")
-        XCTAssertNil(rows.first?.ownership)
+        XCTAssertNil(rows.first?.pnlMicros)
     }
 
-    func testInvitationsComeLastAndAreNotCounted() {
+    func testInvitationsComeLast() {
         let rows = ProfileCabalRows.make(
             cabals: [cabal(.sampleAlpha)], portfolio: nil, invites: Components.Schemas.CabalInvite.samples)
-        XCTAssertEqual(ProfileCabalRows.memberCount(rows), 1)
         XCTAssertEqual(rows.count, 3)
         guard case .invited(let invite) = rows[1] else { return XCTFail("want an invitation") }
         XCTAssertEqual(invite.subtitle, "Invited by Kai Cenat · 4 members")

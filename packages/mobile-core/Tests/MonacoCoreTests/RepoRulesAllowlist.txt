@@ -64,7 +64,6 @@ spacing-scale	apps/mobile/Monaco/Design/ShareCard/LedgerStoryCard.swift	11
 spacing-scale	apps/mobile/Monaco/Design/ShareCard/FShareChart.swift	2
 spacing-scale	apps/mobile/Monaco/Features/Assets/AssetPositionCard.swift	1
 spacing-scale	apps/mobile/Monaco/Features/Groups/PotMixBar.swift	1
-spacing-scale	apps/mobile/Monaco/Features/Proposals/ProposeBuyStockView.swift	1
 unmasked-money-font	apps/mobile/Monaco/Features/Assets/AssetDetailHeader.swift	3
 unmasked-money-font	apps/mobile/Monaco/Features/Assets/AssetDetailSeedHeader.swift	1
 unmasked-money-font	apps/mobile/Monaco/Features/Deposit/DepositView.swift	1

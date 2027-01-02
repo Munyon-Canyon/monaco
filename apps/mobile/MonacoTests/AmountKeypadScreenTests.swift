@@ -198,12 +198,12 @@ struct AmountKeypadScreenTests {
             }
             let one = try #require(frames["amount-keypad-1"])
             let four = try #require(frames["amount-keypad-4"])
-            #expect(abs(four.minY - one.minY - 60) < 0.5, "\(one) \(four)")
+            #expect(abs(four.minY - one.minY - 62) < 0.5, "\(one) \(four)")
             for id in Self.presetIDs {
                 let chip = try #require(frames[id], "\(id) missing")
                 #expect(chip.height >= 44, "\(id) is \(chip)")
             }
-            #expect(AmountKeypadMetrics.keyHeight - 2 * AmountKeypadMetrics.pressedInset == 52)
+            #expect(AmountKeypadMetrics.keyHeight - 2 * AmountKeypadMetrics.pressedInset == 54)
         }
     }
 }

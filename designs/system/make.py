@@ -46,7 +46,7 @@ exec(open('more_parts.py').read())
 exec(open('primitives.py').read())
 exec(open('last_parts.py').read())
 A=[("Foundations",(("Colour","Motion","Haptics"),("Type","Icons"),("Rules","Spacing and corners","Surfaces"))),
-("Controls",(("Buttons","Button, start to finish","Code entry"),("Chips, segments and tab bar","Hold to vote","Inputs","Picture picker"),("Keypad","Long text","Dropdown","Question page"))),
+("Controls",(("Buttons","Button, start to finish","Code entry"),("Chips, segments and tab bar","Hold to vote","Slide to send","Inputs","Picture picker"),("Keypad","Long text","Dropdown","Question page"))),
 ("Pieces",(("Rows","Section header","Fact and stat","Allocation bar","Text and links"),("Chart","Mini chart","Loading, empty, error"),("People, cabals and badges","Face stack","Live labels","Chat bubbles","Chat extras"))),
 ("Navigation",(("Top bars",),("Menu, then pop-up",),("Are you sure?",))),
 ("Gestures",(("Pull to refresh",),("Swipe a row",),())),
@@ -54,6 +54,7 @@ A=[("Foundations",(("Colour","Motion","Haptics"),("Type","Icons"),("Rules","Spac
 B=[("Voting",(("Proposal card",),("Vote result",),("When you can’t",))),
 ("Cabal",(("Chat",),("Leaderboard",),("Stats",))),
 ("Cabal page",(("Cabal page",),)),
+("Profile page",(("Profile page",),)),
 ("Money",(("Balance and chart","Balance states","Transactions"),("Receipt","Deposit address"),("Amount","Money result","Card and rows")))]
 D=dict(F); used=[n for _,cs in A+B for c0 in cs for n in c0]; assert sorted(used)==sorted(D),set(used)^set(D)
 import glob,os

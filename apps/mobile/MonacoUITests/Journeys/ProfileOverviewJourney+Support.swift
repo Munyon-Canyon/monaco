@@ -21,24 +21,14 @@ extension ProfileOverviewJourney {
         }
     }
 
-    static func tapCabalsTab(_ app: XCUIApplication) {
-        let tab = app.element("profile-tab-cabals")
+    static func tapPortfolioTab(_ app: XCUIApplication) {
+        let tab = app.element("profile-tab-portfolio")
         var swipes = 0
         while !(tab.exists && tab.isHittable && app.isAboveTabBar(tab)) && swipes < 8 {
             app.swipeUp()
             swipes += 1
         }
         tab.tap()
-    }
-
-    static func positionsFigure(_ app: XCUIApplication) -> String {
-        let texts = app.element("profile-positions").staticTexts.allElementsBoundByIndex
-        return texts.map(\.label).first { $0.hasPrefix("$") } ?? ""
-    }
-
-    static func cabalsCount(_ app: XCUIApplication) -> Int? {
-        let label = app.element("profile-stat-cabals").label
-        return label.split(whereSeparator: { !$0.isNumber }).first.flatMap { Int($0) }
     }
 
     static func shareDock(_ app: XCUIApplication) {
@@ -57,19 +47,6 @@ extension ProfileOverviewJourney {
             XCTAssertTrue(toggle.waitForExistence(timeout: 5), "S5.1: no '\(title)' toggle (\(id))")
             XCTAssertEqual(toggle.label, title, "S5.1: the toggle \(id) reads '\(toggle.label)', not '\(title)'")
         }
-    }
-
-    static func standingLine(_ app: XCUIApplication) {
-        let standing = app.element("profile-standing")
-        XCTAssertTrue(standing.waitForExistence(timeout: 15), "S1.2: no month standing line")
-        let ranked = standing.label.range(
-            of: #"^\d+ of \d+ right this month · \d+(st|nd|rd|th) of \d+$"#, options: .regularExpression)
-        XCTAssertTrue(
-            ranked != nil || standing.label.contains("resolved this month"),
-            "S1.2: the standing line reads '\(standing.label)', not the ranked or the unranked month line")
-        XCTAssertFalse(
-            standing.label.contains("%") || standing.label.contains("#"),
-            "S1.2: the standing line reads '\(standing.label)', with a '%' or '#'")
     }
 
     static func copyImage(_ app: XCUIApplication) {

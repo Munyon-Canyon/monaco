@@ -18,12 +18,15 @@ public final class PortfolioModel {
 
     @ObservationIgnored private lazy var refresher = HintRefresher { [weak self] in await self?.load() }
 
-    public init(api: APIClient, hints: any HintSource, now: @escaping @Sendable () -> Date = PortfolioClock.system) {
+    public init(
+        api: APIClient, hints: any HintSource, ranges: [LeaderboardRange] = LeaderboardRange.figurePeriods,
+        now: @escaping @Sendable () -> Date = PortfolioClock.system
+    ) {
         self.api = api
         self.hints = hints
         self.now = now
         chart = ValueChartModel(
-            subjects: [.me], ranges: LeaderboardRange.figurePeriods, range: .oneMonth, api: api, hints: hints)
+            subjects: [.me], ranges: ranges, range: .oneMonth, api: api, hints: hints)
     }
 
     public var netWorth: Int64? { summary?.netWorth }

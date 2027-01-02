@@ -2,7 +2,7 @@ import XCTest
 
 enum ProfileOverviewJourney {
     static let id = "profile/overview"
-    static let version = 18
+    static let version = 19
 
     static let signOutTitle = "Sign out of Monaco?"
     static let signOutMessage =
@@ -41,38 +41,24 @@ enum ProfileOverviewJourney {
             let handle = app.element("profile-handle")
             XCTAssertTrue(
                 handle.exists && handle.label.hasPrefix("@"), "S1.1: the handle does not read '@' and the handle")
-            XCTAssertTrue(
-                handle.label.contains("joined"),
-                "S1.1: the handle line reads '\(handle.label)', not '@handle · joined …'")
         }
 
-        recorder.step("S1.2", "read the identity card stats") {
-            XCTAssertTrue(
-                waitUntil(15) { (cabalsCount(app) ?? 0) >= 1 },
-                "S1.2: 'Cabals' reads '\(app.element("profile-stat-cabals").label)', not a count of 1 or more")
-            XCTAssertTrue(
-                app.element("profile-positions").staticTexts["Positions"].exists,
-                "S1.2: no 'Positions' column")
-            XCTAssertTrue(
-                app.element("profile-pnl-1m").staticTexts["This month"].exists, "S1.2: no 'This month' column")
-            XCTAssertFalse(
-                app.element("profile-card").staticTexts
-                    .matching(NSPredicate(format: "label CONTAINS %@", "P\u{26}L")).firstMatch.exists,
-                "S1.2: the card still names a profit-and-loss column")
-            XCTAssertTrue(
-                app.element("profile-stat-cabals").label.contains("cabal"), "S1.2: no 'cabal' or 'cabals' count")
-            standingLine(app)
+        recorder.step("S1.2", "read this month's profit") {
+            let profit = app.element("profile-pnl")
+            XCTAssertTrue(profit.waitForExistence(timeout: 15), "S1.2: no profit figure within 15 s")
+            XCTAssertEqual(
+                profit.label, "Profit this month",
+                "S1.2: the figure is named '\(profit.label)', not 'Profit this month'")
         }
 
-        recorder.step("S1.3", "find the cabal under Your cabals") {
-            tapCabalsTab(app)
+        recorder.step("S1.3", "find the cabal under Cabals") {
+            tapPortfolioTab(app)
             let cabalRow = row(app, cabal)
             reachCabal(app, cabalRow)
-            XCTAssertTrue(cabalRow.waitForExistence(timeout: 10), "S1.3: no row for '\(cabal.name)' on the Cabals tab")
+            XCTAssertTrue(
+                cabalRow.waitForExistence(timeout: 10), "S1.3: no row for '\(cabal.name)' on the Portfolio tab")
             XCTAssertTrue(
                 cabalRow.label.contains(cabal.name), "S1.3: the row reads '\(cabalRow.label)', not '\(cabal.name)'")
-            XCTAssertTrue(
-                cabalRow.label.contains("%"), "S1.3: the row reads '\(cabalRow.label)', with no ownership share")
             XCTAssertFalse(
                 cabalRow.label.contains("voter"), "S1.3: the row reads '\(cabalRow.label)', which names a 'voter'")
         }
@@ -84,17 +70,12 @@ enum ProfileOverviewJourney {
                 settings.label.contains("Settings"), "S1.4: the button reads '\(settings.label)', not 'Settings'")
         }
 
-        recorder.step("S1.5", "read the cash row and the Deposit dock") {
-            let cash = app.element("profile-cash-row")
-            XCTAssertTrue(cash.waitForExistence(timeout: 10), "S1.5: no cash row")
-            for text in ["Cash", "USDC"] {
-                XCTAssertTrue(cash.label.contains(text), "S1.5: the cash row reads '\(cash.label)', with no '\(text)'")
-            }
-            XCTAssertFalse(app.staticTexts["3.5% APY"].exists, "S1.5: APY text beside the cash row")
-            XCTAssertFalse(app.element("profile-apy-info").exists, "S1.5: an APY info button on the cash row")
-            let dock = app.element("profile-add-money-link")
-            XCTAssertTrue(dock.waitForExistence(timeout: 5), "S1.5: no Deposit dock above the tab bar")
-            XCTAssertTrue(dock.label.contains("Deposit"), "S1.5: the dock reads '\(dock.label)', not 'Deposit'")
+        recorder.step("S1.5", "read the You and friends row") {
+            let friends = app.element("profile-friends-row")
+            XCTAssertTrue(friends.waitForExistence(timeout: 10), "S1.5: no You and friends row")
+            XCTAssertTrue(
+                friends.label.contains("You and friends"),
+                "S1.5: the row reads '\(friends.label)', not 'You and friends'")
         }
     }
 
@@ -110,9 +91,9 @@ enum ProfileOverviewJourney {
             start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 400)))
             XCTAssertTrue(
                 waitUntil(15) {
-                    header.exists && app.element("profile-stat-cabals").exists && (cabalsCount(app) ?? 0) >= 1
-                }, "S2.2: the header or the stats band was gone after the refresh")
-            tapCabalsTab(app)
+                    header.exists && app.element("profile-pnl").exists
+                }, "S2.2: the header or the profit figure was gone after the refresh")
+            tapPortfolioTab(app)
             let cabalRow = row(app, cabal)
             reachCabal(app, cabalRow)
             XCTAssertTrue(
@@ -121,9 +102,9 @@ enum ProfileOverviewJourney {
     }
 
     static func openCabal(_ app: XCUIApplication, cabal: Cabal, recorder: JourneyRecorder) {
-        recorder.step("S3.1", "open the cabal from Your cabals") {
+        recorder.step("S3.1", "open the cabal from Cabals") {
             openProfile(app, step: "S3.1")
-            tapCabalsTab(app)
+            tapPortfolioTab(app)
             let cabalRow = row(app, cabal)
             reachCabal(app, cabalRow)
             XCTAssertTrue(cabalRow.waitForExistence(timeout: 15), "S3.1: no row for '\(cabal.name)'")
@@ -167,6 +148,9 @@ enum ProfileOverviewJourney {
     static func shareReturn(_ app: XCUIApplication, recorder: JourneyRecorder) {
         recorder.step("S5.1", "open the share screen") {
             openProfile(app, step: "S5.1")
+            let friends = app.element("profile-friends-row")
+            reachCabal(app, friends)
+            friends.tap()
             let button = app.buttons["profile-share-button"]
             XCTAssertTrue(button.waitForExistence(timeout: 15), "S5.1: no share button within 15 s")
             button.tap()
@@ -183,8 +167,8 @@ enum ProfileOverviewJourney {
         recorder.step("S5.2", "close the share screen") {
             app.tapBack()
             XCTAssertTrue(
-                app.element("profile-card").waitForExistence(timeout: 5),
-                "S5.2: the Profile tab did not come back within 5 s")
+                app.navigationBars["You and friends"].waitForExistence(timeout: 5),
+                "S5.2: You and friends did not come back within 5 s")
         }
     }
 
@@ -254,20 +238,16 @@ enum ProfileOverviewJourney {
     }
 
     static func totals(_ app: XCUIApplication, cabal: Cabal, recorder: JourneyRecorder) {
-        recorder.step("S7.1", "the identity card shows the member's totals") {
+        recorder.step("S7.1", "the figure reads dollars") {
             openProfile(app, step: "S7.1")
-            let performance = app.element("profile-pnl-1m")
-            let pending = ["", "loading", "unavailable"]
+            let profit = app.element("profile-pnl")
             XCTAssertTrue(
-                waitUntil(15) { positionsFigure(app).hasPrefix("$") },
-                "S7.1: 'Positions' reads '\(positionsFigure(app))', not a dollar figure")
-            XCTAssertFalse(
-                pending.contains(performance.value as? String ?? ""),
-                "S7.1: 'This month' reads '\(performance.value as? String ?? "")', not a figure")
+                waitUntil(15) { (profit.value as? String ?? "").contains("dollar") },
+                "S7.1: the profit reads '\(profit.value as? String ?? "")', not a dollar figure")
         }
 
         recorder.step("S7.2", "the cabal card shows its value") {
-            tapCabalsTab(app)
+            tapPortfolioTab(app)
             let card = row(app, cabal)
             reachCabal(app, card)
             XCTAssertTrue(card.waitForExistence(timeout: 15), "S7.2: no row for '\(cabal.name)'")

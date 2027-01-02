@@ -77,6 +77,9 @@
   --s-tab: 46px;
   --s-crest: 72px;
   --s-label: 28px;
+  --s-key: 54px;
+  --s-slide: 64px;
+  --s-slide-dome: 52px;
   --m-glass: linear-gradient(180deg, rgba(255,249,236,0.15) 0%, rgba(255,249,236,0.03) 55%, rgba(255,249,236,0.07) 100%), rgba(30,26,20,0.66);
   --m-glass-light: rgba(255,249,236,0.42);
   --m-glass-floor: rgba(255,249,236,0.1);
@@ -97,6 +100,9 @@
   --m-go-floor: rgba(255,249,236,0.1);
   --m-go-rim: rgba(255,249,236,0.12);
   --m-go-edge: #0B3318;
+  --m-go-track: linear-gradient(180deg, #14371F 0%, #14371F 100%);
+  --m-go-track-light: rgba(0,0,0,0.5);
+  --m-go-track-rim: #2B7A3E;
   --m-go-off: linear-gradient(180deg, rgba(47,130,68,0.42) 0%, rgba(17,81,42,0.3) 100%), rgba(16,20,14,0.72);
   --m-go-off-light: rgba(255,249,236,0.14);
   --m-go-off-floor: rgba(255,249,236,0.05);
@@ -148,6 +154,7 @@
 .board [data-skin="monaco"] .t-count { font: 600 40px/44px var(--font-text); letter-spacing: -1.4px; }
 .board [data-skin="monaco"] .t-nameplate { font: 700 40px/44px var(--font-text); letter-spacing: -1.4px; }
 .board [data-skin="monaco"] .t-lead { font: 500 24px/32px var(--font-text); letter-spacing: -0.4px; }
+.board [data-skin="monaco"] .t-writing { font: 400 20px/28px var(--font-text); letter-spacing: 0px; }
 .board [data-skin="monaco"] .t-section { font: 600 20px/24px var(--font-text); letter-spacing: 0px; }
 .board [data-skin="monaco"] .t-input { font: 400 20px/24px var(--font-text); letter-spacing: 0px; }
 .board [data-skin="monaco"] .t-code { font: 600 28px/34px var(--font-text); letter-spacing: 0px; }
@@ -157,6 +164,7 @@
 .board [data-skin="monaco"] .t-subhead { font: 400 13px/18px var(--font-text); letter-spacing: 0px; }
 .board [data-skin="monaco"] .t-caption { font: 500 13px/18px var(--font-text); letter-spacing: 0px; }
 .board [data-skin="monaco"] .t-tab { font: 500 11px/12px var(--font-text); letter-spacing: 0px; }
+.board [data-skin="monaco"] .t-money-entry { font: 700 88px/92px var(--font-text); letter-spacing: -4px; font-variant-numeric: tabular-nums; }
 .board [data-skin="monaco"] .t-money-amount { font: 700 52px/56px var(--font-text); letter-spacing: -1.6px; font-variant-numeric: tabular-nums; }
 .board [data-skin="monaco"] .t-money-hero { font: 600 40px/44px var(--font-text); letter-spacing: -1.4px; font-variant-numeric: tabular-nums; }
 .board [data-skin="monaco"] .t-money-home { font: 600 40px/44px var(--font-text); letter-spacing: -1.4px; font-variant-numeric: tabular-nums; }

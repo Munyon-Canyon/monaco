@@ -6,10 +6,7 @@ import SwiftUI
 
 enum ProposeSampleScenario: String, CaseIterable {
     case chooser
-    case chooserCashOnly
-    case chooserNoHoldings
     case chooserNotMember
-    case chooserPushed
     case buyList
     case buyListPaused
     case buyLoading
@@ -35,9 +32,7 @@ enum ProposeSampleScenario: String, CaseIterable {
     case reviewSent
     case reviewError
     case reviewNvidia
-    case reviewNvidiaTwoCabals
     case reviewSpaceX
-    case reviewThesisEmpty
     case reviewThesisTyping
     case reviewThesisPreIpo
 
@@ -46,7 +41,7 @@ enum ProposeSampleScenario: String, CaseIterable {
     var script: SampleAPIScript {
         var script = SampleAPIScript()
         switch self {
-        case .chooserCashOnly, .chooserNoHoldings, .sellNoHoldings: script.pot = .sampleCashOnly
+        case .sellNoHoldings: script.pot = .sampleCashOnly
         case .amountSellBase: script.pot = .sampleMultichain
         case .chooserNotMember: script.role = nil
         case .potFailed, .amountError: script.mode = .potUnavailable
@@ -55,7 +50,7 @@ enum ProposeSampleScenario: String, CaseIterable {
         case .pickCabal: script.cabalCount = 2
         case .noCabal: script.cabalCount = 0
         case .buyListPaused: script.includesPausedStock = true
-        case .reviewNvidia, .reviewNvidiaTwoCabals, .reviewThesisEmpty, .reviewThesisTyping: script.show(.nvda)
+        case .reviewNvidia, .reviewThesisTyping: script.show(.nvda)
         case .reviewSpaceX, .reviewThesisPreIpo: script.show(.spaceX)
         default: break
         }
@@ -73,9 +68,8 @@ enum ProposeSampleScenario: String, CaseIterable {
 
     var route: any AppRoute {
         switch self {
-        case .chooser, .chooserCashOnly, .chooserNoHoldings, .chooserNotMember:
+        case .chooser, .chooserNotMember:
             ProposeSampleRoute(scenario: self)
-        case .chooserPushed: ProposeRoute(cabalID: GroupDetailSampleData.cabalID)
         case .buyList, .buyListPaused, .buyLoading, .buyError:
             SampleScreenRoute(screen: .proposeBuy, arguments: [])
         case .buyNoResults: ProposeSampleRoute(scenario: self)
@@ -85,8 +79,8 @@ enum ProposeSampleScenario: String, CaseIterable {
         case .amountTyped, .amountInsufficient, .amountEmptyThesis, .amountError: ProposeSampleRoute(scenario: self)
         case .review: SampleScreenRoute(screen: .proposeReview(.buy), arguments: [])
         case .sellReview: SampleScreenRoute(screen: .proposeReview(.sell), arguments: [])
-        case .reviewLongThesis, .reviewSubmitting, .reviewSent, .reviewError, .reviewNvidia, .reviewNvidiaTwoCabals,
-            .reviewSpaceX, .reviewThesisEmpty, .reviewThesisTyping, .reviewThesisPreIpo:
+        case .reviewLongThesis, .reviewSubmitting, .reviewSent, .reviewError, .reviewNvidia,
+            .reviewSpaceX, .reviewThesisTyping, .reviewThesisPreIpo:
             ProposeSampleRoute(scenario: self)
         }
     }
@@ -107,13 +101,13 @@ private struct ProposeSampleScreen: View {
 
     var body: some View {
         switch scenario {
-        case .chooser, .chooserCashOnly, .chooserNoHoldings, .chooserNotMember:
+        case .chooser, .chooserNotMember:
             Color.clear.monacoCanvas().proposeChooser(
                 isPresented: $presentsChooser, cabalID: GroupDetailSampleData.cabalID)
         case .buyNoResults:
-            ProposeBuyStockView(cabalID: GroupDetailSampleData.cabalID, initialQuery: "zzzz")
+            ProposePickStockView(cabalID: GroupDetailSampleData.cabalID, initialQuery: "zzzz")
         case .amountTyped:
-            amount(seed: ProposeAmountSeed(amount: "400"))
+            amount(seed: ProposeAmountSeed(amount: "40"))
         case .amountInsufficient:
             amount(seed: ProposeAmountSeed(amount: "9999", thesis: "Earnings next week."))
         case .amountEmptyThesis:
@@ -194,32 +188,16 @@ struct ProposeReviewSample: View {
     var scenario: ProposeSampleScenario = .review
     @Environment(AppEnvironment.self) private var environment
     @State private var memory = MonacoCore.ProposeReviewMemory()
-    @State private var presents = true
 
     var body: some View {
-        backdrop
-            .sheet(isPresented: $presents) {
-                ProposeReviewSheet(
-                    service: service, cabalID: GroupDetailSampleData.cabalID, draft: draft,
-                    preview: preview, trade: trade,
-                    buyName: buyName, logoURL: ProposeSampleLogo.url, memory: memory,
-                    sendsOnAppear: sends, focusesThesis: scenario == .reviewThesisTyping,
-                    onChangeCabal: showsChangeCabal ? {} : nil)
-            }
-    }
-
-    @ViewBuilder private var backdrop: some View {
-        switch scenario {
-        case .reviewNvidia, .reviewNvidiaTwoCabals, .reviewSpaceX, .reviewThesisEmpty, .reviewThesisTyping,
-            .reviewThesisPreIpo:
-            AssetRoute(symbol: symbol).destination()
-        default: Color.clear.monacoCanvas()
-        }
+        ProposeReviewScreen(
+            service: service, cabalID: GroupDetailSampleData.cabalID, draft: draft, preview: preview, trade: trade,
+            buyName: buyName, logoURL: ProposeSampleLogo.url, memory: memory, sendsOnAppear: sends)
     }
 
     private var symbol: String {
         switch scenario {
-        case .reviewNvidia, .reviewNvidiaTwoCabals, .reviewThesisEmpty, .reviewThesisTyping: "NVDAx"
+        case .reviewNvidia, .reviewThesisTyping: "NVDAx"
         case .reviewSpaceX, .reviewThesisPreIpo: "tSpaceX"
         default: "GOOGLx"
         }
@@ -228,7 +206,7 @@ struct ProposeReviewSample: View {
     private var buyName: String? {
         guard kind == .buy else { return nil }
         switch scenario {
-        case .reviewNvidia, .reviewNvidiaTwoCabals, .reviewThesisEmpty, .reviewThesisTyping: return "NVIDIA"
+        case .reviewNvidia, .reviewThesisTyping: return "NVIDIA"
         case .reviewSpaceX, .reviewThesisPreIpo: return "SpaceX"
         default: return "Alphabet"
         }
@@ -236,7 +214,7 @@ struct ProposeReviewSample: View {
 
     private var preview: MonacoCore.ProposePreview {
         switch scenario {
-        case .reviewNvidia, .reviewNvidiaTwoCabals, .reviewThesisEmpty, .reviewThesisTyping:
+        case .reviewNvidia, .reviewThesisTyping:
             MonacoCore.ProposePreview(
                 .init(
                     quoteOutAmount: 182_000_000, potValueMicros: 20_000_000_000, spendableCashMicros: 5_100_000_000))
@@ -259,13 +237,6 @@ struct ProposeReviewSample: View {
         }
     }
 
-    private var showsChangeCabal: Bool {
-        [
-            .reviewNvidia, .reviewNvidiaTwoCabals, .reviewSpaceX, .reviewSubmitting, .reviewThesisEmpty,
-            .reviewThesisTyping, .reviewThesisPreIpo,
-        ].contains(scenario)
-    }
-
     private var sends: Bool { [.reviewSubmitting, .reviewSent, .reviewError].contains(scenario) }
 
     private var holding: ProposeHolding {
@@ -281,7 +252,7 @@ struct ProposeReviewSample: View {
         switch scenario {
         case .reviewLongThesis:
             String(repeating: "Earnings next week and the cloud business keeps compounding. ", count: 4)
-        case .reviewNvidia, .reviewNvidiaTwoCabals, .reviewSpaceX, .reviewThesisEmpty, .reviewThesisPreIpo: ""
+        case .reviewNvidia, .reviewSpaceX, .reviewThesisPreIpo: ""
         case .reviewThesisTyping:
             "Small add to the position. Earnings next week; I want more before, and we can add on a dip."
         default: "Earnings next week."
@@ -290,7 +261,7 @@ struct ProposeReviewSample: View {
 
     private var buyMicros: Int64 {
         switch scenario {
-        case .reviewNvidia, .reviewNvidiaTwoCabals, .reviewThesisEmpty, .reviewThesisTyping: 400_000_000
+        case .reviewNvidia, .reviewThesisTyping: 400_000_000
         case .reviewSpaceX, .reviewThesisPreIpo: 500_000_000
         default: 25_000_000
         }

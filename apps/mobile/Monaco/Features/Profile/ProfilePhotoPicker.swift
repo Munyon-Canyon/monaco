@@ -5,7 +5,14 @@ import SwiftUI
 
 enum ProfilePhotoBadge {
     case camera
+    case hidden
     case pencil(ring: Color)
+}
+
+private struct ProfilePhotoButtonStyle: ButtonStyle {
+    func makeBody(configuration: ButtonStyleConfiguration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
+    }
 }
 
 /// Avatar that opens the face sheet on tap: Monaco's characters, or the photo library.
@@ -55,7 +62,7 @@ struct ProfilePhotoPicker: View {
             .frame(minWidth: Self.minimumTarget, minHeight: Self.minimumTarget)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ProfilePhotoButtonStyle())
         .disabled(uploads.isUploading || (auth.accessToken == nil && !initiallyOpen))
         .accessibilityLabel(accessibilityTitle)
         .accessibilityIdentifier(accessibilityID)
@@ -85,7 +92,7 @@ struct ProfilePhotoPicker: View {
     private var accessibilityTitle: String {
         switch badge {
         case .camera: session.profile?.photoURL == nil ? "Choose your face" : "Change your face"
-        case .pencil: "Edit profile photo"
+        case .pencil, .hidden: "Edit profile photo"
         }
     }
 
@@ -93,6 +100,8 @@ struct ProfilePhotoPicker: View {
         switch badge {
         case .camera:
             CameraBadgeMark(diameter: max(24, size * 0.3), ring: 2)
+        case .hidden:
+            EmptyView()
         case .pencil(let ring):
             let nudge = Self.pencilDiameter / 2 - size * Self.edgeFraction
             Image(systemName: MonacoIcon.edit.symbol)

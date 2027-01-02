@@ -25,13 +25,6 @@ enum GovernanceProposeBuyJourney {
         )
     }
 
-    static func expectTitle(sheet app: XCUIApplication, step: String) {
-        XCTAssertTrue(
-            app.element("propose-review-sheet").waitForExistence(timeout: checkTimeout),
-            "\(step): no Review sheet within \(Int(checkTimeout)) s"
-        )
-    }
-
     static func expectLabels(_ app: XCUIApplication, _ texts: [String], step: String) {
         for text in texts {
             expectLabel(app, text, step: step)
@@ -86,20 +79,25 @@ enum GovernanceProposeBuyJourney {
     static func openChooser(_ app: XCUIApplication, step: String) {
         app.buttons["tab-propose"].tap()
         XCTAssertTrue(
-            app.element("propose-chooser-sheet").waitForExistence(timeout: checkTimeout),
-            "\(step): no Propose action sheet within \(Int(checkTimeout)) s"
+            app.element("propose-pick-stock").waitForExistence(timeout: checkTimeout),
+            "\(step): no stock picker within \(Int(checkTimeout)) s"
         )
     }
 
     static func review(_ app: XCUIApplication, chip: String, reads summary: String, step: String) {
         tapLabel(app, chip, step: step)
-        tapLabel(app, "Review proposal", step: step)
-        expectTitle(sheet: app, step: step)
+        tapLabel(app, "Next", step: step)
         expectText(app, summary, step: step)
     }
 
+    static func slide(_ app: XCUIApplication, step: String) {
+        let send = app.element("propose-review-send")
+        XCTAssertTrue(send.waitForExistence(timeout: checkTimeout), "\(step): no slide to send")
+        send.slideToSend()
+    }
+
     static func send(_ app: XCUIApplication, to cabal: String, step: String) {
-        tapLabel(app, "Send to vote", step: step)
+        slide(app, step: step)
         expectLabel(app, "Proposal sent", step: step)
         expectLabel(app, cabal, step: step)
     }
@@ -116,20 +114,10 @@ enum GovernanceProposeBuyJourney {
             openCabalAsVoter(app, cabal, step: "S2.1")
         }
 
-        recorder.step("S2.2", "open the Propose sheet") {
-            app.buttons["tab-propose"].tap()
-            let buy = app.buttons["propose-kind-buy"]
-            XCTAssertTrue(buy.waitForExistence(timeout: checkTimeout), "S2.2: no \"Buy stock\" in the Propose sheet")
-            XCTAssertTrue(buy.label.contains("Buy stock"), "S2.2: the buy row reads \(buy.label)")
-            let sell = app.element("propose-kind-sell")
-            XCTAssertTrue(
-                JoinJourney.waitForLabel(sell, containing: "Sell a holding", timeout: checkTimeout),
-                "S2.2: no \"Sell a holding\" row")
-            XCTAssertTrue(
-                JoinJourney.waitForLabel(sell, containing: "No holdings to sell", timeout: checkTimeout),
-                "S2.2: the sell row does not say \"No holdings to sell\"")
-            XCTAssertFalse(sell.isEnabled, "S2.2: \"Sell a holding\" can be tapped with nothing to sell")
-            XCTAssertTrue(app.buttons["propose-chooser-cancel"].exists, "S2.2: no Cancel in the Propose sheet")
+        recorder.step("S2.2", "open Propose: nothing to sell yet") {
+            openChooser(app, step: "S2.2")
+            tap(app, "propose-kind-sell", step: "S2.2")
+            expectText(app, "No holdings to sell", step: "S2.2")
         }
 
         recorder.step("S2.3", "pick GOOGL") {
@@ -148,7 +136,7 @@ enum GovernanceProposeBuyJourney {
             tap(app, "amount-keypad-delete", step: "S2.5")
             MoneyFundCabalJourney.typeAmount(app, "1")
             tap(app, "amount-keypad-action", step: "S2.5")
-            expectReview(app, cabal: cabal, step: "S2.5", cash: "$3.00 cash · ", toPass: "2 of 2 to pass")
+            expectReview(app, cabal: cabal, title: "Buy GOOGL", step: "S2.5")
         }
 
         recorder.step("S2.6", "send to the cabal") {
@@ -158,7 +146,6 @@ enum GovernanceProposeBuyJourney {
 
     static func pickStock(_ app: XCUIApplication, symbol: String, step: String) {
         tap(app, "propose-kind-buy", step: step)
-        expectTitle(app, "Buy stock", step: step)
         let field = app.element("monaco-search-field")
         XCTAssertTrue(field.waitForExistence(timeout: checkTimeout), "\(step): no stock search")
         field.tap()
@@ -175,7 +162,7 @@ enum GovernanceProposeBuyJourney {
     }
 
     static func sendAndClose(_ app: XCUIApplication, cabal: String, step: String) {
-        tap(app, "propose-review-send", step: step)
+        slide(app, step: step)
         XCTAssertTrue(
             app.element("propose-review-sent").waitForExistence(timeout: checkTimeout),
             "\(step): no sent state within \(Int(checkTimeout)) s")
@@ -390,59 +377,17 @@ extension GovernanceProposeBuyJourney {
 }
 
 extension GovernanceProposeBuyJourney {
-    static func expectReview(
-        _ app: XCUIApplication, cabal: String, step: String, cash: String? = nil, toPass: String? = nil
-    ) {
+    static func expectReview(_ app: XCUIApplication, cabal: String, title: String, step: String) {
         XCTAssertTrue(
             app.element("propose-review-screen").waitForExistence(timeout: checkTimeout),
-            "\(step): no Review screen within \(Int(checkTimeout)) s"
+            "\(step): no why page within \(Int(checkTimeout)) s"
         )
         let header = app.element("propose-review-header")
         XCTAssertTrue(
-            JoinJourney.waitForLabel(header, containing: "Buy at the market price", timeout: checkTimeout),
-            "\(step): the asset row does not read Buy at the market price: \(header.label)")
-        XCTAssertTrue(
-            header.label.contains("of treasury"), "\(step): the asset row has no treasury share: \(header.label)")
-        expectCabalRow(app, cabal: cabal, cash: cash ?? " cash · ", step: step)
-        let thesis = app.element("propose-review-thesis")
-        XCTAssertTrue(
-            JoinJourney.waitForLabel(thesis, containing: "Share your thesis", timeout: checkTimeout),
-            "\(step): the thesis row does not read Share your thesis: \(thesis.label)")
-        expectFacts(app, toPass: toPass, step: step)
-        XCTAssertFalse(app.element(oldGridID).exists, "\(step): the old grid is still on the sheet")
-        for old in oldCopy {
-            XCTAssertFalse(labelled(app, containing: old).exists, "\(step): the sheet still says \(old)")
-        }
-    }
-
-    static let oldGridID = "propose-review-" + "stats"
-    static let oldCopy = ["Why this " + "trade", "market " + "order"]
-
-    static func expectCabalRow(_ app: XCUIApplication, cabal: String, cash: String?, step: String) {
-        var format = "label CONTAINS %@ AND label CONTAINS %@"
-        var args: [String] = [cabal, " to vote"]
-        if let cash {
-            format += " AND label CONTAINS %@"
-            args.append(cash)
-        }
-        let row = app.descendants(matching: .any).matching(NSPredicate(format: format, argumentArray: args)).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: checkTimeout), "\(step): no cabal row with \(args)")
-    }
-
-    static func expectFacts(_ app: XCUIApplication, toPass: String?, step: String) {
-        let facts = app.element("propose-review-facts")
-        XCTAssertTrue(
-            JoinJourney.waitForLabel(facts, containing: "shares", timeout: checkTimeout),
-            "\(step): the facts line does not name shares: \(facts.label)")
-        XCTAssertNotNil(
-            facts.label.range(of: #"shares at \$\d"#, options: .regularExpression),
-            "\(step): the facts line has no shares at a price: \(facts.label)")
-        XCTAssertNotNil(
-            facts.label.range(of: #"\d+ of \d+ to pass"#, options: .regularExpression),
-            "\(step): the facts line has no N of M to pass: \(facts.label)")
-        if let toPass {
-            XCTAssertTrue(
-                facts.label.contains(toPass), "\(step): the facts line does not read \(toPass): \(facts.label)")
-        }
+            JoinJourney.waitForLabel(header, containing: title, timeout: checkTimeout),
+            "\(step): the trade row does not read \(title): \(header.label)")
+        XCTAssertTrue(header.label.contains(cabal), "\(step): the trade row does not name \(cabal): \(header.label)")
+        XCTAssertTrue(header.label.contains("shares"), "\(step): the trade row has no shares: \(header.label)")
+        XCTAssertTrue(app.element("propose-review-thesis-field").exists, "\(step): no reason box")
     }
 }

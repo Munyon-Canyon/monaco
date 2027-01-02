@@ -6,8 +6,10 @@ struct GalleryControlsPage: View {
     var body: some View {
         GalleryPage(title: "Controls") {
             GalleryBoardControlSamples()
+            GalleryProfitFigureSample()
             GalleryVoteSamples()
             GalleryButtonSamples()
+            GallerySlideSamples()
             GalleryCompactSamples()
             GalleryDockSamples()
             GallerySelectionSamples()
@@ -37,6 +39,17 @@ struct GalleryButtonRow<Style: ButtonStyle>: View {
                 }
                 .buttonStyle(style)
                 .disabled(true)
+            }
+        }
+    }
+}
+
+private struct GallerySlideSamples: View {
+    var body: some View {
+        GalleryGroup(title: "Slide to send") {
+            VStack(spacing: MonacoTheme.Space.s) {
+                MonacoSlideToSend(title: "Slide to send to vote") { try? await Task.sleep(for: .seconds(2)) }
+                MonacoSlideToSend(title: "Slide to send to vote") {}.disabled(true)
             }
         }
     }
@@ -178,6 +191,17 @@ struct GalleryUsageRow<Content: View>: View {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct GalleryProfitFigureSample: View {
+    var body: some View {
+        GalleryUsageRow(title: "Profit figure", note: "one person's profit for a period · percent in a filled pill") {
+            MonacoProfitFigure(
+                title: "Profit this month", micros: 456_000_000, returnBps: 410, identifier: "gallery-profit")
+            MonacoProfitFigure(
+                title: "Profit this week", micros: -212_400_000, returnBps: -190, identifier: "gallery-loss")
+        }
     }
 }
 

@@ -369,7 +369,7 @@ private struct SettingsHarnessScreen: View {
             SettingsList(
                 authorization: authorization, state: state,
                 person: OwnProfileCard(
-                    displayName: "Logan", handle: "logan", identityLine: "", bio: nil, photoURL: nil),
+                    displayName: "Logan", handle: "logan", bio: nil, photoURL: nil),
                 seed: "sample-me", cashMicros: 500_000_000
             ) {
                 path.append(AnyAppRoute($0))

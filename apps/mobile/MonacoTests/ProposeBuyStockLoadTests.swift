@@ -16,7 +16,7 @@ struct ProposeBuyStockLoadTests {
         let model = MonacoCore.StocksTabModel(
             api: APIClient(serverURL: testServerURL, tokens: StubTokenProvider(token: "token-1"), transport: transport),
             hints: FakeHintSource(), clock: ContinuousClock())
-        let window = try Self.window(hosting: ProposeBuyStockView(cabalID: "cabal-1", makeModel: { _ in model }))
+        let window = try Self.window(hosting: ProposePickStockView(cabalID: "cabal-1", makeModel: { _ in model }))
         defer { TestWindow.close(window) }
 
         await Self.until { await !transport.sent.isEmpty }
@@ -24,7 +24,7 @@ struct ProposeBuyStockLoadTests {
         #expect(await !transport.sent.isEmpty)
     }
 
-    private static func window(hosting view: ProposeBuyStockView) throws -> UIWindow {
+    private static func window(hosting view: ProposePickStockView) throws -> UIWindow {
         let scene = try #require(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
             "the test host has no window scene"
