@@ -5,7 +5,7 @@ struct RepoRulesGradientTests {
     @Test
     func onlyTheDesignFolderDrawsAGradient() throws {
         let sources = try Self.sources()
-        #expect(sources.count > 100, "scanned \(sources.count) files from \(#filePath)")
+        #expect(sources.count > 100, "scanned \(sources.count) files")
         let flagged = sources.filter { !$0.0.contains("/apps/mobile/Monaco/Design/") }.flatMap { path, source in
             GradientRule.violations(in: source).map { "\(path):\($0)" }
         }
@@ -32,18 +32,8 @@ struct RepoRulesGradientTests {
         #expect(GradientRule.violations(in: "Color.clear.overlay { MonacoTheme.coverOverlay }\n// no gradient") == [])
     }
 
-    private static func repoRoot(filePath: String) -> URL? {
-        let fromSource = URL(filePath: filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent()
-        let products = ProcessInfo.processInfo.environment["__XCODE_BUILT_PRODUCTS_DIR_PATHS"] ?? ""
-        let fromProducts = products.range(of: "/.build/").map { URL(filePath: String(products[..<$0.lowerBound])) }
-        return [fromSource, fromProducts].compactMap { $0 }.first {
-            FileManager.default.fileExists(atPath: $0.appending(path: "apps/mobile/Monaco").path)
-        }
-    }
-
-    private static func sources(filePath: String = #filePath) throws -> [(String, String)] {
-        let repo = try #require(repoRoot(filePath: filePath), "cannot find the repo from \(filePath)")
+    private static func sources() throws -> [(String, String)] {
+        let repo = try RepoRulesTests.mobileRoot().deletingLastPathComponent().deletingLastPathComponent()
         let roots = [repo.appending(path: "apps/mobile/Monaco"), repo.appending(path: "packages/mobile-core/Sources")]
         return try roots.flatMap { root -> [(String, String)] in
             let files = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))

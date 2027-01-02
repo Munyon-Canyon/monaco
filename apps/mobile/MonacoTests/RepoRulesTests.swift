@@ -42,16 +42,20 @@ struct RepoRulesTests {
         #expect(flagged.isEmpty, "use .monacoPlain, .monacoSelect or a style with monacoPressFeedback: \(flagged)")
     }
 
-    private static func appSources(
-        directory: String = "Monaco", filePath: String = #filePath
-    ) throws -> [(String, String)] {
-        let root = URL(filePath: filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: directory)
+    static func mobileRoot() throws -> URL {
+        let path = ProcessInfo.processInfo.environment["MONACO_MOBILE_ROOT"]
+        return URL(filePath: try #require(path, "the test plan sets it, since a local build rewrites #filePath"))
+    }
+
+    private static func appSources(directory: String = "Monaco") throws -> [(String, String)] {
+        let root = try mobileRoot().appending(path: directory)
         let files = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
-        return try files.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }.map { url in
+        let sources = try files.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }.map { url in
             let path = String(url.standardizedFileURL.path.dropFirst(root.standardizedFileURL.path.count + 1))
             return (path, try String(contentsOf: url, encoding: .utf8))
         }
+        #expect(!sources.isEmpty, "no Swift files under \(root.path)")
+        return sources
     }
 }
 

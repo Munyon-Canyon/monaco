@@ -9,7 +9,17 @@
     }
   ],
   "defaultOptions" : {
-
+    "environmentVariableEntries" : [
+      {
+        "key" : "MONACO_MOBILE_ROOT",
+        "value" : "$(SRCROOT)"
+      }
+    ],
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:Monaco.xcodeproj",
+      "identifier" : "B463061F30590360008E7964",
+      "name" : "MonacoTests"
+    }
   },
   "testTargets" : [
     {

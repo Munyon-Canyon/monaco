@@ -476,7 +476,8 @@ jobs:
     if: inputs.stage == 'staging' && needs.plan.outputs.reuse != 'true' && (needs.plan.outputs.ios == 'true' || needs.plan.outputs.unknown == 'true')
     uses: ./.github/workflows/ci-ios.yml
     with:
-      save-cache: ${{ inputs.stage == 'staging' }}
+      # Only staging's own runs save: a branch dispatch's image served no other branch and evicted staging's.
+      save-cache: ${{ inputs.stage == 'staging' && github.ref == 'refs/heads/staging' }}
 
   # Runs the F<id>IntegrationTests of only the flows the stack touches; a flow-path change that
   # touches no flow with an integration test class exits 0 before anything boots.
