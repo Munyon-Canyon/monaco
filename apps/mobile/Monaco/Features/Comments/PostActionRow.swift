@@ -26,7 +26,7 @@ struct PostActionRow<Share: View>: View {
                 likeButton
                 if let replyIdentifier {
                     Button(action: onReply) { PostActionLabel(icon: .reply, count: replyCount) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.monacoPlain)
                         .accessibilityLabel(
                             replyCount.map { $0 == 0 ? "Reply" : $0 == 1 ? "1 reply" : "\($0) replies" } ?? "Reply"
                         )
@@ -48,12 +48,11 @@ struct PostActionRow<Share: View>: View {
         let count = Int(like?.count ?? 0)
         let isMine = like?.mine == true
         return Button {
-            Haptics.selection()
             onToggle(QuickReactions.like)
         } label: {
             PostActionLabel(icon: .heart, count: count, isOn: isMine)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityLabel(count == 0 ? "Like" : count == 1 ? "1 like" : "\(count) likes")
         .accessibilityAddTraits(isMine ? .isSelected : [])
         .accessibilityIdentifier("like-\(target.key)")

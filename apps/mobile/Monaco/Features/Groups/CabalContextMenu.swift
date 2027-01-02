@@ -159,7 +159,7 @@ struct CabalContextMenuSampleSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityIdentifier("cabals-menu-\(action.id)")
             }
         }

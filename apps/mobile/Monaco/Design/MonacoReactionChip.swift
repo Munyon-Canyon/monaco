@@ -78,7 +78,7 @@ struct MonacoReactionChip: View {
                 .padding(.vertical, (Metrics.tapSize - visibleHeight) / 2)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenLabel)
         .accessibilityAddTraits(isMine ? [.isButton, .isSelected] : .isButton)

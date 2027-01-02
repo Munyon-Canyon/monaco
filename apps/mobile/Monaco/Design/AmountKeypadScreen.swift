@@ -174,7 +174,7 @@ struct AmountKeypadScreen<Source: View, Header: View>: View {
         .contentShape(Rectangle())
         if let onSource {
             Button(action: onSource) { pill }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityIdentifier("amount-keypad-source")
         } else {
             pill
@@ -250,7 +250,6 @@ struct AmountKeypadScreen<Source: View, Header: View>: View {
         let next = preset.applied(to: amountText, max: max)
         return Button {
             guard let next else { return }
-            Haptics.selection()
             amountText = next
         } label: {
             Text(preset.label).frame(maxWidth: .infinity)
@@ -319,7 +318,7 @@ extension AmountKeypadScreen {
                             .frame(width: MonacoButtonMetrics.hitTarget, height: MonacoButtonMetrics.hitTarget)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.monacoPlain)
                     .offset(x: (MonacoButtonMetrics.hitTarget - infoSize) / 2)
                     .accessibilityLabel("More about this amount")
                 }

@@ -166,7 +166,7 @@ struct BoardTools<Category: Hashable, Period: Hashable>: View {
                     .padding(.vertical, -BoardToolsMetrics.infoHitOverhang)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityLabel("About rank change")
             }
         }

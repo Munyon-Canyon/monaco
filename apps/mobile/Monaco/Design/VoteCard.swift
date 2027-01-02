@@ -62,7 +62,7 @@ struct VoteCard<Actions: View>: View {
             .frame(minHeight: MonacoButtonMetrics.hitTarget)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityHint("Opens the proposal")
         .accessibilityIdentifier(VoteIdentifier.make(identifierPrefix, "vote-open", identifierSuffix))
     }

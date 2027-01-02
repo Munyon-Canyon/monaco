@@ -151,7 +151,7 @@ struct GroupChatRowView: View {
                     photoURL: author.photoUrl, displayName: author.displayName, size: ChatBubbleMetrics.avatarSize,
                     seed: author.id)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.monacoPlain)
             .contentShape(Circle().inset(by: ChatBubbleMetrics.avatarHitInset))
             .disabled(author.displayName.isEmpty)
             .accessibilityLabel(
@@ -209,7 +209,7 @@ struct GroupChatRowView: View {
                 .lineLimit(1)
                 .monacoPrivate()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .disabled(!named)
         .accessibilityHidden(true)
         .accessibilityIdentifier("chat-author-\(row.id)")
@@ -248,7 +248,7 @@ extension GroupChatRowView {
                         .frame(minWidth: MonacoButtonMetrics.hitTarget, minHeight: MonacoButtonMetrics.hitTarget)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityIdentifier("chat-retry-\(row.id)")
             }
         case .pending:
@@ -297,7 +297,7 @@ extension GroupChatRowView {
                     .frame(minHeight: MonacoButtonMetrics.hitTarget)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.monacoPlain)
             .accessibilityIdentifier("chat-seen-label")
         }
     }
@@ -322,7 +322,7 @@ extension GroupChatRowView {
                 .frame(minHeight: MonacoButtonMetrics.hitTarget)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.monacoPlain)
             .accessibilityIdentifier("chat-thread-header-\(row.id)")
             .task(id: row.parentProposalID) {
                 if let id = row.parentProposalID { await proposals?.load(id) }

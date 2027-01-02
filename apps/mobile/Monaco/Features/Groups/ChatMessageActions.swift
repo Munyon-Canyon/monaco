@@ -111,7 +111,7 @@ struct ChatMessageActionsOverlay<Bubble: View>: View {
             .frame(minHeight: MonacoButtonMetrics.hitTarget)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityLabel(item.title)
         .accessibilityIdentifier("chat-action-\(item.id)")
     }

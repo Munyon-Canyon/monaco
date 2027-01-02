@@ -260,7 +260,7 @@ private struct WithdrawNetworkChips: View {
                     } label: {
                         Text(network.name).monacoChipLabel(isSelected: isSelected, leadingSymbol: .check)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.monacoSelect)
                     .accessibilityAddTraits(isSelected ? [.isSelected] : [])
                     .accessibilityIdentifier("withdraw-network-\(network.id)")
                 }

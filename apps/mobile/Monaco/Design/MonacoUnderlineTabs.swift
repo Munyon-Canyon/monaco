@@ -109,7 +109,7 @@ struct MonacoUnderlineTabs<T: Hashable>: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoSelect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText(option, number: number, dotted: dotted))
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])

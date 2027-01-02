@@ -5,12 +5,13 @@ A reply whose quote can be jumped to (the quoted root is on screen, so the quote
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
 diff --git a/apps/mobile/Monaco/Features/Comments/CommentQuote.swift b/apps/mobile/Monaco/Features/Comments/CommentQuote.swift
+index 227f648e6..192ffdc2c 100644
 --- a/apps/mobile/Monaco/Features/Comments/CommentQuote.swift
 +++ b/apps/mobile/Monaco/Features/Comments/CommentQuote.swift
-@@ -17,7 +17,7 @@
+@@ -17,7 +17,7 @@ struct CommentQuote: View {
          if quote.canJump {
              Button(action: onJump) { line }
-                 .buttonStyle(.plain)
+                 .buttonStyle(.monacoPlain)
 -                .accessibilityIdentifier("comment-quote-\(rowID)")
 +                .accessibilityIdentifier("comment-cite-\(rowID)")
          } else {

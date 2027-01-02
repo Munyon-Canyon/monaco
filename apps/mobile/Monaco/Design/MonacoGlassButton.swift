@@ -142,5 +142,6 @@ private struct MonacoGlassPressStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .opacity(isEnabled ? 1 : 0.45)
             .animation(.easeOut(duration: 0.2), value: configuration.isPressed)
+            .monacoPressFeedback(configuration.isPressed)
     }
 }

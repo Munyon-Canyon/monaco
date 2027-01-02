@@ -80,7 +80,7 @@ struct CabalPicturePicker: View {
                 isWorking: isWorking
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .disabled(editor.isWorking)
         .accessibilityLabel(editAccessibilityLabel)
         .accessibilityHint("Opens your photo library")

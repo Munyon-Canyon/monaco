@@ -213,7 +213,6 @@ struct AssetDetailClientView: View {
     }
 
     private func toggleWatch() {
-        Haptics.selection()
         switch environment.watchlist.toggle(symbol) {
         case .full: toasts.current = MonacoToast(message: WatchlistCopy.fullMessage)
         case .added: toasts.current = MonacoToast(message: "Added to your watchlist")

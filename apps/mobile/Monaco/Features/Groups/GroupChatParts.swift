@@ -226,7 +226,7 @@ struct ChatList<Header: View, Content: View>: View {
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .padding(.bottom, MonacoTheme.Space.sm)
         .transition(.move(edge: .bottom).combined(with: .opacity))
         .accessibilityIdentifier("chat-new-messages")
@@ -358,7 +358,7 @@ struct ChatComposerBar: View {
         } label: {
             ChatGifChip()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .padding(.trailing, MonacoTheme.Space.s)
         .accessibilityLabel(GroupChatCopy.menuGif)
         .accessibilityIdentifier("chat-gif-chip")
@@ -373,12 +373,11 @@ struct ChatComposerBar: View {
 
     private var sendButton: some View {
         Button {
-            Haptics.tap()
             submit()
         } label: {
             ChatSendDisc(isLive: canSend)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .disabled(!canSend)
         .accessibilityLabel(GroupChatCopy.sendLabel)
         .accessibilityIdentifier("chat-send")

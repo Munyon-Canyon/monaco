@@ -33,7 +33,10 @@ struct ChatTapbackBadge: View {
         .padding(ChatTapbackMetrics.hitInset)
         .contentShape(Rectangle())
         .padding(-ChatTapbackMetrics.hitInset)
-        .onTapGesture(perform: onTap)
+        .onTapGesture {
+            Haptics.tap()
+            onTap()
+        }
         .onLongPressGesture(perform: onLongPress)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Self.accessibilityLabel(reactions))

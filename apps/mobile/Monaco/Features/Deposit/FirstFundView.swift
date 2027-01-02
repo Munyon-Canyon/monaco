@@ -264,7 +264,7 @@ struct FirstFundContent: View {
                             .frame(minHeight: SectionHeaderMetrics.hitHeight)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.monacoPlain)
                     .accessibilityIdentifier("first-fund-see-all")
                 }
             ScrollView(.horizontal, showsIndicators: false) {

@@ -5,13 +5,13 @@ Copy link no longer toasts. S1.4 and S1.6 wait for "Link copied.", so S1 must fa
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
 diff --git a/apps/mobile/Monaco/Features/Groups/CabalInviteSheet.swift b/apps/mobile/Monaco/Features/Groups/CabalInviteSheet.swift
-index 14c8868f9..bea24c5c5 100644
+index 050800121..6f9e42a2b 100644
 --- a/apps/mobile/Monaco/Features/Groups/CabalInviteSheet.swift
 +++ b/apps/mobile/Monaco/Features/Groups/CabalInviteSheet.swift
-@@ -271,7 +271,6 @@ struct CabalInviteSheet: View {
+@@ -270,7 +270,6 @@ struct CabalInviteSheet: View {
+         } else {
              UIPasteboard.general.string = "\(trimmed) \(link.absoluteString)"
          }
-         Haptics.selection()
 -        toasts.current = MonacoToast(message: CabalCopy.linkCopied, isSuccess: true)
      }
  }

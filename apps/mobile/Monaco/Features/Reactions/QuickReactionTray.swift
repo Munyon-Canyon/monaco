@@ -56,7 +56,6 @@ struct QuickReactionTray: View {
         return layout {
             ForEach(QuickReactions.six, id: \.self) { emoji in
                 Button {
-                    Haptics.selection()
                     onClose()
                     onPick(emoji)
                 } label: {
@@ -66,13 +65,12 @@ struct QuickReactionTray: View {
                         .frame(minWidth: Metrics.tapSize, minHeight: Metrics.tapSize)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityLabel(emoji.reactionName)
                 .accessibilityIdentifier("reaction-tray-\(emoji.reactionHex)")
             }
             if let onOpenPicker {
                 Button {
-                    Haptics.selection()
                     onClose()
                     onOpenPicker()
                 } label: {
@@ -84,7 +82,7 @@ struct QuickReactionTray: View {
                         .frame(minWidth: Metrics.tapSize, minHeight: Metrics.tapSize)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityLabel("More reactions")
                 .accessibilityIdentifier("reaction-tray-more-\(target.key)")
             }

@@ -101,7 +101,7 @@ struct MonacoSearchField: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityLabel("Clear search")
                 .accessibilityIdentifier(clearIdentifier)
             }

@@ -58,7 +58,12 @@ struct ReactionRow<Trailing: View>: View {
             chipLine
                 .frame(minHeight: MonacoTheme.ReactionChipMetrics.tapSize)
                 .contentShape(Rectangle())
-                .highPriorityGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in openTray() })
+                .highPriorityGesture(
+                    LongPressGesture(minimumDuration: 0.4).onEnded { _ in
+                        Haptics.selection()
+                        openTray()
+                    }
+                )
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("reaction-row-\(target.key)")
                 .accessibilityAction(named: CommentsCopy.react) { openTray() }
@@ -97,7 +102,6 @@ struct ReactionRow<Trailing: View>: View {
                 MonacoReactionChip(
                     emoji: reaction.emoji, count: Int(reaction.count), mine: reaction.mine, size: size
                 ) {
-                    Haptics.selection()
                     onToggle(reaction.emoji)
                 }
                 .accessibilityIdentifier("reaction-chip-\(target.key)-\(reaction.emoji.reactionHex)")
@@ -110,7 +114,6 @@ struct ReactionRow<Trailing: View>: View {
     }
 
     private func openTray() {
-        Haptics.selection()
         isTrayOpen = true
         onOpenTray()
     }

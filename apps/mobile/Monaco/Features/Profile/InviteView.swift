@@ -135,7 +135,6 @@ private struct InviteLinkCard: View {
 
     private func copy() {
         UIPasteboard.general.url = url
-        Haptics.selection()
         copied()
     }
 }

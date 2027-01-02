@@ -156,7 +156,7 @@ private struct ProfileFollowCounts: View {
             .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityIdentifier(id)
     }
 }

@@ -204,7 +204,7 @@ struct ChatQuietRow: View {
             .frame(maxWidth: .infinity, minHeight: ChatQuietMetrics.rowMinHeight, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Self.spoken(action))
         .accessibilityAddTraits(.isButton)

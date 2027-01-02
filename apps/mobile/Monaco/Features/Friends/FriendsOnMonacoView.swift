@@ -104,14 +104,14 @@ private struct ContactsReadErrorRow: View {
                 }
                 .font(MonacoTheme.Typo.calloutStrong)
                 .foregroundStyle(MonacoTheme.brand)
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("friends-contacts-open-settings")
             }
             Button("Try again", action: retry)
                 .font(MonacoTheme.Typo.calloutStrong)
                 .foregroundStyle(MonacoTheme.brand)
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("friends-contacts-retry")
         }

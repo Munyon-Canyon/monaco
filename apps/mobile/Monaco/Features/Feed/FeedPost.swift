@@ -41,7 +41,7 @@ struct FeedPost<Foot: View>: View {
     @ViewBuilder private func link<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         if opensPost {
             NavigationLink(value: FeedDestination.destination(for: item).route) { content() }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
         } else {
             content()
         }

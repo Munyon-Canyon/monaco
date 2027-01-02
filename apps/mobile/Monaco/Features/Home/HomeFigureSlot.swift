@@ -48,10 +48,11 @@ struct HomeFigureView: View {
             stale
             if let summary = portfolio?.summary, summary.isFirstUse {
                 if summary.cash > 0 {
-                    NavigationLink(value: AnyAppRoute(BalancesRoute())) { worth(summary.cash) }.buttonStyle(.plain)
+                    NavigationLink(value: AnyAppRoute(BalancesRoute())) { worth(summary.cash) }
+                        .buttonStyle(.monacoPlain)
                 }
             } else if let netWorth = portfolio?.netWorth {
-                NavigationLink(value: AnyAppRoute(BalancesRoute())) { worth(netWorth) }.buttonStyle(.plain)
+                NavigationLink(value: AnyAppRoute(BalancesRoute())) { worth(netWorth) }.buttonStyle(.monacoPlain)
                 line(netWorth)
             }
         }

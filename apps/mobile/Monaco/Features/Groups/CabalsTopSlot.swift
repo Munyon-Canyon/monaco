@@ -46,7 +46,6 @@ struct CabalsTopSection: View {
     private func card(_ tile: CabalsTopTile) -> some View {
         let members = tile.crowd.map { CabalCopy.memberCount($0.memberCount) }
         return Button {
-            Haptics.selection()
             environment.navigator.open(CabalRoute(id: tile.id), in: .cabals)
         } label: {
             CabalCoverCard(
@@ -54,7 +53,7 @@ struct CabalsTopSection: View {
                 faces: tile.crowd?.faces ?? [],
                 trailing: .result(pnl: tile.pnlText, percent: tile.returnText))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             [tile.name, members, PnLSpeech.dollars(tile.pnlText), PnLSpeech.percent(tile.returnText)]

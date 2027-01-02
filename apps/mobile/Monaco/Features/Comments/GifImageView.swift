@@ -150,7 +150,12 @@ struct GifImageView: View {
         failureLabel
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
-            .highPriorityGesture(TapGesture().onEnded { retry() })
+            .highPriorityGesture(
+                TapGesture().onEnded {
+                    Haptics.tap()
+                    retry()
+                }
+            )
             .accessibilityIdentifier("gif-still-retry-\(id)")
     }
 

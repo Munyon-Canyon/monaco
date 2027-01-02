@@ -31,7 +31,7 @@ struct ReportReasonSheet: View {
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .disabled(isSending)
                 .padding(.horizontal, MonacoTheme.Space.gutter)
                 .accessibilityIdentifier("report-reason-\(reason.rawValue)")

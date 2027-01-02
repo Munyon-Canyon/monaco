@@ -126,12 +126,10 @@ struct StocksTabView: View {
     }
 
     private func openAsset(_ asset: MarketAsset) {
-        Haptics.selection()
         environment.navigator.open(AssetRoute(symbol: asset.symbol, seed: AssetSeed(asset)), in: .stocks)
     }
 
     private func openSymbol(_ symbol: String) {
-        Haptics.selection()
         environment.navigator.open(AssetRoute(symbol: symbol), in: .stocks)
     }
 }

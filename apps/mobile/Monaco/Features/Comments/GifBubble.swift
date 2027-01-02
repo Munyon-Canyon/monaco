@@ -62,7 +62,10 @@ struct GifBubble: View {
         }
         .clipShape(shape)
         .contentShape(shape)
-        .onTapGesture { isViewing = true }
+        .onTapGesture {
+            Haptics.tap()
+            isViewing = true
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("GIF: \(attachment.title)")
         .accessibilityAddTraits(.isButton)

@@ -85,7 +85,6 @@ struct CabalTreasuryBody: View {
             MonacoGroupedList {
                 ForEach(rows.positions) { position in
                     Button {
-                        Haptics.selection()
                         open(CabalHoldingRoute(cabalID: cabalID, symbol: position.symbol))
                     } label: {
                         CabalTreasuryPositionRow(position: position, isLast: false)
@@ -197,7 +196,7 @@ struct CabalTreasuryCashRow: View {
                 .frame(width: MonacoButtonMetrics.hitTarget, height: MonacoButtonMetrics.hitTarget)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityLabel("About \(cash.apy)")
         .accessibilityIdentifier("cabal-treasury-apy-info")
     }

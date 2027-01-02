@@ -100,9 +100,8 @@ struct MonacoToastBanner: View {
             if let action {
                 Button(action.title) {
                     guard gate.run(perform: action.perform, dismiss: onDismiss) else { return }
-                    Haptics.selection()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .font(MonacoTheme.Typo.subheadStrong)
                 .foregroundStyle(MonacoTheme.tint)
                 .frame(minWidth: MonacoToastLayout.minimumHeight, minHeight: MonacoToastLayout.minimumHeight)

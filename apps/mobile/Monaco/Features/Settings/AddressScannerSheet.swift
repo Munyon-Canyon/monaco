@@ -37,7 +37,7 @@ struct AddressScannerSheet: View {
                         .background(Circle().fill(.regularMaterial))
                         .contentShape(Circle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityLabel("Close")
                 .accessibilityIdentifier("address-scanner-close")
             }

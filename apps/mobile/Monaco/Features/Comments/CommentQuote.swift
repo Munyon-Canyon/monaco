@@ -16,7 +16,7 @@ struct CommentQuote: View {
     var body: some View {
         if quote.canJump {
             Button(action: onJump) { line }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityIdentifier("comment-quote-\(rowID)")
         } else {
             line.accessibilityIdentifier("comment-quote-\(rowID)")

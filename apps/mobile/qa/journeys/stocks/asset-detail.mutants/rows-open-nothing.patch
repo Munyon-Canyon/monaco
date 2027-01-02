@@ -5,12 +5,13 @@ A Markets row opens nothing. S1.1, S2.1, S4.1 and S5.1 expect the asset screen, 
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
 diff --git a/apps/mobile/Monaco/Features/Assets/StocksTabView.swift b/apps/mobile/Monaco/Features/Assets/StocksTabView.swift
+index 833b39a42..f011ed55a 100644
 --- a/apps/mobile/Monaco/Features/Assets/StocksTabView.swift
 +++ b/apps/mobile/Monaco/Features/Assets/StocksTabView.swift
-@@ -134,7 +134,7 @@
+@@ -126,7 +126,7 @@ struct StocksTabView: View {
+     }
  
      private func openAsset(_ asset: MarketAsset) {
-         Haptics.selection()
 -        environment.navigator.open(AssetRoute(symbol: asset.symbol, seed: AssetSeed(asset)), in: .stocks)
 +        _ = asset
      }

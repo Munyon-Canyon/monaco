@@ -20,7 +20,7 @@ struct PreIpoRoundStats: View {
                         .frame(width: StatMetrics.infoTarget, height: StatMetrics.infoTarget)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.monacoPlain)
                 .accessibilityLabel(PreIpoCopy.roundStatsInfoLabel)
                 .accessibilityIdentifier("asset-pre-ipo-stats-info-button")
                 Spacer(minLength: 0)

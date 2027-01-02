@@ -55,7 +55,11 @@ struct ChatMomentRow: View {
         .frame(minHeight: ChatMomentMetrics.minHeight)
         .modifier(MomentPillSurface(solid: reduceTransparency, displayScale: displayScale))
         .contentShape(Capsule())
-        .onTapGesture { open?() }
+        .onTapGesture {
+            guard let open else { return }
+            Haptics.tap()
+            open()
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenLabel)
         .accessibilityAddTraits(.isButton)

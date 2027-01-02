@@ -87,7 +87,7 @@ struct FeedPeople: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.monacoPlain)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("feed-person-\(person.id)")
             FeedFollowButton(

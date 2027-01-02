@@ -100,7 +100,7 @@ struct DepositChooser: View {
             .padding(.vertical, MonacoTheme.Space.sm)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityIdentifier(identifier)
     }
 }
@@ -494,6 +494,7 @@ struct DepositAddressCard: View {
                 )
                 .accessibilityIdentifier(addressIdentifier)
                 .onTapGesture {
+                    Haptics.tap()
                     onCopy(address)
                 }
 

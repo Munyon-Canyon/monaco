@@ -247,7 +247,7 @@ private struct PostBody: View {
         return layout {
             if let route = leadRoute(facts.lead) {
                 NavigationLink(value: route) { byline(facts) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.monacoPlain)
             } else {
                 byline(facts)
             }

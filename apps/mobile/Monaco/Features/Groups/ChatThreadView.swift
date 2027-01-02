@@ -381,7 +381,7 @@ struct ChatThreadParent: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.monacoPlain)
             .disabled(parent.author.displayName.isEmpty)
             .accessibilityIdentifier("chat-thread-parent-author")
             parentBody

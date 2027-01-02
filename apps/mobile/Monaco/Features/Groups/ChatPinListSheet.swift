@@ -116,7 +116,7 @@ struct ChatPinListSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.monacoPlain)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("chat-pin-row-\(message.id)")
             Image(systemName: "pin")
@@ -128,7 +128,7 @@ struct ChatPinListSheet: View {
                 Button(ChatPinCopy.unpin) { controls.unpin(message, toasts: toasts) }
                     .font(MonacoTheme.Typo.subheadStrong)
                     .foregroundStyle(MonacoTheme.primaryText)
-                    .buttonStyle(.plain)
+                    .buttonStyle(.monacoPlain)
                     .frame(minHeight: ChatPinMetrics.minTarget)
                     .accessibilityIdentifier("chat-pin-unpin-\(message.id)")
             }

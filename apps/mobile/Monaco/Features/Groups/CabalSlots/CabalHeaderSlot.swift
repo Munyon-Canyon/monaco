@@ -304,7 +304,7 @@ struct CabalHeroCover: View {
         PhotosPicker(selection: $selection, matching: .images, photoLibrary: .shared()) {
             Color.clear.contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .disabled(editor.isWorking)
         .accessibilityLabel(editor.pictureUrl == nil ? "Add cabal picture" : "Change cabal picture")
         .accessibilityHint("Opens your photo library")

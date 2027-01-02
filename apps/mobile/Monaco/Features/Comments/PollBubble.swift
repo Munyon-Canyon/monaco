@@ -109,7 +109,7 @@ private struct PollBubbleContent: View {
             .clipShape(shape)
             .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .disabled(model.isClosed)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(

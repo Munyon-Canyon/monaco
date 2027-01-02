@@ -167,7 +167,7 @@ struct ProposalCard: View {
             MonacoRule()
             if let openRoute {
                 NavigationLink(value: openRoute) { footerRow }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.monacoPlain)
             } else {
                 footerRow
             }

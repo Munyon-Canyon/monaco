@@ -219,7 +219,7 @@ struct CoverShareDisc: View {
                 .frame(width: Self.hit, height: Self.hit)
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .disabled(isBusy)
         .accessibilityLabel("Share \(cabalName)")
     }

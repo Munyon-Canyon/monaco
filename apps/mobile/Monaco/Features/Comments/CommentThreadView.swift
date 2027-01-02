@@ -212,7 +212,7 @@ private struct CommentFoldButton: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .padding(.leading, CommentThreadLayout.textLeading)
         .padding(.trailing, MonacoTheme.Space.gutter)
         .accessibilityLabel(isExpanded ? CommentsCopy.hideReplies : CommentsCopy.viewReplies(count))
@@ -286,7 +286,7 @@ private struct CommentAllRepliesLink: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .padding(.horizontal, MonacoTheme.Space.gutter)
         .accessibilityIdentifier(identifier)
     }

@@ -150,7 +150,6 @@ struct ShareEyeChip: View {
 
     var body: some View {
         Button {
-            Haptics.selection()
             toggle()
         } label: {
             HStack(spacing: MonacoTheme.Space.xs) {
@@ -173,7 +172,7 @@ struct ShareEyeChip: View {
             .frame(maxWidth: dynamicTypeSize >= .xxxLarge ? .infinity : nil, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoPlain)
         .accessibilityLabel(eye.title(ledger: isLedger))
         .accessibilityValue(isOn ? "On" : "Off")
         .accessibilityHint(isUnused ? "Not used on a vote card" : "")

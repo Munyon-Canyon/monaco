@@ -85,7 +85,7 @@ struct CatchUpRow: View {
                     .frame(minHeight: MonacoButtonMetrics.hitTarget)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.monacoPlain)
             .accessibilityLabel(CatchUpCopy.accessibilityLabel(item, now: now, calendar: calendar))
             .accessibilityIdentifier("catch-up-row-\(item.key)")
             trailing(actions)

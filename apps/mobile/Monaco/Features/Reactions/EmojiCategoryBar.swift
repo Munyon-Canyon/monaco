@@ -47,7 +47,7 @@ struct EmojiCategoryBar: View {
                             .frame(maxWidth: .infinity, minHeight: tapSize)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.monacoSelect)
                     .accessibilityLabel(category.label)
                     .accessibilityAddTraits(current == category.id ? .isSelected : [])
                     .accessibilityIdentifier("emoji-category-\(category.id)")
