@@ -2,6 +2,7 @@ package identity_test
 
 import (
 	"bufio"
+	"math/big"
 	"net/http"
 	"os"
 	"slices"
@@ -11,8 +12,8 @@ import (
 	"time"
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity"
-	"github.com/monaco/monaco/apps/backend/internal/modules/identity/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity/domain"
+	treasury "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 )
@@ -110,7 +111,7 @@ func TestDeleteIsRefusedWhileMoneyMovesSoARefundCannotLandOnATombstone(t *testin
 	t.Parallel()
 	w := newWorld(t)
 	ana := w.signUp("ana")
-	w.balances.holding = app.Holding{IsMoneyMoving: true, HasCash: true}
+	w.balances.holding = treasury.Holding{IsMoneyMoving: true, Cash: big.NewInt(1)}
 	if got := w.call(ana, "DELETE /v1/me", ""); got.Code != "AccountHasPositions" {
 		t.Fatalf("replied %d %q", got.Status, got.Code)
 	}

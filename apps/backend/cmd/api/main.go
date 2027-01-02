@@ -13,7 +13,11 @@ import (
 	"time"
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity"
+	"github.com/monaco/monaco/apps/backend/internal/modules/ledger"
+	"github.com/monaco/monaco/apps/backend/internal/modules/treasury"
+	"github.com/monaco/monaco/apps/backend/internal/modules/treasury/app"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
+	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 )
 
 func main() {
@@ -28,6 +32,10 @@ func main() {
 func run(ctx context.Context, log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	usdc := os.Getenv("USDC_MINT")
+	if usdc == "" {
+		return errs.New(errs.InvalidInput, "USDC_MINT is not set")
+	}
 	uow, err := db.Open(ctx, os.Getenv("DATABASE_URL"))
 	if err != nil {
 		return err
@@ -35,10 +43,30 @@ func run(ctx context.Context, log *slog.Logger) error {
 	defer uow.Close()
 
 	mux := http.NewServeMux()
-	for pattern, handler := range identity.New(identity.Deps{
-		UoW: uow, Privy: unbuilt{}, Balances: unbuilt{}, Photos: unbuilt{}, Log: log, Now: time.Now,
-	}).Routes {
-		mux.Handle(pattern, handler)
+	book := ledger.New(uow, unbuiltChain{}, time.Now)
+	people := identity.New(identity.Deps{
+		UoW: uow, Privy: unbuilt{}, Balances: treasury.NewBalances(book.Store, book.Reader, usdc),
+		Photos: unbuilt{}, Log: log, Now: time.Now,
+	})
+	pots := treasury.New(treasury.Deps{Auth: people.Authenticate, App: app.App{
+		UoW:       uow,
+		Store:     book.Store,
+		Reader:    book.Reader,
+		Cycle:     book.Cycle,
+		Users:     people.Users,
+		Wallets:   people.Wallets,
+		Cabals:    unbuilt{},
+		Prices:    unbuilt{},
+		Transfers: unbuilt{},
+		Rent:      unbuilt{},
+		USDC:      usdc,
+		Log:       log,
+		Now:       time.Now,
+	}})
+	for _, routes := range []map[string]http.Handler{people.Routes, pots.Routes} {
+		for pattern, handler := range routes {
+			mux.Handle(pattern, handler)
+		}
 	}
 	server := &http.Server{
 		Addr:              cmp.Or(os.Getenv("API_ADDR"), ":8080"),

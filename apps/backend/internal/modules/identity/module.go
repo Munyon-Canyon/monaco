@@ -1,13 +1,17 @@
 package identity
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	identityhttp "github.com/monaco/monaco/apps/backend/internal/modules/identity/http"
+	treasury "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/idem"
@@ -16,7 +20,7 @@ import (
 type Deps struct {
 	UoW      *db.UnitOfWork
 	Privy    auth.Privy
-	Balances app.Balances
+	Balances treasury.Balances
 	Photos   app.PhotoStore
 	Log      *slog.Logger
 	Now      func() time.Time
@@ -28,6 +32,8 @@ type Module struct {
 	Wallets contract.Wallets
 	Devices contract.Devices
 	Blocks  contract.Blocks
+
+	Authenticate func(ctx context.Context, token string) (uuid.UUID, error)
 }
 
 func New(d Deps) Module {
@@ -41,5 +47,6 @@ func New(d Deps) Module {
 	return Module{
 		Routes: api.Routes(), Users: app.Users{Photos: d.Photos},
 		Wallets: app.Wallets{}, Devices: app.Devices{}, Blocks: app.Blocks{},
+		Authenticate: api.App.Authenticate,
 	}
 }
