@@ -47,6 +47,12 @@ func TestAProposalMovedBeforeItWasCreatedStillGetsItsProposer(t *testing.T) {
 	trade := map[string]any{"op_id": w.newID(), "cabal_id": cabal, "proposal_id": proposal, "asset_id": asset}
 	requireCode(t, w.deliver(w.event("trade.confirmed", trade)), errs.Unavailable)
 	w.happen("vote.cast", map[string]any{"proposal_id": proposal, "cabal_id": cabal})
+	w.requireFeed(ana, "")
+	var unnamed uuid.UUID
+	w.scan(&unnamed, `SELECT id FROM feed_items`)
+	if got := w.call(ana, "GET /v1/feed/"+unnamed.String()+"/comments", ""); got.Code != "FeedItemNotFound" {
+		t.Errorf("a post nobody can block yet replied %d %q", got.Status, got.Code)
+	}
 	w.happen("proposal.created", map[string]any{
 		"proposal_id": proposal, "cabal_id": cabal, "proposer_id": ana, "asset_id": asset,
 	})
@@ -122,6 +128,9 @@ func TestABannedCabalLeavesTheFeedEvenWhenItsEventsComeLate(t *testing.T) {
 	_, early := w.propose(cabal, ana)
 	w.exec(`UPDATE cabals SET status = 'winding_down', banned_at = now(), wind_down_started_at = now()`)
 	w.requireFeed(ana, "")
+	if got := w.call(ana, "GET /v1/feed/"+early.String()+"/comments", ""); got.Code != "FeedItemNotFound" {
+		t.Errorf("before the consumer ran, the thread replied %d %q", got.Status, got.Code)
+	}
 	w.happen("cabal.banned", map[string]any{"cabal_id": cabal})
 	_, late := w.propose(cabal, ana)
 	w.requireFeed(ana, "")

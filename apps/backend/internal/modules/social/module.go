@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/contract"
@@ -21,8 +22,8 @@ type Deps struct {
 	Authenticate func(ctx context.Context, token string) (uuid.UUID, error)
 	Users        identity.Users
 	Blocks       identity.Blocks
-	Cabals       app.Cabals
-	Members      app.Members
+	Cabals       cabal.Cabals
+	Members      cabal.Members
 	Proposals    app.Proposals
 	Trades       app.Trades
 	Realtime     app.Realtime

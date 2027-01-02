@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/domain"
@@ -44,12 +45,23 @@ func (nobodyBlocked) BlockedEither(context.Context, db.Querier, uuid.UUID) ([]uu
 	return nil, nil
 }
 
-type otherMemberCalls = app.Members
+type (
+	otherCabalCalls  = cabal.Cabals
+	otherMemberCalls = cabal.Members
+)
 
 type oneCabal struct{ otherMemberCalls }
 
-func (oneCabal) Cabals(context.Context, db.Querier, []uuid.UUID) (map[uuid.UUID]app.Cabal, error) {
-	return map[uuid.UUID]app.Cabal{}, nil
+type activeCabals struct{ otherCabalCalls }
+
+func (activeCabals) Cabals(
+	_ context.Context, _ db.Querier, ids []uuid.UUID,
+) (map[uuid.UUID]cabal.Cabal, error) {
+	cabals := map[uuid.UUID]cabal.Cabal{}
+	for _, id := range ids {
+		cabals[id] = cabal.Cabal{ID: id, Status: cabal.Active}
+	}
+	return cabals, nil
 }
 
 func (oneCabal) IsMember(context.Context, db.Querier, uuid.UUID, uuid.UUID) (bool, error) {
@@ -106,7 +118,7 @@ func TestFlowMain(t *testing.T) {
 	t.Parallel()
 	ctx, uow, live := t.Context(), db.New(testkit.DB(t)), &channel{}
 	a := app.App{
-		UoW: uow, Users: everyoneActive{}, Blocks: nobodyBlocked{}, Cabals: oneCabal{}, Members: oneCabal{},
+		UoW: uow, Users: everyoneActive{}, Blocks: nobodyBlocked{}, Cabals: activeCabals{}, Members: oneCabal{},
 		Proposals: noProposals{}, Trades: noTrades{}, Realtime: live,
 		Limits: app.NewLimits(func() time.Time { return time.Unix(0, 0) }), Log: slog.New(slog.DiscardHandler),
 	}
@@ -119,13 +131,13 @@ func TestFlowMain(t *testing.T) {
 	}
 	ana := insert(`INSERT INTO users (privy_user_id) VALUES ('ana') RETURNING id`)
 	ben := insert(`INSERT INTO users (privy_user_id) VALUES ('ben') RETURNING id`)
-	cabal := insert(`INSERT INTO cabals
+	cabalID := insert(`INSERT INTO cabals
 		(name, creator_id, join_code, join_mode, voter_mode, threshold, proposal_expiry_seconds)
 		VALUES ('The pot', $1, 'AAAAAAAA', 'open', 'all', 'majority', 3600) RETURNING id`, ben)
 
-	deliver(t, a, "social.feed", events.Envelope{ID: cabal, Event: events.Event{
-		Type: "cabal.created", Version: 1,
-		Payload: json.RawMessage(`{"cabal_id":"` + cabal.String() + `","creator_id":"` + ben.String() + `"}`),
+	deliver(t, a, "social.feed", events.Envelope{ID: cabalID, Event: events.Event{
+		Type: "cabal.created", Version: 1, Actor: events.ByUser(ben),
+		Payload: json.RawMessage(`{"cabal_id":"` + cabalID.String() + `"}`),
 	}})
 	if err := a.Follow(ctx, ana, ben, "profile"); err != nil {
 		t.Fatal(err)
@@ -146,14 +158,14 @@ func TestFlowMain(t *testing.T) {
 		t.Fatalf("the thread reads %+v", thread)
 	}
 
-	must[uuid.UUID](t)(a.PostChatMessage(ctx, app.Draft{AuthorID: ben, ThreadID: cabal, Body: "gm"}))
+	must[uuid.UUID](t)(a.PostChatMessage(ctx, app.Draft{AuthorID: ben, ThreadID: cabalID, Body: "gm"}))
 	posted := events.Envelope{Event: events.Event{Type: "chat.message_posted", Version: 1}}
 	if err := uow.QueryRow(ctx, `SELECT payload FROM events WHERE type = $1`, posted.Type).
 		Scan(&posted.Payload); err != nil {
 		t.Fatal(err)
 	}
 	deliver(t, a, "social.realtime", posted)
-	if !slices.Equal(live.sent, []string{"cabal:" + cabal.String()}) {
+	if !slices.Equal(live.sent, []string{"cabal:" + cabalID.String()}) {
 		t.Fatalf("the message went live on %v", live.sent)
 	}
 }

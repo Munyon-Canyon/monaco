@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/domain"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/store"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
@@ -17,7 +18,7 @@ type Post struct {
 	Kind       string          `json:"kind"`
 	RefID      uuid.UUID       `json:"ref_id"`
 	Actor      *person         `json:"actor"`
-	Cabal      *Cabal          `json:"cabal"`
+	Cabal      *postCabal      `json:"cabal"`
 	AssetID    *uuid.UUID      `json:"asset_id"`
 	Proposal   *ProposalCard   `json:"proposal"`
 	Trade      *TradeCard      `json:"trade"`
@@ -28,6 +29,12 @@ type Post struct {
 	UpdatedAt  time.Time       `json:"updated_at"`
 }
 
+type postCabal struct {
+	ID         uuid.UUID `json:"id"`
+	Name       string    `json:"name"`
+	PictureURL *string   `json:"picture_url"`
+}
+
 type Feed struct {
 	Posts      []Post  `json:"posts"`
 	NextCursor *string `json:"next_cursor"`
@@ -35,7 +42,7 @@ type Feed struct {
 
 type feedParts struct {
 	people    map[uuid.UUID]*person
-	cabals    map[uuid.UUID]Cabal
+	cabals    map[uuid.UUID]cabal.Cabal
 	proposals map[uuid.UUID]ProposalCard
 	trades    map[uuid.UUID]TradeCard
 	reactions map[uuid.UUID][]Reaction
@@ -63,7 +70,7 @@ func (a App) ReadFeed(ctx context.Context, viewerID uuid.UUID, isFollowingOnly b
 	}
 	feed := Feed{Posts: make([]Post, 0, len(rows)), NextCursor: next}
 	for _, row := range rows {
-		if !parts.cabals[row.CabalID.Bytes].IsBanned {
+		if !row.CabalID.Valid || !isBanned(parts.cabals[row.CabalID.Bytes]) {
 			feed.Posts = append(feed.Posts, parts.post(row))
 		}
 	}
@@ -121,8 +128,8 @@ func (p feedParts) post(row store.FeedItem) Post {
 		AssetID: idOrNil(row.AssetID), ReplyCount: p.replies[row.ID],
 		Reactions: append([]Reaction{}, p.reactions[row.ID]...), CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 	}
-	if cabal, isFound := p.cabals[row.CabalID.Bytes]; isFound {
-		post.Cabal = &cabal
+	if c, isFound := p.cabals[row.CabalID.Bytes]; isFound {
+		post.Cabal = &postCabal{ID: c.ID, Name: c.Name, PictureURL: textOrNil(c.PictureURL)}
 	}
 	if card, isFound := p.proposals[row.RefID]; isFound {
 		post.Proposal = &card

@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/monaco/monaco/apps/backend/internal/modules/cabal"
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity"
 	"github.com/monaco/monaco/apps/backend/internal/modules/notify"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
@@ -48,7 +49,15 @@ func run(ctx context.Context, log *slog.Logger) error {
 	}).Routes {
 		mux.Handle(pattern, handler)
 	}
-	for pattern, handler := range newSocial(uow, people, log).Routes {
+	cabals := cabal.New(cabal.Deps{
+		UoW: uow, Authenticate: people.Authenticate, People: people.Users, Admins: people.Users, Blocks: people.Blocks,
+		Wallets: people.Wallets, PotWallets: unbuiltCabal{}, Treasury: unbuiltCabal{}, Pictures: unbuilt{},
+		GlobalPause: unbuiltCabal{}, Log: log, Now: time.Now,
+	})
+	for pattern, handler := range cabals.Routes {
+		mux.Handle(pattern, handler)
+	}
+	for pattern, handler := range newSocial(uow, people, cabals, log).Routes {
 		mux.Handle(pattern, handler)
 	}
 	server := &http.Server{

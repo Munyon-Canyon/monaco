@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -101,7 +102,7 @@ type AdminOrder struct {
 }
 
 func (a App) ResolveReport(ctx context.Context, order AdminOrder, isCommentRemoved bool) error {
-	return a.byAdmin(ctx, order, func(tx *db.Tx, reason string) error {
+	err := a.byAdmin(ctx, order, func(tx *db.Tx, reason string) error {
 		report, err := closeReport(ctx, tx, order, reason)
 		if err != nil {
 			return err
@@ -115,11 +116,15 @@ func (a App) ResolveReport(ctx context.Context, order AdminOrder, isCommentRemov
 				return err
 			}
 		}
-		if err := audit(ctx, tx, order.AdminID, "report_resolve", "report", order.TargetID, reason); err != nil {
-			return err
-		}
-		return a.gaugeOpenReports(ctx, tx)
+		return audit(ctx, tx, order.AdminID, "report_resolve", "report", order.TargetID, reason)
 	})
+	if err != nil {
+		return err
+	}
+	if err := a.gaugeOpenReports(ctx, a.UoW); err != nil {
+		a.Log.ErrorContext(ctx, "open report gauge is stale", slog.Any("error", err))
+	}
+	return nil
 }
 
 func closeReport(ctx context.Context, tx *db.Tx, order AdminOrder, reason string) (store.Report, error) {

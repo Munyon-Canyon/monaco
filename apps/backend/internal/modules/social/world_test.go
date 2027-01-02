@@ -254,7 +254,11 @@ func (w *world) deliverOutbox(eventType string) {
 func (w *world) newPost(actor uuid.UUID) (id uuid.UUID) {
 	w.t.Helper()
 	cabal := w.newCabal(actor)
-	w.happen("cabal.created", map[string]any{"cabal_id": cabal, "creator_id": actor})
+	created := w.event("cabal.created", map[string]any{"cabal_id": cabal})
+	created.Actor = events.ByUser(actor)
+	if err := w.deliver(created); err != nil {
+		w.t.Fatal(err)
+	}
 	w.scan(&id, `SELECT id FROM feed_items WHERE ref_id = $1`, cabal)
 	return id
 }

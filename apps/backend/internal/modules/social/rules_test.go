@@ -366,8 +366,8 @@ func TestResolvingAReportRemovesTheCommentAndIsAuditedOnce(t *testing.T) {
 	commentID, reportID := w.reportedComment()
 	admin := w.newAdmin()
 	w.deliverOutbox("report.created")
-	if w.gauge.open != 1 {
-		t.Fatalf("the alert counts %d open reports", w.gauge.open)
+	if w.gauge.open.Load() != 1 {
+		t.Fatalf("the alert counts %d open reports", w.gauge.open.Load())
 	}
 	listed := w.mustCall(admin, "GET /v1/admin/reports", "").Reports
 	if want := (report{reportID, "comment", commentID, "buy my coin"}); !slices.Equal(listed, []report{want}) {
@@ -378,8 +378,8 @@ func TestResolvingAReportRemovesTheCommentAndIsAuditedOnce(t *testing.T) {
 	if got := w.call(admin, route, body); got.Code != "ReportNotFound" {
 		t.Fatalf("a second resolve replied %d %q", got.Status, got.Code)
 	}
-	if left := w.mustCall(admin, "GET /v1/admin/reports", "").Reports; len(left) != 0 || w.gauge.open != 0 {
-		t.Fatalf("still open: %+v, gauge %d", left, w.gauge.open)
+	if left := w.mustCall(admin, "GET /v1/admin/reports", "").Reports; len(left) != 0 || w.gauge.open.Load() != 0 {
+		t.Fatalf("still open: %+v, gauge %d", left, w.gauge.open.Load())
 	}
 	w.requireEvents("comment.created", "report.created", "comment.deleted", "admin.action", "admin.action")
 	var audit []string
@@ -391,6 +391,55 @@ func TestResolvingAReportRemovesTheCommentAndIsAuditedOnce(t *testing.T) {
 		"report_resolve report " + reportID.String() + " spam",
 	}; !slices.Equal(audit, want) {
 		t.Fatalf("the audit reads %q, want %q", audit, want)
+	}
+}
+
+func TestTheAlertEndsWhenTheLastTwoReportsAreResolvedAtOnce(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	admin, ana, ben := w.newAdmin(), w.newUser("ana"), w.newUser("ben")
+	for range 10 {
+		for _, person := range []uuid.UUID{ana, ben} {
+			w.exec(`INSERT INTO reports (reporter_id, user_id, reason) VALUES ($1, $2, 'spam')`, person, admin)
+		}
+		var wg sync.WaitGroup
+		for _, report := range w.mustCall(admin, "GET /v1/admin/reports", "").Reports {
+			key := w.newID().String()
+			wg.Go(func() {
+				route := "POST /v1/admin/reports/" + report.ID.String() + "/resolve"
+				if got := w.send(t.Context(), admin, route, spamReason, key); got.Code != "" {
+					t.Errorf("replied %d %s", got.Status, got.Code)
+				}
+			})
+		}
+		wg.Wait()
+		if open := w.gauge.open.Load(); open != 0 {
+			t.Fatalf("the alert still counts %d open reports", open)
+		}
+	}
+}
+
+func TestChatIsClosedToOutsidersAndBannedPeopleAndHidesBlockedParents(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	ana, ben, cat := w.newUser("ana"), w.newUser("ben"), w.newUser("cat")
+	cabal := w.newCabal(ana, ben)
+	chat := "/v1/cabals/" + cabal.String() + "/messages"
+	message := w.say(ben, cabal, "secret")
+	if got := w.call(cat, "GET "+chat, ""); got.Code != "NotCabalMember" || got.Comments != nil {
+		t.Errorf("an outsider read the chat: %d %q", got.Status, got.Code)
+	}
+	w.block(ana, ben)
+	if got := w.call(
+		ana,
+		"POST "+chat,
+		fmt.Sprintf(`{"body":"hi","parent_id":%q}`, message),
+	); got.Code != "ChatParentNotFound" {
+		t.Errorf("a reply to a blocked person replied %d %q", got.Status, got.Code)
+	}
+	w.ban(ben)
+	if got := w.call(ben, "DELETE "+chat+"/"+message.String(), ""); got.Code != "Unauthorized" {
+		t.Errorf("a banned person's delete replied %d %q", got.Status, got.Code)
 	}
 }
 

@@ -74,7 +74,7 @@ func (a App) commentRow(
 	if err != nil {
 		return row, err
 	}
-	item, err := visibleItem(ctx, q, draft.ThreadID, hidden)
+	item, err := a.visibleItem(ctx, q, draft.ThreadID, hidden)
 	if err != nil {
 		return row, err
 	}
@@ -88,7 +88,7 @@ func (a App) commentRow(
 			return row, err
 		}
 	}
-	if row.ParentID, row.ReplyToUserID, err = commentParent(ctx, q, draft, hidden); err != nil {
+	if row.ParentID, row.ReplyToUserID, err = a.commentParent(ctx, q, draft, hidden); err != nil {
 		return row, err
 	}
 	row.MentionedUserIds, err = a.mentionable(ctx, q, row.CabalID.Bytes, draft.Mentions, hidden)
@@ -106,13 +106,13 @@ func (a App) requireCommenter(ctx context.Context, q db.Querier, cabalID, userID
 	return nil
 }
 
-func commentParent(
+func (a App) commentParent(
 	ctx context.Context, q db.Querier, draft Draft, hidden []uuid.UUID,
 ) (parentID, replyTo pgtype.UUID, err error) {
 	if draft.ParentID == uuid.Nil {
 		return parentID, replyTo, nil
 	}
-	parent, err := visibleReply(ctx, q, draft.ParentID, hidden)
+	parent, err := a.visibleReply(ctx, q, draft.ParentID, hidden)
 	if err != nil {
 		return parentID, replyTo, err
 	}
@@ -175,7 +175,7 @@ func (a App) ReadComments(ctx context.Context, viewerID, itemID uuid.UUID, page 
 	if err != nil {
 		return Thread{}, err
 	}
-	if _, err := visibleItem(ctx, a.UoW, itemID, hidden); err != nil {
+	if _, err := a.visibleItem(ctx, a.UoW, itemID, hidden); err != nil {
 		return Thread{}, err
 	}
 	return a.thread(ctx, a.UoW, viewerID, itemID, hidden, page)

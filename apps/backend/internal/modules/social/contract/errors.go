@@ -13,7 +13,6 @@ const (
 	CommentNotAuthor      errs.Code = "CommentNotAuthor"
 	CommentParentMismatch errs.Code = "CommentParentMismatch"
 	CommentMembersOnly    errs.Code = "CommentMembersOnly"
-	NotCabalMember        errs.Code = "NotCabalMember"
 	ChatParentNotFound    errs.Code = "ChatParentNotFound"
 	ChatParentIsReply     errs.Code = "ChatParentIsReply"
 	ChatBodyInvalid       errs.Code = "ChatBodyInvalid"

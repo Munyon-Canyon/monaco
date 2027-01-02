@@ -95,25 +95,28 @@ func (a App) MarkChatSeen(ctx context.Context, userID, cabalID, messageID uuid.U
 		if err != nil {
 			return err
 		}
-		return errs.Wrap(a.Members.MarkSeen(ctx, tx, cabalID, userID, message.CreatedAt), "mark chat seen")
+		_, err = a.Members.MarkSeen(ctx, tx, cabalID, userID, message.CreatedAt)
+		return errs.Wrap(err, "mark chat seen")
 	})
 }
 
 func (a App) ReadChat(ctx context.Context, viewerID, cabalID uuid.UUID, page domain.Page) (Chat, error) {
-	if err := a.requireMember(ctx, a.UoW, cabalID, viewerID); err != nil {
-		return Chat{}, err
+	members, err := a.Members.Members(ctx, a.UoW, cabalID)
+	if err != nil {
+		return Chat{}, errs.Wrap(err, "read members")
+	}
+	at := memberIn(members, viewerID)
+	if at < 0 {
+		return Chat{}, notCabalMember()
 	}
 	hidden, err := a.hiddenFrom(ctx, a.UoW, viewerID)
 	if err != nil {
 		return Chat{}, err
 	}
-	seenAt, hasSeen, err := a.Members.LastSeen(ctx, a.UoW, cabalID, viewerID)
-	if err != nil {
-		return Chat{}, errs.Wrap(err, "read last seen")
-	}
+	seenAt := members[at].LastSeenAt
 	unread, err := store.New(a.UoW).CountUnread(ctx, store.CountUnreadParams{
 		CabalID: cabalID, ViewerID: viewerID, HiddenUserIds: hidden,
-		LastSeenAt: pgtype.Timestamptz{Time: seenAt, Valid: hasSeen},
+		LastSeenAt: pgtype.Timestamptz{Time: seenAt, Valid: !seenAt.IsZero()},
 	})
 	if err != nil {
 		return Chat{}, errs.Wrap(err, "count unread messages")

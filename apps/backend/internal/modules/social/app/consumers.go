@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/contract"
@@ -21,20 +22,6 @@ type Consumer struct {
 	Name      string
 	EventType string
 	Handle    func(ctx context.Context, tx *db.Tx, event events.Envelope) error
-}
-
-type cabalCreated struct {
-	CabalID   uuid.UUID `json:"cabal_id"`
-	CreatorID uuid.UUID `json:"creator_id"`
-}
-
-type memberChanged struct {
-	CabalID uuid.UUID `json:"cabal_id"`
-	UserID  uuid.UUID `json:"user_id"`
-}
-
-type cabalBanned struct {
-	CabalID uuid.UUID `json:"cabal_id"`
 }
 
 type proposalCreated struct {
@@ -101,15 +88,15 @@ func on[T any](name, eventType string, handle handler[T]) Consumer {
 	}}
 }
 
-func (a App) postCabalCreated(ctx context.Context, tx *db.Tx, _ events.Envelope, e cabalCreated) error {
+func (a App) postCabalCreated(ctx context.Context, tx *db.Tx, event events.Envelope, e cabal.CabalCreated) error {
 	_, err := a.post(ctx, tx, store.UpsertFeedItemParams{
 		Kind: store.FeedItemKindCabalCreated, RefKind: store.FeedRefKindCabal, RefID: e.CabalID,
-		CabalID: orNull(e.CabalID), ActorID: orNull(e.CreatorID),
-	}, e.CabalID, e.CreatorID)
+		CabalID: orNull(e.CabalID), ActorID: orNull(event.Actor.ID),
+	}, e.CabalID, event.Actor.ID)
 	return err
 }
 
-func (a App) postMemberJoined(ctx context.Context, tx *db.Tx, event events.Envelope, e memberChanged) error {
+func (a App) postMemberJoined(ctx context.Context, tx *db.Tx, event events.Envelope, e cabal.CabalMemberJoined) error {
 	_, err := a.post(ctx, tx, store.UpsertFeedItemParams{
 		Kind: store.FeedItemKindMemberJoined, RefKind: store.FeedRefKindMembership, RefID: event.ID,
 		CabalID: orNull(e.CabalID), ActorID: orNull(e.UserID),
@@ -208,7 +195,7 @@ func (a App) post(
 		if err != nil {
 			return store.UpsertFeedItemRow{}, errs.Wrap(err, "read cabal")
 		}
-		item.IsHidden = cabals[item.CabalID.Bytes].IsBanned
+		item.IsHidden = isBanned(cabals[item.CabalID.Bytes])
 	}
 	if item.Payload == nil {
 		item.Payload = []byte(`{}`)
@@ -217,7 +204,7 @@ func (a App) post(
 	return row, errs.Wrap(err, "write post")
 }
 
-func (a App) hideCabal(ctx context.Context, tx *db.Tx, _ events.Envelope, e cabalBanned) error {
+func (a App) hideCabal(ctx context.Context, tx *db.Tx, _ events.Envelope, e cabal.CabalWasBanned) error {
 	_, err := store.New(tx).HideCabalFeedItems(ctx, e.CabalID)
 	return errs.Wrap(err, "hide the posts of a banned cabal")
 }
@@ -239,7 +226,7 @@ func (a App) publishChatMessage(
 	return errs.Wrap(a.Realtime.Publish(ctx, channelOf(e.CabalID), e.MessageID.String(), body), "publish message")
 }
 
-func (a App) revokeMember(ctx context.Context, _ *db.Tx, _ events.Envelope, e memberChanged) error {
+func (a App) revokeMember(ctx context.Context, _ *db.Tx, _ events.Envelope, e cabal.CabalMemberLeft) error {
 	return errs.Wrap(a.Realtime.Revoke(ctx, e.UserID), "revoke live chat")
 }
 

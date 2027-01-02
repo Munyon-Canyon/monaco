@@ -52,9 +52,9 @@ func (a App) onTarget(ctx context.Context, userID uuid.UUID, target reactionTarg
 			return err
 		}
 		if target.comment.Valid {
-			_, err = visibleReply(ctx, tx, target.comment.Bytes, hidden)
+			_, err = a.visibleReply(ctx, tx, target.comment.Bytes, hidden)
 		} else {
-			_, err = visibleItem(ctx, tx, target.item.Bytes, hidden)
+			_, err = a.visibleItem(ctx, tx, target.item.Bytes, hidden)
 		}
 		if err != nil {
 			return err

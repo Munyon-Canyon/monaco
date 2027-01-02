@@ -8,8 +8,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
-	"github.com/monaco/monaco/apps/backend/internal/modules/social/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
@@ -19,8 +19,8 @@ type App struct {
 	UoW       *db.UnitOfWork
 	Users     identity.Users
 	Blocks    identity.Blocks
-	Cabals    Cabals
-	Members   Members
+	Cabals    cabal.Cabals
+	Members   cabal.Members
 	Proposals Proposals
 	Trades    Trades
 	Realtime  Realtime
@@ -85,7 +85,7 @@ func (a App) mentionable(
 	if err != nil {
 		return nil, err
 	}
-	var members []uuid.UUID
+	var members []cabal.Member
 	if cabalID != uuid.Nil {
 		if members, err = a.Members.Members(ctx, q, cabalID); err != nil {
 			return nil, err
@@ -93,7 +93,7 @@ func (a App) mentionable(
 	}
 	for _, id := range asked {
 		isReachable := profiles[id].Standing == identity.Active && !slices.Contains(hidden, id) &&
-			(cabalID == uuid.Nil || slices.Contains(members, id))
+			(cabalID == uuid.Nil || memberIn(members, id) >= 0)
 		if isReachable && !slices.Contains(mentioned, id) {
 			mentioned = append(mentioned, id)
 		}
@@ -127,6 +127,12 @@ func textOrNil(text string) *string {
 	return &text
 }
 
+func memberIn(members []cabal.Member, userID uuid.UUID) int {
+	return slices.IndexFunc(members, func(m cabal.Member) bool { return m.UserID == userID })
+}
+
+func isBanned(c cabal.Cabal) bool { return c.Status != cabal.Active }
+
 func notCabalMember() error {
-	return errs.NewCode(errs.Forbidden, contract.NotCabalMember, "only members may use this chat")
+	return errs.NewCode(errs.Forbidden, cabal.NotCabalMember, "only members may use this chat")
 }

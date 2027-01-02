@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/social/app"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
@@ -76,23 +78,28 @@ func (blocks) BlockedEither(ctx context.Context, q db.Querier, id uuid.UUID) ([]
 		FROM user_blocks WHERE $1 IN (blocker_id, blocked_id)`, id)
 }
 
-type cabals struct{}
+type (
+	otherCabalCalls  = cabal.Cabals
+	otherMemberCalls = cabal.Members
+)
 
-func (cabals) Cabals(ctx context.Context, q db.Querier, wanted []uuid.UUID) (map[uuid.UUID]app.Cabal, error) {
-	rows, err := q.Query(ctx, `SELECT id, name, banned_at IS NOT NULL FROM cabals WHERE id = ANY($1)`, wanted)
+type cabals struct{ otherCabalCalls }
+
+func (cabals) Cabals(ctx context.Context, q db.Querier, wanted []uuid.UUID) (map[uuid.UUID]cabal.Cabal, error) {
+	rows, err := q.Query(ctx, `SELECT id, name, status::text FROM cabals WHERE id = ANY($1)`, wanted)
 	if err != nil {
 		return nil, err
 	}
-	found := map[uuid.UUID]app.Cabal{}
-	var c app.Cabal
-	_, err = pgx.ForEachRow(rows, []any{&c.ID, &c.Name, &c.IsBanned}, func() error {
+	found := map[uuid.UUID]cabal.Cabal{}
+	var c cabal.Cabal
+	_, err = pgx.ForEachRow(rows, []any{&c.ID, &c.Name, &c.Status}, func() error {
 		found[c.ID] = c
 		return nil
 	})
 	return found, err
 }
 
-type members struct{}
+type members struct{ otherMemberCalls }
 
 func (members) IsMember(ctx context.Context, q db.Querier, cabalID, userID uuid.UUID) (isMember bool, err error) {
 	err = q.QueryRow(ctx, `SELECT EXISTS (SELECT FROM cabal_members
@@ -100,28 +107,31 @@ func (members) IsMember(ctx context.Context, q db.Querier, cabalID, userID uuid.
 	return isMember, err
 }
 
-func (members) Members(ctx context.Context, q db.Querier, cabalID uuid.UUID) ([]uuid.UUID, error) {
-	return ids(ctx, q, `SELECT user_id FROM cabal_members WHERE cabal_id = $1 AND status = 'active'`, cabalID)
+func (members) Members(ctx context.Context, q db.Querier, cabalID uuid.UUID) ([]cabal.Member, error) {
+	rows, err := q.Query(ctx, `SELECT user_id, last_seen_at FROM cabal_members
+		WHERE cabal_id = $1 AND status = 'active'`, cabalID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (cabal.Member, error) {
+		var member cabal.Member
+		var seenAt *time.Time
+		err := row.Scan(&member.UserID, &seenAt)
+		if seenAt != nil {
+			member.LastSeenAt = *seenAt
+		}
+		return member, err
+	})
 }
 
 func (members) CabalsOf(ctx context.Context, q db.Querier, userID uuid.UUID) ([]uuid.UUID, error) {
 	return ids(ctx, q, `SELECT cabal_id FROM cabal_members WHERE user_id = $1 AND status = 'active'`, userID)
 }
 
-func (members) LastSeen(ctx context.Context, q db.Querier, cabalID, userID uuid.UUID) (time.Time, bool, error) {
-	var at *time.Time
-	err := q.QueryRow(ctx, `SELECT last_seen_at FROM cabal_members WHERE cabal_id = $1 AND user_id = $2`,
-		cabalID, userID).Scan(&at)
-	if err != nil || at == nil {
-		return time.Time{}, false, err
-	}
-	return *at, true, nil
-}
-
-func (members) MarkSeen(ctx context.Context, tx *db.Tx, cabalID, userID uuid.UUID, at time.Time) error {
-	_, err := tx.Exec(ctx, `UPDATE cabal_members SET last_seen_at = greatest(last_seen_at, $3)
-		WHERE cabal_id = $1 AND user_id = $2`, cabalID, userID, at)
-	return err
+func (members) MarkSeen(ctx context.Context, tx *db.Tx, cabalID, userID uuid.UUID, at time.Time) (bool, error) {
+	tag, err := tx.Exec(ctx, `UPDATE cabal_members SET last_seen_at = $3 WHERE cabal_id = $1 AND user_id = $2
+		AND (last_seen_at IS NULL OR last_seen_at < $3)`, cabalID, userID, at)
+	return tag.RowsAffected() == 1, err
 }
 
 func ids(ctx context.Context, q db.Querier, sql string, arg uuid.UUID) ([]uuid.UUID, error) {
@@ -185,6 +195,6 @@ func (a *ably) Revoke(_ context.Context, userID uuid.UUID) error {
 	return nil
 }
 
-type gauge struct{ open int64 }
+type gauge struct{ open atomic.Int64 }
 
-func (g *gauge) SetOpenReports(_ context.Context, open int64) { g.open = open }
+func (g *gauge) SetOpenReports(_ context.Context, open int64) { g.open.Store(open) }
