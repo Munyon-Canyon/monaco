@@ -185,7 +185,7 @@ struct AmountKeypadScreen<Source: View, Header: View>: View {
     private var amountBlock: some View {
         VStack(spacing: MonacoTheme.Space.xs) {
             Text(AmountText.display(amountText))
-                .moneyFigure(.hero)
+                .moneyFigure(.amount)
                 .foregroundStyle(AmountKeypadColors.amount(for: amountText))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
@@ -244,7 +244,7 @@ struct AmountKeypadScreen<Source: View, Header: View>: View {
             Haptics.selection()
             amountText = next
         } label: {
-            AmountKeypadChip(label: preset.label)
+            Text(preset.label).monacoChipLabel(isSelected: false, fillsWidth: true)
         }
         .buttonStyle(.plain)
         .disabled(state.isSettled || isWorking || next == nil)
@@ -326,27 +326,6 @@ extension AmountKeypadScreen {
             .fixedSize(horizontal: false, vertical: true)
             .monacoPrivateFigure()
             .accessibilityIdentifier("amount-keypad-line")
-    }
-}
-
-private struct AmountKeypadChip: View {
-    static let height: CGFloat = 32
-
-    let label: String
-    @Environment(\.isEnabled) private var isEnabled
-
-    var body: some View {
-        let colors = MonacoChipLabel.colors(isSelected: false, isEnabled: isEnabled)
-        Text(label)
-            .font(MonacoTheme.Typo.subheadStrong)
-            .foregroundStyle(colors.label)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .padding(.horizontal, MonacoTheme.Space.m)
-            .frame(maxWidth: .infinity, minHeight: Self.height)
-            .background(Capsule().fill(colors.fill))
-            .frame(minHeight: MonacoButtonMetrics.hitTarget)
-            .contentShape(Rectangle())
     }
 }
 
@@ -454,7 +433,7 @@ enum AmountKeypadSourceLayout {
 }
 
 private struct AmountHeroFloor: ViewModifier {
-    @ScaledMetric(relativeTo: .largeTitle) private var heroLine = MoneyStyle.hero.baseSize * 1.2
+    @ScaledMetric(relativeTo: .largeTitle) private var heroLine = MoneyStyle.amount.baseSize * 1.2
 
     func body(content: Content) -> some View {
         content.frame(minHeight: heroLine)

@@ -3,17 +3,18 @@ import SwiftUI
 
 /// Size role for every figure that renders `$`, `%` or a share count.
 enum MoneyStyle {
-    case hero, home, display, large, card, row, caption
+    case amount, hero, home, display, large, card, row, caption
 
     /// Design size at the default text size.
     var baseSize: CGFloat {
         switch self {
-        case .hero: return 44
-        case .home: return 32
+        case .amount: return 52
+        case .hero: return 40
+        case .home: return 40
+        case .row: return 17
         case .display: return 28
         case .large: return 22
         case .card: return 20
-        case .row: return 15
         case .caption: return 15
         }
     }
@@ -21,19 +22,22 @@ enum MoneyStyle {
     /// The text style the figure scales with.
     var textStyle: Font.TextStyle {
         switch self {
-        case .hero: return .largeTitle
-        case .home: return .largeTitle
+        case .amount, .hero, .home: return .largeTitle
         case .display: return .title
         case .large: return .title2
         case .card: return .title3
-        case .row: return .subheadline
+        case .row: return .body
         case .caption: return .subheadline
         }
     }
 
     var weight: Font.Weight {
         switch self {
-        case .hero, .home, .card, .row, .caption: return .semibold
+        case .amount: return .bold
+        case .hero: return .semibold
+        case .home: return .semibold
+        case .row: return .semibold
+        case .card, .caption: return .semibold
         case .display: return .heavy
         case .large: return .bold
         }
@@ -43,9 +47,8 @@ enum MoneyStyle {
 
     /// Hero figures shrink before they wrap; rows keep their size and truncate last.
     var minimumScaleFactor: CGFloat {
-
         switch self {
-        case .hero, .home: return 0.5
+        case .amount, .hero, .home: return 0.5
         case .display: return 0.5
         case .large: return 0.6
         case .card: return 0.7
@@ -60,20 +63,23 @@ enum MoneyStyle {
 struct MoneyFont: ViewModifier {
     let style: MoneyStyle
     var weightOverride: Font.Weight?
+    var scale: CGFloat = 1
 
     // `@ScaledMetric` needs its text style and base size as literals in the property wrapper, so
     // there is one per role rather than one driven by `style`. The sizes come from `MoneyStyle`
     // so the two cannot drift; the text styles are asserted against it in `MoneyStyleScalingTests`.
+    @ScaledMetric(relativeTo: .largeTitle) private var amount = MoneyStyle.amount.baseSize
     @ScaledMetric(relativeTo: .largeTitle) private var hero = MoneyStyle.hero.baseSize
     @ScaledMetric(relativeTo: .largeTitle) private var home = MoneyStyle.home.baseSize
     @ScaledMetric(relativeTo: .title) private var display = MoneyStyle.display.baseSize
     @ScaledMetric(relativeTo: .title2) private var large = MoneyStyle.large.baseSize
     @ScaledMetric(relativeTo: .title3) private var card = MoneyStyle.card.baseSize
-    @ScaledMetric(relativeTo: .subheadline) private var row = MoneyStyle.row.baseSize
+    @ScaledMetric(relativeTo: .body) private var row = MoneyStyle.row.baseSize
     @ScaledMetric(relativeTo: .subheadline) private var caption = MoneyStyle.caption.baseSize
 
     private var size: CGFloat {
         switch style {
+        case .amount: return amount
         case .hero: return hero
         case .home: return home
         case .display: return display
@@ -84,23 +90,25 @@ struct MoneyFont: ViewModifier {
         }
     }
 
+    private var face: Font {
+        MonacoTheme.fontFamily.map { .custom($0, fixedSize: size * scale) } ?? .system(size: size * scale)
+    }
+
     func body(content: Content) -> some View {
-        // SF Pro with tabular figures, so a column of money lines up.
-        content.font(.system(size: size, weight: weightOverride ?? style.weight).monospacedDigit())
+        content.font(face.weight(weightOverride ?? style.weight).monospacedDigit())
             .tracking(style.tracking)
     }
 }
 
 extension View {
-    /// The one way to set a money figure's font.
-    func moneyFont(_ style: MoneyStyle, weight: Font.Weight? = nil) -> some View {
-        modifier(MoneyFont(style: style, weightOverride: weight))
+    func moneyFont(_ style: MoneyStyle, weight: Font.Weight? = nil, scale: CGFloat = 1) -> some View {
+        modifier(MoneyFont(style: style, weightOverride: weight, scale: scale))
     }
 }
 
 extension View {
-    func moneyFigure(_ style: MoneyStyle, weight: Font.Weight? = nil) -> some View {
-        moneyFont(style, weight: weight).monacoPrivateFigure()
+    func moneyFigure(_ style: MoneyStyle, weight: Font.Weight? = nil, scale: CGFloat = 1) -> some View {
+        moneyFont(style, weight: weight, scale: scale).monacoPrivateFigure()
     }
 }
 

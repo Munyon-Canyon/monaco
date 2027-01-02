@@ -2,17 +2,27 @@
 
 [`system.html`](system.html) shows every colour, type size, control, state and gesture of the next Monaco look on one page. Download it and open it in Chrome: the parts are live, so you can press, drag, type and vote. Safari draws plainer glass. The Inter font loads from Google Fonts, so the first open needs a connection.
 
-This is the approved target, not the app as it is today. No Swift has been written for it. Until that work starts, [design.md](../../design.md) stays the rule set for the iOS app.
+This is the approved target. The app has its colours, type, materials, buttons, cards, rows, chips, segmented control and labels. Charts, sheets, toasts, the keypad, voting, chat and screen layouts still follow [design.md](../../design.md).
+
+## Change it
+
+- **A colour, size, corner, shadow or material.** Edit `designs/tokens.json` and run `designs/build.sh`. That rewrites the Swift tokens and the CSS, then builds both pages. `just test mobile` fails when either is stale.
+- **Letter spacing and line height** reach only the HTML. They are drawn for Inter, and the app uses the system font until Inter is added.
+- **A part.** Change it in `apps/mobile/Monaco/Design` and in `designs/system` in the same PR.
+- **A screen's layout.** Edit `designs/app/screens`.
+
+The build needs Python 3, Node 22 and Xcode. It writes `designs/system/system.html` and `designs/app/app.html`.
 
 The page has two halves. **Primitives** are final. **Combined** shows primitives put together (proposal card, chat, receipt, leaderboard) and is an early draft of layout.
 
 ## Decisions
 
 - Dark only.
-- Orbs in amber, copper and green are background. They never sit behind bare text, and their colours are not used on buttons.
+- Orbs in amber, copper and green are background. They drift to a stop in the first 5 seconds after a screen opens. They never sit behind bare text, and their colours are not used on buttons.
 - Controls, bars, sheets and toasts are glass lit from above. Cards are solid. Nothing you can press is flat, disabled controls included.
 - A button has a thin edge under it and sinks onto that edge when pressed. Round glass buttons and hold to vote have no edge.
 - A card goes only around something you act on or a key number. Lists sit straight on the page.
+- A card never holds another card, and a sheet counts as a card.
 - Corners have three sizes: 26 for a card, 14 inside a card, and fully round for controls. A sheet uses 49 and a pop-up uses 38. Small pictures scale down.
 - An inside corner is the outside corner minus the gap between them.
 - A balance is 40 pt with a label above it and small grey cents. An amount being typed is 52 pt.
@@ -46,5 +56,5 @@ The page has two halves. **Primitives** are final. **Combined** shows primitives
 
 ## Known conflicts with the current app
 
-- `RepoRulesGradientTests.swift` fails on any SwiftUI gradient, and this design uses them.
+- The app still uses the system tab bar with five tabs, so that Feed stays reachable.
 - `DelayedTag.swift` and the candle chart files are still in the app.

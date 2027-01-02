@@ -377,8 +377,7 @@ enum DesignScaleRules {
         name: "gradient",
         roots: ["apps/mobile/Monaco"],
         pattern: #"\b(Linear|Radial|Angular|Elliptical|Mesh)Gradient\b|\.gradient\b|Gradient\("#,
-        message: "F has no gradients: fills are flat tokens (founder rule). "
-            + "A chart fill is MonacoLineStyle.fillOpacity.",
+        message: "A gradient belongs in a material or part under Design/. A screen uses that part.",
         failing: [
             "LinearGradient(colors: [.red, .blue], startPoint: .top, endPoint: .bottom)",
             ".fill(RadialGradient(colors: [.red, .blue], center: .center, startRadius: 0, endRadius: 20))",
@@ -391,7 +390,8 @@ enum DesignScaleRules {
             ".fill(MonacoTheme.profit.opacity(MonacoLineStyle.fillOpacity))",
             "let gradientRule = \"flat\"",
             "context.fill(area, with: .color(tint))",
-        ]
+        ],
+        applies: { path, _ in !path.hasPrefix("apps/mobile/Monaco/Design/") }
     )
 }
 

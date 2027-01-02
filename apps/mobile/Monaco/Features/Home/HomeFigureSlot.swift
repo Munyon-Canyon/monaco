@@ -98,7 +98,7 @@ struct HomeFigureView: View {
         let parts = HomeFigureCopy.netWorth(micros: micros)
         return HStack(alignment: .firstTextBaseline, spacing: 0) {
             Text(parts.whole).foregroundStyle(MonacoTheme.ink)
-            Text(parts.cents).foregroundStyle(MonacoTheme.secondaryText)
+            Text(parts.cents).moneyFigure(.home, scale: 0.56).foregroundStyle(MonacoTheme.secondaryText)
         }
         .moneyFigure(.home)
         .lineLimit(1)

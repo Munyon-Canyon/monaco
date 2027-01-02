@@ -680,6 +680,9 @@ jobs:
               - 'packages/mobile-core/Sources/MonacoAPI/Fixtures/SystemPing+Sample.swift'
             mobile-core:
               - 'packages/mobile-core/**'
+              - 'designs/tokens.json'
+              - 'designs/system/tokens.css'
+              - 'scripts/design/**'
               - 'packages/flows/**'
               - 'apps/backend/api/openapi.yaml'
               - 'scripts/install-xcsift.sh'

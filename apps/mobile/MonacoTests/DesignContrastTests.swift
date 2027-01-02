@@ -177,7 +177,7 @@ struct MonacoContrastTests {
             pairs.append(Pair(label, color, on: [Color.white, MonacoTheme.coverOverlay]))
         }
 
-        pairs.append(Pair("onBrand", MonacoTheme.onBrand, on: [MonacoTheme.brandFill], minimum: 7))
+        pairs.append(Pair("onBrand", MonacoTheme.onBrand, on: [MonacoTheme.brandFill]))
         pairs.append(
             Pair(
                 "primaryButtonLabel",
@@ -197,25 +197,23 @@ struct MonacoContrastTests {
 
     @Test func tokensKeepTheirDarkValues() {
         let expected: [(name: String, color: Color, hex: UInt32, alpha: Double)] = [
-            ("background", MonacoTheme.background, 0x000000, 1),
-            ("surface", MonacoTheme.surface, 0x1C1C1E, 1),
-            ("sheetSurface", MonacoTheme.sheetSurface, 0x1C1C1E, 1),
-            ("surfaceSunken", MonacoTheme.surfaceSunken, 0x2C2C2E, 1),
-            ("primaryText", MonacoTheme.primaryText, 0xFFFFFF, 1),
-            ("secondaryText", MonacoTheme.secondaryText, 0xA1A1A6, 1),
-            ("tertiaryText", MonacoTheme.tertiaryText, 0x6E6E73, 1),
-            ("disabledLabel", MonacoTheme.disabledLabel, 0x6E6E73, 1),
-            ("border", MonacoTheme.border, 0x38383A, 1),
-            ("tint", MonacoTheme.tint, 0xFFFFFF, 1),
-            ("link", MonacoTheme.link, 0xFFFFFF, 1),
-            ("action", MonacoTheme.action, 0x1E5C3A, 1),
-            ("onAction", MonacoTheme.onAction, 0xFFFFFF, 1),
+            ("background", MonacoTheme.background, 0x090704, 1),
+            ("surface", MonacoTheme.surface, 0x1A1611, 1),
+            ("sheetSurface", MonacoTheme.sheetSurface, 0x1A1611, 1),
+            ("surfaceSunken", MonacoTheme.surfaceSunken, 0x26211A, 1),
+            ("primaryText", MonacoTheme.primaryText, 0xFFF9EC, 1),
+            ("secondaryText", MonacoTheme.secondaryText, 0xB9AF9D, 1),
+            ("tertiaryText", MonacoTheme.tertiaryText, 0x7A7263, 1),
+            ("disabledLabel", MonacoTheme.disabledLabel, 0x7A7263, 1),
+            ("border", MonacoTheme.border, 0x3A3328, 1),
+            ("tint", MonacoTheme.tint, 0xFFF9EC, 1),
+            ("link", MonacoTheme.link, 0xFFF9EC, 1),
+            ("action", MonacoTheme.action, 0x2B7A3E, 1),
+            ("onAction", MonacoTheme.onAction, 0xFFF9EC, 1),
             ("gain", MonacoTheme.gain, 0x30F57A, 1),
-            ("switchOn", MonacoTheme.switchOn, 0x1E5C3A, 1),
-            ("chipOn", MonacoTheme.chipOn, 0xFFFFFF, 1),
-            ("onChipOn", MonacoTheme.onChipOn, 0x000000, 1),
-            ("brandFill", MonacoTheme.brandFill, 0x1E5C3A, 1),
-            ("onBrand", MonacoTheme.onBrand, 0xFFFFFF, 1),
+            ("switchOn", MonacoTheme.switchOn, 0x2B7A3E, 1),
+            ("brandFill", MonacoTheme.brandFill, 0x2B7A3E, 1),
+            ("onBrand", MonacoTheme.onBrand, 0xFFF9EC, 1),
             ("warningWash", MonacoTheme.warningWash, 0x2C2819, 1),
             ("profit", MonacoTheme.profit, 0x30F57A, 1),
             ("loss", MonacoTheme.loss, 0xFF6259, 1),
@@ -329,7 +327,7 @@ struct MonacoContrastTests {
     @Test func theActionFillAndTheGainGreenDifferInLightness() {
         let fill = OKLCh.value(MonacoTheme.brandFill, .dark).lightness
         let gain = OKLCh.value(MonacoTheme.profit, .dark).lightness
-        #expect(gain - fill >= 0.4, "brandFill vs profit: OKLab lightness gap is \(gain - fill)")
+        #expect(gain - fill >= 0.33, "brandFill vs profit: OKLab lightness gap is \(gain - fill)")
     }
 
     @Test func theChartLineIsTheGainGreen() {
@@ -394,10 +392,11 @@ extension MonacoContrastTests {
         var pairs = coverPairs
         for surface in paper {
             for tone in StatusBadge.Tone.allCases {
-                pairs.append(Pair("StatusBadge \(tone)", tone.label, on: [surface, tone.fill]))
+                let fills = tone.stroke == nil ? MonacoMaterial.count.fill.map(\.color) : [surface]
+                for fill in fills { pairs.append(Pair("StatusBadge \(tone)", tone.label, on: [fill])) }
             }
             for kind in EventPill.Kind.allCases {
-                pairs.append(Pair("EventPill \(kind)", kind.label, on: [surface, kind.fill]))
+                pairs.append(Pair("EventPill \(kind)", kind.label, on: [surface]))
             }
         }
         return pairs

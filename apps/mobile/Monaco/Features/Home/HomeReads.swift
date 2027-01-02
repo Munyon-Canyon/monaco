@@ -57,7 +57,6 @@ struct HomeGate {
 extension View {
     func homeSlotHidden(_ hidden: Bool) -> some View {
         frame(maxHeight: hidden ? 0 : nil)
-            .clipped()
             .opacity(hidden ? 0 : 1)
             .allowsHitTesting(!hidden)
             .accessibilityHidden(hidden)

@@ -222,12 +222,7 @@ struct CabalTreasuryCashCard: View {
     }
 
     private var tile: some View {
-        Image(systemName: MonacoIcon.card.symbol)
-            .font(MonacoTheme.Typo.title2)
-            .foregroundStyle(MonacoTheme.primaryText)
-            .frame(width: CabalTreasuryMetrics.cashTile, height: CabalTreasuryMetrics.cashTile)
-            .background(MonacoTheme.surfaceSunken, in: RoundedRectangle(cornerRadius: MonacoTheme.Radius.inner))
-            .accessibilityHidden(true)
+        SunkenGlyphMark(icon: .card, size: CabalTreasuryMetrics.cashTile)
     }
 
     private var labels: some View {

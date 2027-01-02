@@ -143,7 +143,7 @@ private struct PhoneStepForm: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) { BottomCTA { primaryButton } }
-        .background { if mode == .onboarding { MonacoCanvasBackground() } }
+        .monacoCanvas(isOn: mode == .onboarding)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -318,7 +318,7 @@ extension PhoneStepForm {
                     BottomCTA { retryButton }
                 }
             }
-            .background { if mode == .onboarding { MonacoCanvasBackground() } }
+            .monacoCanvas(isOn: mode == .onboarding)
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { confirmingToolbar }

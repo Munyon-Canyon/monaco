@@ -1,50 +1,48 @@
 import SwiftUI
 import UIKit
 
-/// Shared visual tokens: a neutral canvas, one forest accent, and the money colours.
-///
-/// The values are the redesign's (`docs/design.md`); feature code uses the role names. The rule
+/// Shared visual tokens. The values come from `designs/tokens.json`, which also writes the HTML prototypes' CSS:
+/// edit that file and run `scripts/design/tokens.py`. Feature code uses the role names. The rule
 /// that shapes the palette: **bright green text or line means money went up; the forest fill is
 /// the one action on the screen; everything that only navigates is white.**
 /// `MonacoContrastTests` pins all three, and every text pair's AA contrast.
 enum MonacoTheme {
-    // MARK: Surfaces
-
-    static let background = Color(hex: 0x000000)
+    static let background = Color(hex: 0x090704)
+    static let surface = Color(hex: 0x1A1611)
+    static let sheetSurface = Color(hex: 0x1A1611)
+    static let surfaceSunken = Color(hex: 0x26211A)
+    static let chatBubbleMine = Color(hex: 0x453D31)
+    static let primaryText = Color(hex: 0xFFF9EC)
+    static let secondaryText = Color(hex: 0xB9AF9D)
+    static let controlText = Color(hex: 0xEFE7D8)
+    static let tertiaryText = Color(hex: 0x7A7263)
+    static let disabledLabel = Color(hex: 0x7A7263)
+    static let border = Color(hex: 0x3A3328)
+    static let outline = Color(hex: 0x5A5040)
+    static let brandFill = Color(hex: 0x2B7A3E)
+    static let onBrand = Color(hex: 0xFFF9EC)
+    static let profit = Color(hex: 0x30F57A)
+    static let profitOutline = Color(hex: 0x1F9A4E)
+    static let loss = Color(hex: 0xFF6259)
+    static let lossOutline = Color(hex: 0xA83C32)
+    static let voteNeededFill = Color(hex: 0xD70015)
+    static let voteNeededLabel = Color(hex: 0xFFFFFF)
 
     static let canvas = background
 
-    static let surface = Color(hex: 0x1C1C1E)
-
-    static let sheetSurface = Color(hex: 0x1C1C1E)
-
-    static let surfaceSunken = Color(hex: 0x2C2C2E)
-
-    static let chatBubbleMine = Color(hex: 0x4D4D4D)
-
     static let cashFill = border
-
-    static let primaryText = Color(hex: 0xFFFFFF)
 
     static let ink = primaryText
 
     static let bodyText = primaryText
 
-    static let secondaryText = Color(hex: 0xA1A1A6)
-
     static let muted = secondaryText
-
-    static let tertiaryText = Color(hex: 0x6E6E73)
-
-    static let disabledLabel = Color(hex: 0x6E6E73)
-
-    static let border = Color(hex: 0x38383A)
 
     static let hairline = border
 
     // MARK: Brand
 
-    static let tint = Color(hex: 0xFFFFFF)
+    static let tint = primaryText
 
     static let link = tint
 
@@ -56,15 +54,7 @@ enum MonacoTheme {
 
     static let switchOn = brandFill
 
-    static let chipOn = Color(hex: 0xFFFFFF)
-
-    static let onChipOn = Color(hex: 0x000000)
-
     static let brand = tint
-
-    static let brandFill = Color(hex: 0x1E5C3A)
-
-    static let onBrand = Color(hex: 0xFFFFFF)
 
     static let brandSoft = surfaceSunken
 
@@ -89,10 +79,6 @@ enum MonacoTheme {
     static let onHeroHairline = hairline
 
     // MARK: Money
-
-    static let profit = Color(hex: 0x30F57A)
-
-    static let loss = Color(hex: 0xFF6259)
 
     static let profitVivid = Color(hex: 0x30F57A)
     static let onVivid = Color(hex: 0x0E1512)
@@ -159,10 +145,6 @@ enum MonacoTheme {
 
     static let coverOverlayReduced = Color(hex: 0x00130B, alpha: 0.91)
 
-    static let voteNeededFill = Color(hex: 0xD70015)
-
-    static let voteNeededLabel = Color(hex: 0xFFFFFF)
-
     static let discussionTint = tint
 
     static let pollVoteWash = brandFill
@@ -170,8 +152,6 @@ enum MonacoTheme {
     static let unreadDot = voteNeededFill
 
     static let thesisBar = gain
-
-    static let discussionWash = surfaceSunken
 
     static let allocationTints: [Color] = [
         gain,
@@ -203,8 +183,6 @@ enum MonacoTheme {
     static let primaryButtonFill = brandFill
 
     static let primaryButtonLabel = onBrand
-
-    static let secondaryButtonFill = surfaceSunken
 
     static let secondaryButtonLabel = primaryText
 
@@ -274,34 +252,23 @@ enum MonacoTheme {
         }
     }
 
-    /// One family: SF Pro. Row sub-lines and captions take F's 13 (founder, 11-02, #7801); nothing is smaller.
-    /// A role at a system text style's size uses that style; display and button have no
-    /// matching style and pre-scale with `scaled`. Figures add `.monospacedDigit()`; nothing sets letter-spacing,
-    /// because SF Pro's optical tracking is the tracking.
+    /// Every size is a system text style's, so a role scales with Dynamic Type. Figures add `.monospacedDigit()`.
     enum Typo {
-        /// 28 bold: root tab titles.
-        static var display: Font { scaled(size: 28, weight: .bold, relativeTo: .largeTitle) }
-        /// 28 bold: moments, headings set in content, a stock name.
         static let title = Font.title.weight(.bold)
-        /// 22 bold: the name on a pushed screen (cabal, stock, proposal).
-        static let title2 = Font.title2.weight(.bold)
-        /// 17 semibold: section and sheet titles, the Feed post's ticker and amount line.
-        static let section = Font.headline
-        /// 16 semibold: button labels.
-        static var button: Font { scaled(size: 16, weight: .semibold, relativeTo: .callout) }
-        /// 15 semibold: row, post, comment and tile titles, row values.
-        static let headline = Font.subheadline.weight(.semibold)
-        /// 15 regular: a thesis, comments, sheet and empty-state copy.
+        static let section = Font.title3.weight(.semibold)
+        static let headline = Font.body.weight(.semibold)
         static let body = Font.subheadline
-        /// 13/18 regular: second lines, trailing changes, stat labels.
         static let subhead = Font.footnote
-        /// 15 semibold: text links, chip and segment labels, toast text, a reaction chip's count.
-        static let subheadStrong = Font.subheadline.weight(.semibold)
-        /// 13 medium: timestamps, "Closes in 2d", attribution.
         static let caption = Font.footnote.weight(.medium)
-        /// 15 semibold: the "You" tag, a count capsule, an outcome chip.
-        static let captionStrong = Font.subheadline.weight(.semibold)
-        /// 15 semibold, tabular: rank numerals in rows and on the podium.
+        static let tab = Font.caption2.weight(.medium)
+        static let display = title
+        /// The name on a pushed screen (cabal, stock, proposal).
+        static let title2 = Font.title2.weight(.bold)
+        static let button = headline
+        /// Text links, small buttons, chip and segment labels, toast text, a reaction chip's count.
+        static let subheadStrong = Font.subheadline.weight(.semibold)
+        /// The "You" tag, a count, a status label.
+        static let captionStrong = Font.footnote.weight(.semibold)
         static let rank = Font.subheadline.weight(.semibold).monospacedDigit()
 
         // MARK: Retired roles, aliased until their call sites move
@@ -319,42 +286,30 @@ enum MonacoTheme {
         static let dataCaption = Font.subheadline.weight(.medium).monospacedDigit()
         static let dataMicro = Font.footnote.weight(.semibold).monospacedDigit()
         static let stamp = Font.footnote.weight(.medium).monospacedDigit()
-
-        /// SF Pro at a size no system text style has, pre-scaled against the process-wide content
-        /// size category. SwiftUI scales only a custom-named font with `relativeTo:`, never the
-        /// system font at a custom size.
-        // ponytail: a pre-scaled size ignores a `.dynamicTypeSize` cap and picks up a text-size
-        // change on the view's next render; a `@ScaledMetric` modifier like `MoneyFont` fixes both
-        // once these roles move off `Font` statics. No caller sits under a cap today.
-        static func scaled(size: CGFloat, weight: Font.Weight, relativeTo style: UIFont.TextStyle) -> Font {
-            Font.system(size: UIFontMetrics(forTextStyle: style).scaledValue(for: size), weight: weight)
-        }
     }
 
     enum Radius {
-        static let chip: CGFloat = 12
         static let card: CGFloat = 26
-        static let cardTight: CGFloat = 26
-        static let button: CGFloat = 10
-        static let shareCard: CGFloat = 32
-        static let small: CGFloat = 14
-        static let compact: CGFloat = 20
         static let inner: CGFloat = 14
-        static let art: CGFloat = 18
-        static let search: CGFloat = 16
-        static let notice: CGFloat = 12
+        static let sheet: CGFloat = 49
+        static let popup: CGFloat = 38
+        static let cardTight: CGFloat = 26
+        static let identity: CGFloat = 26
+        static let compact: CGFloat = 26
+        static let small: CGFloat = 14
+        static let field: CGFloat = 14
+        static let search: CGFloat = 14
+        static let notice: CGFloat = 14
+        static let art: CGFloat = 14
+        static let button: CGFloat = 14
+        static let chip: CGFloat = 14
+        static let tile: CGFloat = 14
         static let badge: CGFloat = 8
         static let pill: CGFloat = 6
-        static let identity: CGFloat = 12
-        static let tile: CGFloat = 6
-        static let field: CGFloat = 14
         static let bubble: CGFloat = 17
         static let toast: CGFloat = 15
-        static let squircleFraction: CGFloat = 0.225
-
-        static func inner(of outer: CGFloat, padding: CGFloat) -> CGFloat {
-            max(outer - padding, 0)
-        }
+        static let shareCard: CGFloat = 32
+        static let squircleFraction: CGFloat = 0.318
     }
 
     enum Space {
@@ -364,6 +319,7 @@ enum MonacoTheme {
         static let m: CGFloat = 16
         static let l: CGFloat = 24
         static let xl: CGFloat = 32
+        static let gutter: CGFloat = 16
         static let section: CGFloat = 16
         static let root: CGFloat = 24
         static let cardPadding: CGFloat = 12
@@ -371,7 +327,6 @@ enum MonacoTheme {
         static let stackGap: CGFloat = 8
         static let tabClear: CGFloat = 104
         static let homeClear: CGFloat = 40
-        static let gutter: CGFloat = 16
     }
 
     enum ReactionChipMetrics {
@@ -381,6 +336,12 @@ enum MonacoTheme {
         static let horizontalPadding: CGFloat = 8
         static let gap: CGFloat = 4
         static let tapSize: CGFloat = 44
+    }
+}
+
+extension MonacoTheme.Radius {
+    static func inner(of outer: CGFloat, padding: CGFloat) -> CGFloat {
+        max(outer - padding, 0)
     }
 }
 

@@ -43,8 +43,8 @@ struct StockMarkTests {
 @MainActor
 struct CabalCrestTests {
     @Test(arguments: [24, 40, 56] as [CGFloat])
-    func theCrestRadiusIsTwoAndAQuarterTenthsOfTheSize(size: CGFloat) {
-        #expect(MarkGeometry.tileRadius(for: size) == size * 0.225)
+    func theCrestRadiusIsFourteenAtFortyFour(size: CGFloat) {
+        #expect(MarkGeometry.tileRadius(for: size) == size * 0.318)
     }
 
     @Test func crestSizesMatchTheListedValues() {

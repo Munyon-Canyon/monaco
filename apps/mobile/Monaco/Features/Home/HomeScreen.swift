@@ -144,7 +144,7 @@ private struct HomeSectionStack: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .environment(\.sectionScrollProxy, proxy)
-            .background { if !insideSheet { MonacoCanvasBackground() } }
+            .monacoCanvas(isOn: !insideSheet)
         }
     }
 }

@@ -372,15 +372,10 @@ struct StockMark: View {
         return UIImage(cgImage: cropped, scale: scale, orientation: image.imageOrientation)
     }
 
-    @Environment(\.displayScale) private var displayScale
-
     var body: some View {
-        shape
-            .fill(MonacoTheme.surfaceSunken)
+        Color.clear
             .frame(width: size, height: size)
-            .overlay {
-                shape.strokeBorder(MonacoTheme.hairline, lineWidth: 1 / displayScale)
-            }
+            .monacoMaterial(.picture, in: shape)
             .overlay {
                 if let logo = logo ?? logoURL.flatMap({ MonacoRemoteImageStore.stockLogos.cachedImage(for: $0) }) {
                     Image(uiImage: StockMark.croppedToMark(logo))
@@ -458,7 +453,7 @@ enum MarkGeometry {
     }
 }
 
-/// A brand glyph on a soft green tile: the mark for something that is not a stock and not a cabal —
+/// A glyph on a lit disc: the mark for something that is not a stock and not a cabal —
 /// a trading bot, an action in a sheet (start a cabal, join with a code). Coins are for stocks;
 /// tinted marks are for cabals.
 struct SunkenGlyphMark: View {
@@ -476,16 +471,16 @@ struct SunkenGlyphMark: View {
         self.init(systemImage: icon.symbol, size: size, isMuted: isMuted)
     }
 
-    private static let glyphFraction: CGFloat = 0.5
+    private static let glyphFraction: CGFloat = 0.4
 
     var body: some View {
-        RoundedRectangle(cornerRadius: MarkGeometry.radius(for: size), style: .continuous)
-            .fill(isMuted ? MonacoTheme.surfaceSunken : MonacoTheme.brandSoft)
+        Color.clear
             .frame(width: size, height: size)
+            .monacoMaterial(.icon, in: Circle())
             .overlay {
                 Image(systemName: systemImage)
                     .font(.system(size: size * Self.glyphFraction, weight: .medium))
-                    .foregroundStyle(isMuted ? MonacoTheme.secondaryText : MonacoTheme.brand)
+                    .foregroundStyle(isMuted ? MonacoTheme.secondaryText : MonacoTheme.primaryText)
             }
             .accessibilityHidden(true)
     }

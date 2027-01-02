@@ -245,19 +245,7 @@ private struct WithdrawNetworkChips: View {
                         Haptics.selection()
                         select(network)
                     } label: {
-                        HStack(spacing: MonacoTheme.Space.xs) {
-                            if isSelected {
-                                Image(systemName: MonacoIcon.check.symbol).accessibilityHidden(true)
-                            }
-                            Text(network.name)
-                        }
-                        .font(MonacoTheme.Typo.subheadStrong)
-                        .foregroundStyle(isSelected ? MonacoTheme.onChipOn : MonacoTheme.primaryText)
-                        .lineLimit(1)
-                        .padding(.horizontal, MonacoTheme.Space.sm)
-                        .frame(minHeight: MonacoButtonMetrics.hitTarget)
-                        .background(Capsule().fill(isSelected ? MonacoTheme.chipOn : MonacoTheme.surfaceSunken))
-                        .contentShape(Capsule())
+                        Text(network.name).monacoChipLabel(isSelected: isSelected, leadingSymbol: .check)
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(isSelected ? [.isSelected] : [])

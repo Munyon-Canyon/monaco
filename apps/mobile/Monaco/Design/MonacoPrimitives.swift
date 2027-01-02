@@ -1,11 +1,44 @@
 import SwiftUI
 
-/// Flat paper canvas behind every screen. No gradient.
 struct MonacoCanvasBackground: View {
+    let hasOrbs: Bool
+    let openedAt: Date?
+    @MonacoReduceTransparency private var reduceTransparency
+
     var body: some View {
-        MonacoTheme.canvas
-            .ignoresSafeArea()
+        ZStack {
+            MonacoTheme.canvas
+            if hasOrbs && !reduceTransparency { MonacoOrbs(openedAt: openedAt) }
+        }
+        .ignoresSafeArea()
     }
+}
+
+struct MonacoCanvasModifier: ViewModifier {
+    let isOn: Bool
+    @Environment(\.canvasOpenedAt) private var outerOpenedAt
+    @State private var ownOpenedAt: Date?
+
+    private var openedAt: Date? { outerOpenedAt ?? ownOpenedAt }
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.canvasOpenedAt, openedAt)
+            .backgroundPreferenceValue(MonacoCanvasKey.self) { isCovered in
+                if isOn { MonacoCanvasBackground(hasOrbs: !isCovered, openedAt: openedAt) }
+            }
+            .transformPreference(MonacoCanvasKey.self) { $0 = $0 || isOn }
+            .onAppear { ownOpenedAt = ownOpenedAt ?? .now }
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var canvasOpenedAt: Date?
+}
+
+struct MonacoCanvasKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
 /// Canvas + ink for a tab root or pushed screen.

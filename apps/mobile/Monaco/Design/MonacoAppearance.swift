@@ -108,7 +108,7 @@ enum MonacoAppearance {
 struct MonacoRootAppearanceModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .monacoCanvas()
+            .background(MonacoTheme.canvas.ignoresSafeArea())
             .foregroundStyle(MonacoTheme.primaryText)
     }
 }
@@ -128,8 +128,8 @@ struct MonacoReduceTransparency: DynamicProperty {
 
 extension View {
     /// Flat paper canvas. Apply once at a screen root.
-    func monacoCanvas() -> some View {
-        background { MonacoCanvasBackground() }
+    func monacoCanvas(isOn: Bool = true) -> some View {
+        modifier(MonacoCanvasModifier(isOn: isOn))
     }
 
     /// Apply at screen root (or rely on `ContentView` / `MonacoApp` wiring).
@@ -140,21 +140,14 @@ extension View {
     @ViewBuilder
     func monacoActionCard(
         isCard: Bool = true,
-        fill: Color = MonacoTheme.surface,
-        border: Color = MonacoTheme.border,
-        isDashed: Bool = false,
         inset: CGFloat = MonacoTheme.Space.m,
         fillsWidth: Bool = true
     ) -> some View {
         if isCard {
-            let shape = RoundedRectangle(cornerRadius: MonacoTheme.Radius.card, style: .continuous)
             self
                 .padding(inset)
                 .frame(maxWidth: fillsWidth ? .infinity : nil, alignment: .leading)
-                .background(fill, in: shape)
-                .overlay {
-                    shape.strokeBorder(border, style: StrokeStyle(lineWidth: 1, dash: isDashed ? [6, 4] : []))
-                }
+                .monacoMaterial(.solid, in: RoundedRectangle(cornerRadius: MonacoTheme.Radius.card, style: .continuous))
         } else {
             self.frame(maxWidth: .infinity, alignment: .leading)
         }

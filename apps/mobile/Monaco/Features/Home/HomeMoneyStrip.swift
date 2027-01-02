@@ -98,11 +98,7 @@ struct HomeCashRow: View {
     }
 
     private var cardTile: some View {
-        Image(systemName: MonacoIcon.card.symbol)
-            .font(MonacoTheme.Typo.section)
-            .foregroundStyle(MonacoTheme.primaryText)
-            .frame(width: tileSize, height: tileSize)
-            .accessibilityHidden(true)
+        SunkenGlyphMark(icon: .card, size: tileSize)
     }
 
     private var labels: some View {

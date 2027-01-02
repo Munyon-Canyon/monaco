@@ -72,7 +72,7 @@ private struct SocialsStepForm: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .safeAreaInset(edge: .bottom) { BottomCTA { primaryButton } }
-        .background { if mode == .onboarding { MonacoCanvasBackground() } }
+        .monacoCanvas(isOn: mode == .onboarding)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

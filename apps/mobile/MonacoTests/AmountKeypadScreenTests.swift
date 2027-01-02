@@ -166,7 +166,7 @@ struct AmountKeypadScreenTests {
     @Test(.timeLimit(.minutes(1))) func theHeroKeepsAWholeLineUnderATallHeaderAtAccessibility5() async throws {
         try await Self.shown(.typed, text: "250", size: .accessibility5, tallHeader: true) { nodes, _ in
             let hero = try #require(nodes.first { Self.identifier($0) == "amount-keypad-amount" })
-            let heroLine = MoneyStyle.hero.baseSize * 1.2
+            let heroLine = MoneyStyle.amount.baseSize * 1.2
             #expect(hero.accessibilityFrame.height >= heroLine, "\(hero.accessibilityFrame)")
         }
     }

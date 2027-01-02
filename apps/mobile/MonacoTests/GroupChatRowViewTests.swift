@@ -12,7 +12,7 @@ struct GroupChatRowViewTests {
     }
 
     @Test func bubblesUseTheCompactRadius() {
-        #expect(MonacoTheme.Radius.compact == 20)
+        #expect(MonacoTheme.Radius.compact == 26)
     }
 
     @Test func mineAndTheirsUseNeutralFills() {

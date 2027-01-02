@@ -4,6 +4,7 @@ struct MonacoGlassButton: View {
     enum Style {
         case glass, quiet, selected
         case onCover
+        case go
     }
 
     enum Placement {
@@ -11,7 +12,7 @@ struct MonacoGlassButton: View {
     }
 
     enum Size {
-        case regular, compact
+        case regular, compact, large
     }
 
     let systemImage: String
@@ -25,7 +26,7 @@ struct MonacoGlassButton: View {
 
     @ScaledMetric(relativeTo: .body) private var regularDiameter: CGFloat = 44
     @ScaledMetric(relativeTo: .body) private var compactDiameter: CGFloat = 32
-    @ScaledMetric(relativeTo: .body) private var glyphSize: CGFloat = 20
+    @ScaledMetric(relativeTo: .body) private var glyphSize: CGFloat = 17
 
     init(
         systemImage: String,
@@ -49,7 +50,7 @@ struct MonacoGlassButton: View {
         Button(action: action) {
             mark
                 .frame(width: diameter, height: diameter)
-                .modifier(MonacoGlassFill(style: style, drawsCircle: drawsCircle))
+                .modifier(MonacoGlassFill(material: style == .go ? .go : .glass, drawsCircle: drawsCircle))
                 .frame(minWidth: hitSide, minHeight: hitSide)
                 .contentShape(Rectangle())
         }
@@ -73,7 +74,11 @@ struct MonacoGlassButton: View {
     }
 
     private var diameter: CGFloat {
-        min(size == .compact ? compactDiameter : regularDiameter, 56)
+        switch size {
+        case .compact: min(compactDiameter, 56)
+        case .regular: min(regularDiameter, 56)
+        case .large: MonacoTheme.Size.tabBar
+        }
     }
 
     private var hitSide: CGFloat {
@@ -82,9 +87,8 @@ struct MonacoGlassButton: View {
 
     private var glyphColor: Color {
         switch style {
-        case .glass, .quiet: MonacoTheme.primaryText
-        case .selected: MonacoTheme.tint
-        case .onCover: MonacoTheme.primaryText
+        case .glass, .quiet, .selected, .onCover: MonacoTheme.primaryText
+        case .go: MonacoTheme.onAction
         }
     }
 
@@ -117,36 +121,15 @@ extension View {
 }
 
 private struct MonacoGlassFill: ViewModifier {
-    let style: MonacoGlassButton.Style
+    let material: MonacoMaterial
     let drawsCircle: Bool
-
-    @MonacoReduceTransparency private var reduceTransparency
-    @Environment(\.displayScale) private var displayScale
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if !drawsCircle {
-            content
-        } else {
-            switch style {
-            case .glass, .onCover: glass(content)
-            case .quiet, .selected: content.background(Circle().fill(MonacoTheme.surfaceSunken))
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func glass(_ content: Content) -> some View {
-        if reduceTransparency {
-            content
-                .background(Circle().fill(MonacoTheme.surface))
-                .overlay(Circle().strokeBorder(MonacoTheme.hairline, lineWidth: 1 / displayScale))
-        } else if #available(iOS 26, *) {
-            content.glassEffect(.regular.interactive(), in: .circle)
+        if drawsCircle {
+            content.monacoMaterial(material, in: Circle())
         } else {
             content
-                .background(Circle().fill(.ultraThinMaterial))
-                .overlay(Circle().strokeBorder(MonacoTheme.hairline, lineWidth: 1 / displayScale))
         }
     }
 }

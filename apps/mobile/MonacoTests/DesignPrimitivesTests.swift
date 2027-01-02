@@ -211,6 +211,6 @@ struct MonacoFieldChromeShapeTests {
     @Test func tallFieldsUseTheCompactRadius() {
         #expect(!MonacoFieldChrome.usesCapsule(height: MonacoFieldChrome.multilineHeight))
         #expect(!MonacoFieldChrome.usesCapsule(height: 56))
-        #expect(MonacoTheme.Radius.compact == 20)
+        #expect(MonacoTheme.Radius.compact == 26)
     }
 }

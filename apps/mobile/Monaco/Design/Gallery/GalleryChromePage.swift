@@ -108,10 +108,29 @@ struct GalleryToolbarSamples: View {
 }
 
 struct GalleryTabBarSamples: View {
+    @State private var selection: MainTab = .home
+
+    private var bar: some View {
+        MonacoTabBar(
+            items: [MainTab.home, .cabals, .stocks, .profile].map {
+                .init(tab: $0, title: $0.title, systemImage: $0.systemImage, badge: $0 == .cabals ? 1 : 0)
+            },
+            selection: $selection
+        ) {
+            MonacoGlassButton(systemImage: "plus", accessibilityLabel: "Propose", style: .go, size: .large) {}
+        }
+    }
+
     var body: some View {
         GalleryGroup(title: "Tab bar") {
             GalleryCase(caption: "Five tabs, Cabals badge 1") {
                 GalleryTabBarSample()
+            }
+            GalleryCase(caption: "MonacoTabBar with Propose, Cabals badge 1") {
+                bar
+            }
+            GalleryCase(caption: "MonacoTabBar, Reduce Transparency") {
+                bar.environment(\.monacoReduceTransparencyOverride, true)
             }
         }
     }

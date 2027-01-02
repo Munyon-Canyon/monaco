@@ -157,7 +157,7 @@ private struct CabalPictureLabel: View {
             .overlay {
                 if isWorking {
                     // The mark's own corner, so the veil covers the tile and nothing else.
-                    RoundedRectangle(cornerRadius: size * MonacoTheme.Radius.tile / 40, style: .continuous)
+                    RoundedRectangle(cornerRadius: size * MonacoTheme.Radius.squircleFraction, style: .continuous)
                         .fill(MonacoTheme.canvas.opacity(0.6))
                     ProgressView()
                         .controlSize(size >= 64 ? .regular : .mini)

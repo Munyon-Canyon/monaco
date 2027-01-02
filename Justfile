@@ -113,6 +113,7 @@ test app:
           echo "error: packages/mobile-core is not scaffolded yet."
           exit 1
         fi
+        python3 scripts/design/tokens.py --check
         swift format lint --strict --recursive --parallel apps/mobile packages/mobile-core
         scripts/swiftlint-ratchet.sh
         # Host unit tests only (swift test on macOS). iOS sim UI tests stay on just build/run mobile.
