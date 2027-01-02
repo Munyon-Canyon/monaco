@@ -13,35 +13,35 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const getPointAtOrBefore = `-- name: GetPointAtOrBefore :one
-SELECT subject_kind, subject_id, ts, value, total_shares, cabal_seq FROM value_points
-WHERE subject_kind = $1 AND subject_id = $2 AND ts <= $3 ORDER BY ts DESC LIMIT 1
+const getDayExtremesBefore = `-- name: GetDayExtremesBefore :one
+SELECT coalesce(max(value), 0)::numeric AS high, coalesce(min(value), 0)::numeric AS low
+FROM value_points
+WHERE subject_kind = 'asset' AND subject_id = $1 AND ts >= $2 AND ts < $3
 `
 
-type GetPointAtOrBeforeParams struct {
-	SubjectKind ValueSubject
-	SubjectID   uuid.UUID
-	Ts          time.Time
+type GetDayExtremesBeforeParams struct {
+	AssetID  uuid.UUID
+	DayStart time.Time
+	Before   time.Time
 }
 
-func (q *Queries) GetPointAtOrBefore(ctx context.Context, arg GetPointAtOrBeforeParams) (ValuePoint, error) {
-	row := q.db.QueryRow(ctx, getPointAtOrBefore, arg.SubjectKind, arg.SubjectID, arg.Ts)
-	var i ValuePoint
-	err := row.Scan(
-		&i.SubjectKind,
-		&i.SubjectID,
-		&i.Ts,
-		&i.Value,
-		&i.TotalShares,
-		&i.CabalSeq,
-	)
+type GetDayExtremesBeforeRow struct {
+	High pgtype.Numeric
+	Low  pgtype.Numeric
+}
+
+func (q *Queries) GetDayExtremesBefore(ctx context.Context, arg GetDayExtremesBeforeParams) (GetDayExtremesBeforeRow, error) {
+	row := q.db.QueryRow(ctx, getDayExtremesBefore, arg.AssetID, arg.DayStart, arg.Before)
+	var i GetDayExtremesBeforeRow
+	err := row.Scan(&i.High, &i.Low)
 	return i, err
 }
 
-const insertAssetPoints = `-- name: InsertAssetPoints :execrows
+const insertAssetPoints = `-- name: InsertAssetPoints :many
 INSERT INTO value_points (subject_kind, subject_id, ts, value)
 SELECT 'asset', unnest($1::uuid[]), unnest($2::timestamptz[]), unnest($3::numeric[])
 ON CONFLICT (subject_kind, subject_id, ts) DO NOTHING
+RETURNING subject_id
 `
 
 type InsertAssetPointsParams struct {
@@ -50,12 +50,24 @@ type InsertAssetPointsParams struct {
 	Prices   []pgtype.Numeric
 }
 
-func (q *Queries) InsertAssetPoints(ctx context.Context, arg InsertAssetPointsParams) (int64, error) {
-	result, err := q.db.Exec(ctx, insertAssetPoints, arg.AssetIds, arg.Ats, arg.Prices)
+func (q *Queries) InsertAssetPoints(ctx context.Context, arg InsertAssetPointsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, insertAssetPoints, arg.AssetIds, arg.Ats, arg.Prices)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return result.RowsAffected(), nil
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var subject_id uuid.UUID
+		if err := rows.Scan(&subject_id); err != nil {
+			return nil, err
+		}
+		items = append(items, subject_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const insertCabalPoints = `-- name: InsertCabalPoints :execrows
@@ -86,6 +98,46 @@ func (q *Queries) InsertCabalPoints(ctx context.Context, arg InsertCabalPointsPa
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const listDayOpens = `-- name: ListDayOpens :many
+SELECT a.id AS asset_id, p.value
+FROM assets a
+CROSS JOIN LATERAL (
+  SELECT v.value FROM value_points v
+  WHERE v.subject_kind = 'asset' AND v.subject_id = a.id AND v.ts >= $1 ORDER BY v.ts LIMIT 1
+) p
+WHERE a.id = ANY($2::uuid[])
+`
+
+type ListDayOpensParams struct {
+	DayStart time.Time
+	AssetIds []uuid.UUID
+}
+
+type ListDayOpensRow struct {
+	AssetID uuid.UUID
+	Value   pgtype.Numeric
+}
+
+func (q *Queries) ListDayOpens(ctx context.Context, arg ListDayOpensParams) ([]ListDayOpensRow, error) {
+	rows, err := q.db.Query(ctx, listDayOpens, arg.DayStart, arg.AssetIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListDayOpensRow
+	for rows.Next() {
+		var i ListDayOpensRow
+		if err := rows.Scan(&i.AssetID, &i.Value); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listLatestPrices = `-- name: ListLatestPrices :many
@@ -169,4 +221,13 @@ func (q *Queries) ListSeries(ctx context.Context, arg ListSeriesParams) ([]ListS
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockPriceSampling = `-- name: LockPriceSampling :exec
+SELECT pg_advisory_xact_lock(hashtextextended('market.prices', 0))
+`
+
+func (q *Queries) LockPriceSampling(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockPriceSampling)
+	return err
 }

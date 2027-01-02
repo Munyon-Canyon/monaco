@@ -1,7 +1,11 @@
--- name: InsertAssetPoints :execrows
+-- name: LockPriceSampling :exec
+SELECT pg_advisory_xact_lock(hashtextextended('market.prices', 0));
+
+-- name: InsertAssetPoints :many
 INSERT INTO value_points (subject_kind, subject_id, ts, value)
 SELECT 'asset', unnest(@asset_ids::uuid[]), unnest(@ats::timestamptz[]), unnest(@prices::numeric[])
-ON CONFLICT (subject_kind, subject_id, ts) DO NOTHING;
+ON CONFLICT (subject_kind, subject_id, ts) DO NOTHING
+RETURNING subject_id;
 
 -- name: InsertCabalPoints :execrows
 INSERT INTO value_points (subject_kind, subject_id, ts, value, total_shares, cabal_seq)
@@ -19,9 +23,19 @@ CROSS JOIN LATERAL (
 ) p
 WHERE a.id = ANY(@asset_ids::uuid[]);
 
--- name: GetPointAtOrBefore :one
-SELECT * FROM value_points
-WHERE subject_kind = @subject_kind AND subject_id = @subject_id AND ts <= @ts ORDER BY ts DESC LIMIT 1;
+-- name: ListDayOpens :many
+SELECT a.id AS asset_id, p.value
+FROM assets a
+CROSS JOIN LATERAL (
+  SELECT v.value FROM value_points v
+  WHERE v.subject_kind = 'asset' AND v.subject_id = a.id AND v.ts >= @day_start ORDER BY v.ts LIMIT 1
+) p
+WHERE a.id = ANY(@asset_ids::uuid[]);
+
+-- name: GetDayExtremesBefore :one
+SELECT coalesce(max(value), 0)::numeric AS high, coalesce(min(value), 0)::numeric AS low
+FROM value_points
+WHERE subject_kind = 'asset' AND subject_id = @asset_id AND ts >= @day_start AND ts < @before;
 
 -- name: ListSeries :many
 SELECT DISTINCT ON (bucket) date_bin(@bucket_width::interval, ts, 'epoch'::timestamptz)::timestamptz AS bucket, ts, value
