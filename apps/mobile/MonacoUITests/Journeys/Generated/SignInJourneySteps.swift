@@ -1,6 +1,6 @@
 enum SignInJourneySteps {
     static let id = "auth/sign-in"
-    static let version = 10
+    static let version = 11
 
     static let s1p1 = JourneyStep(
         id: "S1.1",

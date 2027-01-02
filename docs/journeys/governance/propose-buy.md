@@ -14,7 +14,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/GovernanceProposeBuyJourney.swift,
 
 # Propose, vote and trade
 
-A funds the Treasury with $2.00 and B with $1.00 on the amount keypad. A proposes a $1.00 buy of GOOGL, the cabal's two voters vote it through by pick and hold, and the trade engine buys for real. The Treasury tab then shows GOOGL under Positions and Treasury history shows "Bought". Last, A and B cash out their slices and withdraw what is left to the wallet that funded the run. The rules are [Proposals](../../architecture/proposals.md).
+A funds the Treasury with $2.00 and B with $1.00 on the amount keypad. A proposes a $1.00 buy of GOOGL, the cabal's two voters vote it through by pick and hold, and the trade engine buys for real. The Portfolio tab then shows GOOGL under Positions and Treasury history shows "Bought". Last, A and B cash out their slices and withdraw what is left to the wallet that funded the run. The rules are [Proposals](../../architecture/proposals.md).
 
 This version extends version 1 (propose only) and version 5 (stop at the stub) instead of adding a second id. `governance/vote` covers voting on a seeded proposal, ballot changes and See all; this journey covers the path from the propose chooser to the hand-off.
 
@@ -47,8 +47,8 @@ With two voters and "Majority", a buy needs both yes votes.
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S2.1 | A | run | `openCabal(named:)` | `{cabalName}` | `cabal-header-name` reads `{cabalName}`, and `cabal-action-propose` is enabled with no "Only voters can propose" caption, within 15 s |
-| S2.2 | A | tap | `cabal-action-propose` | | The Propose action sheet (`propose-chooser-sheet`) shows `propose-kind-buy` "Buy stock", `propose-kind-sell` "Sell a holding" with "No holdings to sell" and disabled, and `propose-chooser-cancel` "Cancel", within 10 s |
+| S2.1 | A | run | `openCabal(named:)` | `{cabalName}` | `cabal-header-name` reads `{cabalName}`, and `tab-propose` in the tab bar is enabled, within 15 s |
+| S2.2 | A | tap | `tab-propose` | | The Propose action sheet (`propose-chooser-sheet`) shows `propose-kind-buy` "Buy stock", `propose-kind-sell` "Sell a holding" with "No holdings to sell" and disabled, and `propose-chooser-cancel` "Cancel", within 10 s |
 | S2.3 | A | tap, type, then tap | `propose-kind-buy`, `monaco-search-field`, then the `propose-buy-stock-<symbol>` row for GOOGL | `GOOGL` | The screen titled "Buy stock" shows the search field within 10 s. Then `propose-amount-screen` shows within 10 s |
 | S2.4 | A | tap | `amount-keypad-5` | `5` | `amount-keypad-limit-line` shows within 5 s, and there is no `amount-keypad-action` |
 | S2.5 | A | tap, tap, then tap | `amount-keypad-delete`, `amount-keypad-1`, then `amount-keypad-action` | `1` | The sheet `propose-review-screen` shows within 10 s: the asset row `propose-review-header` reads "Buy at the market price" with "of treasury" under the amount, the cabal row names `{cabalName}` and reads "$3.00 cash · " (the pot after S1) and " to vote", `propose-review-thesis` reads "Share your thesis", and the facts line `propose-review-facts` reads "About {n} shares" then "at {price}" and "2 of 2 to pass" (two voters, "Majority"). The old grid and its words are gone |
@@ -61,14 +61,14 @@ With two voters and "Majority", a buy needs both yes votes.
 | S3.1 | B | tap, then tap | the Home tab, then `home-vote-open-<id>` | | The row names GOOGL within 15 s. The Proposal screen shows, `proposal-vote-yes` and `proposal-vote-no` carry no count, and `proposal-vote-status` reads "0 of 2 voted" |
 | S3.2 | B | pick and hold, then tap | `proposal-vote-yes` (`pickAndHold("yes")`), then `voted-sheet-skip` | | `voted-sheet-title` reads "You voted yes" within 10 s. After "Skip" the toast "Voted Yes. 1st of 2." shows within 10 s with an Undo action (`monaco-toast-action`). After the toast ends, B answers the permission sheet with "Not now" (`answerVotePermissionSheet(turnOn: false)`) |
 | S3.3 | A | tap, then pick and hold | the Home tab and `home-vote-open-<id>`, then `proposal-vote-yes` (`pickAndHold("yes")`) | | This vote settles it, so no voted sheet shows. The toast "Voted Yes. Passed 2–0." shows within 10 s with no Undo action |
-| S3.4 | A | wait | `proposal-result-caption` | | The result reads "filled at $" within 120 s (it reads "in progress" first), and `proposal-result-tally` reads "2 of 2 voted". If the "You own GOOGL" sheet shows, `proposal-passed-close` closes it |
+| S3.4 | A | wait | `proposal-result-caption` | | The result reads "filled at $" within 120 s (it reads "in progress" first), and `proposal-result-tally` reads "2 of 2 voted". |
 
 ### S4 See the trade
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S4.1 | A | run, then tap | `openCabal(named:)`, then `cabal-tab-treasury` | `{cabalName}` | `cabal-holding-GOOGL` (the Positions row) and `cabal-holdings-cash` show within 30 s |
-| S4.2 | A | tap | `cabal-treasury-history` | | `cabal-treasury-history-screen` shows, a `cabal-activity-row-<id>` reads "Bought" within 30 s, and no row reads "Pending" or "Failed" |
+| S4.1 | A | run, then tap | `openCabal(named:)`, then `cabal-tab-portfolio` | `{cabalName}` | `cabal-holding-GOOGL` (the Positions row) and `cabal-holdings-cash` show within 30 s |
+| S4.2 | A | tap | `cabal-pot-value` | | `cabal-treasury-history-screen` shows, a `cabal-activity-row-<id>` reads "Bought" within 30 s, and no row reads "Pending" or "Failed" |
 
 ### S5 Refund
 
@@ -91,7 +91,7 @@ With two voters and "Majority", a buy needs both yes votes.
 - The ticket names `cabal-position-GOOGL`; the app's Positions row is `cabal-holding-GOOGL`, which S4.1 uses.
 - The status line has no step for the tracker (`proposal-tracker`), which F replaced.
 - S2.1: the test checks "Proposal sent", which the doc step does not quote. Blocked by #7983.
-- S2.6: the test checks "filled at $", which the doc step does not quote; the test checks "Needs your vote", which the doc step does not quote. Blocked by #7983.
+- S2.6: the test checks "filled at $", which the doc step does not quote. Blocked by #7983.
 - S4.2: the test checks "Cash out $", which the doc step does not quote; the test checks "Cashing out $", which the doc step does not quote; the test checks "Cashed out $", which the doc step does not quote. Blocked by #7983.
 - S5.1: "Cashing out $" is no longer app copy; "Cashed out $" is no longer app copy. Blocked by #7983.
 - S5.3: "Withdrawing $" is no longer app copy. Blocked by #7983.
@@ -102,7 +102,7 @@ With two voters and "Majority", a buy needs both yes votes.
 - The seal glyph on a settling vote's toast. It is hidden from VoiceOver; `ProposalVoteCopyTests` and the `toast-settled` harness frame cover it.
 - Voting ballot changes and the votes list. `governance/vote` covers them.
 - The preview errors other than "More than the pot has" ("Can't buy <name> right now. Try a smaller amount or another stock."). Flow 09's outcomes cover them in `monacoctl flows check`.
-- A member who is not a voter. `cabal-action-propose-caption` "Only voters can propose" is covered by `CabalActionsSlot`'s sample harness.
+- A member who is not a voter. The Propose sheet tells them "Only voters can propose" when no cabal lets them propose.
 - A trade that fails or is blocked ("Couldn't buy"). It needs a failing swap, which the live engine does not give on demand.
 - The cash-out and withdrawn amounts. They follow the GOOGL price, so the steps read them from the screen and the ground truth checks the zero balances.
 - The chain side of the refund. `money/withdraw` covers the withdrawal; this journey checks the balances in the app.

@@ -1,18 +1,18 @@
 journey: home/dashboard
 expect-fail: S1
 
-The cash row loses its "Deposit" button. S1.2 expects `home-add-money-link` reading "Deposit", so it must fail.
+Home's Deposit button loses its identifier. S1.2 expects `home-add-money-link`, so it must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
-diff --git a/apps/mobile/Monaco/Features/Home/HomeMoneyStrip.swift b/apps/mobile/Monaco/Features/Home/HomeMoneyStrip.swift
-index a94ad3ee9..df143cc61 100644
---- a/apps/mobile/Monaco/Features/Home/HomeMoneyStrip.swift
-+++ b/apps/mobile/Monaco/Features/Home/HomeMoneyStrip.swift
-@@ -130,7 +130,7 @@ struct HomeCashRow: View {
-         let button = Button {
-             depositNavigator?.presentDeposit()
-         } label: {
--            Text("Deposit")
-+            EmptyView()
-         }
-         .accessibilityIdentifier("home-add-money-link")
-         switch emphasis {
+
+diff --git a/apps/mobile/Monaco/Features/Home/HomeMoneyActions.swift b/apps/mobile/Monaco/Features/Home/HomeMoneyActions.swift
+--- a/apps/mobile/Monaco/Features/Home/HomeMoneyActions.swift
++++ b/apps/mobile/Monaco/Features/Home/HomeMoneyActions.swift
+@@ -14,7 +14,7 @@
+     var body: some View {
+         VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
+             MonacoButtonPair {
+-                deposit.accessibilityIdentifier("home-add-money-link")
++                deposit.accessibilityIdentifier("home-add-cash-link")
+                 NavigationLink("Withdraw", value: AnyAppRoute(WithdrawRoute()))
+                     .buttonStyle(.monacoSecondary)
+                     .accessibilityIdentifier("home-withdraw-link")

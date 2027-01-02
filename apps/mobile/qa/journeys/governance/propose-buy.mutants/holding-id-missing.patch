@@ -7,12 +7,12 @@ scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 diff --git a/apps/mobile/Monaco/Features/Groups/CabalTreasuryTab.swift b/apps/mobile/Monaco/Features/Groups/CabalTreasuryTab.swift
 --- a/apps/mobile/Monaco/Features/Groups/CabalTreasuryTab.swift
 +++ b/apps/mobile/Monaco/Features/Groups/CabalTreasuryTab.swift
-@@ -127,7 +127,7 @@
-                         CabalTreasuryPositionRow(position: position, isLast: position.id == positions.last?.id)
+@@ -91,7 +91,7 @@
+                         CabalTreasuryPositionRow(position: position, isLast: false)
                      }
                      .buttonStyle(.monacoRow)
 -                    .accessibilityIdentifier("cabal-holding-\(position.ticker)")
 +                    .accessibilityIdentifier("cabal-position-\(position.ticker)")
                  }
-             }
-             .padding(.top, CabalTreasuryMetrics.rowsLead)
+                 if Self.showsBotRow() { botRow }
+                 CabalTreasuryCashRow(cash: rows.cash)
