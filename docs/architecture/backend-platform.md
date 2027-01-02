@@ -165,7 +165,7 @@ Hard rules:
 4. Every channel is bounded. Unbuffered or explicit size; no "big enough" 10000 buffers.
 5. Backpressure over dropping. Drop only for live SSE hints, and count drops in a metric.
 6. Shared mutable state goes behind one goroutine or a mutex in the same struct, never both. Prefer ownership over locks.
-7. `go test -race` in CI, always.
+7. `go test -race` in the nightly, and nowhere else.
 8. JetStream `MaxAckPending` is the cross-process concurrency bound. In-process pools must not exceed it.
 
 `platform/concurrency` exports exactly three generic helpers, each ~40 lines and fully tested:
@@ -437,7 +437,7 @@ Also in CI:
 | OpenAPI lint and breaking changes | `vacuum lint`, `oasdiff breaking` against `main` |
 | No comments | `monacoctl lint comments` (see [No comments](#no-comments)) |
 | Changelog touched | fail if `apps/backend/**` changed and `CHANGELOG.md` didn't, unless PR has `no-changelog` label |
-| Race + leaks | `go test -race`, `goleak` |
+| Race + leaks | `go test -race` in the nightly, `goleak` |
 | Coverage and mutation | see [Testing](#testing) CI gates |
 
 ## Testing
@@ -958,7 +958,7 @@ Stage 0 needs the pinned `.bin/atlas` and `.bin/sqlc`. When the worktree lacks o
 
 A diff that only adds or edits files under `docs/` passes at once: `agents check` records the tree and runs no row. It still runs the rows when a file is deleted or renamed, when the diff touches `docs/agents/`, `docs/journeys/` or this file (scripts tests or `journey.py` read them), and when a ticket record names the worktree, so the `touches` row still warns. The `Docs` workflow runs `mkdocs build --strict` on the PR.
 
-A path in no row runs nothing in stage 0. `ci / Plan` keeps `docs/**`, `**/*.md`, `.claude/**`, `.cursor/**`, `.github/**`, `scripts/cloud-setup.sh` and `.env.local` out of `unknown`, so they run only the jobs whose filters list them; no path is unchecked in every stage. Stage 0 runs the rows above that match the path; stage 1 runs `scripts` for the files its filter lists (the `scripts` row of [ci.md](ci.md#what-runs-where)), actionlint and the `scripts/ci` tests for `.github/workflows/**` and `.github/actions/**`, and `mobile-core` for its own workflow file (`ios` runs in the staging indicator only, so a `ci-ios.yml` change is tried with `gh workflow run ci-ios.yml --ref <branch>`), `journeys` for `docs/journeys/**`, and the `backend` jobs (lint, `backend`, `backend-report`, `e2e`, `ready`, `vuln`) for `.github/actions/backend-test-env/**`; stage 2 runs `scripts/ci/ready.sh` on every queued stack. `apps/mobile/**` still needs `just build mobile` and gold-sim QA from whoever changes it.
+A path in no row runs nothing in stage 0. `ci / Plan` keeps `docs/**`, `**/*.md`, `.claude/**`, `.cursor/**`, `.github/**`, `scripts/cloud-setup.sh` and `.env.local` out of `unknown`, so they run only the jobs whose filters list them; no path is unchecked in every stage. Stage 0 runs the rows above that match the path; stage 1 runs `scripts` for the files its filter lists (the `scripts` row of [ci.md](ci.md#what-runs-where)), actionlint and the `scripts/ci` tests for `.github/workflows/**` and `.github/actions/**`, and `mobile-core` for its own workflow file (`ios` runs in the staging indicator only, so a `ci-ios.yml` change is tried with `gh workflow run ci-ios.yml --ref <branch>`), `mobile-checks` for `docs/journeys/**`, and the backend jobs (`backend-checks`, `backend`, `backend-report`, `e2e`) for `.github/actions/backend-test-env/**`; stage 2 runs `scripts/ci/ready.sh` on every queued stack. `apps/mobile/**` still needs `just build mobile` and gold-sim QA from whoever changes it.
 
 `monacoctl agents check` streams its output untrimmed, writes the full log under `.git/pstack/<milestone>/logs/`, and exits 1 naming the slowest package when a row runs over its kind's budget, or a package in the go test -short row runs over the per-package budget in `.monaco/agents.toml` `[check.budget]`. On a pass it records `git rev-parse HEAD^{tree}` in `.git/pstack/<milestone>/checks/`. It refuses a working tree that differs from `HEAD`, since it records `HEAD`'s tree.
 

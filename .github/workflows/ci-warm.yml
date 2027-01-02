@@ -18,12 +18,7 @@ permissions:
   contents: read
 
 jobs:
-  # The legacy-growth and swiftlint jobs ask for pull-requests: read, and a called job cannot
-  # hold more than its caller grants.
   mobile-core:
-    permissions:
-      contents: read
-      pull-requests: read
     uses: ./.github/workflows/ci-mobile-core.yml
     with:
       save-cache: true
@@ -38,7 +33,7 @@ jobs:
       actions: write
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Prune superseded mobile caches
         continue-on-error: true
         env:

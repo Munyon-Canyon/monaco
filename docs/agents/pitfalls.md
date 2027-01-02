@@ -31,4 +31,4 @@ Where agents trip, counted from the "What came up" and "Reviewer focus" bullets 
 
 **Env and tooling.** The agent guard hooks (`scripts/agent-guard-dispatch.py`, `scripts/agent-guard-dev-db.sh`) block a bad agent spawn and an unsafe dev database, and [Agent workflow setup](setup.md) lists the toolchain. A new tooling surprise has no check until someone adds a guard rule for it.
 
-**Contract, golden and event shape.** `go generate ./...` plus the CI `ready` job fail on stale generated files, `oasdiff breaking` in the `lint` job fails a breaking OpenAPI change, and `gate-changes` warns on an edited golden file ([CI](../architecture/ci.md#what-runs-where)).
+**Contract, golden and event shape.** `go generate ./...` plus the CI `backend-checks` job fail on stale generated files, `oasdiff breaking` in the same job fails a breaking OpenAPI change, and `gate-changes` warns on an edited golden file ([CI](../architecture/ci.md#what-runs-where)).

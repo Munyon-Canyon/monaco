@@ -906,10 +906,10 @@ func TestCheck_mirroredCommandsStillMatchTheirWorkflows(t *testing.T) {
 			vacuumLint,
 			"run: scripts/ci/oasdiff-breaking-test.sh",
 			"../../scripts/ci/oasdiff-breaking.sh",
+			"python3 scripts/check-legacy-growth.py",
 		},
-		"pr-format.yml":      {"run: python3 scripts/check-gate-changes.py"},
-		"docs.yml":           {"NO_MKDOCS_2_WARNING: 'true'", "mkdocs build --strict --site-dir site"},
-		"ci-mobile-core.yml": {"python3 scripts/check-legacy-growth.py"},
+		"pr-format.yml": {"run: python3 scripts/check-gate-changes.py"},
+		"docs.yml":      {"NO_MKDOCS_2_WARNING: 'true'", "mkdocs build --strict --site-dir site"},
 	} {
 		body, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "..", ".github", "workflows", file))
 		if err != nil {

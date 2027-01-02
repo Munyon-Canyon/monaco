@@ -125,7 +125,7 @@ To get QA cash back out: **Cash out** of the cabal (USDC returns to the account 
 | `just reset db`              | Wipe the local Docker Postgres volume only and start it empty; NATS data is kept (localhost only)                                                             |
 | `just migrate db`            | Apply pending migrations to the `.env.local` database, print its revision, then apply the NATS stream config. `just run backend` does neither; a behind database stops boot with `db_schema_behind`, a stale stream with `config differs from the declared one` |
 | `just killports`             | Kill listeners on the api, worker and fund page ports (default 8080, 8081 and 5173; not Postgres 54322)                                                                                 |
-| `just test backend`          | `go test -race -shuffle=on -short ./...` in `apps/backend`, the slowest-ten report and 90 s budget, then the `scripts/` Go tests                                       |
+| `just test backend`          | `go test -shuffle=on -short ./...` in `apps/backend`, the slowest-ten report and 90 s budget, then the `scripts/` Go tests                                       |
 | `just test mobile`           | Host `swift test` in `packages/mobile-core` — fast, no secrets                                                                                                         |
 | `just build backend`         | `go build` of `bin/api`, `bin/worker`, `bin/monacoctl`                                                                                                                 |
 | `just build mobile`          | Privy xcconfig, then `xcodebuild` on the resolved sim                                                                                                                  |
@@ -376,7 +376,7 @@ The docs site needs Python 3.10 or newer. `.python-version` pins 3.13, and macOS
 
 The legacy backend, its migrations, its Go domain package and the reference trading bot were deleted in M7. `apps/backend` is now the new module's scaffold: `cmd/api`, `cmd/worker` and `cmd/monacoctl` with no features yet ([backend platform RFC](docs/architecture/backend-platform.md#rollout)).
 
-`.github/workflows/ci.yml` runs on ready pull requests based on `main`: a `backend` job (`go vet`, `go test -race` in `apps/backend`, only when it or the CI files changed), a Linux `swift test` job for `packages/mobile-core`, the `apps/web` landing page tests, an iOS app build and test job on pull requests that touch the app, and `ci / ci-ok`, the one required check. A nightly run adds UI tests and screenshots. Details: [`docs/how-to/overnight-qa.md`](docs/how-to/overnight-qa.md).
+`.github/workflows/ci.yml` runs on ready pull requests based on `main`: backend check and test jobs (`go vet`, `go test` in `apps/backend`, only when it or the CI files changed), a Linux `swift test` job for `packages/mobile-core`, the `apps/web` landing page tests, an iOS app build and test job on pull requests that touch the app, and `ci / ci-ok`, the one required check. A nightly run adds UI tests and screenshots. Details: [`docs/how-to/overnight-qa.md`](docs/how-to/overnight-qa.md).
 
 ## Pull requests
 

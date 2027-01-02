@@ -425,15 +425,18 @@ func aggregateJob(name string) bool {
 
 func unrelatedJob(name string) bool {
 	name = strings.TrimPrefix(name, "staging / ")
-	return slices.ContainsFunc([]string{"ios", "mobile-core", "Flake (changed Swift"}, func(prefix string) bool {
-		return len(name) >= len(prefix) && strings.EqualFold(name[:len(prefix)], prefix)
-	})
+	return slices.ContainsFunc(
+		[]string{"ios", "mobile-core", "Mobile checks", "Flake (changed Swift"},
+		func(prefix string) bool {
+			return len(name) >= len(prefix) && strings.EqualFold(name[:len(prefix)], prefix)
+		},
+	)
 }
 
 func backendJob(name string) bool {
 	name = strings.TrimPrefix(name, "staging / ")
 	return slices.ContainsFunc([]string{
-		"Backend tests", "E2E", "Lint (golangci-lint)", "Lint (nogo, comments, OpenAPI, migrations, vuln)",
+		"Backend tests", "Backend checks", "E2E",
 	}, func(prefix string) bool {
 		return len(name) >= len(prefix) && strings.EqualFold(name[:len(prefix)], prefix)
 	})

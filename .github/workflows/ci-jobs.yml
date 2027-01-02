@@ -3,7 +3,7 @@ name: CI jobs
 # Called by ci.yml and ci-retarget.yml through their `ci` job, so every check is named
 # "ci / <job>" and the required check is "ci / ci-ok". docs/architecture/ci.md#triggers
 # `stage: pr` runs stage 1, every check and test, on the top PR of a stack. `stage: queue` runs stage 2 as one job:
-# every other job skips and ci-ok runs ready's steps (build, vet, tidy, generated files). `stage: staging` (staging.yml)
+# every other job skips and ci-ok runs scripts/ci/ready.sh. `stage: staging` (staging.yml)
 # runs every stage 1 job, as an advisory indicator. docs/architecture/ci.md#check-stages
 on:
   workflow_call:
@@ -12,56 +12,64 @@ on:
         description: pr (a PR), queue (a Graphite merge queue draft, head gtmq_*) or staging (a push to staging).
         type: string
         required: true
+      base:
+        description: The commit a dispatched pr run diffs from. Empty filters against the trunk and tests every package.
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
 jobs:
-  lint:
-    name: Lint (golangci-lint)
+  # Every backend check that runs no test, on one runner: they all need the same plain build of the module, so the
+  # first step compiles it once and the rest reuse it. The staging stage saves that build for every later run.
+  backend-checks:
+    name: Backend checks (vet, lint, generated files, OpenAPI, migrations, vuln)
     needs: plan
     if: inputs.stage != 'queue' && needs.plan.outputs.reuse != 'true' && (needs.plan.outputs.backend == 'true' || needs.plan.outputs.unknown == 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: apps/backend
     steps:
-      - uses: actions/checkout@v4
+      # Migration order compares against the base, which needs full history.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
 
-      - uses: ./.github/actions/backend-test-env
+      - id: env
+        uses: ./.github/actions/backend-test-env
         with:
           db: 'false'
+          cache-leg: checks
 
-      - name: Read the pinned golangci-lint version
-        id: golangci
-        run: echo "version=$(cat .golangci-lint-version)" >> "$GITHUB_OUTPUT"
+      - name: Backdate the restored Go build cache
+        if: inputs.stage == 'staging'
+        run: ../../scripts/ci/keep-used-go-cache.sh start
 
-      - uses: golangci/golangci-lint-action@v9
-        with:
-          version: ${{ steps.golangci.outputs.version }}
-          working-directory: apps/backend
-          args: ./...
-
-  lint-checks:
-    name: Lint (nogo, comments, OpenAPI, migrations, vuln)
-    needs: plan
-    if: inputs.stage != 'queue' && needs.plan.outputs.reuse != 'true' && (needs.plan.outputs.backend == 'true' || needs.plan.outputs.unknown == 'true')
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: apps/backend
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: ./.github/actions/backend-test-env
-        with:
-          db: 'false'
+      - run: scripts/install-sqlc.sh
+        working-directory: .
 
       - name: Install the pinned atlas community build
         working-directory: .
         run: scripts/install-atlas.sh
+
+      - name: Vet, tidy, generated files and migration order
+        working-directory: .
+        run: scripts/ci/ready.sh
+
+      - name: Read the pinned golangci-lint version
+        if: ${{ !cancelled() }}
+        id: golangci
+        run: echo "version=$(cat .golangci-lint-version)" >> "$GITHUB_OUTPUT"
+
+      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        if: ${{ !cancelled() }}
+        with:
+          version: ${{ steps.golangci.outputs.version }}
+          working-directory: apps/backend
+          args: ./...
 
       - name: No bare go statements outside platform and cmd
         run: go run ./internal/platform/lint/nogo/cmd/nogo ./...
@@ -101,12 +109,12 @@ jobs:
 
       - name: OpenAPI spec has no breaking changes
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ inputs.base || github.event.pull_request.base.sha }}
           BASE_REF: ${{ github.event.pull_request.base.ref || github.base_ref }}
           PUSH_SHA: ${{ inputs.stage == 'staging' && github.sha || '' }}
           FEATURE_BRANCH: ${{ vars.FEATURE_BRANCH || 'main' }}
         run: |
-          base="$(DEPTH=1 ../../scripts/ci/fetch-base.sh)"
+          base="$(../../scripts/ci/fetch-base.sh)"
           if ! git cat-file -e "$base:apps/backend/api/openapi.yaml" 2>/dev/null; then
             echo "no api/openapi.yaml on $base"
             exit 0
@@ -119,7 +127,7 @@ jobs:
       # cold scan can hit the timeout.
       - name: Restore the pinned govulncheck and its Go toolchain
         id: govulncheck-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             .bin/govulncheck
@@ -134,7 +142,7 @@ jobs:
 
       - name: Save the pinned govulncheck and its Go toolchain
         if: steps.govulncheck-cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             .bin/govulncheck
@@ -157,54 +165,51 @@ jobs:
           fi
           exit "$code"
 
-  # Nine legs run the passes of scripts/test-backend.sh side by side on their own runners; backend-report
-  # merges their output. A pull request tests the packages its diff reaches (scripts/ci/stage1-packages.sh)
-  # and the staging run tests them all. A failed leg fails the matrix job, and ci-ok needs it.
+      # mobile-integration.sh builds these, and a plain build is missing from the test legs' caches.
+      - name: Build the cmd binaries into the saved cache
+        if: always() && inputs.stage == 'staging'
+        run: |
+          go build ./cmd/...
+          CGO_ENABLED=0 go build -o /dev/null ./cmd/monacoctl
+
+      - name: Drop the build cache entries this job did not use
+        if: always() && inputs.stage == 'staging'
+        run: ../../scripts/ci/keep-used-go-cache.sh finish
+
+      - name: Save the plain Go build cache
+        if: always() && inputs.stage == 'staging'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/go-build
+          key: go-build-${{ runner.os }}-${{ hashFiles('**/go.sum') }}-checks-${{ github.sha }}
+
+      - name: Save the Go module cache
+        if: always() && inputs.stage == 'staging' && steps.env.outputs.go-mod-cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/go/pkg/mod
+          key: go-mod-${{ runner.os }}-${{ hashFiles('**/go.sum') }}
+
+  # Four legs each run their share of both passes of scripts/test-backend.sh; backend-report merges their output.
+  # A pull request tests the packages its diff reaches (scripts/ci/stage1-packages.sh) and the staging run tests
+  # them all. A failed leg fails the matrix job, and ci-ok needs it.
   backend:
-    name: Backend tests (${{ matrix.name }})
+    name: Backend tests (${{ matrix.leg }} of 4)
     needs: plan
     if: inputs.stage != 'queue' && needs.plan.outputs.reuse != 'true' && (needs.plan.outputs.backend == 'true' || needs.plan.outputs.unknown == 'true')
     runs-on: ubuntu-latest
-    # The staging stage also builds the cmd binaries and saves the Go caches, which alone takes up to 5 minutes.
-    timeout-minutes: ${{ inputs.stage == 'staging' && 16 || 8 }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: short 1 of 8
-            pass: 'short:1/8'
-            artifact: short-1
-          - name: short 2 of 8
-            pass: 'short:2/8'
-            artifact: short-2
-          - name: short 3 of 8
-            pass: 'short:3/8'
-            artifact: short-3
-          - name: short 4 of 8
-            pass: 'short:4/8'
-            artifact: short-4
-          - name: short 5 of 8
-            pass: 'short:5/8'
-            artifact: short-5
-          - name: short 6 of 8
-            pass: 'short:6/8'
-            artifact: short-6
-          - name: short 7 of 8
-            pass: 'short:7/8'
-            artifact: short-7
-          - name: short 8 of 8
-            pass: 'short:8/8'
-            artifact: short-8
-          - name: rest 1 of 1
-            pass: 'rest:1/1'
-            artifact: rest-1
+        leg: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: apps/backend
     steps:
       # The pull request stage diffs against the base for its package list and flow scope, which needs full history.
       # The value is 1 only on staging, because `cond && 0 || 1` would yield 1: 0 is falsy.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: ${{ inputs.stage == 'staging' && 1 || 0 }}
 
@@ -216,49 +221,46 @@ jobs:
       - id: env
         uses: ./.github/actions/backend-test-env
         with:
-          cache-leg: ${{ matrix.artifact }}
+          cache-leg: tests-${{ matrix.leg }}
 
-      # Go refreshes a build cache entry's mtime on use only once it is an hour old, and trims only after five
-      # days, so every staging commit stacked new entries onto the saved cache (7.4 GB, restored by every job).
-      # Backdating what was restored lets the save step below keep only what this leg used or built.
       - name: Backdate the restored Go build cache
         if: inputs.stage == 'staging'
-        run: |
-          find ~/.cache/go-build -mindepth 2 -type f -exec touch -d '2 hours ago' {} +
-          touch "$RUNNER_TEMP/go-cache-start"
+        run: ../../scripts/ci/keep-used-go-cache.sh start
 
       - name: Read the pinned golangci-lint version
         id: golangci
         run: echo "version=$(cat .golangci-lint-version)" >> "$GITHUB_OUTPUT"
 
       # The lint package's rule tests run golangci-lint and fail in CI when it is missing.
-      - uses: golangci/golangci-lint-action@v9
+      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: ${{ steps.golangci.outputs.version }}
           install-only: true
 
-      - name: Race tests for this pass
+      - name: This leg's share of the tests
         env:
-          TEST_BACKEND_PASS: ${{ matrix.pass }}
+          LEG: ${{ matrix.leg }}/4
           TEST_BACKEND_OUT: ${{ runner.temp }}/test-out
           BASE_SHA: ${{ needs.plan.outputs.base }}
-          FEATURE_BRANCH: ${{ vars.FEATURE_BRANCH || 'main' }}
           STAGE1_FULL: ${{ inputs.stage != 'pr' || needs.plan.outputs.base == '' }}
         run: |
           if [[ "$STAGE1_FULL" != true ]]; then
-            BASE="$(../../scripts/ci/fetch-base.sh)" ../../scripts/ci/stage1-packages.sh >"$RUNNER_TEMP/packages"
+            BASE="$BASE_SHA" ../../scripts/ci/stage1-packages.sh >"$RUNNER_TEMP/packages"
             export TEST_BACKEND_PACKAGES="$RUNNER_TEMP/packages"
             echo "stage 1 tests $(grep -c . "$TEST_BACKEND_PACKAGES" || true) listed package patterns from base $BASE_SHA"
           else
             echo "stage 1 tests every package (stage ${{ inputs.stage }}, base '${BASE_SHA}')"
           fi
-          ../../scripts/test-backend.sh
+          status=0
+          TEST_BACKEND_PASS="short:$LEG" ../../scripts/test-backend.sh || status=1
+          TEST_BACKEND_PASS="rest:$LEG" ../../scripts/test-backend.sh || status=1
+          exit "$status"
 
-      - name: Upload this pass's test output
+      - name: Upload this leg's test output
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: backend-test-${{ matrix.artifact }}
+          name: backend-test-${{ matrix.leg }}
           path: ${{ runner.temp }}/test-out
           retention-days: 1
           if-no-files-found: error
@@ -266,14 +268,14 @@ jobs:
           # backend-report merges the earlier attempt's failures back in, so a rerun can never clear a flake.
           overwrite: true
 
-      # The rest leg has the Go cache, so this compiles little. backend-report downloads the binary and needs no Go.
+      # This leg has the Go cache, so this compiles little. backend-report downloads the binary and needs no Go.
       - name: Build the monacoctl that backend-report runs
-        if: always() && matrix.artifact == 'rest-1'
+        if: always() && matrix.leg == 1
         run: CGO_ENABLED=0 go build -o "$RUNNER_TEMP/monacoctl" ./cmd/monacoctl
 
       - name: Upload the monacoctl that backend-report runs
-        if: always() && matrix.artifact == 'rest-1'
-        uses: actions/upload-artifact@v4
+        if: always() && matrix.leg == 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: monacoctl-linux
           path: ${{ runner.temp }}/monacoctl
@@ -281,34 +283,23 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
-      # Every pass builds with -race, which caches apart from a plain build. Jobs that restore the newest leg's
-      # cache and then go run monacoctl, or build the binaries mobile-integration.sh boots, would compile them cold.
-      - name: Build the cmd binaries into this leg's Go cache
+      # A pull request's legs run monacoctl to pick their packages, and the coverage builds above leave it uncached.
+      - name: Build monacoctl into this leg's Go cache
         if: always() && inputs.stage == 'staging'
-        run: |
-          go build ./cmd/...
-          CGO_ENABLED=0 go build -o /dev/null ./cmd/monacoctl
+        run: go build -o /dev/null ./cmd/monacoctl
 
       # Only the staging run saves the Go caches, even after a test failure. Every leg saves its build cache under
-      # its own key; staging.yml's prune job keeps the newest per leg. The module cache is the same on every leg, so
-      # the rest leg alone saves it, once per go.sum.
+      # its own key; staging.yml's prune job keeps the newest per leg.
       - name: Drop the build cache entries this leg did not use
         if: always() && inputs.stage == 'staging'
-        run: find ~/.cache/go-build -mindepth 2 -type f ! -newer "$RUNNER_TEMP/go-cache-start" -delete
+        run: ../../scripts/ci/keep-used-go-cache.sh finish
 
       - name: Save this leg's Go build cache
         if: always() && inputs.stage == 'staging'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/go-build
-          key: go-build-${{ runner.os }}-${{ hashFiles('**/go.sum') }}-${{ matrix.artifact }}-${{ github.sha }}
-
-      - name: Save the Go module cache
-        if: always() && inputs.stage == 'staging' && matrix.artifact == 'rest-1' && steps.env.outputs.go-mod-cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ~/go/pkg/mod
-          key: go-mod-${{ runner.os }}-${{ hashFiles('**/go.sum') }}
+          key: go-build-${{ runner.os }}-${{ hashFiles('**/go.sum') }}-tests-${{ matrix.leg }}-${{ github.sha }}
 
   backend-report:
     name: Backend tests report
@@ -320,21 +311,21 @@ jobs:
       run:
         working-directory: apps/backend
     steps:
-      # The pull request stage diffs against the base for its package list and flow scope, which needs full history.
+      # The pull request stage diffs against the base for its flow scope, which needs full history.
       # The value is 1 only on staging, because `cond && 0 || 1` would yield 1: 0 is falsy.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: ${{ inputs.stage == 'staging' && 1 || 0 }}
 
-      # The rest leg built monacoctl, so the report needs no Go and no cold compile.
-      - uses: actions/download-artifact@v4
+      # Leg 1 built monacoctl, so the report needs no Go and no cold compile.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: monacoctl-linux
           path: ${{ runner.temp }}
 
       - run: chmod +x "$RUNNER_TEMP/monacoctl"
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: backend-test-*
           merge-multiple: true
@@ -344,40 +335,26 @@ jobs:
         env:
           TEST_BACKEND_PASS: report
           TEST_BACKEND_OUT: ${{ runner.temp }}/test-out
-          BASE_SHA: ${{ needs.plan.outputs.base }}
-          FEATURE_BRANCH: ${{ vars.FEATURE_BRANCH || 'main' }}
-        run: |
-          if [[ -n "$BASE_SHA" ]]; then
-            BASE="$(../../scripts/ci/fetch-base.sh)"
-            export BASE
-          fi
-          MONACOCTL="$RUNNER_TEMP/monacoctl" ../../scripts/test-backend.sh
+          BASE: ${{ needs.plan.outputs.base }}
+        run: MONACOCTL="$RUNNER_TEMP/monacoctl" ../../scripts/test-backend.sh
 
   e2e:
-    name: E2E (${{ matrix.name }})
+    name: E2E (${{ matrix.leg }} of 2)
     needs: plan
     if: inputs.stage != 'queue' && needs.plan.outputs.reuse != 'true' && (needs.plan.outputs.backend == 'true' || needs.plan.outputs.unknown == 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: e2e 1 of 3
-            leg: '1/3'
-            artifact: 1
-          - name: e2e 2 of 3
-            leg: '2/3'
-            artifact: 2
-          - name: e2e 3 of 3
-            leg: '3/3'
-            artifact: 3
+        leg: [1, 2]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - uses: ./.github/actions/backend-test-env
         with:
           db: false
+          cache-leg: checks
 
       - name: Install the pinned atlas community build
         run: scripts/install-atlas.sh
@@ -387,58 +364,38 @@ jobs:
 
       - name: This leg's share of every flow and every registered crash point, against a throwaway stack
         env:
-          E2E_LEG: ${{ matrix.leg }}
+          E2E_LEG: ${{ matrix.leg }}/2
         run: scripts/ci/e2e.sh
 
       - name: Upload the verify evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: verify-evidence-${{ matrix.artifact }}
+          name: verify-evidence-${{ matrix.leg }}
           path: apps/backend/.verify/
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
-
-  ready:
-    name: Ready (vet on go.mod's Go, tidy, generated files)
-    needs: plan
-    if: inputs.stage != 'queue' && needs.plan.outputs.reuse != 'true' && (needs.plan.outputs.backend == 'true' || needs.plan.outputs.unknown == 'true')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      # Skips restoring the 6.6 GB Go cache, which alone could outlast the
-      # timeout on a slow runner.
-      - uses: ./.github/actions/backend-test-env
-        with:
-          db: 'false'
-          go-cache: false
-
-      - run: scripts/install-sqlc.sh
-
-      - run: scripts/install-atlas.sh
-
-      - run: scripts/ci/ready.sh
 
   scripts:
     needs: plan
     if: inputs.stage != 'queue' && needs.plan.outputs.reuse != 'true' && (needs.plan.outputs.scripts == 'true' || needs.plan.outputs.unknown == 'true')
     uses: ./.github/workflows/ci-scripts.yml
 
-  journeys:
-    name: Journeys
+  # The short Linux checks of a mobile change on one runner: each takes seconds once the checkout is there.
+  mobile-checks:
+    name: Mobile checks (journeys, design tokens, legacy growth, SwiftLint)
     needs: plan
-    if: inputs.stage != 'queue' && needs.plan.outputs.reuse != 'true' && (needs.plan.outputs.journeys == 'true' || needs.plan.outputs.unknown == 'true')
+    if: inputs.stage != 'queue' && needs.plan.outputs.reuse != 'true' && (needs.plan.outputs.journeys == 'true' || needs.plan.outputs.mobile-core == 'true' || needs.plan.outputs.unknown == 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 1
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: 2
+          fetch-depth: ${{ inputs.stage == 'staging' && 2 || 0 }}
 
       # The checkout is the PR's merge commit: its first parent is the base tip, so HEAD^1..HEAD is exactly what the PR changes.
       # Paused on 2026-11-06 by mrrobot while journeys are paused (#8459). Removing `false && ` from the `if:` turns the gate back on.
@@ -450,24 +407,43 @@ jobs:
           printf '%s' "$PR_BODY" > "$RUNNER_TEMP/body.md"
           python3 scripts/qa/journey.py gate --base "$(git rev-parse HEAD^1)" --head "$(git rev-parse HEAD)" --body-file "$RUNNER_TEMP/body.md"
 
-      - run: |
+      - name: Journeys
+        if: needs.plan.outputs.journeys == 'true' || needs.plan.outputs.unknown == 'true'
+        run: |
           python3 scripts/qa/journey.py check
           python3 scripts/qa/test_journey.py
           python3 scripts/qa/test_skill_eval.py
           scripts/qa/screens.sh --check
 
+      # Labels are read live: `gh run rerun` replays the original payload, which lacks a label added after it.
+      - name: Design tokens, legacy growth and the SwiftLint ratchet
+        if: needs.plan.outputs.mobile-core == 'true' || needs.plan.outputs.unknown == 'true'
+        env:
+          BASE_SHA: ${{ inputs.base }}
+          PUSH_SHA: ${{ inputs.stage == 'staging' && github.sha || '' }}
+          FEATURE_BRANCH: ${{ vars.FEATURE_BRANCH || 'main' }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 scripts/design/tokens.py --check
+          python3 scripts/test_check_legacy_growth.py
+          BASE_SHA="$(scripts/ci/fetch-base.sh)"
+          HEAD_SHA="$(git rev-parse HEAD)"
+          PR_LABELS='[]'
+          if [[ -n "$PR_NUMBER" ]]; then
+            PR_LABELS="$(gh pr view "$PR_NUMBER" --json labels -q '[.labels[].name]')"
+          fi
+          export BASE_SHA HEAD_SHA PR_LABELS
+          python3 scripts/check-legacy-growth.py
+          scripts/swiftlint-ratchet.sh --base "$BASE_SHA"
+
   mobile-core:
     needs: plan
-    if: inputs.stage != 'queue' && needs.plan.outputs.reuse != 'true' && (needs.plan.outputs.mobile-core == 'true' || needs.plan.outputs.flows == 'true' || needs.plan.outputs.unknown == 'true')
-    # The legacy-growth job reads the PR's labels.
-    permissions:
-      contents: read
-      pull-requests: read
+    if: inputs.stage != 'queue' && needs.plan.outputs.reuse != 'true' && (needs.plan.outputs.mobile-core == 'true' || needs.plan.outputs.unknown == 'true')
     uses: ./.github/workflows/ci-mobile-core.yml
     with:
       probe: ${{ inputs.stage == 'staging' || needs.plan.outputs.generator == 'true' }}
       save-cache: ${{ inputs.stage == 'staging' }}
-      stage: ${{ inputs.stage }}
 
   # The only macOS job: builds the app and MonacoTests, then runs MonacoTests. Staging indicator only: it took about
   # 12 minutes on a mobile PR (#3399), and owners build the app and run MonacoTests locally before they push.
@@ -487,7 +463,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
@@ -495,6 +471,7 @@ jobs:
       - name: Resolve the base commit
         if: inputs.stage == 'pr'
         env:
+          BASE_SHA: ${{ inputs.base }}
           FEATURE_BRANCH: ${{ vars.FEATURE_BRANCH || 'main' }}
         run: |
           base="$(scripts/ci/fetch-base.sh)"
@@ -503,6 +480,7 @@ jobs:
       - uses: ./.github/actions/backend-test-env
         with:
           db: false
+          cache-leg: checks
 
       - name: Install the pinned atlas community build
         run: scripts/install-atlas.sh
@@ -520,7 +498,7 @@ jobs:
 
       - name: Restore the mobile-core .build
         id: swiftpm
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: packages/mobile-core/.build
           key: swiftpm-linux-6.3-${{ hashFiles('packages/mobile-core/Package.resolved') }}-${{ github.sha }}
@@ -541,7 +519,7 @@ jobs:
 
       - name: Upload the api and worker logs
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: mobile-integration-logs
           path: ${{ runner.temp }}/mobile-integration
@@ -601,7 +579,7 @@ jobs:
             echo "skip=false" >>"$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: steps.top.outputs.skip != 'true'
         with:
           fetch-depth: 0
@@ -615,6 +593,7 @@ jobs:
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           TRUNK: ${{ vars.FEATURE_BRANCH || 'main' }}
+          DISPATCH_BASE: ${{ inputs.base }}
         run: |
           stacked=false
           against="$BASE_REF"
@@ -622,7 +601,10 @@ jobs:
             stacked=true
             against="$TRUNK"
           fi
-          if [[ -n "$against" ]]; then
+          if [[ -n "${DISPATCH_BASE:-}" ]]; then
+            base="$(git rev-parse --verify "$DISPATCH_BASE^{commit}")"
+            echo "base=$base" | tee -a "$GITHUB_OUTPUT"
+          elif [[ -n "$against" ]]; then
             if base="$(git merge-base HEAD "origin/$against")"; then
               echo "base=$base" | tee -a "$GITHUB_OUTPUT"
             else
@@ -650,7 +632,7 @@ jobs:
         if: steps.top.outputs.skip != 'true' && steps.reuse.outputs.reuse != 'true'
         run: scripts/ci/check-runners.sh
 
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
         id: filter
         if: steps.top.outputs.skip != 'true'
         with:
@@ -701,6 +683,7 @@ jobs:
               - 'scripts/design/**'
               - 'packages/flows/**'
               - 'apps/backend/api/openapi.yaml'
+              - 'apps/backend/internal/modules/identity/domain/testdata/**'
               - 'scripts/install-xcsift.sh'
               - '.xcode-version'
               - 'scripts/ci/select-xcode.sh'
@@ -774,7 +757,7 @@ jobs:
       # `unknown` is a changed file no filter above owns and no line below calls inert: it runs
       # every job, so a new file can never pass ci-ok with nothing tested. The inert paths are
       # listed in docs/architecture/backend-platform.md#verification-scope.
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
         id: every
         if: steps.top.outputs.skip != 'true'
         with:
@@ -859,7 +842,7 @@ jobs:
         run: go test -short -count=1 ./ci/
 
       - if: inputs.stage != 'queue' && steps.reuse.outputs.reuse != 'true' && steps.filter.outputs.web == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
 
@@ -870,11 +853,11 @@ jobs:
 
   # Required as "ci / ci-ok". A skipped check passes a required check, so ci-ok must never skip
   # once this workflow starts: keep always(), not !cancelled(), so a cancelled run fails it.
-  # In stage 2 every other job skips and ci-ok runs ready's steps itself, so a queue draft waits for one runner.
+  # In stage 2 every other job skips and ci-ok runs ready.sh itself, so a queue draft waits for one runner.
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [plan, lint, lint-checks, backend, backend-report, e2e, ready, scripts, journeys, mobile-core, ios, mobile-integration]
+    needs: [plan, backend-checks, backend, backend-report, e2e, scripts, mobile-checks, mobile-core, ios, mobile-integration]
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.stage == 'queue' && 6 || 2 }}
     permissions:
@@ -882,13 +865,13 @@ jobs:
       actions: read
       checks: write
     steps:
-      - uses: re-actors/alls-green@release/v1
+      - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
         if: inputs.stage != 'queue'
         with:
           jobs: ${{ toJSON(needs) }}
-          allowed-skips: lint, lint-checks, backend, backend-report, e2e, ready, scripts, journeys, mobile-core, ios, mobile-integration
+          allowed-skips: backend-checks, backend, backend-report, e2e, scripts, mobile-checks, mobile-core, ios, mobile-integration
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: inputs.stage == 'queue'
         with:
           fetch-depth: 0
