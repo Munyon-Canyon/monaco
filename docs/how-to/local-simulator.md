@@ -68,7 +68,9 @@ iPhone exists.
   worktree compiled. The compilation cache lives in `<primary>/.build/CompilationCache/<Xcode build version>`,
   so an Xcode update starts a fresh cache instead of failing on the old one's entries, and the resolved Swift packages in `<primary>/.build/SourcePackages/<hash of
   Package.resolved>`; both are under the gitignored `.build/`. Prefix mapping makes
-  the worktree and DerivedData paths identical in every cache key. An Intel Mac builds
+  the worktree and DerivedData paths identical in every cache key. It also turns
+  `#filePath` into `/^wt/...`, so a test that reads the sources takes their root from
+  `MONACO_MOBILE_ROOT`, which both test plans set to `$(SRCROOT)`. An Intel Mac builds
   with the compilation cache off: its cached x86_64 host-tool compiles fail with "Cannot
   read legacy layout file". Clear the cache with
   `rm -rf <primary>/.build/CompilationCache`, which also drops caches of older Xcode builds. No size limit is set;
