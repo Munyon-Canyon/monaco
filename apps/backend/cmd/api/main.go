@@ -57,7 +57,11 @@ func run(ctx context.Context, log *slog.Logger) error {
 	for pattern, handler := range cabals.Routes {
 		mux.Handle(pattern, handler)
 	}
-	for pattern, handler := range newSocial(uow, people, cabals, log).Routes {
+	talk := newSocial(uow, people, cabals, log)
+	for pattern, handler := range talk.Routes {
+		mux.Handle(pattern, handler)
+	}
+	for pattern, handler := range newRanking(uow, people, cabals, talk, log).Routes {
 		mux.Handle(pattern, handler)
 	}
 	server := &http.Server{

@@ -3,7 +3,6 @@ package social_test
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"sync/atomic"
 	"time"
@@ -18,7 +17,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 )
 
-type users struct{ identity.PushSwitches }
+type users struct{ identity.Users }
 
 func (users) Profiles(ctx context.Context, q db.Querier, ids []uuid.UUID) (map[uuid.UUID]identity.Profile, error) {
 	rows, err := q.Query(ctx, `SELECT id, display_name, CASE WHEN deleted_at IS NOT NULL THEN 'deleted'
@@ -35,10 +34,6 @@ func (users) Profiles(ctx context.Context, q db.Querier, ids []uuid.UUID) (map[u
 	return profiles, err
 }
 
-func (users) ByHandle(context.Context, db.Querier, string) (identity.Profile, error) {
-	return identity.Profile{}, errors.ErrUnsupported
-}
-
 func (u users) Standing(ctx context.Context, q db.Querier, id uuid.UUID) (identity.Standing, error) {
 	profiles, err := u.Profiles(ctx, q, []uuid.UUID{id})
 	if err == nil && profiles[id].ID != id {
@@ -51,8 +46,6 @@ func (users) IsAdmin(ctx context.Context, q db.Querier, id uuid.UUID) (isAdmin b
 	err = q.QueryRow(ctx, `SELECT is_admin FROM users WHERE id = $1`, id).Scan(&isAdmin)
 	return isAdmin, err
 }
-
-func (users) SetAdmin(context.Context, *db.Tx, uuid.UUID, bool) error { return errors.ErrUnsupported }
 
 type blocks struct{}
 

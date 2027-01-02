@@ -11,6 +11,9 @@ FROM users WHERE privy_user_id = @privy_user_id;
 SELECT id, handle, display_name, photo_key, is_admin, banned_at, deleted_at, created_at
 FROM users WHERE id = ANY(@ids::uuid[]);
 
+-- name: ListUnlistedUsers :many
+SELECT id FROM users WHERE banned_at IS NOT NULL OR deleted_at IS NOT NULL;
+
 -- name: GetUserByHandle :one
 SELECT id, handle, display_name, photo_key, is_admin, banned_at, deleted_at, created_at
 FROM users WHERE handle = @handle::text;
