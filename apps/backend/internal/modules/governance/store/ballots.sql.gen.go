@@ -51,6 +51,24 @@ func (q *Queries) GetBallot(ctx context.Context, arg GetBallotParams) (Ballot, e
 	return i, err
 }
 
+const hasVoteFromOthers = `-- name: HasVoteFromOthers :one
+SELECT EXISTS (
+  SELECT 1 FROM ballots WHERE proposal_id = $1 AND voter_id <> $2 AND choice IS NOT NULL
+)
+`
+
+type HasVoteFromOthersParams struct {
+	ProposalID uuid.UUID
+	ProposerID uuid.UUID
+}
+
+func (q *Queries) HasVoteFromOthers(ctx context.Context, arg HasVoteFromOthersParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasVoteFromOthers, arg.ProposalID, arg.ProposerID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const insertBallots = `-- name: InsertBallots :exec
 INSERT INTO ballots (proposal_id, voter_id) SELECT $1, unnest($2::uuid[])
 `
@@ -120,16 +138,16 @@ func (q *Queries) ListUncastVoters(ctx context.Context, proposalID uuid.UUID) ([
 
 const tallyBallots = `-- name: TallyBallots :one
 SELECT
-  count(*) FILTER (WHERE choice = 'yes') AS yes_votes,
-  count(*) FILTER (WHERE choice = 'no') AS no_votes,
-  count(*) FILTER (WHERE choice IS NULL) AS uncast
+  (count(*) FILTER (WHERE choice = 'yes'))::int AS yes_votes,
+  (count(*) FILTER (WHERE choice = 'no'))::int AS no_votes,
+  (count(*) FILTER (WHERE choice IS NULL))::int AS uncast
 FROM ballots WHERE proposal_id = $1
 `
 
 type TallyBallotsRow struct {
-	YesVotes int64
-	NoVotes  int64
-	Uncast   int64
+	YesVotes int32
+	NoVotes  int32
+	Uncast   int32
 }
 
 func (q *Queries) TallyBallots(ctx context.Context, proposalID uuid.UUID) (TallyBallotsRow, error) {
