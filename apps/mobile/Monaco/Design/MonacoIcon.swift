@@ -4,7 +4,7 @@ enum MonacoIcon: String, CaseIterable {
     case home, cabals, pair, markets, feed, profile
     case bell, settings, filter, search, close, expand
     case chevron, chevronDown, plus, minus, check, checkCircle
-    case share, info, chat, heart, star, eye, edit
+    case share, info, chat, reply, hide, block, heart, star, eye, edit
     case deposit, propose, cashOut, up, down
     case wallet, card, receipt, qr, copy, link, globe
     case clock, alert, offline, refresh, lock
@@ -34,6 +34,9 @@ enum MonacoIcon: String, CaseIterable {
         case .share: return "square.and.arrow.up"
         case .info: return "info.circle"
         case .chat: return "bubble.left"
+        case .reply: return "bubble.right"
+        case .hide: return "eye.slash"
+        case .block: return "nosign"
         case .heart: return "heart"
         case .star: return "star"
         case .eye: return "eye"

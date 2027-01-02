@@ -1,0 +1,19 @@
+journey: money/best-price-trade
+expect-fail: S3
+
+The result of a filled trade reads "done at" instead of "filled at". S3.3 waits for "filled at $" on `proposal-result-caption`, so it must fail.
+scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
+
+diff --git a/packages/mobile-core/Sources/MonacoCore/Proposals/ProposalResultCopy.swift b/packages/mobile-core/Sources/MonacoCore/Proposals/ProposalResultCopy.swift
+index b33a27dd2..1438ad5e8 100644
+--- a/packages/mobile-core/Sources/MonacoCore/Proposals/ProposalResultCopy.swift
++++ b/packages/mobile-core/Sources/MonacoCore/Proposals/ProposalResultCopy.swift
+@@ -106,7 +106,7 @@ public enum ProposalResultCopy {
+     ) -> String? {
+         if isRule { return ProposalRuleCopy.caption(status: status, tally: tally) }
+         if let swap, isFilled(swap), let price = swap.priceMicros, let at = swap.filledAt {
+-            return "filled at \(UsdAmountFormatter.format(micros: price)) · \(day(at, calendar: calendar))"
++            return "done at \(UsdAmountFormatter.format(micros: price)) · \(day(at, calendar: calendar))"
+         }
+         switch status {
+         case .passed, .executed:

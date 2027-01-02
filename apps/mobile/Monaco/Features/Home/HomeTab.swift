@@ -59,18 +59,7 @@ private struct HomeTabRoot: View {
         .onChange(of: navigator.homeSide, initial: true) { _, side in
             if side == .feed { hasOpenedFeed = true }
         }
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) { HomeProfileButton() }
-                .withoutGlass()
-            ToolbarItem(placement: .principal) {
-                MonacoSegmented(
-                    HomeSide.allCases, selection: $navigator.homeSide, layout: .toolbar,
-                    identifier: { $0.accessibilityIdentifier }, label: { $0.title })
-            }
-            ToolbarItem(placement: .topBarTrailing) { HomeBellButton() }
-                .withoutGlass()
-        }
+        .modifier(HomeTopBar(side: $navigator.homeSide))
     }
 
     @ViewBuilder private func page(_ side: HomeSide) -> some View {
@@ -87,6 +76,26 @@ private struct HomeTabRoot: View {
                 MonacoTheme.canvas
             }
         }
+    }
+}
+
+struct HomeTopBar: ViewModifier {
+    @Binding var side: HomeSide
+
+    func body(content: Content) -> some View {
+        content
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { HomeProfileButton() }
+                    .withoutGlass()
+                ToolbarItem(placement: .principal) {
+                    MonacoSegmented(
+                        HomeSide.allCases, selection: $side, layout: .toolbar,
+                        identifier: { $0.accessibilityIdentifier }, label: { $0.title })
+                }
+                ToolbarItem(placement: .topBarTrailing) { HomeBellButton() }
+                    .withoutGlass()
+            }
     }
 }
 

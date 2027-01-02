@@ -1,22 +1,19 @@
 journey: feed/browse
 expect-fail: S2
 
-The From menu never leaves Everyone, so picking Following changes nothing. S2.1 expects no cell from someone A does not follow under Following, so it must fail.
+Every chip picks Everyone, so Following changes nothing. S2.1 expects no post from someone A does not follow, so it must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
 diff --git a/apps/mobile/Monaco/Features/Feed/FeedView.swift b/apps/mobile/Monaco/Features/Feed/FeedView.swift
-index 8dc0cf9c3..a9f9a6373 100644
+index 2f424f0bf..fb314b239 100644
 --- a/apps/mobile/Monaco/Features/Feed/FeedView.swift
 +++ b/apps/mobile/Monaco/Features/Feed/FeedView.swift
-@@ -115,9 +115,9 @@ private struct FeedScreen: View {
-     private var scope: Binding<FeedScope> {
-         Binding(
-             get: { model.query.scope },
--            set: { next in
-+            set: { _ in
-                 readingID = nil
--                Task { await model.select(next) }
-+                Task { await model.select(FeedScope.everyone) }
-             }
-         )
+@@ -212,7 +212,7 @@ private struct FeedScreen: View {
+ 
+     private func select(_ scope: FeedScope) {
+         readingID = nil
+-        Task { await model.select(scope) }
++        Task { await model.select(.everyone) }
      }
+ 
+     private var isFiltered: Bool {

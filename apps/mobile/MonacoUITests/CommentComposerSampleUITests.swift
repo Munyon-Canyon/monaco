@@ -41,7 +41,7 @@ nonisolated final class CommentComposerSampleUITests: XCTestCase {
     func testTheCommentSheetQuotesTheCommentAndFocusesTheField() {
         let app = launch("sheetComment")
         XCTAssertTrue(element(app, "reply-sheet-title").waitForExistence(timeout: 15), "no sheet")
-        XCTAssertTrue(app.staticTexts["Reply to Mia"].exists, "no title")
+        XCTAssertTrue(app.staticTexts["Reply to Nora"].exists, "no title")
         XCTAssertTrue(element(app, "reply-sheet-quote").exists, "no quote")
         XCTAssertTrue(app.buttons["comment-composer-gif"].exists, "no GIF inside the field")
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the field is not focused")

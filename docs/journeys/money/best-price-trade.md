@@ -51,9 +51,9 @@ Version 6 (approved layouts, step 11): Cash out is the shared amount keypad, so 
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S3.1 | A | tap, then tap | the Home tab, then the `proposal-card-<id>` for AAPL | | The Proposal screen shows within 15 s |
-| S3.2 | A | pick and hold | `proposal-vote-yes` (`pickAndHold("yes")`) | | The only voter's yes settles it: the toast "Voted Yes. Passed 1–0." shows within 10 s with no Undo action |
-| S3.3 | A | wait | `proposal-vote-status` | | The status line reads "Passed 1–0" and "filled at $" within 900 s (it reads "buying …" first) |
+| S3.1 | A | tap, then tap | the Home tab, then `home-vote-open-<id>` for AAPL | | The Proposal screen shows within 15 s |
+| S3.2 | A | pick and hold | `proposal-vote-yes` (`pickAndHold("yes")`) | | The only voter's yes settles it, so no voted sheet shows: the toast "Voted Yes. Passed 1–0." shows within 10 s with no Undo action |
+| S3.3 | A | wait | `proposal-result-caption` | | The result reads "filled at $" within 900 s (it reads "in progress" first), and `proposal-result-tally` reads "1 of 1 voted". |
 
 ### S4 See the trade
 

@@ -155,6 +155,7 @@ struct ComposerTooLong: View {
 struct ComposerField: View {
     let model: CommentsModel
     var focused: FocusState<Bool>.Binding
+    var prompt: String?
     var onGif: (() -> Void)?
 
     private var text: Binding<String> {
@@ -162,12 +163,11 @@ struct ComposerField: View {
     }
 
     var body: some View {
-        let shape = FieldShape(cornerRadius: MonacoTheme.Radius.compact)
         HStack(alignment: .bottom, spacing: 0) {
             TextField(
                 "",
                 text: text,
-                prompt: Text(model.placeholder).foregroundStyle(MonacoTheme.secondaryText),
+                prompt: Text(prompt ?? model.placeholder).foregroundStyle(MonacoTheme.secondaryText),
                 axis: .vertical
             )
             .font(MonacoTheme.Typo.body)
@@ -177,7 +177,7 @@ struct ComposerField: View {
             .focused(focused)
             .padding(.leading, MonacoTheme.Space.m)
             .padding(.vertical, MonacoTheme.Space.sm)
-            .frame(minHeight: CommentRowMetrics.replyTarget)
+            .frame(minHeight: CommentRowMetrics.composerHeight)
             .contentShape(Rectangle())
             .accessibilityLabel(CommentsCopy.sendAccessibility(model.replySheet))
             .accessibilityIdentifier("comment-composer-field")
@@ -185,8 +185,9 @@ struct ComposerField: View {
             if let onGif { ComposerGifButton(action: onGif) }
         }
         .padding(.trailing, onGif == nil ? MonacoTheme.Space.m : MonacoTheme.Space.sm)
-        .frame(minHeight: CommentRowMetrics.replyTarget)
-        .background(shape.fill(MonacoTheme.surfaceSunken))
+        .frame(minHeight: CommentRowMetrics.composerHeight)
+        .monacoCarved(
+            in: RoundedRectangle(cornerRadius: CommentRowMetrics.composerHeight / 2, style: .continuous))
     }
 }
 
@@ -204,11 +205,11 @@ private struct ComposerGifButton: View {
                     RoundedRectangle(cornerRadius: MonacoTheme.Radius.pill, style: .continuous)
                         .strokeBorder(MonacoTheme.secondaryText, lineWidth: 1)
                 )
-                .frame(minWidth: CommentRowMetrics.replyTarget, minHeight: CommentRowMetrics.replyTarget)
+                .frame(minWidth: CommentRowMetrics.replyTarget, minHeight: CommentRowMetrics.composerHeight)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .frame(minWidth: CommentRowMetrics.replyTarget, minHeight: CommentRowMetrics.replyTarget)
+        .frame(minWidth: CommentRowMetrics.replyTarget, minHeight: CommentRowMetrics.composerHeight)
         .contentShape(Rectangle())
         .accessibilityLabel(CommentsCopy.gifAccessibility)
         .accessibilityIdentifier("comment-composer-gif")
@@ -249,21 +250,19 @@ struct ComposerSendDisc: View {
     let isLive: Bool
     let isSending: Bool
 
+    private static let restingOpacity = 0.6
+
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(isLive ? MonacoTheme.action : MonacoTheme.surfaceSunken)
+        MonacoDome(size: CommentRowMetrics.composerHeight, isGo: true) {
             if isSending {
-                ProgressView()
-                    .tint(MonacoTheme.onAction)
+                ProgressView().tint(MonacoTheme.onAction)
             } else {
                 Image(monaco: .up)
-                    .font(MonacoTheme.Typo.subheadStrong)
+                    .font(MonacoTheme.Typo.headline)
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .foregroundStyle(isLive ? MonacoTheme.onAction : MonacoTheme.muted)
             }
         }
-        .frame(width: CommentRowMetrics.replyTarget, height: CommentRowMetrics.replyTarget)
+        .opacity(isLive ? 1 : Self.restingOpacity)
         .animation(.easeOut(duration: 0.15), value: isLive)
     }
 }

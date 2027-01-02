@@ -41,11 +41,8 @@ enum MoneyBestPriceTradeJourney {
     }
 
     static func voteThrough(_ app: XCUIApplication, recorder: JourneyRecorder) {
-        recorder.step("S3.1", "Home lists the buy under Your vote") {
-            let card = GovernanceProposeBuyJourney.openHomeCard(app, step: "S3.1")
-            GovernanceVoteJourney.expectText(card, symbol, step: "S3.1")
-            GovernanceVoteJourney.openProposal(card)
-            GovernanceVoteJourney.waitForProposalScreen(app, step: "S3.1")
+        recorder.step("S3.1", "Home lists the buy and opens it") {
+            GovernanceProposeBuyJourney.openProposalFromHome(app, reading: symbol, step: "S3.1")
         }
 
         recorder.step("S3.2", "pick yes and hold") {
@@ -54,9 +51,9 @@ enum MoneyBestPriceTradeJourney {
                 app, "Voted Yes. Passed 1–0.", withUndo: false, step: "S3.2")
         }
 
-        recorder.step("S3.3", "the status line reads filled") {
-            GovernanceProposeBuyJourney.expectStatusLine(
-                app, passed: "Passed 1–0", timeout: routedTimeout, step: "S3.3")
+        recorder.step("S3.3", "the result reads filled") {
+            GovernanceProposeBuyJourney.expectFilled(
+                app, tally: "1 of 1 voted", timeout: routedTimeout, step: "S3.3")
         }
     }
 

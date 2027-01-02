@@ -22,54 +22,21 @@ enum ReplyControlAction: Equatable {
     }
 }
 
-private struct ReplySheetState: Identifiable {
-    let id = UUID()
-    let model: CommentsModel
-}
-
 struct PostReactionsSlot: View {
     let item: Components.Schemas.FeedItem
     let model: FeedModel
-    var onReply: (() -> Void)?
-
-    @Environment(AppEnvironment.self) private var environment
-    @State private var sheet: ReplySheetState?
+    let onReply: () -> Void
 
     var body: some View {
-        ReactionRow(
-            target: .feedItem(item.id),
-            reactions: model.reactions(for: item),
-            onToggle: { emoji in Task { await model.react(emoji, on: item) } }
-        ) {
-            MonacoReactionChip.reply(count: ReplyControlAction.shownCount(for: item), action: reply)
-                .accessibilityIdentifier("feed-reply-\(item.id)")
-        }
-        .sheet(item: $sheet) { state in
-            ReplySheet(model: state.model, target: .post(item))
-                .onChange(of: state.model.lastPostedID) { _, id in
-                    if id != nil { sheet = nil }
-                }
-        }
-    }
-
-    private func reply() {
-        if let onReply {
-            onReply()
-            return
-        }
-        switch ReplyControlAction.action(for: item) {
-        case .openProposal(let proposalID, let focus):
-            environment.navigator.open(ProposalRoute(proposalID: proposalID, focus: focus), in: .home)
-        case .presentSheet:
-            let feed = model
-            let itemID = item.id
-            let comments = CommentsModel.forPost(
-                item: item, api: environment.api, hints: environment.hints, clock: ContinuousClock(),
-                onPosted: { feed.didReply(to: itemID) })
-            comments.presentReplySheet(.post(item))
-            sheet = ReplySheetState(model: comments)
-        case .openPost(let itemID):
-            environment.navigator.open(FeedItemRoute(itemID: itemID), in: .home)
-        }
+        PostActionRow(
+            target: .feedItem(item.id), reactions: model.reactions(for: item),
+            replyCount: ReplyControlAction.shownCount(for: item), replyIdentifier: "feed-reply-\(item.id)",
+            onToggle: { emoji in Task { await model.react(emoji, on: item) } }, onReply: onReply,
+            share: {
+                FeedShareButton(item: item) { PostActionLabel(icon: .share) }
+                    .accessibilityLabel("Share")
+                    .accessibilityIdentifier("feed-share-\(item.id)")
+            }
+        )
     }
 }

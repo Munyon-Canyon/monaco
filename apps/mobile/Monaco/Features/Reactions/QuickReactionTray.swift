@@ -6,6 +6,7 @@ struct QuickReactionTray: View {
     static let emojiSize: CGFloat = 40
 
     let target: ReactionTarget
+    var closesItself = true
     var onOpenPicker: (() -> Void)?
     let onPick: (String) -> Void
     let onClose: () -> Void
@@ -23,7 +24,10 @@ struct QuickReactionTray: View {
                     .fill(MonacoTheme.surfaceSunken)
             )
             .background {
-                Color.clear.frame(width: 4_000, height: 4_000).contentShape(Rectangle()).onTapGesture(perform: onClose)
+                if closesItself {
+                    Color.clear.frame(width: 4_000, height: 4_000).contentShape(Rectangle())
+                        .onTapGesture(perform: onClose)
+                }
             }
             .onGeometryChange(
                 for: CGFloat.self,
@@ -33,10 +37,11 @@ struct QuickReactionTray: View {
                         self.restingY = y
                         return
                     }
-                    if abs(y - restingY) > 1 { onClose() }
+                    if closesItself, abs(y - restingY) > 1 { onClose() }
                 }
             )
             .task {
+                guard closesItself else { return }
                 try? await Task.sleep(for: Self.autoCloseAfter)
                 if !Task.isCancelled { onClose() }
             }

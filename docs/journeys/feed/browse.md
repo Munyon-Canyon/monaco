@@ -1,7 +1,7 @@
 ---
 id: feed/browse
 title: Browse the feed
-version: 9
+version: 10
 milestone: M18
 requires: [auth/sign-in]
 actors: [A]
@@ -11,7 +11,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/FeedBrowseJourney.swift, apps/mobi
 
 # Browse the feed
 
-The Feed tab lists what happens across Monaco as event cards: cabals started, members joining, proposals, trades, price moves, replies and approvals. A member narrows it with the filter menu, which switches between everyone and the people they follow in the same menu, and taps a card to open what it is about.
+The Feed tab lists what happens across Monaco as posts: cabals started, members joining, trades up for a vote, trades made, price moves and replies. Two chips pick whose posts show, "For you" and "Following". A small filter menu beside them holds "Your cabals", "Everyone" and "Muted". A tap on a post opens what it is about.
 
 Old app (`c838bd24`): the Feed tab, its single-choice chips, the "Everyone" / "Following" toggle, search, and cells that open the proposal. Spec: [Feed tab](../../screens.md#feed-tab).
 
@@ -27,29 +27,29 @@ The format of this doc is in [App journeys](../README.md).
 
 ## Scenarios
 
-### S1 The filter menu scopes the feed
+### S1 The chips and the filter menu scope the feed
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S1.1 | A | tap, then tap | the Feed tab, then `feed-filter` | | `feed-root` shows within 15 s, and the open filter menu offers `feed-scope-Your cabals and friends` (checked), `feed-scope-Your cabals`, `feed-scope-Friends`, `feed-scope-Everyone` and `feed-muted-link` (screens.md Feed tab: the filter menu) |
+| S1.1 | A | tap, then tap | the Feed tab, then `feed-filter` | | `feed-root` shows within 15 s with the chips `feed-scope-For you` (chosen) and `feed-scope-Following`, and the open menu offers `feed-scope-Your cabals`, `feed-scope-Everyone` and `feed-muted-link` (screens.md Feed tab) |
 | S1.2 | A | tap outside the menu | the left margin beside the menu | | A card reads "started QA feed {QA.run}" within 15 s (screens.md: a cabal block reads the item's title) |
 | S1.3 | A | look | `monaco-search-field`, `feed-bell` | | Neither exists: the Feed has no search and no bell (Q40) |
 | S1.4 | A | tap, tap, then tap outside the menu | `feed-filter`, `feed-scope-Your cabals`, then the left margin beside the menu | | A card reads "started QA own {QA.run}" within 15 s |
 
-### S2 Friends shows only people A follows
+### S2 Following shows only people A follows
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S2.1 | A | tap, tap, tap, then tap outside the menu | the Feed tab, `feed-filter`, `feed-scope-Friends`, then the left margin beside the menu | | No card reads "started QA feed {QA.run}" after 5 s (screens.md: the filter menu's “From” picks; old app: Feed tab “Following”) |
-| S2.2 | A | wait | the text "Follow people to see what they do.", then `feed-find-friends` | | The message shows within 10 s with `feed-find-friends` reading "Find friends" under it (screens.md: Following with no follows reads "Follow people to see what they do." with "Find friends") |
+| S2.1 | A | tap, tap | the Feed tab, then `feed-scope-Following` | | No post reads "started QA feed {QA.run}" after 5 s (old app: Feed tab “Following”) |
+| S2.2 | A | wait | `feed-people`, then `feed-invite` | | "Follow a few people" shows within 10 s with `feed-invite` reading "Invite friends" under it (screens.md: Following with no follows) |
 
 ### S3 A cell opens what it is about
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S3.1 | A | tap, pick `feed-scope-Your cabals and friends` from `feed-filter` (closing the menu), then tap | the Feed tab, then the card reading "started QA feed {QA.run}" | | `feed-item-detail` shows within 15 s, the post page, not the cabal page (screens.md Post screen: the Feed card opens its post; the cabal opens from the card's context menu, “Open <cabal>”) |
-| S3.2 | A | tap back, then tap | the card body `feed-vote-open-<id>` of the first proposal card | | `proposal-vote-yes` shows within 15 s, and the screen reads `QA proposal {QA.run}` within 10 s, and no `monaco-toast-banner` showed (a tap on the card body opens the proposal and never votes; screens.md Proposal screen) |
-| S3.3 | A | tap back, then press and hold, then tap | the card reading "started QA feed {QA.run}", then "Hide this post" | | The card is gone within 5 s (Q40: a long-press hides) |
+| S3.1 | A | tap, tap, then tap | the Feed tab, `feed-scope-For you`, then the post reading "started QA feed {QA.run}" | | `feed-item-detail` shows within 15 s, the post page, not the cabal page (screens.md Post: a feed post opens its page; VoiceOver has an “Open <cabal>” action on it) |
+| S3.2 | A | tap back, then tap | the post `feed-cell-<id>` whose label contains `QA proposal {QA.run}` | | `proposal-vote-yes` shows within 15 s, and the screen reads `QA proposal {QA.run}` within 10 s, and no `monaco-toast-banner` showed (a tap opens the proposal and never votes; screens.md Proposal screen) |
+| S3.3 | A | tap back, press and hold, tap, then tap | the post reading "started QA feed {QA.run}", `feed-action-mute`, then "Hide this post" | | The post is gone within 5 s (Q40: a long-press hides) |
 
 ## Ground truth
 
@@ -62,8 +62,8 @@ None known.
 ## Not covered
 
 - Feed search: F draws none (Q40), so there is no "Search the feed" field and no "No matching updates" step. S1.3 asserts it is absent.
-- The filter menu stays open after each pick, so each step taps the left margin beside the menu to close it. Scope options are picked by `feed-scope-<title>`.
+- Scope options are picked by `feed-scope-<title>`.
 - Feed cards have no stable per-run identifier: `feed-cell-<id>` carries the server's feed item id, so the steps find a card by its title text. A cabal card's block reads the item's title to VoiceOver.
-- "Hide this post" and the mute items are context-menu items with no identifiers, found by label.
-- "Find friends" on the empty Following scope (#671) and the author avatar opening `UserProfileRoute`, which `profile/overview` covers.
+- "Hide this post" and the mute items are rows of the "Hide or mute" dialog, found by label.
+- Following a suggested person: S2 takes back every follow of A's, and a follow here would change the next run. `FeedPeopleModelTests` covers it.
 - Kind options (Proposals, Completed trades, Price moves, Replies & votes, Proposal outcomes, Cabal activity): not in the filter menu yet, and no trade, price move, reply or approval can be seeded without a swap, a price feed or a live proposal.

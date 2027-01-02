@@ -2,7 +2,7 @@ import XCTest
 
 enum GovernanceCommentsJourney {
     static let id = "governance/comments"
-    static let version = 11
+    static let version = 12
 
     static func recorder() -> JourneyRecorder {
         JourneyRecorder(journey: id, version: version)
@@ -56,10 +56,6 @@ enum GovernanceCommentsJourney {
             XCTAssertTrue(
                 app.staticTexts["No replies yet"].waitForExistence(timeout: 10),
                 "S1.2: no 'No replies yet' within 10 s"
-            )
-            XCTAssertTrue(
-                app.staticTexts["Replies"].waitForExistence(timeout: 10),
-                "S1.2: an empty thread shows no 'Replies' header"
             )
         }
 

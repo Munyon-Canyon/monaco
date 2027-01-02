@@ -54,21 +54,6 @@ struct PostScreen: View {
                     .font(MonacoTheme.Typo.headline)
                     .foregroundStyle(MonacoTheme.primaryText)
             }
-            if let item = model?.item {
-                ToolbarItem(placement: .topBarTrailing) {
-                    FeedShareButton(item: item) {
-                        Image(monaco: .share)
-                            .font(MonacoTheme.Typo.headline)
-                            .foregroundStyle(MonacoTheme.primaryText)
-                            .frame(width: PostMetrics.round, height: PostMetrics.round)
-                            .monacoToolbarCircle()
-                    }
-                    .frame(minWidth: PostMetrics.round, minHeight: PostMetrics.round)
-                    .contentShape(Rectangle())
-                    .accessibilityLabel("Share")
-                    .accessibilityIdentifier("post-share")
-                }
-            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("feed-item-detail")
@@ -95,8 +80,8 @@ struct PostScreen: View {
         -> FeedItemDetailModel
     {
         FeedItemDetailModel(
-            itemID: itemID, anchorCommentID: anchorCommentID, api: environment.api, hints: environment.hints,
-            clock: ContinuousClock())
+            itemID: itemID, anchorCommentID: anchorCommentID, viewerID: environment.viewer?.userID,
+            api: environment.api, hints: environment.hints, clock: ContinuousClock())
     }
 
     static func liveFeed(_ environment: AppEnvironment) -> FeedModel {
@@ -111,6 +96,28 @@ enum PostCopy {
 enum PostMetrics {
     static let round: CGFloat = 44
     static let endGap: CGFloat = 40
+    static let avatar: CGFloat = 48
+    static let leadTracking: CGFloat = -0.4
+}
+
+enum FeedPostPhase: Equatable {
+    case loading
+    case ready(Components.Schemas.FeedItem)
+    case unavailable
+    case failed
+
+    @MainActor
+    init(_ model: FeedItemDetailModel) {
+        if let item = model.item {
+            self = .ready(item)
+        } else if case .problem(let problem) = model.itemError, [403, 404].contains(problem.status) {
+            self = .unavailable
+        } else if model.itemError != nil {
+            self = .failed
+        } else {
+            self = .loading
+        }
+    }
 }
 
 private struct PostContent: View {
@@ -146,6 +153,7 @@ private struct PostContent: View {
             .task(id: model.comments.phase) { await scrollToEnd(proxy) }
         }
         .monacoCanvas()
+        .environment(\.canvasHasOrbs, false)
     }
 
     private func scrollToEnd(_ proxy: ScrollViewProxy) async {
@@ -161,14 +169,17 @@ private struct PostContent: View {
         case .loading:
             VStack(alignment: .leading, spacing: 0) {
                 PostSkeleton()
+                MonacoRule(color: MonacoTheme.hairline)
                 thread
             }
         case .ready(let item):
             VStack(alignment: .leading, spacing: 0) {
-                FeedPost(item: item, now: Date(), opensPost: false, voteCard: feed.voteCard(for: item)) {
-                    PostReactionsSlot(item: item, model: feed, onReply: { model.reply() })
-                }
-                .padding(.horizontal, MonacoTheme.Space.gutter)
+                PostBody(item: item, author: model.author)
+                PostReactionsSlot(item: item, model: feed, onReply: { model.reply() })
+                    .padding(.horizontal, MonacoTheme.Space.gutter)
+                    .padding(.top, MonacoTheme.Space.m)
+                    .padding(.bottom, MonacoTheme.Space.titleGap)
+                MonacoRule(color: MonacoTheme.hairline)
                 thread
             }
         case .unavailable:
@@ -189,8 +200,99 @@ private struct PostContent: View {
     }
 
     private var thread: some View {
-        CommentThreadView(model: model.comments, pinsHeader: true)
+        CommentThreadView(model: model.comments, showsHeader: false)
             .padding(.top, MonacoTheme.Space.s)
+    }
+}
+
+private struct PostBody: View {
+    let item: Components.Schemas.FeedItem
+    let author: UserProfileModel?
+
+    @Environment(ToastCenter.self) private var toasts
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let facts = FeedPostFacts(item, now: Date())
+        VStack(alignment: .leading, spacing: MonacoTheme.Space.sm) {
+            header(facts)
+            VStack(alignment: .leading, spacing: MonacoTheme.Space.l) {
+                if let words = facts.words {
+                    Text(words)
+                        .font(MonacoTheme.Typo.lead)
+                        .tracking(PostMetrics.leadTracking)
+                        .foregroundStyle(MonacoTheme.primaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .monacoPrivate()
+                }
+                if let trade = facts.trade { FeedTradeBox(trade: trade, showsChart: true) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(facts.spoken)
+            .accessibilityIdentifier("feed-cell-\(item.id)")
+        }
+        .padding(.horizontal, MonacoTheme.Space.gutter)
+        .padding(.top, MonacoTheme.Space.s)
+        .onChange(of: author?.toastTick) { _, tick in
+            if let tick, tick > 0, let error = author?.lastError { toasts.show(error) }
+        }
+    }
+
+    private func header(_ facts: FeedPostFacts) -> some View {
+        let layout =
+            dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MonacoTheme.Space.s))
+            : AnyLayout(HStackLayout(spacing: MonacoTheme.Space.sm))
+        return layout {
+            if let route = leadRoute(facts.lead) {
+                NavigationLink(value: route) { byline(facts) }
+                    .buttonStyle(.plain)
+            } else {
+                byline(facts)
+            }
+            if let author, author.phase == .loaded, !author.blockedByMe {
+                FeedFollowButton(
+                    isFollowing: author.followedByMe, isBusy: author.isToggling(author.userID),
+                    identifier: "post-follow"
+                ) {
+                    Task {
+                        if author.followedByMe {
+                            await author.unfollow(userID: author.userID)
+                        } else {
+                            await author.follow(userID: author.userID, source: "feed")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func leadRoute(_ lead: FeedPostFacts.Lead) -> AnyAppRoute? {
+        switch lead {
+        case .person(_, _, let userID): AnyAppRoute(UserProfileRoute(userID: userID))
+        case .cabal(_, _, let cabalID): cabalID.map { AnyAppRoute(CabalRoute(id: $0)) }
+        }
+    }
+
+    private func byline(_ facts: FeedPostFacts) -> some View {
+        HStack(spacing: MonacoTheme.Space.sm) {
+            FeedPostLead(lead: facts.lead, size: PostMetrics.avatar)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(facts.name)
+                    .font(MonacoTheme.Typo.headline)
+                    .foregroundStyle(MonacoTheme.primaryText)
+                Text(facts.place)
+                    .font(MonacoTheme.Typo.subhead)
+                    .foregroundStyle(MonacoTheme.secondaryText)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .monacoPrivate()
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("post-author")
     }
 }
 
@@ -199,14 +301,13 @@ private struct PostSkeleton: View {
         VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
             HStack(spacing: MonacoTheme.Space.sm) {
                 SkeletonBlock(
-                    width: MonacoAvatarSize.preview.rawValue, height: MonacoAvatarSize.preview.rawValue,
-                    radius: MonacoAvatarSize.preview.rawValue / 2)
+                    width: PostMetrics.avatar, height: PostMetrics.avatar, radius: PostMetrics.avatar / 2)
                 VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
                     SkeletonFraction(SkeletonMetrics.rowSubtitleFraction) { SkeletonBar() }
                     SkeletonFraction(SkeletonMetrics.rowTitleFraction) { SkeletonBar() }
                 }
             }
-            SkeletonBlock(height: SkeletonMetrics.cardHeight, radius: MonacoTheme.Radius.cardTight)
+            SkeletonBlock(height: SkeletonMetrics.cardHeight, radius: MonacoTheme.Radius.box)
         }
         .padding(.horizontal, MonacoTheme.Space.gutter)
         .accessibilityElement(children: .ignore)

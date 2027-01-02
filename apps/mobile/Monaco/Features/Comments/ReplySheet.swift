@@ -29,7 +29,7 @@ struct ReplySheet: View {
                         onPoll: offersPoll ? { picksPoll = true } : nil)
                 }
                 ComposerField(
-                    model: model, focused: $focused,
+                    model: model, focused: $focused, prompt: CommentsCopy.placeholder,
                     onGif: {
                         focused = false
                         picksGif = true

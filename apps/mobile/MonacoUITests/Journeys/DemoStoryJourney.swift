@@ -168,10 +168,8 @@ enum DemoStoryJourney {
     }
 
     static func voteAndBuy(_ app: XCUIApplication, recorder: JourneyRecorder) {
-        recorder.step("S4.3", "vote yes from Home, then answer the permission sheet") {
-            let card = GovernanceProposeBuyJourney.openHomeCard(app, step: "S4.3")
-            GovernanceVoteJourney.openProposal(card)
-            GovernanceVoteJourney.waitForProposalScreen(app, step: "S4.3")
+        recorder.step("S4.3", "vote yes from Home, skip the voted sheet, then answer the permission sheet") {
+            GovernanceProposeBuyJourney.openProposalFromHome(app, step: "S4.3")
             app.pickAndHold("yes")
             GovernanceVoteJourney.skipVotedSheet(app, title: "You voted yes", step: "S4.3")
             app.waitForToastGone(timeout: 10)
@@ -183,15 +181,12 @@ enum DemoStoryJourney {
 
     static func secondVoteBuys(_ app: XCUIApplication, recorder: JourneyRecorder) {
         recorder.step("S4.4", "the second yes makes the majority and the cabal buys") {
-            let card = GovernanceProposeBuyJourney.openHomeCard(app, step: "S4.4")
-            GovernanceVoteJourney.openProposal(card)
-            GovernanceVoteJourney.waitForProposalScreen(app, step: "S4.4")
+            GovernanceProposeBuyJourney.openProposalFromHome(app, step: "S4.4")
             app.pickAndHold("yes")
             XCTAssertTrue(
                 waitForToast(app, startingWith: "Voted Yes. Passed 2", timeout: formTimeout),
                 "S4.4: no toast 'Voted Yes. Passed 2–0.' within 10 s")
-            let filled = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'filled at $'")).firstMatch
-            XCTAssertTrue(filled.waitForExistence(timeout: 120), "S4.4: no status line 'filled at $…' within 120 s")
+            GovernanceProposeBuyJourney.expectFilled(app, tally: "2 of 2 voted", timeout: 120, step: "S4.4")
         }
     }
 

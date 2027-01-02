@@ -3,14 +3,8 @@ import MonacoCore
 import SwiftUI
 import UIKit
 
-enum CommentThreadHeaderMetrics {
-    static let top = MonacoTheme.Space.sm
-    static let bottom = MonacoTheme.Space.s
-}
-
 struct CommentThreadView: View {
     let model: CommentsModel
-    var pinsHeader = false
     var showsHeader = true
     var previewRoots: Int?
     var showsAll: Binding<Bool> = .constant(true)
@@ -52,45 +46,15 @@ struct CommentThreadView: View {
             }
     }
 
-    @ViewBuilder private var thread: some View {
-        if pinsHeader {
-            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                Section {
-                    content
-                } header: {
-                    pinnedHeader
-                }
+    private var thread: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if showsHeader {
+                MonacoSectionHeader(CommentsCopy.title, count: model.commentCount)
+                    .secondaryCount()
+                    .padding(.horizontal, MonacoTheme.Space.gutter)
             }
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
-                if showsHeader {
-                    MonacoSectionHeader(CommentsCopy.title, count: model.commentCount)
-                        .secondaryCount()
-                        .padding(.horizontal, MonacoTheme.Space.gutter)
-                }
-                content
-            }
+            content
         }
-    }
-
-    private var pinnedHeader: some View {
-        HStack(spacing: MonacoTheme.Space.s) {
-            Text(CommentsCopy.title)
-                .font(MonacoTheme.Typo.section)
-                .foregroundStyle(MonacoTheme.primaryText)
-                .accessibilityAddTraits(.isHeader)
-            if model.commentCount > 0 {
-                Text("\(model.commentCount)")
-                    .font(MonacoTheme.Typo.section.monospacedDigit())
-                    .foregroundStyle(MonacoTheme.secondaryText)
-            }
-        }
-        .padding(.top, CommentThreadHeaderMetrics.top)
-        .padding(.bottom, CommentThreadHeaderMetrics.bottom)
-        .padding(.horizontal, MonacoTheme.Space.gutter)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(MonacoTheme.canvas)
-        .accessibilityIdentifier("comment-thread-header")
     }
 
     @ViewBuilder private var content: some View {
@@ -130,6 +94,9 @@ struct CommentThreadView: View {
                         if isExpanded { model.collapse(rootID: rootID) } else { model.expand(rootID: rootID) }
                     }
                     .id(entry.id)
+                    if index + 1 < entries.count, !entries[index + 1].continuesThread {
+                        MonacoRule().padding(.horizontal, MonacoTheme.Space.gutter)
+                    }
                 }
             }
             if let roots = previewRoots, !showsAll.wrappedValue {
@@ -172,7 +139,7 @@ extension CommentThreadView {
             onDelete: deleteAction(row),
             onReport: reportAction(row),
             onBlock: blockAction(row),
-            onLongPress: { frame in present(CommentActionsTarget(row: row, frame: frame)) }
+            onLongPress: { frame in withoutAnimation { actions = CommentActionsTarget(row: row, frame: frame) } }
         )
         .id(row.id)
     }
@@ -191,18 +158,6 @@ extension CommentThreadView {
     fileprivate func deleteAction(_ row: CommentThreadRow) -> (() -> Void)? {
         guard row.comment.isMine && !row.isDeleted else { return nil }
         return { deleting = row }
-    }
-
-    fileprivate func present(_ target: CommentActionsTarget) {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) { actions = target }
-    }
-
-    fileprivate func dismissActions() {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) { actions = nil }
     }
 
     fileprivate func runAfterDismiss() {
@@ -226,7 +181,7 @@ extension CommentThreadView {
             onReport: reportAction(row).map { work in { afterDismiss = work } },
             onBlock: blockAction(row).map { work in { afterDismiss = work } },
             onDelete: deleteAction(row).map { work in { afterDismiss = work } },
-            onDismiss: { dismissActions() }
+            onDismiss: { withoutAnimation { actions = nil } }
         )
     }
 

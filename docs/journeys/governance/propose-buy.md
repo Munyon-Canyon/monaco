@@ -60,10 +60,10 @@ With two voters and "Majority", a buy needs both yes votes.
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S3.1 | B | tap | the Home tab | | A `home-vote-open-<id>` row reads "GOOGL" within 10 s and shows no counts, because B has not voted |
-| S3.2 | B | tap, pick and hold, then tap | `home-vote-open-<id>`, `proposal-vote-yes` (`pickAndHold("yes")`), then `voted-sheet-skip` | | `voted-sheet-title` reads "You voted yes" within 10 s. After "Skip" the toast "Voted Yes. 1st of 2." shows with an Undo action (`monaco-toast-action`). After the toast ends, B answers the permission sheet with "Not now" (`answerVotePermissionSheet(turnOn: false)`) |
-| S3.3 | A | tap, then pick and hold | the Home tab and the `home-vote-open-<id>`, then `proposal-vote-yes` (`pickAndHold("yes")`) | | The toast "Voted Yes. Passed 2–0." shows within 10 s with no Undo action |
-| S3.4 | A | wait | `proposal-vote-status` | | The status line reads "Passed 2–0" and "filled at $" within 120 s (it reads "buying …" first) |
+| S3.1 | B | tap, then tap | the Home tab, then `home-vote-open-<id>` | | The row names GOOGL within 15 s. The Proposal screen shows, `proposal-vote-yes` and `proposal-vote-no` carry no count, and `proposal-vote-status` reads "0 of 2 voted" |
+| S3.2 | B | pick and hold, then tap | `proposal-vote-yes` (`pickAndHold("yes")`), then `voted-sheet-skip` | | `voted-sheet-title` reads "You voted yes" within 10 s. After "Skip" the toast "Voted Yes. 1st of 2." shows within 10 s with an Undo action (`monaco-toast-action`). After the toast ends, B answers the permission sheet with "Not now" (`answerVotePermissionSheet(turnOn: false)`) |
+| S3.3 | A | tap, then pick and hold | the Home tab and `home-vote-open-<id>`, then `proposal-vote-yes` (`pickAndHold("yes")`) | | This vote settles it, so no voted sheet shows. The toast "Voted Yes. Passed 2–0." shows within 10 s with no Undo action |
+| S3.4 | A | wait | `proposal-result-caption` | | The result reads "filled at $" within 120 s (it reads "in progress" first), and `proposal-result-tally` reads "2 of 2 voted". |
 
 ### S4 See the trade
 

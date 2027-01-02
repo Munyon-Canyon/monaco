@@ -70,6 +70,20 @@ final class FeedItemDetailModelTests: XCTestCase {
         XCTAssertTrue(refetched)
     }
 
+    func testDeletingYourReplyOnAPostDeletesItAndReloadsTheThread() async throws {
+        let mine = Support.Thread(comment: .sample("mine", mine: true), replies: [])
+        let (model, transport, _) = try make(
+            comments: [Support.page([mine]), Support.page([])],
+            more: ["/v1/feed/comments/mine": [.json(.noContent, "")]])
+        await model.load()
+
+        await model.comments.delete(try XCTUnwrap(model.comments.rows.first))
+
+        XCTAssertTrue(model.comments.rows.isEmpty)
+        let deletes = await transport.sent.filter { $0.method == .delete }
+        XCTAssertEqual(deletes.map(\.path), ["/v1/feed/comments/mine"])
+    }
+
     func testTheReplyControlFocusesTheDockedComposerAndPresentsNoSheet() async throws {
         let (model, _, _) = try make(comments: [Support.page(Support.Thread.samples)])
         await model.load()

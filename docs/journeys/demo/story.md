@@ -74,8 +74,8 @@ Beats 11 to 13.
 | --- | --- | --- | --- | --- | --- |
 | S4.1 | B | open, then tap | `QA story {QA.run}` (`openCabal(named:)`), then `tab-propose` | | The stock picker shows `propose-kind-buy` within 10 s (beat 11 "Propose a buy"; screens.md Propose) |
 | S4.2 | B | tap, type, tap, then slide | `propose-kind-buy`, the GOOGL row, the amount `1` on the keypad, `amount-keypad-action`, then `propose-review-send` | | The page reads "Proposal sent"; after Close the cabal's Portfolio tab shows the proposal (`cabal-open-proposal-open-<id>`) within 15 s (screens.md Propose and proposal card) |
-| S4.3 | A | tap, hold, then tap | the Home tab's `home-vote-open-<id>`, `pickAndHold("yes")`, then `voted-sheet-skip` | | `voted-sheet-title` reads "You voted yes". After "Skip" the toast shows and ends, then the permission sheet "Hear how votes end?" shows and the test answers "Not now" (`answerVotePermissionSheet(turnOn: false)`) within 20 s (beat 12 "Everyone votes"; screens.md `HomePendingVotesSlot` and the proposal screen) |
-| S4.4 | B | tap, then hold | the Home tab's `home-vote-open-<id>`, then `pickAndHold("yes")` | | The toast "Voted Yes. Passed 2–0." shows, and the status line reads "filled at $…" within 120 s (beat 13, majority wins and the cabal buys; screens.md `ProposalDetailSlot`) |
+| S4.3 | A | tap, hold, then tap | the Home tab's `home-vote-open-<id>`, then `pickAndHold("yes")`, then `voted-sheet-skip` | | `voted-sheet-title` reads "You voted yes" within 10 s. After "Skip" the toast ends, then the permission sheet "Hear how votes end?" shows and the test answers "Not now" (`answerVotePermissionSheet(turnOn: false)`) within 20 s (beat 12 "Everyone votes"; screens.md `HomePendingVotesSlot` and the proposal screen) |
+| S4.4 | B | tap, then hold | the Home tab's `home-vote-open-<id>`, then `pickAndHold("yes")` | | The toast "Voted Yes. Passed 2–0." shows with no voted sheet, and `proposal-result-caption` reads "filled at $…" within 120 s (beat 13, majority wins and the cabal buys; screens.md `ProposalDetailSlot`) |
 
 ### S5 Talk it over
 

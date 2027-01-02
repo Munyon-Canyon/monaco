@@ -1,18 +1,19 @@
 journey: governance/comments
 expect-fail: S2
 
-The Reply button loses its identifier. S2.3 taps comment-reply-<id> on the comment, so it must fail.
+The reply button loses its identifier. S2.3 taps comment-reply-<id> on the comment, so it must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
 diff --git a/apps/mobile/Monaco/Features/Comments/CommentRow.swift b/apps/mobile/Monaco/Features/Comments/CommentRow.swift
+index 80265588b..719e773b4 100644
 --- a/apps/mobile/Monaco/Features/Comments/CommentRow.swift
 +++ b/apps/mobile/Monaco/Features/Comments/CommentRow.swift
-@@ -200,7 +200,7 @@
-         }
-         .buttonStyle(.plain)
-         .accessibilityLabel(CommentsCopy.reply)
--        .accessibilityIdentifier("comment-reply-\(row.id)")
-+        .accessibilityIdentifier("comment-answer-\(row.id)")
+@@ -178,7 +178,7 @@ struct CommentRow: View {
+     private var actionRow: some View {
+         PostActionRow(
+             target: .comment(row.id), reactions: shownReactions,
+-            replyIdentifier: canReply ? "comment-reply-\(row.id)" : nil, onToggle: onToggleReaction, onReply: onReply
++            replyIdentifier: canReply ? "comment-answer-\(row.id)" : nil, onToggle: onToggleReaction, onReply: onReply
+         ) { EmptyView() }
      }
- }
  
