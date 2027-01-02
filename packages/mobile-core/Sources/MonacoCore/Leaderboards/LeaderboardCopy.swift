@@ -38,7 +38,7 @@ public enum LeaderboardCopy {
     }
 
     public static func members(_ count: Int) -> String {
-        count == 1 ? "1 member" : "\(count) members"
+        count == 1 ? "1 member" : "\(FollowCountFormatter.count(count)) members"
     }
 
     public static func spoken(_ movement: LeaderboardMovement) -> String {

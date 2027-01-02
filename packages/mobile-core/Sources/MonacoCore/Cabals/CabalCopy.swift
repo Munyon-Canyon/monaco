@@ -3,7 +3,7 @@ import MonacoAPI
 
 public enum CabalCopy {
     public static func memberCount(_ count: Int32) -> String {
-        count == 1 ? "1 member" : "\(count) members"
+        count == 1 ? "1 member" : "\(FollowCountFormatter.count(Int(count))) members"
     }
 
     public static func inviteShareText(code: String) -> String {

@@ -254,7 +254,8 @@ private struct FeedScreen: View {
         if model.isQuietWeek {
             quietWeek
         } else {
-            phased
+            ZStack(alignment: .top) { phased }.animation(
+                .easeOut(duration: MonacoTheme.Motion.press), value: model.phase)
         }
     }
 

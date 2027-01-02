@@ -84,6 +84,7 @@ nonisolated struct SampleAPIScript: Sendable {
     var followers = Components.Schemas.FollowsPage.sampleEmpty
     var following = Components.Schemas.FollowsPage.sampleEmpty
     var failingPaths: [String: Int] = [:]
+    var isWorstCase = false
 
     enum VoteAnswer: Sendable, Equatable {
         case ordinary
@@ -128,7 +129,9 @@ nonisolated final class SampleAPIProtocol: URLProtocol {
 
     static var unhandledRequests: [String] { unhandledLog.withLock { $0 } }
 
-    static func install(_ next: SampleAPIScript) {
+    @MainActor static func install(_ next: SampleAPIScript) {
+        var next = next
+        next.isWorstCase = ProcessInfo.processInfo.arguments.contains("-MonacoWorstData")
         script.withLock { $0 = next }
         unhandledLog.withLock { $0 = [] }
         let needsRegistering = registered.withLock { done in
@@ -187,7 +190,7 @@ nonisolated final class SampleAPIProtocol: URLProtocol {
         )
         guard let response else { return }
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: reply.body)
+        client?.urlProtocol(self, didLoad: script.isWorstCase ? WorstCase.rewrite(reply.body) : reply.body)
         client?.urlProtocolDidFinishLoading(self)
     }
 
@@ -849,6 +852,57 @@ nonisolated extension SampleAPIProtocol {
             body: "What\u{2019}s everyone watching this week?",
             createdAt: Date(timeIntervalSinceNow: -720), alsoInChannel: false, replyCount: 0, lastRepliers: [],
             deleted: false, reactions: [], reactionCount: 0)
+    }
+}
+
+private nonisolated enum WorstCase {
+    private static let people = ["Aleksandra Wiśniewska-Kowalczyk", "Jo", "Nguyễn Thị Minh Khai 🚀"]
+    private static let handles = ["aleksandra_wisniewsk", "jo", "bartholomew_fitzger"]
+    private static let cabals = ["Northwind Long-Term Value Compounders", "AC", "Diamond Hands Retirement Fund 2027"]
+    private static let assets = ["Taiwan Semiconductor Manufacturing Co.", "Meta Platforms, Inc. Class A Common Stock"]
+    private static let personKeys: Set = ["display_name", "proposer_name", "actor_name", "author_name"]
+    private static let countKeys: Set = [
+        "member_count", "reply_count", "reaction_count", "following_count", "follower_count", "fund_count",
+        "cabal_count", "comment_count",
+    ]
+    private static let unscaled = ["price", "open", "high", "low", "close", "sparkline", "nav", "min", "year"]
+
+    static func rewrite(_ body: Data) -> Data {
+        guard let object = try? JSONSerialization.jsonObject(with: body) else { return body }
+        var row = 0
+        let rewritten = rewrite(object, row: &row)
+        return (try? JSONSerialization.data(withJSONObject: rewritten)) ?? body
+    }
+
+    private static func rewrite(_ value: Any, row: inout Int) -> Any {
+        if let list = value as? [Any] { return list.map { rewrite($0, row: &row) } }
+        guard var object = value as? [String: Any] else { return value }
+        row += 1
+        for (key, field) in object {
+            object[key] = rewrite(key: key, field, in: object, row: row) ?? rewrite(field, row: &row)
+        }
+        return object
+    }
+
+    private static func rewrite(key: String, _ field: Any, in object: [String: Any], row: Int) -> Any? {
+        let pick = { (pool: [String]) in pool[row % pool.count] }
+        let isAsset = object["symbol"] != nil
+        switch key {
+        case _ where field is String && isAsset && ["name", "display_name", "asset_name"].contains(key):
+            return pick(assets)
+        case _ where field is String && personKeys.contains(key): return pick(people)
+        case "handle" where field is String: return pick(handles)
+        case "cabal_name" where field is String: return pick(cabals)
+        case "asset_name" where field is String: return pick(assets)
+        case "name" where field is String && object["id"] != nil: return pick(cabals)
+        case _ where countKeys.contains(key): return (field as? Int).map { $0 == 0 ? 0 : 1_284 + row }
+        case _ where key.hasSuffix("_micros") && !unscaled.contains(where: key.contains):
+            let scaled = { (micros: Int64) in micros.magnitude < 1_000_000_000_000 ? micros * 2_469 : micros }
+            if let micros = field as? Int64 { return scaled(micros) }
+            if let text = field as? String, let micros = Int64(text) { return String(scaled(micros)) }
+            return nil
+        default: return nil
+        }
     }
 }
 #endif
