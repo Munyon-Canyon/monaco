@@ -17,6 +17,7 @@ import (
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
@@ -31,8 +32,15 @@ import (
 
 const dollar = int64(1_000_000)
 
+type (
+	cabalReader  = cabal.Cabals
+	memberReader = cabal.Members
+)
+
 type world struct {
 	market.Assets
+	cabalReader
+	memberReader
 
 	t           *testing.T
 	uow         *db.UnitOfWork
@@ -45,7 +53,7 @@ type world struct {
 	nonVoters   []uuid.UUID
 	cabal       uuid.UUID
 	asset       uuid.UUID
-	rules       app.Rules
+	rules       cabal.Rules
 	tradability market.Tradability
 	price       market.Price
 	pot         app.Pot
@@ -77,7 +85,7 @@ func newWorld(t *testing.T, people ...string) *world {
 	t.Helper()
 	w := &world{
 		t: t, uow: db.New(testkit.DB(t)), now: time.Unix(1_800_000_000, 0), users: map[string]uuid.UUID{},
-		rules:       app.Rules{ExpirySeconds: 3600, SlippageBps: 100, MaxTradeBps: 5000},
+		rules:       cabal.Rules{ProposalExpirySeconds: 3600, SlippageBps: 100, MaxTradeBps: 5000},
 		tradability: market.Tradable,
 	}
 	for _, name := range people {
@@ -294,7 +302,9 @@ func (w *world) IsAdmin(_ context.Context, _ db.Querier, id uuid.UUID) (bool, er
 	return id == w.users["admin"], nil
 }
 
-func (w *world) Rules(context.Context, db.Querier, uuid.UUID) (app.Rules, error) { return w.rules, nil }
+func (w *world) Cabal(context.Context, db.Querier, uuid.UUID) (cabal.Cabal, error) {
+	return cabal.Cabal{Rules: w.rules}, nil
+}
 
 func (w *world) IsMember(_ context.Context, _ db.Querier, cabalID, userID uuid.UUID) (bool, error) {
 	return cabalID == w.cabal && !slices.Contains(w.outsiders, userID) && userID != w.users["admin"], nil

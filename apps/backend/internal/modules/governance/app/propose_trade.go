@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/domain"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/store"
@@ -108,10 +109,11 @@ func (a App) markValue(ctx context.Context, draft Draft) (*big.Int, error) {
 func (a App) openProposal(
 	ctx context.Context, tx *db.Tx, draft Draft, value *big.Int, quote Quote,
 ) (contract.Proposal, error) {
-	rules, err := a.Cabals.Rules(ctx, tx, draft.CabalID)
+	group, err := a.Cabals.Cabal(ctx, tx, draft.CabalID)
 	if err != nil {
 		return contract.Proposal{}, err
 	}
+	rules := group.Rules
 	if err := a.checkPot(ctx, tx, draft, value, rules.MaxTradeBps); err != nil {
 		return contract.Proposal{}, err
 	}
@@ -124,9 +126,9 @@ func (a App) openProposal(
 		ProposerID: draft.ProposerID, RequestKey: draft.RequestKey, CabalID: draft.CabalID,
 		Side: store.TradeSide(draft.Side), AssetID: draft.AssetID, Amount: numeric(draft.Amount),
 		QuoteOutAmount: numeric(quote.OutAmount), QuotedAt: quote.At,
-		ThresholdVotes: domain.ThresholdVotes(voterCount, rules.IsUnanimous), VoterCount: voterCount,
+		ThresholdVotes: domain.ThresholdVotes(voterCount, rules.Threshold == cabal.Unanimous), VoterCount: voterCount,
 		SlippageBps: rules.SlippageBps, MaxTradeBps: rules.MaxTradeBps,
-		ExpirySeconds: rules.ExpirySeconds,
+		ExpirySeconds: rules.ProposalExpirySeconds,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		earlier, _, err := findByRequest(ctx, tx, draft)

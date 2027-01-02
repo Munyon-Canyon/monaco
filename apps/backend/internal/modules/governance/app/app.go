@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/store"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
@@ -22,8 +23,8 @@ import (
 type App struct {
 	UoW     *db.UnitOfWork
 	Users   Users
-	Cabals  Cabals
-	Members Members
+	Cabals  cabal.Cabals
+	Members cabal.Members
 	Assets  market.Assets
 	Prices  market.Prices
 	Quotes  Quotes
@@ -49,7 +50,7 @@ func (a App) requireMember(ctx context.Context, q db.Querier, cabalID, userID uu
 		return err
 	}
 	if !isMember {
-		return errs.NewCode(errs.Forbidden, NotCabalMember, "only a member of the cabal may do this")
+		return errs.NewCode(errs.Forbidden, cabal.NotCabalMember, "only a member of the cabal may do this")
 	}
 	return nil
 }

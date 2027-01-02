@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
@@ -19,8 +20,15 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/testkit"
 )
 
+type (
+	cabalReader  = cabal.Cabals
+	memberReader = cabal.Members
+)
+
 type neighbours struct {
 	market.Assets
+	cabalReader
+	memberReader
 
 	voters []uuid.UUID
 	now    time.Time
@@ -36,8 +44,8 @@ func (neighbours) Standing(context.Context, db.Querier, uuid.UUID) (identity.Sta
 
 func (neighbours) IsAdmin(context.Context, db.Querier, uuid.UUID) (bool, error) { return false, nil }
 
-func (neighbours) Rules(context.Context, db.Querier, uuid.UUID) (app.Rules, error) {
-	return app.Rules{ExpirySeconds: 3600, SlippageBps: 100, MaxTradeBps: 10_000}, nil
+func (neighbours) Cabal(context.Context, db.Querier, uuid.UUID) (cabal.Cabal, error) {
+	return cabal.Cabal{Rules: cabal.Rules{ProposalExpirySeconds: 3600, SlippageBps: 100, MaxTradeBps: 10_000}}, nil
 }
 
 func (neighbours) IsMember(context.Context, db.Querier, uuid.UUID, uuid.UUID) (bool, error) {
@@ -88,7 +96,7 @@ func TestFlowMain(t *testing.T) {
 	ctx, uow := t.Context(), db.New(testkit.DB(t))
 	ana := insert(t, uow, `INSERT INTO users (privy_user_id) VALUES ('ana')`)
 	ben := insert(t, uow, `INSERT INTO users (privy_user_id) VALUES ('ben')`)
-	cabal := insert(t, uow, `INSERT INTO cabals
+	group := insert(t, uow, `INSERT INTO cabals
 		(name, creator_id, join_code, join_mode, voter_mode, threshold, proposal_expiry_seconds)
 		VALUES ('Chip fans', $1, 'ABCDEFGH', 'open', 'all', 'majority', 3600)`, ana)
 	asset := insert(t, uow, `INSERT INTO assets (symbol, mint, decimals, display_name, issuer_tradable)
@@ -99,7 +107,7 @@ func TestFlowMain(t *testing.T) {
 		Now: func() time.Time { return n.now },
 	}
 	proposal, err := a.ProposeTrade(ctx, app.Draft{
-		RequestKey: asset, CabalID: cabal, ProposerID: ana, Side: contract.Buy, AssetID: asset, Amount: 250_000,
+		RequestKey: asset, CabalID: group, ProposerID: ana, Side: contract.Buy, AssetID: asset, Amount: 250_000,
 	})
 	must(t, err)
 	votes, err := a.CastVote(ctx, proposal.ID, ben, contract.Yes)
@@ -113,7 +121,7 @@ func TestFlowMain(t *testing.T) {
 	must(t, json.Unmarshal(body, &passed))
 	passed.QuotedAt = passed.QuotedAt.Local()
 	if want := (contract.ProposalPassed{
-		ProposalID: proposal.ID, CabalID: cabal, Side: contract.Buy, AssetID: asset, Amount: 250_000,
+		ProposalID: proposal.ID, CabalID: group, Side: contract.Buy, AssetID: asset, Amount: 250_000,
 		QuoteOutAmount: 500, QuotedAt: n.now, SlippageBps: 100, MaxTradeBps: 10_000,
 	}); passed != want {
 		t.Fatalf("trading is told %+v, want %+v", passed, want)

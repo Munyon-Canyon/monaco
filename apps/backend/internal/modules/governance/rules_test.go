@@ -11,8 +11,8 @@ import (
 
 	"github.com/google/uuid"
 
+	cabal "github.com/monaco/monaco/apps/backend/internal/modules/cabal/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance"
-	"github.com/monaco/monaco/apps/backend/internal/modules/governance/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
@@ -91,9 +91,9 @@ func TestABanWhileAVoteWaitsStopsTheVote(t *testing.T) {
 func TestAProposalKeepsTheRulesItStartedWith(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, "ana", "ben", "cat")
-	w.rules = app.Rules{IsUnanimous: true, ExpirySeconds: 86_400, SlippageBps: 50, MaxTradeBps: 4000}
+	w.rules = cabal.Rules{Threshold: cabal.Unanimous, ProposalExpirySeconds: 86_400, SlippageBps: 50, MaxTradeBps: 4000}
 	proposal := w.proposed("ana")
-	w.rules = app.Rules{ExpirySeconds: 3600, SlippageBps: 100, MaxTradeBps: 5000}
+	w.rules = cabal.Rules{ProposalExpirySeconds: 3600, SlippageBps: 100, MaxTradeBps: 5000}
 	w.ok(w.vote("ben", proposal, "yes"))
 	w.requireStatus(proposal, contract.Open)
 	w.ok(w.vote("cat", proposal, "yes"))

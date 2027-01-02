@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/monaco/monaco/apps/backend/internal/modules/cabal"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/governance/contract"
@@ -16,14 +17,19 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 )
 
-func governanceRoutes(uow *db.UnitOfWork, people identity.Module, log *slog.Logger) map[string]http.Handler {
+func governanceRoutes(
+	uow *db.UnitOfWork,
+	people identity.Module,
+	groups cabal.Module,
+	log *slog.Logger,
+) map[string]http.Handler {
 	neighbours := unbuiltNeighbours{}
 	return governance.New(governance.Deps{
 		App: app.App{
 			UoW:     uow,
 			Users:   people.Users,
-			Cabals:  neighbours,
-			Members: neighbours,
+			Cabals:  groups.Cabals,
+			Members: groups.Members,
 			Assets:  marketapp.Assets{},
 			Prices:  marketapp.Prices{},
 			Quotes:  neighbours,
@@ -37,18 +43,6 @@ func governanceRoutes(uow *db.UnitOfWork, people identity.Module, log *slog.Logg
 }
 
 type unbuiltNeighbours struct{}
-
-func (unbuiltNeighbours) Rules(context.Context, db.Querier, uuid.UUID) (app.Rules, error) {
-	return app.Rules{}, notBuilt("cabal")
-}
-
-func (unbuiltNeighbours) IsMember(context.Context, db.Querier, uuid.UUID, uuid.UUID) (bool, error) {
-	return false, notBuilt("cabal")
-}
-
-func (unbuiltNeighbours) VoterSet(context.Context, db.Querier, uuid.UUID) ([]uuid.UUID, error) {
-	return nil, notBuilt("cabal")
-}
 
 func (unbuiltNeighbours) Quote(context.Context, uuid.UUID, contract.Side, int64) (app.Quote, error) {
 	return app.Quote{}, notBuilt("trading")
