@@ -30,7 +30,7 @@ Finish, look at and commit each step before the next. [handoff.md](handoff.md) s
 | 2 | Tab bar with the green plus | `fan` | Done. The plus opens the propose flow |
 | 3 | Home | `homefeed` `homefeed2` `newuser` | Done. Posts in the feed still have the old look |
 | 4 | A cabal | `portfolio` `chatcards` `cabalabout` `members` `cabalmenu` `invite` `rules` `empty3` | Done |
-| 5 | The proposal | `prop3` `voteword` `passed2` `notpassed` | To do |
+| 5 | The proposal | `prop3` `voteword` `passed2` `notpassed` | Done on `logan/feat/layouts-proposal` |
 | 6 | Propose a trade | `pstock` `pamount2` `why` | To do |
 | 7 | Cabals, leaderboard, joining | `cabalscov` `leaders` `addcabal` `join` `joinlook` `newcabal` | To do |
 | 8 | Markets and a stock | `mk3` `results` `nomatch` `stock4` `stockabout` | To do |

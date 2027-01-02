@@ -36,13 +36,13 @@ public struct FeedPostFacts: Equatable, Sendable {
     }
 
     public struct Tally: Equatable, Sendable {
-        public let yes: Int
-        public let no: Int
+        public let yes: Int?
+        public let no: Int?
         public let voters: Int
         public let needed: Int
         public let statusLine: String
 
-        public init(yes: Int, no: Int, voters: Int, needed: Int, statusLine: String) {
+        public init(yes: Int?, no: Int?, voters: Int, needed: Int, statusLine: String) {
             self.yes = yes
             self.no = no
             self.voters = voters
@@ -257,10 +257,12 @@ extension FeedPostFacts {
         case .proposal:
             guard let tally = item.tally else { return Spoken(value: .none, spoken: "") }
             let status = status(of: item, voted: tally.yes + tally.no, voters: tally.voters, now: now)
+            let showsTotals = item.myBallot != nil || closedOutcome(item.status) != nil
             let facts = Tally(
-                yes: tally.yes, no: tally.no, voters: tally.voters, needed: tally.needed, statusLine: status.line)
-            return Spoken(
-                value: .tally(facts), spoken: "\(tally.yes) yes, \(tally.no) no. \(status.spoken).")
+                yes: showsTotals ? tally.yes : nil, no: showsTotals ? tally.no : nil, voters: tally.voters,
+                needed: tally.needed, statusLine: status.line)
+            let totals = showsTotals ? "\(tally.yes) yes, \(tally.no) no. " : ""
+            return Spoken(value: .tally(facts), spoken: "\(totals)\(status.spoken).")
         case .reply:
             guard let body = text(item.body) else { return Spoken(value: .none, spoken: "") }
             return Spoken(value: .quote("“\(body)”"), spoken: "“\(body)”")

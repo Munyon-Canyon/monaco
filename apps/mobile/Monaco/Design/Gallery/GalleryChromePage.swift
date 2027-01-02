@@ -166,7 +166,7 @@ enum GallerySheetKind: String, CaseIterable, Identifiable {
         switch self {
         case .review: .review
         case .votes: .votes
-        case .result: .result
+        case .result: .fitted
         }
     }
 }

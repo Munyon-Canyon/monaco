@@ -147,9 +147,9 @@ final class ProposalCardCopyTests: XCTestCase {
 
     func testFooterForEveryState() {
         let table: [(ProposalState, ProposalCardCopy.FooterIcon, String, ProposalCardCopy.FooterTone)] = [
-            (.open, .chat, "3 yes · 1 no · 4 not voted", .muted),
+            (.open, .chat, "4 of 8 voted", .muted),
             (.voted(.yes), .chat, "3 yes · 1 no · 4 not voted", .muted),
-            (.viewOnly, .chat, "3 yes · 1 no · 4 not voted", .muted),
+            (.viewOnly, .chat, "4 of 8 voted", .muted),
             (.approved, .clock, "Approved by the cabal · Not completed", .warning),
             (.executed, .done, "Trade confirmed · View the original decision", .gain),
             (.expired, .clock, "Voting closed · No trade placed", .muted),

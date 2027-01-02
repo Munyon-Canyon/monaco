@@ -565,6 +565,10 @@ proposal-vote-ordinary        -MonacoProposalSample voteOrdinary
 proposal-vote-ordinary-dark   -MonacoProposalSample voteOrdinary -AppleInterfaceStyle Dark
 proposal-vote-settles         -MonacoProposalSample voteSettles
 proposal-vote-settles-dark    -MonacoProposalSample voteSettles -AppleInterfaceStyle Dark
+proposal-voted-sheet          -MonacoProposalSample votedSheet
+proposal-withdrawn            -MonacoProposalSample withdrawn
+proposal-voided               -MonacoProposalSample voided
+proposal-rule-open            -MonacoProposalSample ruleOpen
 proposal-non-member           -MonacoProposalSample nonMember
 proposal-non-member-dark      -MonacoProposalSample nonMember -AppleInterfaceStyle Dark
 proposal-permission-sheet     -MonacoProposalSample permissionSheet

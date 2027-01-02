@@ -37,7 +37,7 @@ struct ChromeTests {
     }
 
     @Test func everySheetAddsLargeAtAccessibilitySizes() {
-        for kind in [MonacoSheetDetents.review, .votes, .result, .fitted] {
+        for kind in [MonacoSheetDetents.review, .votes, .fitted] {
             #expect(
                 kind.detents(fittedHeight: 0, screenHeight: 852, dynamicTypeSize: .accessibility1)
                     == [.medium, .large])
@@ -59,7 +59,6 @@ struct ChromeTests {
 
     @Test func fittedUnderHalfReturnsTheFittedHeight() {
         #expect(MonacoSheetDetents.fitted.detents(fittedHeight: 240, screenHeight: 852) == [.height(240)])
-        #expect(MonacoSheetDetents.result.detents(fittedHeight: 240, screenHeight: 852) == [.height(240)])
         #expect(MonacoSheetDetents.fitted.detents(fittedHeight: 425, screenHeight: 852) == [.height(425)])
         #expect(MonacoSheetDetents.fitted.detents(fittedHeight: 430, screenHeight: 852) == [.medium])
         #expect(MonacoSheetDetents.fitted.detents(fittedHeight: 0, screenHeight: 852) == [.medium])

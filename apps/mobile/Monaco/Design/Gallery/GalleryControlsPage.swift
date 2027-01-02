@@ -273,7 +273,7 @@ struct GalleryBoardControlSamples: View {
 
     private func voteCard(
         _ suffix: String, line: VoteCardLine, yes: VoteHoldPhase = .idle, no: VoteHoldPhase = .idle,
-        counts: (yes: Int, no: Int) = (4, 1)
+        counts: (yes: Int, no: Int)? = nil
     ) -> some View {
         GalleryVoteCard(suffix: "usage-\(suffix)", line: line, yes: yes, no: no, counts: counts)
     }
@@ -454,7 +454,7 @@ struct GalleryVoteSamples: View {
                     .environment(\.colorScheme, .dark)
                 GalleryCase(caption: "Live pair: press and hold for 0.6 s, lift early to cancel") {
                     VotePair(
-                        yes: 4, no: 1, selection: $live, isEnabled: true, identifierPrefix: "gallery",
+                        yes: nil, no: nil, selection: $live, isEnabled: true, identifierPrefix: "gallery",
                         onCommit: { _ in
                             Task {
                                 try? await Task.sleep(for: .milliseconds(500))
@@ -473,27 +473,23 @@ private struct GalleryVoteCard: View {
     let line: VoteCardLine
     var yes: VoteHoldPhase = .idle
     var no: VoteHoldPhase = .idle
-    var counts: (yes: Int, no: Int) = (4, 1)
+    var counts: (yes: Int, no: Int)? = nil
 
     var body: some View {
         VoteCard(
             title: "Buy NVDA \u{00B7} $400", mark: .stock(symbol: "NVDA", name: "NVIDIA", logoURL: nil),
-            line: line, yes: counts.yes, no: counts.no, eligible: 8,
+            line: line, yes: counts?.yes, no: counts?.no, eligible: 8,
             identifierPrefix: "gallery", identifierSuffix: suffix, onOpen: {},
             actions: {
                 VoteHoldRow(
-                    yes: VoteHoldButton(side: .yes, count: counts.yes, phase: yes),
-                    no: VoteHoldButton(side: .no, count: counts.no, phase: no))
+                    yes: VoteHoldButton(side: .yes, count: counts?.yes, phase: yes),
+                    no: VoteHoldButton(side: .no, count: counts?.no, phase: no))
             }
         )
     }
 }
 
 private struct GalleryVoteStates: View {
-    private static let people: [MonacoAvatar.Source] = ["Mia", "Christelle", "Logan", "Sam", "You"].map {
-        MonacoAvatar.Source(id: $0, displayName: $0, photoURL: nil)
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
             GalleryCase(caption: "The shared vote card: Home and Cabals, the cabal's page, after a Yes, the Feed") {
@@ -536,9 +532,9 @@ private struct GalleryVoteStates: View {
                         yes: .committed, no: .dimmed, counts: (5, 1))
                 }
             }
-            GalleryCase(caption: "Closed, passed: ends, winner in label colour") {
+            GalleryCase(caption: "Closed, passed: yes from the left, no from the right") {
                 VStack(alignment: .leading, spacing: MonacoTheme.Space.sm) {
-                    VoteTallyBar(yes: 4, no: 1, eligible: 6, winner: .yes)
+                    VoteTallyBar(yes: 4, no: 1, eligible: 6)
                     VoteTallyEnds(
                         yes: 4, no: 1, middle: "5 of 6 voted", identifierPrefix: "gallery", identifierSuffix: "closed")
                     VoteStatusLine(
@@ -556,23 +552,14 @@ private struct GalleryVoteStates: View {
             }
             GalleryCase(caption: "Open card a non-member sees: no pair, no Remind") {
                 VStack(alignment: .leading, spacing: MonacoTheme.Space.sm) {
-                    VoteTallyBar(yes: 3, no: 0, eligible: 7)
+                    VoteTallyBar(yes: nil, no: nil, eligible: 7)
                     VoteTallyEnds(
-                        yes: 3, no: 0, middle: "Pilates members vote", identifierPrefix: "gallery",
+                        yes: nil, no: nil, middle: "Pilates members vote", identifierPrefix: "gallery",
                         identifierSuffix: "public")
                     VoteStatusLine(
                         result: nil, facts: ["3 of 7 voted", "2 replies", "closes in 23h"], identifierPrefix: "gallery",
                         identifierSuffix: "public")
                 }
-            }
-            GalleryCase(caption: "Sides row") {
-                VoteSidesRow(
-                    lines: [
-                        .init(side: .yes, avatars: Self.people, text: "Mia, Christelle, Logan, Sam, you"),
-                        .init(side: .no, avatars: [Self.people[1]], text: "Kai"),
-                        .init(
-                            side: nil, avatars: [Self.people[2], Self.people[3]], text: "Jordan and Priya did not vote"),
-                    ], identifierPrefix: "gallery")
             }
         }
     }

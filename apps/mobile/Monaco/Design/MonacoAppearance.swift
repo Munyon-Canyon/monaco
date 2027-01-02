@@ -236,7 +236,7 @@ extension View {
 }
 
 enum MonacoSheetDetents {
-    case review, reviewWriting, votes, result, fitted, tall
+    case review, reviewWriting, votes, fitted, tall
 
     static let halfFraction: CGFloat = 0.5
     static let tallFraction: CGFloat = 0.72
@@ -278,7 +278,7 @@ enum MonacoSheetDetents {
             base = Self.half + [.large]
         case .tall:
             base = [.fraction(Self.tallFraction)]
-        case .result, .fitted:
+        case .fitted:
             if fittedHeight > 0, fittedHeight < screenHeight * Self.halfFraction {
                 base = [.height(fittedHeight)]
             } else {

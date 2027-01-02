@@ -20,10 +20,11 @@ public enum ProposalChip {
     }
 }
 
-public enum ProposalBallot: String, Equatable, Sendable {
+public enum ProposalBallot: String, Equatable, Identifiable, Sendable {
     case yes
     case no
 
+    public var id: String { rawValue }
     public var label: String { rawValue.capitalized }
 }
 

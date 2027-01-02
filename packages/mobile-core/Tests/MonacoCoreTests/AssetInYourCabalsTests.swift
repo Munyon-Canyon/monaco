@@ -49,10 +49,16 @@ final class AssetInYourCabalsTests: XCTestCase {
         XCTAssertEqual(facts.title, "AC Capital \u{00B7} Buy $400")
         XCTAssertEqual(facts.subtitle, "5 of 8 voted \u{00B7} 6 replies \u{00B7} closes in 4h")
         XCTAssertFalse(facts.subtitle.contains("ends in"))
-        XCTAssertEqual(facts.trailing, "\u{2713} 4 \u{00B7} \u{2715} 1")
-        XCTAssertEqual(facts.yes, 4)
-        XCTAssertEqual(facts.no, 1)
+        XCTAssertNil(facts.totals, "the split shows before the viewer voted")
         XCTAssertEqual(facts.proposalID, "proposal-1")
+    }
+
+    func testTheOpenProposalRowShowsTheTotalsOnceTheViewerVoted() throws {
+        var item = proposal()
+        item.myBallot = .yes
+
+        let totals = try XCTUnwrap(AssetOpenProposalRowFacts(item, now: now)?.totals)
+        XCTAssertEqual([totals.yes, totals.no], [4, 1])
     }
 
     func testAnAmountWithCentsKeepsThem() throws {

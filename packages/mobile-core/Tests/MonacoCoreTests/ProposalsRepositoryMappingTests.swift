@@ -337,6 +337,27 @@ extension ProposalsRepositoryMappingTests {
     }
 
     @MainActor
+    func testThePriceCurveLoadsOnceAndPointsTheWayThePriceMoved() async throws {
+        let chart = """
+            {"range":"1M","interval":"1h","bucket_seconds":3600,"points":[
+            {"t":"2026-03-04T14:30:00Z","open_micros":120,"high_micros":120,"low_micros":110,"close_micros":120},
+            {"t":"2026-03-04T15:30:00Z","open_micros":120,"high_micros":120,"low_micros":110,"close_micros":110}],
+            "empty":false,"attribution":"x","price_poll_interval_seconds":120,"next_before":null}
+            """
+        let transport = StubTransport(scripted: loadReplies(detailBody) + [.json(.ok, chart)])
+        let model = ProposalDetailModel(
+            id: "p", cabalID: "c", repository: repository(transport), hints: FakeHintStream())
+        await model.load()
+        XCTAssertNil(model.priceCurve, "a vote would wait for the chart")
+        await model.loadPriceCurve()
+        await model.loadPriceCurve()
+        XCTAssertEqual(model.priceCurve?.map(\.value), [120, 110])
+        XCTAssertEqual(model.priceDirection, .down)
+        let requests = await transport.sent
+        XCTAssertEqual(requests.count, 4)
+    }
+
+    @MainActor
     func testRetryShowsTheTradeRunningWhileTheReloadStillReturnsTheFailedSwap() async throws {
         let failed = try failedSwapJSON(swapID: "swap-1")
         let transport = StubTransport(

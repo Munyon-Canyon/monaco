@@ -6,7 +6,7 @@ enum ProposalDetailSlot: ProposalSection {
     static let isLive = true
 
     static func body(for context: ProposalContext) -> some View {
-        ProposalDetailSlotView(proposalID: context.proposalID)
+        ProposalDetailSlotView()
     }
 }
 
@@ -20,25 +20,17 @@ private enum ProposalInfoSheet: String, Identifiable {
 }
 
 struct ProposalDetailSlotView: View {
-    let proposalID: String
     @Environment(AppEnvironment.self) private var environment
     @Environment(ToastCenter.self) private var toasts
     @Environment(ScreenRefresh.self) private var refresh: ScreenRefresh?
-    @Environment(\.proposalDetail) private var shared
+    @Environment(\.proposalDetail) private var model
+    @Environment(\.votedSheetIsUp) private var votedSheetIsUp
     @Environment(\.presentsProposalVotes) private var presentsVotes
-    @State private var owned: ProposalDetailModel?
     @State private var pause: ProposalPauseModel?
     @State private var showsVotes = false
     @State private var confirmingWithdrawal = false
     @State private var infoSheet: ProposalInfoSheet?
     @State private var passedMoment: PassedMomentTrigger?
-
-    init(proposalID: String, model: ProposalDetailModel? = nil) {
-        self.proposalID = proposalID
-        _owned = State(initialValue: model)
-    }
-
-    private var model: ProposalDetailModel? { owned ?? shared }
 
     var body: some View {
         content
@@ -61,8 +53,8 @@ struct ProposalDetailSlotView: View {
                 case .estimate: if let preIpo = model?.asset?.preIpo { EstimateInfoSheet(preIpo: preIpo) }
                 }
             }
-            .sheet(item: $passedMoment) { trigger in
-                passedSheet(trigger.id)
+            .fullScreenCover(item: $passedMoment) { _ in
+                passedSheet
             }
             .confirmationDialog(
                 "Withdraw this proposal?", isPresented: $confirmingWithdrawal, titleVisibility: .visible
@@ -77,7 +69,8 @@ struct ProposalDetailSlotView: View {
     }
 
     private var otherSheetIsUp: Bool {
-        showsVotes || infoSheet != nil || confirmingWithdrawal || environment.pushPrePrompt.isPresented
+        showsVotes || votedSheetIsUp || infoSheet != nil || confirmingWithdrawal
+            || environment.pushPrePrompt.isPresented
             || environment.navigator.voteHold != nil || environment.navigator.deposit != nil
     }
 
@@ -86,17 +79,20 @@ struct ProposalDetailSlotView: View {
             let viewerID = environment.viewer?.userID
         else { return }
         let store = environment.passedMoments.store(for: viewerID)
-        guard store.shouldShow(detail: detail), let filledAt = detail.summary.swap?.filledAt else { return }
+        guard store.shouldShow(detail: detail), let filledAt = detail.summary.swap?.filledAt,
+            let model, ProposalPassedMoment(detail: detail, model: model, viewerID: viewerID) != nil
+        else { return }
         store.markSeen(id: detail.id, filledAt: filledAt)
         passedMoment = PassedMomentTrigger(id: detail.id)
     }
 
-    @ViewBuilder private func passedSheet(_ id: String) -> some View {
+    @ViewBuilder private var passedSheet: some View {
         if let model, let detail = model.value,
             let moment = ProposalPassedMoment(detail: detail, model: model, viewerID: environment.viewer?.userID)
         {
             ProposalPassedSheet(moment: moment) {
-                environment.navigator.open(ShareRoute(.passedProposal(id: id)), in: environment.navigator.selectedTab)
+                environment.navigator.open(
+                    CabalRoute(id: detail.summary.cabalID), in: environment.navigator.selectedTab)
             }
         }
     }
@@ -125,27 +121,21 @@ struct ProposalDetailSlotView: View {
         let facts = ProposalFacts.make(detail: detail, asset: model.asset)
         return VStack(alignment: .leading, spacing: MonacoTheme.Space.section) {
             ProposalHero(
-                summary: summary, asset: model.asset, members: model.members, paused: pause?.isPaused == true,
-                subtitle: model.asset?.preIpo == nil ? nil : PreIpoCopy.proposalSubtitle, facts: facts,
-                onInfo: { infoSheet = model.asset?.preIpo == nil ? .price : .estimate }
+                model: model, summary: summary, facts: facts, paused: pause?.isPaused == true,
+                onInfo: { infoSheet = facts?.info == .estimate ? .estimate : .price }
             )
-            .padding(.horizontal, MonacoTheme.Space.gutter)
-            if facts == nil, !summary.isRule, let stats = model.stats {
-                ProposalStatRow(stats: stats)
+            .contextMenu {
+                if state.isOpen {
+                    ShareLink("Share", item: SharePayload.fallbackURL).accessibilityIdentifier("proposal-share")
+                }
             }
             if let preIpo = model.asset?.preIpo, let profile = preIpo.profile {
                 ProposalPreIpoLedger(
                     lines: profile.ledger, eligibility: preIpo.eligibility, fillLine: profile.fillLine)
             }
-            if let thesis = summary.thesis, !thesis.isEmpty {
-                ProposalReasonSection(title: "Thesis", text: thesis, style: .plain)
-            }
-            if state.isOpen {
-                ProposalVoteSection(model: model, summary: summary)
-            } else {
-                closed(detail, summary, model)
-            }
+            if !state.isOpen { closed(detail, summary, model) }
             if model.canWithdraw { withdrawButton }
+            MonacoRule()
         }
     }
 
@@ -169,23 +159,28 @@ struct ProposalDetailSlotView: View {
                 expiresAt: summary.expiresAt, failureMessage: summary.swap?.failureMessage,
                 statusMessage: summary.statusMessage, priceMoved: summary.swap?.isPriceMoved == true,
                 isRule: summary.isRule
-            ).accessibilityLabel
+            ).accessibilityLabel,
+            sides: model.sides(viewerID: environment.viewer?.userID)
         ) {
-            EmptyView()
+            resultAction(summary, model)
         }
-        ProposalReceiptCard(model: model, detail: detail)
-        resultAction(summary, model)
+        if summary.status != .failed { ProposalReceiptCard(model: model, detail: detail) }
     }
 
     @ViewBuilder private func resultAction(_ summary: ProposalSummary, _ model: ProposalDetailModel) -> some View {
         let isMember = model.members.contains { $0.id == environment.viewer?.userID }
         switch ProposalResultCopy.action(status: summary.status, canPropose: isMember, isRule: summary.isRule) {
+        case .share where summary.swap?.filledAt != nil:
+            NavigationLink(value: AnyAppRoute(ShareRoute(.passedProposal(id: summary.id)))) {
+                Label("Share", systemImage: MonacoIcon.share.symbol)
+            }
+            .buttonStyle(.monacoCompact)
+            .accessibilityIdentifier("proposal-share-result")
         case .share:
             ShareLink(item: SharePayload.fallbackURL) {
-                Label("Share result", systemImage: MonacoIcon.share.symbol)
+                Label("Share", systemImage: MonacoIcon.share.symbol)
             }
-            .buttonStyle(.monacoPrimary)
-            .padding(.horizontal, MonacoTheme.Space.gutter)
+            .buttonStyle(.monacoCompact)
             .accessibilityIdentifier("proposal-share-result")
         case .proposeAgain:
             NavigationLink(
@@ -196,8 +191,7 @@ struct ProposalDetailSlotView: View {
             ) {
                 Label("Propose again", systemImage: MonacoIcon.refresh.symbol)
             }
-            .buttonStyle(.monacoSecondary)
-            .padding(.horizontal, MonacoTheme.Space.gutter)
+            .buttonStyle(.monacoCompact)
             .accessibilityIdentifier("proposal-propose-again")
         case nil:
             EmptyView()
@@ -210,34 +204,38 @@ struct ProposalDetailSlotView: View {
         } label: {
             Text("Withdraw proposal").foregroundStyle(MonacoTheme.loss)
         }
-        .buttonStyle(.monacoOutline)
+        .buttonStyle(.monacoCompact)
         .padding(.horizontal, MonacoTheme.Space.gutter)
         .accessibilityIdentifier("proposal-withdraw")
     }
 
+    private static let skeletonFace: CGFloat = 48
+    private static let skeletonBox: CGFloat = 138
+
     private var skeleton: some View {
         VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
-            HStack {
-                SkeletonBlock(
-                    width: StockMarkSize.review.rawValue, height: StockMarkSize.review.rawValue,
-                    radius: MonacoTheme.Radius.tile)
-                Spacer()
-                SkeletonBar(width: 96)
+            HStack(spacing: MonacoTheme.Space.sm) {
+                SkeletonBlock(width: Self.skeletonFace, height: Self.skeletonFace, radius: Self.skeletonFace / 2)
+                VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
+                    SkeletonBar(width: 72)
+                    SkeletonBar(width: 120)
+                }
             }
             SkeletonTitle()
-            SkeletonFraction(0.43) { SkeletonBar() }
-            SkeletonCardBlock()
-            MonacoRowSkeleton(rows: 3)
+            SkeletonFraction(0.7) { SkeletonTitle() }
+            SkeletonBlock(height: Self.skeletonBox, radius: MonacoTheme.Radius.box)
         }
         .padding(.horizontal, MonacoTheme.Space.gutter)
-        .padding(.top, MonacoTheme.Space.m)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Loading proposal")
     }
 
     private func run() async {
-        let model = preparedModel()
-        refresh?.register("proposal-detail") { await model.refresh() }
+        guard let model else { return }
+        refresh?.register("proposal-detail") {
+            await model.refresh()
+            await model.loadPriceCurve()
+        }
         if model.value == nil { await model.load() }
         guard let cabalID = model.value?.summary.cabalID else { return }
         async let detailHints: Void = model.observe()
@@ -253,7 +251,7 @@ struct ProposalDetailSlotView: View {
 
     private func withdraw() {
         Task {
-            let model = preparedModel()
+            guard let model else { return }
             await model.withdraw()
             if model.didWithdraw {
                 toasts.show(success: "Proposal withdrawn.")
@@ -261,14 +259,5 @@ struct ProposalDetailSlotView: View {
                 toasts.current = MonacoToast(message: message)
             }
         }
-    }
-
-    private func preparedModel() -> ProposalDetailModel {
-        if let model { return model }
-        let created = ProposalDetailModel(
-            id: proposalID, cabalID: "", repository: ProposalsRepository(api: environment.api),
-            hints: environment.hints)
-        owned = created
-        return created
     }
 }

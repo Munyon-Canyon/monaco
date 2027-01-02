@@ -33,8 +33,8 @@ final class ProposalVotersPagerTests: XCTestCase {
         let totals = ProposalVoterTotals(ProposalTally(yes: 40, no: 10, voters: 120, needed: 61))
 
         XCTAssertEqual(totals.notVoted, 70)
-        XCTAssertEqual(totals.strip(sidesVisible: true), "40 yes · 10 no · 70 not voted")
-        XCTAssertEqual(totals.strip(sidesVisible: false), "50 voted · 70 not voted")
+        XCTAssertEqual(totals.counts(split: true), ["40 yes", "10 no", "70 not voted"])
+        XCTAssertEqual(totals.counts(split: false), ["50 voted", "70 not voted"])
     }
 
     func testARowBecomesAVoterWithItsCastTimeAndName() {

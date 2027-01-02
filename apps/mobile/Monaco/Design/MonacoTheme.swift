@@ -25,6 +25,7 @@ enum MonacoTheme {
     static let profitOutline = Color(hex: 0x1F9A4E)
     static let loss = Color(hex: 0xFF6259)
     static let lossOutline = Color(hex: 0xA83C32)
+    static let voteYes = Color(hex: 0x3E9B55)
     static let voteNeededFill = Color(hex: 0xD70015)
     static let voteNeededLabel = Color(hex: 0xFFFFFF)
 
@@ -256,6 +257,7 @@ enum MonacoTheme {
     enum Typo {
         static let title = Font.monaco(28, relativeTo: .title).weight(.bold)
         static let moment = Font.monaco(60, relativeTo: .largeTitle).weight(.bold)
+        static let count = Font.monaco(40, relativeTo: .largeTitle).weight(.semibold)
         static let lead = Font.monaco(24, relativeTo: .title2).weight(.medium)
         static let section = Font.monaco(20, relativeTo: .title3).weight(.semibold)
         static let headline = Font.monaco(17, relativeTo: .body).weight(.semibold)

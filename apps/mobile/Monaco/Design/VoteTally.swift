@@ -270,7 +270,7 @@ struct VoteHoldRow<Yes: View, No: View>: View {
             stacked
         } else {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: MonacoTheme.Space.sm) {
+                HStack(spacing: MonacoTheme.Space.s) {
                     yes
                     no
                 }
@@ -280,7 +280,7 @@ struct VoteHoldRow<Yes: View, No: View>: View {
     }
 
     private var stacked: some View {
-        VStack(spacing: MonacoTheme.Space.sm) {
+        VStack(spacing: MonacoTheme.Space.s) {
             yes
             no
         }
@@ -290,7 +290,6 @@ struct VoteHoldRow<Yes: View, No: View>: View {
 struct VoteStatusLine: View {
     let result: VoteResultMark?
     let facts: [String]
-    let cardLine: VoteCardLine?
     let identifierPrefix: String
     let identifierSuffix: String?
     let minHeight: CGFloat
@@ -301,19 +300,6 @@ struct VoteStatusLine: View {
     ) {
         self.result = result
         self.facts = facts
-        self.cardLine = nil
-        self.identifierPrefix = identifierPrefix
-        self.identifierSuffix = identifierSuffix
-        self.minHeight = minHeight
-    }
-
-    init(
-        line: VoteCardLine, identifierPrefix: String, identifierSuffix: String? = nil,
-        minHeight: CGFloat = MonacoButtonMetrics.hitTarget
-    ) {
-        self.result = nil
-        self.facts = [line.full]
-        self.cardLine = line
         self.identifierPrefix = identifierPrefix
         self.identifierSuffix = identifierSuffix
         self.minHeight = minHeight
@@ -352,13 +338,7 @@ struct VoteStatusLine: View {
                     .foregroundStyle(markColor)
                     .accessibilityHidden(true)
             }
-            if let cardLine {
-                ViewThatFits(in: .horizontal) {
-                    Text(verbatim: cardLine.full).lineLimit(1)
-                    Text(verbatim: cardLine.short).lineLimit(1)
-                    Text(verbatim: cardLine.short).lineLimit(nil).fixedSize(horizontal: false, vertical: true)
-                }
-            } else if markSymbol == nil {
+            if markSymbol == nil {
                 Text(verbatim: facts.joined(separator: " · "))
             } else {
                 line
@@ -377,8 +357,8 @@ struct VoteStatusLine: View {
 }
 
 struct VoteTallyEnds: View {
-    let yes: Int
-    let no: Int
+    let yes: Int?
+    let no: Int?
     let middle: String
     let identifierPrefix: String
     var identifierSuffix: String? = nil
@@ -391,25 +371,31 @@ struct VoteTallyEnds: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: MonacoTheme.Space.xs))
             : AnyLayout(HStackLayout(spacing: MonacoTheme.Space.s))
         layout {
-            Label("\(yes)", systemImage: "checkmark")
-                .font(MonacoTheme.Typo.headline)
-                .foregroundStyle(MonacoTheme.primaryText)
-                .fixedSize()
+            if let yes {
+                Label("\(yes)", systemImage: "checkmark")
+                    .font(MonacoTheme.Typo.headline)
+                    .foregroundStyle(MonacoTheme.primaryText)
+                    .fixedSize()
+            }
             Text(middle)
                 .font(MonacoTheme.Typo.subhead)
                 .foregroundStyle(MonacoTheme.secondaryText)
                 .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .center)
                 .frame(maxWidth: .infinity, alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .center)
-            HStack(spacing: MonacoTheme.Space.xs) {
-                Text("\(no)")
-                Image(systemName: "xmark")
+            if let no {
+                HStack(spacing: MonacoTheme.Space.xs) {
+                    Text("\(no)")
+                    Image(systemName: "xmark")
+                }
+                .font(MonacoTheme.Typo.headline)
+                .foregroundStyle(MonacoTheme.primaryText)
+                .fixedSize()
             }
-            .font(MonacoTheme.Typo.headline)
-            .foregroundStyle(MonacoTheme.primaryText)
-            .fixedSize()
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(yes) yes, \(no) no, \(middle)")
+        .accessibilityLabel(
+            [yes.map { "\($0) yes" }, no.map { "\($0) no" }, middle].compactMap { $0 }.joined(separator: ", ")
+        )
         .accessibilityIdentifier(VoteIdentifier.make(identifierPrefix, "vote-ends", identifierSuffix))
     }
 }

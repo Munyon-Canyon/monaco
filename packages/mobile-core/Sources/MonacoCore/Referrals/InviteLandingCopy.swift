@@ -15,12 +15,8 @@ public struct InviteLandingContent: Equatable, Sendable {
         public let logoURL: String?
         public let symbol: String
         public let assetName: String
-        public let yesText: String
-        public let noText: String
         public let voteNote: String
         public let detail: String
-        public let yes: Int
-        public let no: Int
     }
 
     public let name: String
@@ -69,8 +65,7 @@ public enum InviteLandingCopy {
                         title: shown.title,
                         byline: "\(CabalInviteCopy.firstName(proposal.proposerName)) \u{00B7} \(proposal.title)",
                         logoURL: shown.logoURL, symbol: shown.symbol, assetName: shown.assetName,
-                        yesText: "\u{2713} \(shown.yes)", noText: "\(shown.no) \u{2715}", voteNote: voteNote,
-                        detail: shown.detail, yes: shown.yes, no: shown.no)
+                        voteNote: voteNote, detail: shown.detail)
                 }
             },
             joinMode: CabalJoinPolicy(wire: cabal.joinMode.rawValue))

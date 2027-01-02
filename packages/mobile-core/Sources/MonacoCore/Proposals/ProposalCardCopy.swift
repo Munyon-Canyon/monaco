@@ -74,7 +74,8 @@ public enum ProposalCardCopy {
             return Footer(icon: .clock, text: "Voting closed · Rule unchanged", tone: .muted)
         }
         return switch state {
-        case .open, .voted, .viewOnly: Footer(icon: .chat, text: tallyLine(tally), tone: .muted)
+        case .open, .viewOnly: Footer(icon: .chat, text: ProposalVoteCopy.turnout(tally), tone: .muted)
+        case .voted: Footer(icon: .chat, text: tallyLine(tally), tone: .muted)
         case .approved:
             Footer(icon: .clock, text: "Approved by the cabal · Not completed", tone: .warning)
         case .applied:

@@ -38,26 +38,21 @@ struct SegmentedBar: View {
 }
 
 struct VoteTallyBar: View {
-    let yes: Int
-    let no: Int
+    let yes: Int?
+    let no: Int?
     let eligible: Int
-    var winner: VoteSide? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     static let height: CGFloat = 4
 
-    static func fractions(yes: Int, no: Int, eligible: Int) -> (yes: Double, no: Double) {
-        guard eligible > 0 else { return (0, 0) }
+    static func fractions(yes: Int?, no: Int?, eligible: Int) -> (yes: Double, no: Double) {
+        guard eligible > 0, let yes, let no else { return (0, 0) }
         let yesShare = Double(max(yes, 0)) / Double(eligible)
         let noShare = Double(max(no, 0)) / Double(eligible)
         let total = yesShare + noShare
         guard total > 1 else { return (yesShare, noShare) }
         return (yesShare / total, noShare / total)
-    }
-
-    static func fill(_ side: VoteSide, winner: VoteSide?) -> Color {
-        winner == side ? MonacoTheme.primaryText : MonacoTheme.secondaryText
     }
 
     private var shares: (yes: Double, no: Double) { Self.fractions(yes: yes, no: no, eligible: eligible) }
@@ -67,10 +62,10 @@ struct VoteTallyBar: View {
             ZStack(alignment: .leading) {
                 Rectangle().fill(MonacoTheme.surfaceSunken)
                 Rectangle()
-                    .fill(Self.fill(.yes, winner: winner))
+                    .fill(MonacoTheme.voteYes)
                     .frame(width: geometry.size.width * shares.yes)
                 Rectangle()
-                    .fill(Self.fill(.no, winner: winner))
+                    .fill(MonacoTheme.loss)
                     .frame(width: geometry.size.width * shares.no)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }

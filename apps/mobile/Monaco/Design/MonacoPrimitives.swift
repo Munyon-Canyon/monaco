@@ -17,6 +17,7 @@ struct MonacoCanvasBackground: View {
 struct MonacoCanvasModifier: ViewModifier {
     let isOn: Bool
     @Environment(\.canvasOpenedAt) private var outerOpenedAt
+    @Environment(\.canvasHasOrbs) private var hasOrbs
     @State private var ownOpenedAt: Date?
 
     private var openedAt: Date? { outerOpenedAt ?? ownOpenedAt }
@@ -25,7 +26,7 @@ struct MonacoCanvasModifier: ViewModifier {
         content
             .environment(\.canvasOpenedAt, openedAt)
             .backgroundPreferenceValue(MonacoCanvasKey.self) { isCovered in
-                if isOn { MonacoCanvasBackground(hasOrbs: !isCovered, openedAt: openedAt) }
+                if isOn { MonacoCanvasBackground(hasOrbs: hasOrbs && !isCovered, openedAt: openedAt) }
             }
             .transformPreference(MonacoCanvasKey.self) { $0 = $0 || isOn }
             .onAppear { ownOpenedAt = ownOpenedAt ?? .now }
@@ -34,6 +35,7 @@ struct MonacoCanvasModifier: ViewModifier {
 
 extension EnvironmentValues {
     @Entry var canvasOpenedAt: Date?
+    @Entry var canvasHasOrbs = true
 }
 
 struct MonacoCanvasKey: PreferenceKey {

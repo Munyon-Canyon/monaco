@@ -8,6 +8,8 @@ nonisolated struct ProposalContext: Sendable, Hashable {
 extension EnvironmentValues {
     @Entry var proposalDetail: ProposalDetailModel? = nil
     @Entry var presentsProposalVotes = false
+    @Entry var presentsVotedSheet: ProposalBallot? = nil
+    @Entry var votedSheetIsUp = false
 }
 
 @MainActor

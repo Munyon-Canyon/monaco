@@ -41,8 +41,7 @@ final class ShareVoteBuilderTests: XCTestCase {
         XCTAssertEqual(
             spec.stats,
             [
-                .init(label: "Price", value: "$220.00"), .init(label: "Votes", value: "4 yes \u{00B7} 1 no"),
-                .init(label: "Voted", value: "5 of 8"),
+                .init(label: "Price", value: "$220.00"), .init(label: "Voted", value: "5 of 8"),
             ])
         XCTAssertTrue(spec.chart.markers.isEmpty)
         XCTAssertEqual(spec.chart.points.count, 4)

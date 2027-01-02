@@ -12,7 +12,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DESIGN = ROOT / "apps/mobile/Monaco/Design"
 # The system text style each size scales with.
-STYLES = {11: "caption2", 12: "caption", 13: "footnote", 15: "subheadline", 16: "callout", 17: "body", 20: "title3", 22: "title2", 24: "title2", 28: "title", 60: "largeTitle"}
+STYLES = {11: "caption2", 12: "caption", 13: "footnote", 15: "subheadline", 16: "callout", 17: "body", 20: "title3", 22: "title2", 24: "title2", 28: "title", 40: "largeTitle", 60: "largeTitle"}
 WEIGHTS = {400: "regular", 500: "medium", 600: "semibold", 700: "bold"}
 T = json.loads((ROOT / "designs/tokens.json").read_text())
 
