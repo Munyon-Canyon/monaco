@@ -1,0 +1,22 @@
+# One line per owner of tables. `just gen` skips a line until its queries folder holds a .sql file,
+# because sqlc fails on an empty folder. Keep each entry on one line.
+version: "2"
+overrides:
+  go:
+    overrides:
+      - { db_type: uuid, go_type: github.com/google/uuid.UUID }
+      - { db_type: timestamptz, go_type: time.Time }
+sql:
+  - { engine: postgresql, schema: migrations, queries: queries/platform, gen: { go: { package: sqlc, out: internal/platform/db/sqlc, sql_package: pgx/v5, omit_unused_structs: true, output_db_file_name: db.gen.go, output_models_file_name: models.gen.go, output_files_suffix: .gen } } }
+  - { engine: postgresql, schema: migrations, queries: queries/identity, gen: { go: { package: store, out: internal/modules/identity/store, sql_package: pgx/v5, omit_unused_structs: true, output_db_file_name: db.gen.go, output_models_file_name: models.gen.go, output_files_suffix: .gen } } }
+  - { engine: postgresql, schema: migrations, queries: queries/cabal, gen: { go: { package: store, out: internal/modules/cabal/store, sql_package: pgx/v5, omit_unused_structs: true, output_db_file_name: db.gen.go, output_models_file_name: models.gen.go, output_files_suffix: .gen } } }
+  - { engine: postgresql, schema: migrations, queries: queries/governance, gen: { go: { package: store, out: internal/modules/governance/store, sql_package: pgx/v5, omit_unused_structs: true, output_db_file_name: db.gen.go, output_models_file_name: models.gen.go, output_files_suffix: .gen } } }
+  - { engine: postgresql, schema: migrations, queries: queries/funding, gen: { go: { package: store, out: internal/modules/funding/store, sql_package: pgx/v5, omit_unused_structs: true, output_db_file_name: db.gen.go, output_models_file_name: models.gen.go, output_files_suffix: .gen } } }
+  - { engine: postgresql, schema: migrations, queries: queries/treasury, gen: { go: { package: store, out: internal/modules/treasury/store, sql_package: pgx/v5, omit_unused_structs: true, output_db_file_name: db.gen.go, output_models_file_name: models.gen.go, output_files_suffix: .gen } } }
+  - { engine: postgresql, schema: migrations, queries: queries/trading, gen: { go: { package: store, out: internal/modules/trading/store, sql_package: pgx/v5, omit_unused_structs: true, output_db_file_name: db.gen.go, output_models_file_name: models.gen.go, output_files_suffix: .gen } } }
+  - { engine: postgresql, schema: migrations, queries: queries/ledger, gen: { go: { package: store, out: internal/modules/ledger/store, sql_package: pgx/v5, omit_unused_structs: true, output_db_file_name: db.gen.go, output_models_file_name: models.gen.go, output_files_suffix: .gen } } }
+  - { engine: postgresql, schema: migrations, queries: queries/social, gen: { go: { package: store, out: internal/modules/social/store, sql_package: pgx/v5, omit_unused_structs: true, output_db_file_name: db.gen.go, output_models_file_name: models.gen.go, output_files_suffix: .gen } } }
+  - { engine: postgresql, schema: migrations, queries: queries/notify, gen: { go: { package: store, out: internal/modules/notify/store, sql_package: pgx/v5, omit_unused_structs: true, output_db_file_name: db.gen.go, output_models_file_name: models.gen.go, output_files_suffix: .gen } } }
+  - { engine: postgresql, schema: migrations, queries: queries/ranking, gen: { go: { package: store, out: internal/modules/ranking/store, sql_package: pgx/v5, omit_unused_structs: true, output_db_file_name: db.gen.go, output_models_file_name: models.gen.go, output_files_suffix: .gen } } }
+  - { engine: postgresql, schema: migrations, queries: queries/market, gen: { go: { package: store, out: internal/modules/market/store, sql_package: pgx/v5, omit_unused_structs: true, output_db_file_name: db.gen.go, output_models_file_name: models.gen.go, output_files_suffix: .gen } } }
+  - { engine: postgresql, schema: migrations, queries: queries/ops, gen: { go: { package: store, out: internal/modules/ops/store, sql_package: pgx/v5, omit_unused_structs: true, output_db_file_name: db.gen.go, output_models_file_name: models.gen.go, output_files_suffix: .gen } } }
