@@ -51,6 +51,19 @@ func TestABannedOrDeletedPersonIsNeverReportedActive(t *testing.T) {
 	}
 }
 
+func TestBoardsCanLeaveOutEveryBannedOrDeletedPersonAndNobodyElse(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	admin, ana, ben := w.signUpAdmin(), w.newUser("ana"), w.newUser("ben")
+	w.newUser("cat")
+	w.requireDone(w.ban(admin, ana, "spam"))
+	w.requireDone(w.call("ben", "DELETE /v1/me", ""))
+	got, err := w.module.Users.Unlisted(t.Context(), w.uow)
+	if err != nil || len(got) != 2 || !slices.Contains(got, ana) || !slices.Contains(got, ben) {
+		t.Fatalf("unlisted %v, %v, want %v and %v", got, err, ana, ben)
+	}
+}
+
 func TestAnInviteFindsAHandleTypedInAnyCase(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)

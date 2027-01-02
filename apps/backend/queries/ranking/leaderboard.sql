@@ -4,7 +4,8 @@ REFRESH MATERIALIZED VIEW CONCURRENTLY leaderboard;
 -- name: ListLeaderboard :many
 SELECT
   row_number() OVER (ORDER BY leaderboard.return_bps DESC NULLS LAST, gain DESC, subject_id) AS rank,
-  subject_id, value, gain, coalesce(return_bps, 0)::bigint AS return_bps, (return_bps IS NOT NULL)::bool AS has_return
+  subject_id, value::text AS value, gain::text AS gain,
+  coalesce(return_bps, 0)::bigint AS return_bps, (return_bps IS NOT NULL)::bool AS has_return
 FROM leaderboard
 WHERE subject_kind = @subject_kind AND range = @range AND subject_kind <> 'member'
   AND (NOT @only_listed::bool OR subject_id = ANY(@listed_ids::uuid[]))
@@ -13,9 +14,15 @@ ORDER BY rank LIMIT @max_rows OFFSET @skip_rows;
 
 -- name: ListMembersBoard :many
 SELECT
-  row_number() OVER (ORDER BY leaderboard.return_bps DESC NULLS LAST, gain DESC, subject_id) AS rank,
-  subject_id AS user_id, value, gain, coalesce(return_bps, 0)::bigint AS return_bps, (return_bps IS NOT NULL)::bool AS has_return
-FROM leaderboard
-WHERE subject_kind = 'member' AND range = @range AND cabal_id = @cabal_id
-  AND subject_id = ANY(@member_ids::uuid[]) AND NOT subject_id = ANY(@hidden_ids::uuid[])
+  row_number() OVER (ORDER BY b.return_bps DESC NULLS LAST, coalesce(b.gain, 0) DESC, m.id) AS rank,
+  m.id::uuid AS user_id, coalesce(b.value, 0)::text AS value, coalesce(b.gain, 0)::text AS gain,
+  coalesce(b.return_bps, 0)::bigint AS return_bps, (b.return_bps IS NOT NULL)::bool AS has_return
+FROM unnest(@member_ids::uuid[]) AS m (id)
+LEFT JOIN leaderboard b
+  ON b.subject_kind = 'member' AND b.range = @range AND b.cabal_id = @cabal_id AND b.subject_id = m.id
+WHERE NOT m.id = ANY(@hidden_ids::uuid[])
 ORDER BY rank LIMIT @max_rows OFFSET @skip_rows;
+
+-- name: GetSubjectValue :one
+SELECT value::text AS value FROM leaderboard
+WHERE subject_kind = @subject_kind AND subject_id = @subject_id AND range = 'ALL' AND subject_kind <> 'member';

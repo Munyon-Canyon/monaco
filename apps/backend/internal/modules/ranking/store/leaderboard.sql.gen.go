@@ -9,13 +9,30 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const getSubjectValue = `-- name: GetSubjectValue :one
+SELECT value::text AS value FROM leaderboard
+WHERE subject_kind = $1 AND subject_id = $2 AND range = 'ALL' AND subject_kind <> 'member'
+`
+
+type GetSubjectValueParams struct {
+	SubjectKind LeaderboardSubject
+	SubjectID   uuid.UUID
+}
+
+func (q *Queries) GetSubjectValue(ctx context.Context, arg GetSubjectValueParams) (string, error) {
+	row := q.db.QueryRow(ctx, getSubjectValue, arg.SubjectKind, arg.SubjectID)
+	var value string
+	err := row.Scan(&value)
+	return value, err
+}
 
 const listLeaderboard = `-- name: ListLeaderboard :many
 SELECT
   row_number() OVER (ORDER BY leaderboard.return_bps DESC NULLS LAST, gain DESC, subject_id) AS rank,
-  subject_id, value, gain, coalesce(return_bps, 0)::bigint AS return_bps, (return_bps IS NOT NULL)::bool AS has_return
+  subject_id, value::text AS value, gain::text AS gain,
+  coalesce(return_bps, 0)::bigint AS return_bps, (return_bps IS NOT NULL)::bool AS has_return
 FROM leaderboard
 WHERE subject_kind = $1 AND range = $2 AND subject_kind <> 'member'
   AND (NOT $3::bool OR subject_id = ANY($4::uuid[]))
@@ -36,8 +53,8 @@ type ListLeaderboardParams struct {
 type ListLeaderboardRow struct {
 	Rank      int64
 	SubjectID uuid.UUID
-	Value     pgtype.Numeric
-	Gain      pgtype.Numeric
+	Value     string
+	Gain      string
 	ReturnBps int64
 	HasReturn bool
 }
@@ -79,18 +96,20 @@ func (q *Queries) ListLeaderboard(ctx context.Context, arg ListLeaderboardParams
 
 const listMembersBoard = `-- name: ListMembersBoard :many
 SELECT
-  row_number() OVER (ORDER BY leaderboard.return_bps DESC NULLS LAST, gain DESC, subject_id) AS rank,
-  subject_id AS user_id, value, gain, coalesce(return_bps, 0)::bigint AS return_bps, (return_bps IS NOT NULL)::bool AS has_return
-FROM leaderboard
-WHERE subject_kind = 'member' AND range = $1 AND cabal_id = $2
-  AND subject_id = ANY($3::uuid[]) AND NOT subject_id = ANY($4::uuid[])
+  row_number() OVER (ORDER BY b.return_bps DESC NULLS LAST, coalesce(b.gain, 0) DESC, m.id) AS rank,
+  m.id::uuid AS user_id, coalesce(b.value, 0)::text AS value, coalesce(b.gain, 0)::text AS gain,
+  coalesce(b.return_bps, 0)::bigint AS return_bps, (b.return_bps IS NOT NULL)::bool AS has_return
+FROM unnest($1::uuid[]) AS m (id)
+LEFT JOIN leaderboard b
+  ON b.subject_kind = 'member' AND b.range = $2 AND b.cabal_id = $3 AND b.subject_id = m.id
+WHERE NOT m.id = ANY($4::uuid[])
 ORDER BY rank LIMIT $5 OFFSET $6
 `
 
 type ListMembersBoardParams struct {
+	MemberIds []uuid.UUID
 	Range     LeaderboardRange
 	CabalID   uuid.UUID
-	MemberIds []uuid.UUID
 	HiddenIds []uuid.UUID
 	MaxRows   int32
 	SkipRows  int32
@@ -99,17 +118,17 @@ type ListMembersBoardParams struct {
 type ListMembersBoardRow struct {
 	Rank      int64
 	UserID    uuid.UUID
-	Value     pgtype.Numeric
-	Gain      pgtype.Numeric
+	Value     string
+	Gain      string
 	ReturnBps int64
 	HasReturn bool
 }
 
 func (q *Queries) ListMembersBoard(ctx context.Context, arg ListMembersBoardParams) ([]ListMembersBoardRow, error) {
 	rows, err := q.db.Query(ctx, listMembersBoard,
+		arg.MemberIds,
 		arg.Range,
 		arg.CabalID,
-		arg.MemberIds,
 		arg.HiddenIds,
 		arg.MaxRows,
 		arg.SkipRows,
