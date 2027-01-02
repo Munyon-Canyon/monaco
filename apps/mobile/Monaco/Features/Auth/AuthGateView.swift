@@ -37,7 +37,7 @@ struct AuthGateView: View {
         .fullScreenCover(item: $navigator.signedOutLanding) { route in
             NavigationStack { route.destination() }
         }
-        .authScreenBackground()
+        .monacoCanvas()
         .tint(MonacoTheme.accent)
         .foregroundStyle(MonacoTheme.primaryText)
         .task {

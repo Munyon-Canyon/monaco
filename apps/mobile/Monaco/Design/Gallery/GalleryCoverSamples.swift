@@ -65,7 +65,7 @@ struct GalleryWordmarkSamples: View {
         GalleryGroup(title: "Wordmark") {
             VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
                 GalleryCase(caption: "Toolbar") { MonacoWordmark(.toolbar) }
-                GalleryCase(caption: "Sign-in") { MonacoWordmark(.signIn) }
+                GalleryCase(caption: "Welcome") { MonacoWordmark(.welcome) }
             }
         }
     }

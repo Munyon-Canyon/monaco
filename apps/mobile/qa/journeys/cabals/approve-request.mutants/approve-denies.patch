@@ -5,15 +5,14 @@ Approve sends a deny. S2.2 waits for the toast "Approved." and 2 members, so it 
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
 diff --git a/apps/mobile/Monaco/Features/Groups/MembersView.swift b/apps/mobile/Monaco/Features/Groups/MembersView.swift
-index 4ee308015..27b32bfe8 100644
 --- a/apps/mobile/Monaco/Features/Groups/MembersView.swift
 +++ b/apps/mobile/Monaco/Features/Groups/MembersView.swift
-@@ -133,7 +133,7 @@ private struct MembersAllList: View {
+@@ -154,7 +154,7 @@
          case .request(let request):
              MembersRequestRow(
                  request: request, isDeciding: model.deciding.contains(request.id),
 -                approve: { Task { await model.approve(request.id) } },
 +                approve: { Task { await model.deny(request.id) } },
                  decline: { Task { await model.deny(request.id) } })
-         case .header(let title, let count):
-             MonacoSectionHeader(title, count: count)
+         case .member(let entry):
+             Button {

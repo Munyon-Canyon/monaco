@@ -7,50 +7,29 @@ struct RestrictedAccountView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-                    Text(OnboardingCopy.restrictedTitle)
-                        .font(MonacoTheme.Typo.display)
-                        .foregroundStyle(MonacoTheme.ink)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(OnboardingCopy.restrictedBody)
-                        .font(MonacoTheme.Typo.callout)
-                        .foregroundStyle(MonacoTheme.secondaryText)
+            MonacoAskPage(title: OnboardingCopy.restrictedTitle) {
+                MonacoAskNote(OnboardingCopy.restrictedBody)
+            } dock: {
+                NavigationLink(value: AnyAppRoute(WithdrawRoute())) {
+                    Text(OnboardingCopy.withdraw)
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, MonacoTheme.Space.gutter)
-                .padding(.top, MonacoTheme.Space.xl)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .safeAreaInset(edge: .bottom) {
-                BottomCTA {
-                    VStack(spacing: MonacoTheme.Space.xs) {
-                        NavigationLink(value: AnyAppRoute(WithdrawRoute())) {
-                            Text(OnboardingCopy.withdraw)
-                        }
-                        .buttonStyle(.monacoPrimary)
-                        .accessibilityIdentifier("restricted-withdraw")
-                        NavigationLink(value: AnyAppRoute(RestrictedCashOutRoute())) {
-                            Text(OnboardingCopy.cashOut)
-                        }
-                        .buttonStyle(.monacoSecondary)
-                        .accessibilityIdentifier("restricted-cash-out")
-                        NavigationLink(value: AnyAppRoute(DeleteAccountRoute())) {
-                            Text(OnboardingCopy.deleteAccount)
-                        }
-                        .buttonStyle(.monacoText)
-                        .accessibilityIdentifier("restricted-delete-account")
-                        Button {
-                            Task { await environment.signOut() }
-                        } label: {
-                            Text(OnboardingCopy.signOut)
-                        }
-                        .buttonStyle(.monacoText)
-                        .accessibilityIdentifier("restricted-sign-out")
-                    }
+                .buttonStyle(.monacoPrimary)
+                .accessibilityIdentifier("restricted-withdraw")
+                NavigationLink(value: AnyAppRoute(RestrictedCashOutRoute())) {
+                    Text(OnboardingCopy.cashOut)
                 }
+                .buttonStyle(.monacoSecondary)
+                .accessibilityIdentifier("restricted-cash-out")
+                NavigationLink(value: AnyAppRoute(DeleteAccountRoute())) {
+                    Text(OnboardingCopy.deleteAccount)
+                }
+                .buttonStyle(.monacoText)
+                .accessibilityIdentifier("restricted-delete-account")
+                MonacoQuietAction(title: OnboardingCopy.signOut) {
+                    Task { await environment.signOut() }
+                }
+                .accessibilityIdentifier("restricted-sign-out")
             }
-            .monacoCanvas()
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("restrictedAccountView")
             .navigationDestination(for: AnyAppRoute.self) { $0.destination() }

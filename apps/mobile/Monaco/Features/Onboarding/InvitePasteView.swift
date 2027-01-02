@@ -24,16 +24,18 @@ struct InviteGatedLoginView: View {
         case .deciding:
             Color.clear.task { await decide() }
         case .paste:
-            InvitePasteView(
-                onPaste: { url in
-                    let result = model.paste(url)
-                    toasts.current = MonacoToast(message: result.toast, isSuccess: result == .added)
-                    if result == .added { step = .login }
-                },
-                onSkip: {
-                    model.skip()
-                    step = .login
-                })
+            NavigationStack {
+                InvitePasteView(
+                    onPaste: { url in
+                        let result = model.paste(url)
+                        toasts.current = MonacoToast(message: result.toast, isSuccess: result == .added)
+                        if result == .added { step = .login }
+                    },
+                    onSkip: {
+                        model.skip()
+                        step = .login
+                    })
+            }
         case .login:
             LoginView(auth: auth)
         }
@@ -54,48 +56,26 @@ struct InvitePasteView: View {
     let onSkip: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-                Text("Were you invited?")
-                    .font(MonacoTheme.Typo.display)
-                    .foregroundStyle(MonacoTheme.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Text("Paste the link your friend sent you.")
-                    .font(MonacoTheme.Typo.callout)
-                    .foregroundStyle(MonacoTheme.secondaryText)
+        MonacoAskPage(title: "Were you\ninvited?") {
+            MonacoAskNote("Paste the link your friend sent you.")
+        } dock: {
+            PasteButton(payloadType: URL.self) { urls in
+                guard let url = urls.first else { return }
+                Task { @MainActor in onPaste(url) }
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, MonacoTheme.Space.gutter)
-            .padding(.top, MonacoTheme.Space.xl)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .safeAreaInset(edge: .bottom) {
-            BottomCTA {
-                VStack(spacing: MonacoTheme.Space.xs) {
-                    PasteButton(payloadType: URL.self) { urls in
-                        guard let url = urls.first else { return }
-                        Task { @MainActor in onPaste(url) }
-                    }
-                    .tint(MonacoTheme.surfaceSunken)
-                    .labelStyle(.titleOnly)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.large)
-                    .background {
-                        Capsule().strokeBorder(MonacoTheme.secondaryText, lineWidth: 1).padding(-1)
-                    }
-                    .accessibilityLabel("Paste invite")
-                    .accessibilityIdentifier("invite-paste-button")
+            .tint(MonacoTheme.surfaceSunken)
+            .labelStyle(.titleOnly)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .background {
+                Capsule().strokeBorder(MonacoTheme.secondaryText, lineWidth: 1).padding(-1)
+            }
+            .accessibilityLabel("Paste invite")
+            .accessibilityIdentifier("invite-paste-button")
 
-                    Button(action: onSkip) {
-                        Text("Skip")
-                    }
-                    .buttonStyle(.monacoText)
-                    .accessibilityIdentifier("invite-skip-button")
-                }
-                .frame(maxWidth: .infinity)
-            }
+            MonacoQuietAction(title: "Skip", action: onSkip)
+                .accessibilityIdentifier("invite-skip-button")
         }
-        .monacoCanvas()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("invite-paste-screen")
     }

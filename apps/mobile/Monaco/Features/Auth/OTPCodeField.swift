@@ -1,9 +1,8 @@
 import SwiftUI
 
 enum OTPBoxMetrics {
-    static let height: CGFloat = 56
+    static let height: CGFloat = 60
     static let spacing: CGFloat = 8
-    static let borderWidth: CGFloat = 1
 }
 
 struct OTPCodeField: View {
@@ -54,20 +53,12 @@ struct OTPCodeField: View {
         let isCurrent = isFocused && index == min(digits.count, OTPCode.length - 1)
         let shape = RoundedRectangle(cornerRadius: MonacoTheme.Radius.field, style: .continuous)
         return Text(index < digits.count ? String(digits[index]) : "")
-            .font(MonacoTheme.Typo.title)
+            .font(MonacoTheme.Typo.code)
+            .monospacedDigit()
             .foregroundStyle(MonacoTheme.primaryText)
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .frame(maxWidth: .infinity, minHeight: boxHeight)
-            .background(shape.fill(MonacoTheme.surface))
-            .overlay {
-                shape.strokeBorder(
-                    borderColor(isCurrent: isCurrent), lineWidth: OTPBoxMetrics.borderWidth)
-            }
-    }
-
-    private func borderColor(isCurrent: Bool) -> Color {
-        if isInvalid { return MonacoTheme.loss }
-        return isCurrent ? MonacoTheme.brand : MonacoTheme.border
+            .monacoWell(shape, isFocused: isCurrent, isInvalid: isInvalid)
     }
 }
 

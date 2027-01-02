@@ -1,40 +1,15 @@
 import MonacoCore
 import SwiftUI
 
-/// SMS one-time-code sign-in via Privy: the main way in.
-struct SMSLoginView: View {
-    @ObservedObject var auth: PrivyAuthService
-    let scroll: ScrollViewProxy
-    /// Debug harness only: the code and the address the form opens with.
-    var initialCode = ""
-    var initialAddress = ""
-
-    var body: some View {
-        OTPLoginForm(
-            auth: auth,
-            destination: .sms,
-            scroll: scroll,
-            initialCode: initialCode,
-            initialAddress: initialAddress
-        )
-    }
-}
-
 extension OTPDestination {
     static let sms = OTPDestination(
         channel: .sms,
-        caption: "We'll send a code to sign you in.",
-        prompt: "Phone number",
-        placeholder: "+1 (202) 555-0100",
-        keyboardType: .phonePad,
-        contentType: .telephoneNumber,
+        title: "What\u{2019}s your\nnumber?",
         invalidHint: "Enter your full mobile number.",
-        changeLabel: "Change number",
-        verifyTitle: "Check your messages.",
+        switchLabel: "Use phone number",
         addressFieldIdentifier: "smsPhoneField",
         identifierPrefix: "sms",
-        normalize: { E164PhoneNumber($0)?.value },
-        display: PhoneReadBack.format
+        normalize: { $1.number($0)?.value }
     )
 }
 
@@ -52,12 +27,5 @@ enum PhoneReadBack {
         else { return e164 }
         let national = Array(digits.dropFirst())
         return "+1 \(String(national[0..<3])) \(String(national[3..<6])) \(String(national[6..<10]))"
-    }
-}
-
-#Preview {
-    ScrollViewReader { proxy in
-        SMSLoginView(auth: PrivyAuthService(), scroll: proxy)
-            .padding()
     }
 }
