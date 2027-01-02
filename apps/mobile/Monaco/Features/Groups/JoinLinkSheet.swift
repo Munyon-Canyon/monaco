@@ -7,6 +7,13 @@ enum JoinLinkCopy {
     static func accepts(_ url: URL) -> Bool {
         ReferralLink.parseTarget(url) != nil
     }
+
+    static func url(from text: String) -> URL? {
+        let typed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !typed.isEmpty else { return nil }
+        let full = typed.contains("://") ? typed : "https://\(typed)"
+        return URL(string: full).flatMap { accepts($0) ? $0 : nil }
+    }
 }
 
 struct JoinLinkSheet: View {

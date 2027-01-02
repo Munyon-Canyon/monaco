@@ -60,13 +60,12 @@ struct CabalScreen: View {
             } else if cabal.cabal == nil, case .failed = cabal.state {
                 CabalFullScreenError(identifier: "cabal-failed") { retryTick += 1 }
             } else if let loaded = cabal.cabal, loaded.me == nil, Self.showsPublicLayout(self.sections) {
-                PublicCabalView(
-                    cabal: cabal, returns: CabalPublicReturn(publicChart?.curve), retry: { retryTick += 1 }
-                )
-                .environment(\.cabalModel, cabal)
-                .environment(\.cabalPotModel, pot)
-                .environment(refresh)
-                .task(id: retryTick) { await preparedPublicChart().refresh() }
+                PublicCabalView(cabal: cabal, chart: publicChart, retry: { retryTick += 1 })
+                    .environment(\.cabalBarTop, barBottom)
+                    .environment(\.cabalModel, cabal)
+                    .environment(\.cabalPotModel, pot)
+                    .environment(refresh)
+                    .task(id: retryTick) { await preparedPublicChart().refresh() }
             } else if selection.tab == .chat && !showsChat {
                 Color.clear
                     .monacoCanvas()
@@ -124,7 +123,9 @@ struct CabalScreen: View {
         )
         .navigationTitle(cabal.cabal?.name ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .monacoTabBarHidden(showsChat || isBarePage(cabal: cabal, pot: pot, empty: empty))
+        .monacoTabBarHidden(
+            showsChat || isPublicPage(cabal.cabal) || isBarePage(cabal: cabal, pot: pot, empty: empty)
+        )
         .task(id: retryTick) {
             async let loadedCabal: Void = cabal.load()
             async let loadedPot: Void = pot.load()
@@ -213,6 +214,10 @@ struct CabalScreen: View {
         return cabal.me != nil && !CabalClosedModel.isReadOnly(cabal.status)
     }
 
+    private func isPublicPage(_ cabal: Components.Schemas.Cabal?) -> Bool {
+        cabal.map { $0.me == nil } ?? false
+    }
+
     private func isBarePage(cabal: CabalModel, pot: CabalPotModel, empty: CabalEmptyModel) -> Bool {
         selection.tab == .portfolio
             && CabalSetup.isBare(
@@ -247,8 +252,8 @@ struct CabalScreen: View {
     private func preparedPublicChart() -> ValueChartModel {
         if let publicChart { return publicChart }
         let created = ValueChartModel(
-            subjects: [.cabal(id: context.cabalID)], ranges: [.oneMonth], range: .oneMonth, api: environment.api,
-            hints: environment.hints)
+            subjects: [.cabal(id: context.cabalID)], ranges: LeaderboardRange.cabalPeriods, range: .oneMonth,
+            api: environment.api, hints: environment.hints)
         publicChart = created
         return created
     }
