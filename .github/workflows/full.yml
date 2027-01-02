@@ -2,7 +2,7 @@ name: full
 
 on:
   push:
-    branches: [mvp]
+    branches: [mvp, logan/feat/ci-full]
   workflow_dispatch:
 
 permissions:
