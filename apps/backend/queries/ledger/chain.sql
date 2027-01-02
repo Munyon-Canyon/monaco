@@ -20,8 +20,8 @@ VALUES (
 )
 RETURNING id;
 
--- name: GetLatestChainTx :one
-SELECT * FROM chain_txs WHERE op_id = @op_id::uuid ORDER BY created_at DESC, id DESC LIMIT 1;
+-- name: ListChainTxs :many
+SELECT * FROM chain_txs WHERE op_id = @op_id::uuid ORDER BY created_at DESC, id DESC;
 
 -- name: ListLiveTopUps :many
 SELECT * FROM chain_txs WHERE kind = 'topup' AND status IN ('signed', 'sent') ORDER BY created_at, id;
@@ -32,9 +32,6 @@ WHERE kind = 'topup' AND destination = @destination::text AND created_at > @crea
 
 -- name: GetChainTxBySignature :one
 SELECT * FROM chain_txs WHERE signature = @signature;
-
--- name: CountChainAttempts :one
-SELECT count(*) FROM chain_txs WHERE op_id = @op_id::uuid;
 
 -- name: MarkChain :execrows
 UPDATE chain_txs

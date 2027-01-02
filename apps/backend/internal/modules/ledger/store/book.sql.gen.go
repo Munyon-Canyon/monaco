@@ -132,29 +132,26 @@ func (q *Queries) InsertEntries(ctx context.Context, arg InsertEntriesParams) er
 const insertTxn = `-- name: InsertTxn :one
 INSERT INTO ledger_txns (op_id, kind, cabal_id, cabal_seq)
 SELECT
-  $1, $2::ledger_txn_kind, $3::uuid,
-  CASE WHEN $3::uuid IS NOT NULL THEN (
-    SELECT coalesce(max(t.cabal_seq), 0) + 1 FROM ledger_txns t WHERE t.cabal_id = $3::uuid
+  o.id, $1::ledger_txn_kind, $2::uuid,
+  CASE WHEN $2::uuid IS NOT NULL THEN (
+    SELECT coalesce(max(t.cabal_seq), 0) + 1 FROM ledger_txns t WHERE t.cabal_id = $2::uuid
   ) END
-RETURNING id, cabal_seq
+FROM money_ops o
+WHERE o.id = $3 AND ($2::uuid IS NULL OR o.cabal_id = $2::uuid)
+RETURNING id
 `
 
 type InsertTxnParams struct {
-	OpID    uuid.UUID
 	Kind    LedgerTxnKind
 	CabalID pgtype.UUID
+	OpID    uuid.UUID
 }
 
-type InsertTxnRow struct {
-	ID       uuid.UUID
-	CabalSeq pgtype.Int8
-}
-
-func (q *Queries) InsertTxn(ctx context.Context, arg InsertTxnParams) (InsertTxnRow, error) {
-	row := q.db.QueryRow(ctx, insertTxn, arg.OpID, arg.Kind, arg.CabalID)
-	var i InsertTxnRow
-	err := row.Scan(&i.ID, &i.CabalSeq)
-	return i, err
+func (q *Queries) InsertTxn(ctx context.Context, arg InsertTxnParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, insertTxn, arg.Kind, arg.CabalID, arg.OpID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const listBalances = `-- name: ListBalances :many

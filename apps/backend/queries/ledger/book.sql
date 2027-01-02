@@ -1,11 +1,13 @@
 -- name: InsertTxn :one
 INSERT INTO ledger_txns (op_id, kind, cabal_id, cabal_seq)
 SELECT
-  @op_id, @kind::ledger_txn_kind, sqlc.narg(cabal_id)::uuid,
+  o.id, @kind::ledger_txn_kind, sqlc.narg(cabal_id)::uuid,
   CASE WHEN sqlc.narg(cabal_id)::uuid IS NOT NULL THEN (
     SELECT coalesce(max(t.cabal_seq), 0) + 1 FROM ledger_txns t WHERE t.cabal_id = sqlc.narg(cabal_id)::uuid
   ) END
-RETURNING id, cabal_seq;
+FROM money_ops o
+WHERE o.id = @op_id AND (sqlc.narg(cabal_id)::uuid IS NULL OR o.cabal_id = sqlc.narg(cabal_id)::uuid)
+RETURNING id;
 
 -- name: InsertEntries :exec
 INSERT INTO ledger_entries (txn_id, owner_kind, owner_id, account, asset, amount)

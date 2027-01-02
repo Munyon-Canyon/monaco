@@ -13,17 +13,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const countChainAttempts = `-- name: CountChainAttempts :one
-SELECT count(*) FROM chain_txs WHERE op_id = $1::uuid
-`
-
-func (q *Queries) CountChainAttempts(ctx context.Context, opID uuid.UUID) (int64, error) {
-	row := q.db.QueryRow(ctx, countChainAttempts, opID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const countTopUps = `-- name: CountTopUps :one
 SELECT count(*) FROM chain_txs
 WHERE kind = 'topup' AND destination = $1::text AND created_at > $2
@@ -67,30 +56,43 @@ func (q *Queries) GetChainTxBySignature(ctx context.Context, signature string) (
 	return i, err
 }
 
-const getLatestChainTx = `-- name: GetLatestChainTx :one
-SELECT id, op_id, kind, op_kind, status, signed_tx, signature, last_valid_block_height, destination, landed_slot, deltas, error, created_at, updated_at FROM chain_txs WHERE op_id = $1::uuid ORDER BY created_at DESC, id DESC LIMIT 1
+const listChainTxs = `-- name: ListChainTxs :many
+SELECT id, op_id, kind, op_kind, status, signed_tx, signature, last_valid_block_height, destination, landed_slot, deltas, error, created_at, updated_at FROM chain_txs WHERE op_id = $1::uuid ORDER BY created_at DESC, id DESC
 `
 
-func (q *Queries) GetLatestChainTx(ctx context.Context, opID uuid.UUID) (ChainTx, error) {
-	row := q.db.QueryRow(ctx, getLatestChainTx, opID)
-	var i ChainTx
-	err := row.Scan(
-		&i.ID,
-		&i.OpID,
-		&i.Kind,
-		&i.OpKind,
-		&i.Status,
-		&i.SignedTx,
-		&i.Signature,
-		&i.LastValidBlockHeight,
-		&i.Destination,
-		&i.LandedSlot,
-		&i.Deltas,
-		&i.Error,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
+func (q *Queries) ListChainTxs(ctx context.Context, opID uuid.UUID) ([]ChainTx, error) {
+	rows, err := q.db.Query(ctx, listChainTxs, opID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ChainTx
+	for rows.Next() {
+		var i ChainTx
+		if err := rows.Scan(
+			&i.ID,
+			&i.OpID,
+			&i.Kind,
+			&i.OpKind,
+			&i.Status,
+			&i.SignedTx,
+			&i.Signature,
+			&i.LastValidBlockHeight,
+			&i.Destination,
+			&i.LandedSlot,
+			&i.Deltas,
+			&i.Error,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listLiveTopUps = `-- name: ListLiveTopUps :many
