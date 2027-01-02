@@ -11,7 +11,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/FollowAndBoardsJourney.swift, apps
 
 # Follow and the boards
 
-A member finds another member on the Leaderboard's People tab (opened from the Cabals tab), opens their profile and follows them, and sees them under Following on Find friends. The followed member opens the Profile tab, reads the new follower and finds them in the follower list. The first member then unfollows, and Following goes empty again. The design is Leaderboard C (`13-leaderboard-C-people`), `10-profile-other`, the user profile (#620), `ProfileFollowCountsSlot` on the [Profile tab](../../screens.md#profile-tab) and the Following list on Find friends.
+A member finds another member on the Leaderboard's People tab (opened from the Cabals tab), opens their profile and follows them, and sees them under Following on Find friends. The followed member opens the Profile tab, reads the new follower and finds them in the follower list. The first member then unfollows, and Following goes empty again. The design is Leaderboard C (`13-leaderboard-C-people`), `10-profile-other`, the user profile (#620), `ProfileFollowCountsSlot` on the [Profile tab](../../screens/profile.md) and the Following list on Find friends.
 
 The format of this doc is in [App journeys](../README.md). It covers the path across screens that [ranking/leaderboards](../ranking/leaderboards.md), [profile/user-profile](../profile/user-profile.md) and [profile/follow-lists](../profile/follow-lists.md) each cover one part of.
 

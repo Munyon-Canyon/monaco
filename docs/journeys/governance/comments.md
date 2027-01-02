@@ -13,7 +13,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/GovernanceCommentsJourney.swift, a
 
 A member opens a proposal, reads its comments, posts one, and replies to a comment in the thread. Comments live on the proposal's feed item.
 
-Old app (`c838bd24`): Proposal detail, then `Proposals/CommentThreadView.swift`: read the thread, reply, post. Spec: `ProposalCommentsSlot` in [screens.md](../../screens.md#proposal-screen-proposalroute).
+Old app (`c838bd24`): Proposal detail, then `Proposals/CommentThreadView.swift`: read the thread, reply, post. Spec: `ProposalCommentsSlot` in [screens/proposal.md](../../screens/proposal.md).
 
 The format of this doc is in [App journeys](../README.md).
 

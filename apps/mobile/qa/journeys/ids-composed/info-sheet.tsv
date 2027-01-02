@@ -1,0 +1,2 @@
+pattern	file	why
+<identifier>-close	apps/mobile/Monaco/Design/MonacoAppearance.swift	the close button of a MonacoInfoSheet, which passes closeIdentifier "\(identifier)-close" down to the glass sheet chrome

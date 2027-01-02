@@ -1,0 +1,15 @@
+cabals-tab                    -MonacoCabalsTabSample
+cabals-empty                  -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario empty
+cabals-f-ready                -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fReady
+cabals-f-unfunded             -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fUnfunded
+cabals-f-menu                 -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fMenu
+cabals-add                    -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fAdd
+cabals-f-ready-large-text     -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fReady -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
+cabals-tab-unavailable        -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario cabalsUnavailable
+cabals-tab-loading            -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario cabalsLoading
+f__03-cabals-tab                    -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fReady
+f__03-cabals-tab-few                -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fFew
+f__03-cabals-tab-menu               -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fMenu
+worst-cabals-tab                  -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fReady -AppleInterfaceStyle Dark -MonacoWorstData
+worst-cabals-tab-ax               -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fReady -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-cabals-tab-375              -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fReady -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData

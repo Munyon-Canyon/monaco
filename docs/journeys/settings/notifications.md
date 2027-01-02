@@ -11,7 +11,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/SettingsNotificationsJourney.swift
 
 # Turn on notifications
 
-A member who has not decided on notifications sees "Off" in Settings. They cast their first vote, and once the vote's toast ends the push permission sheet "Hear how votes end?" asks them to turn notifications on. They do, answer the iOS permission alert, and Settings then reads "On". On the Notifications page they turn "Votes and trades" off, and the page keeps it off after they leave and come back. The design is the Settings "Notifications" row in the [Profile tab](../../screens.md#profile-tab) section and the pre-prompt from #2143. The old app at `c838bd24` had neither, so every step is new in the spec.
+A member who has not decided on notifications sees "Off" in Settings. They cast their first vote, and once the vote's toast ends the push permission sheet "Hear how votes end?" asks them to turn notifications on. They do, answer the iOS permission alert, and Settings then reads "On". On the Notifications page they turn "Votes and trades" off, and the page keeps it off after they leave and come back. The design is the Settings "Notifications" row in the [Profile tab](../../screens/profile.md) section and the pre-prompt from #2143. The old app at `c838bd24` had neither, so every step is new in the spec.
 
 Frames: `docs/design/v5/screens/19-permission-sheet.png` and `docs/design/v5/screens/12-toast.png`.
 

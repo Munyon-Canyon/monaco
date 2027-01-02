@@ -51,4 +51,4 @@ Before the PR:
 
 - Compare your screenshot with every frame the ticket lists, in Dark and Light.
 - Preview the screen at the largest accessibility text size, and with Reduce Transparency on.
-- Keep `docs/screens.md` in step.
+- Keep the screen's file in `docs/screens/` in step.

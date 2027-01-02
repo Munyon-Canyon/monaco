@@ -50,7 +50,7 @@ To add a flow, add `backend/<id>.tsv`, then add `app/<id>.tsv`. To list every ro
 - `code` returns the wire code string, such as `invalid_input`, and `nil` for `ok` and `interrupted`. `init?(code:)` is its exact inverse.
 - `flowID` and `command` repeat the row's id and command. The enum carries nothing else from the row.
 
-For each flow whose `status` here is `built` or `verified`, it also writes `Sources/MonacoFlows/Flow<id>Scenarios.gen.swift` and one line per scenario in the generated block of `scripts/qa/sample-screens.txt`:
+For each flow whose `status` here is `built` or `verified`, it also writes `Sources/MonacoFlows/Flow<id>Scenarios.gen.swift` and one line per scenario in the generated block of `scripts/qa/sample-screens/flow.txt`:
 
 - `Flow<id>Scenario` has one case for each case of `Flow<id>Outcome` except `ok`, with the case name as its raw value. Flow 00 gives `invalidInput`, `unauthorized` and `interrupted`.
 - `matching(_:)` reads the launch arguments `-MonacoFlow <id> <case>`, such as `-MonacoFlow 00 unauthorized`, and returns that case, or `nil` for another flow or no flag.

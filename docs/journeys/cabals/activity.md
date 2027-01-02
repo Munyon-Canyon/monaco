@@ -13,7 +13,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/CabalsActivityJourney.swift, apps/
 
 A member opens "Treasury history" from the cabal's Treasury tab, reads its rows, opens the receipt of a confirmed trade, and retries a failed one.
 
-Old app (`c838bd24`): the cabal screen's `GroupActivitySection.swift` -> "See all" -> `GroupActivityListView.swift` -> a row -> `TransactionDetailView.swift` with "Retry" on a failed trade. Spec: `CabalActivitySlot` in [screens.md](../../screens.md#cabal-screen-cabalroute), slot 12, and its rows open `TransactionRoute`.
+Old app (`c838bd24`): the cabal screen's `GroupActivitySection.swift` -> "See all" -> `GroupActivityListView.swift` -> a row -> `TransactionDetailView.swift` with "Retry" on a failed trade. Spec: `CabalActivitySlot` in [screens/cabal.md](../../screens/cabal.md), slot 12, and its rows open `TransactionRoute`.
 
 The format of this doc is in [App journeys](../README.md).
 

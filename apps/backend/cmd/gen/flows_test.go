@@ -139,7 +139,7 @@ func TestWriteFlowFiles_writesEveryFileAndPrunesStaleFlowFiles(t *testing.T) {
 		path.Join(flowTestsSwiftDir, "Flow00OutcomeTests.gen.swift"): "e\n",
 		scenarioManifest: "d\n",
 	}
-	if err := os.MkdirAll(filepath.Join(root, "scripts/qa"), 0o750); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, path.Dir(scenarioManifest)), 0o750); err != nil {
 		t.Fatal(err)
 	}
 	if err := writeFlowFiles(root, files); err != nil {
@@ -378,7 +378,7 @@ func TestRenderFlows_writesScenariosOnlyForBuiltFlowsInIDOrder(t *testing.T) {
 		"00.md", "01.md", "05.md", "23a.md",
 		"Flow00.gen.swift", "Flow00OutcomeTests.gen.swift", "Flow00Scenarios.gen.swift",
 		"Flow01.gen.swift", "Flow01OutcomeTests.gen.swift", "Flow05.gen.swift", "Flow05OutcomeTests.gen.swift",
-		"Flow23a.gen.swift", "Flow23aOutcomeTests.gen.swift", "Flow23aScenarios.gen.swift", "sample-screens.txt",
+		"Flow23a.gen.swift", "Flow23aOutcomeTests.gen.swift", "Flow23aScenarios.gen.swift", "flow.txt",
 	}
 	if !slices.Equal(names, want) {
 		t.Errorf("files = %q, want %q", names, want)

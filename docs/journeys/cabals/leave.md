@@ -13,7 +13,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/CabalsLeaveJourney.swift, apps/mob
 
 A member opens the cabal's “…” menu, taps "Leave cabal", confirms, and the cabal's tile is gone from the Cabals tab. A creator with other members sees why they cannot leave yet. The rules are [Cabals](../../architecture/cabals.md#leave).
 
-Old app (`c838bd24`): `GroupDetailView.swift` -> "Leave cabal" -> the dialog "Leave X?" with "Leave cabal" (`GroupDetailsSheet.swift` "Leaving…"). The old dialog also had "Sell and leave" for a member with a stake; the app now refuses that leave and offers "Cash out" first ([Cabals](../../architecture/cabals.md#leave)). Spec: `CabalLeaveSlot` in [screens.md](../../screens.md#cabal-screen-cabalroute), now offered from the cabal page's “…” menu.
+Old app (`c838bd24`): `GroupDetailView.swift` -> "Leave cabal" -> the dialog "Leave X?" with "Leave cabal" (`GroupDetailsSheet.swift` "Leaving…"). The old dialog also had "Sell and leave" for a member with a stake; the app now refuses that leave and offers "Cash out" first ([Cabals](../../architecture/cabals.md#leave)). Spec: `CabalLeaveSlot` in [screens/cabal.md](../../screens/cabal.md), now offered from the cabal page's “…” menu.
 
 The format of this doc is in [App journeys](../README.md).
 

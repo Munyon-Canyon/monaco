@@ -1,0 +1,5 @@
+balances-ready                -balancesHarness ready
+balances-ready-dark           -balancesHarness ready -AppleInterfaceStyle Dark
+balances-cash-only            -balancesHarness cashOnly
+balances-loading              -balancesHarness loading
+balances-error                -balancesHarness error

@@ -1,0 +1,53 @@
+profile-placeholder                 -MonacoProfileSample placeholder
+profile-photo                       -MonacoProfileSample photo
+profile-ready                       -MonacoProfileSample ready
+profile-loss                        -MonacoProfileSample loss
+profile-failed                      -MonacoProfileSample failed
+profile-face-picker                 -MonacoProfileSample facePicker
+profile-tabs-unvalued               -MonacoProfileSample tabsUnvalued -MonacoSampleScroll bottom
+profile-tabs-stale                  -MonacoProfileSample tabsStale -MonacoSampleScroll bottom
+profile-tabs-settling               -MonacoProfileSample tabsSettling -MonacoSampleScroll bottom
+profile-tabs-activity               -MonacoProfileSample tabsActivity
+profile-tabs-empty                  -MonacoProfileSample tabsEmpty
+profile-tabs-error                  -MonacoProfileSample tabsError
+profile-empty                       -MonacoProfileSample empty
+profile-loading                     -MonacoProfileSample loading
+profile-error                       -MonacoProfileSample error
+profile-race                        -MonacoProfileSample race
+profile-race-alone                  -MonacoProfileSample raceAlone
+profile-race-loading                -MonacoProfileSample raceLoading
+profile-race-error                  -MonacoProfileSample raceError
+profile-followers                   -MonacoProfileSample followers
+profile-following                   -MonacoProfileSample following
+profile-followers-empty             -MonacoProfileSample followersEmpty
+profile-followers-loading           -MonacoProfileSample followersLoading
+profile-followers-error             -MonacoProfileSample followersError
+profile-person-public               -MonacoProfileSample personPublic
+profile-person-following            -MonacoProfileSample personFollowing
+profile-person-private              -MonacoProfileSample personPrivate
+profile-person-not-found            -MonacoProfileSample personNotFound
+profile-person-error                -MonacoProfileSample personError
+profile-person-loading              -MonacoProfileSample personLoading
+profile-person-christelle-activity  -MonacoProfileSample personChristelleActivity
+profile-person-christelle-cabals    -MonacoProfileSample personChristelleCabals
+profile-person-unranked             -MonacoProfileSample personUnranked
+profile-person-blocked              -MonacoProfileSample personBlocked
+profile-person-viewer               -MonacoProfileSample personViewer
+profile-edit-ready            -MonacoProfileSample editProfileReady
+profile-edit-invalid          -MonacoProfileSample editProfileInvalid
+profile-edit-saving           -MonacoProfileSample editProfileSaving
+profile-edit-saved            -MonacoProfileSample editProfileSaved
+profile-edit-save-failure     -MonacoProfileSample editProfileSaveFailure
+profile-edit-error            -MonacoProfileSample editProfileError
+f__3-profile-own                    -MonacoProfileSample ready
+f__10-profile-own                   -MonacoProfileSample ready
+f__10-profile-own-scrolled          -MonacoProfileSample ready -MonacoSampleScroll bottom
+f__10-profile-other                 -MonacoProfileSample personChristelleActivity
+f__10-profile-other-cabals          -MonacoProfileSample personChristelleCabals
+f__11-invite-sheet                  -MonacoProfileSample invite
+worst-profile                     -MonacoProfileSample ready -AppleInterfaceStyle Dark -MonacoWorstData
+worst-profile-ax                  -MonacoProfileSample ready -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-profile-375                 -MonacoProfileSample ready -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-profile-other               -MonacoProfileSample personChristelleActivity -AppleInterfaceStyle Dark -MonacoWorstData
+worst-profile-other-ax            -MonacoProfileSample personChristelleActivity -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-profile-other-375           -MonacoProfileSample personChristelleActivity -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData

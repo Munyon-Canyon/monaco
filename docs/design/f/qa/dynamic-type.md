@@ -1,6 +1,6 @@
 # Dynamic Type audit, F launch (phase 1)
 
-This page is the result of #6586's large-text pass over the 95 `screen` launch frames of #6583's inventory (`scripts/qa/parity.py frames --kind screen`), at five text sizes, in Dark. Each frame was shot from its `f__<frame>` line in `scripts/qa/sample-screens.txt` and judged against the rules in #6586's Implement step 2. Parity at the default size is #6583's (`parity.md`), Light is #6585's and VoiceOver is #6587's.
+This page is the result of #6586's large-text pass over the 95 `screen` launch frames of #6583's inventory (`scripts/qa/parity.py frames --kind screen`), at five text sizes, in Dark. Each frame was shot from its `f__<frame>` line in `scripts/qa/sample-screens/` and judged against the rules in #6586's Implement step 2. Parity at the default size is #6583's (`parity.md`), Light is #6585's and VoiceOver is #6587's.
 
 ## How it was run
 

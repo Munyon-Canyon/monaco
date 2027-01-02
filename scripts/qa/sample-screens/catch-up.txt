@@ -1,0 +1,19 @@
+f__16-catch-up                      -MonacoCatchUpSample six
+f__16-catch-up-open                 -MonacoCatchUpSample deck
+f__16-catch-up-open-scrolled        -MonacoCatchUpSample deckScrolled
+f__16-catch-up-empty                -MonacoCatchUpSample caughtUp
+f__16-catch-up-empty-scrolled       -MonacoCatchUpSample caughtUp -MonacoSampleScroll bottom
+catch-up-six                  -MonacoCatchUpSample six
+catch-up-six-dark             -MonacoCatchUpSample six -AppleInterfaceStyle Dark
+catch-up-offline              -MonacoCatchUpSample offline
+catch-up-loading              -MonacoCatchUpSample loading
+catch-up-error                -MonacoCatchUpSample error
+catch-up-caught-up            -MonacoCatchUpSample caughtUp
+catch-up-caught-up-dark       -MonacoCatchUpSample caughtUp -AppleInterfaceStyle Dark
+catch-up-first-use            -MonacoCatchUpSample firstUse
+catch-up-deck                 -MonacoCatchUpSample deck
+catch-up-deck-dark            -MonacoCatchUpSample deck -AppleInterfaceStyle Dark
+catch-up-deck-scrolled        -MonacoCatchUpSample deckScrolled
+catch-up-deck-scrolled-dark   -MonacoCatchUpSample deckScrolled -AppleInterfaceStyle Dark
+catch-up-deck-post-reply      -MonacoCatchUpSample deckPostReply
+catch-up-deck-post-reply-dark -MonacoCatchUpSample deckPostReply -AppleInterfaceStyle Dark

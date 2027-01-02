@@ -1,0 +1,18 @@
+chat-thread                   -MonacoChatSampleQA -MonacoChatSampleProposal
+chat-poll                     -MonacoChatSampleQA -MonacoChatSamplePoll
+chat-pins                     -MonacoChatSampleQA -MonacoChatSamplePins
+chat-pin-vote                 -MonacoChatSampleQA -MonacoChatSampleOpenVote
+chat-pin-vote-closed          -MonacoChatSampleQA -MonacoChatSampleOpenVoteClosed
+chat-pins-sheet-votes         -MonacoChatSampleQA -MonacoChatSampleOpenVote -MonacoChatSamplePinsSheet
+chat-empty                    -MonacoChatSampleQA -MonacoChatSampleEmpty
+chat-offline                  -MonacoChatSampleQA -MonacoChatSampleOffline
+chat-moments                  -MonacoChatSampleQA -MonacoChatSampleMoments
+chat-busy                     -MonacoChatSampleQA -MonacoChatSampleBusy
+chat-closed-first-load        -MonacoChatSampleQA -MonacoChatSampleClosedFirstLoad
+chat-closed-on-send           -MonacoChatSampleQA -MonacoChatSampleClosedOnSend
+chat-flaky                    -MonacoChatSampleQA -MonacoChatSampleFlaky
+chat-loading                      -MonacoChatSampleQA -MonacoChatSampleLoading
+chat-sending                  -MonacoChatSampleQA -MonacoChatSampleSending
+chat-failed                   -MonacoChatSampleQA -MonacoChatSampleFailed
+chat-thread-dark              -MonacoChatSampleQA -MonacoChatSampleProposal -AppleInterfaceStyle Dark
+chat-thread-ax                -MonacoChatSampleQA -MonacoChatSampleProposal -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL

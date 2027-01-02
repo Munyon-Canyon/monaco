@@ -1,0 +1,17 @@
+feed-items                    -feedHarness items
+feed-empty                    -feedHarness empty
+feed-quiet-earlier            -feedHarness quietWithEarlier
+feed-failed                   -feedHarness failed
+feed-follows-nobody           -feedHarness followsNobody
+feed-load-more-failed         -feedHarness loadMoreFailed -MonacoSampleScroll bottom
+feed-pnl-private              -feedHarness pnlPrivate
+feed-loading                  -feedHarness loading
+feed-offline                  -feedHarness offline
+feed-items-large-text         -feedHarness items -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
+f__05-feed-A                        -feedHarness items
+f__05-feed-A-scrolled               -feedHarness items -MonacoSampleScroll bottom
+f__05-feed-light                    -feedHarness items
+f__05-feed-empty                    -feedHarness quietWithEarlier
+worst-feed                        -feedHarness items -AppleInterfaceStyle Dark -MonacoWorstData
+worst-feed-ax                     -feedHarness items -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-feed-375                    -feedHarness items -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData

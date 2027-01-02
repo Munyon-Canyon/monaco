@@ -1,0 +1,6 @@
+receipt-completed             -receiptHarness completed
+receipt-trade                 -receiptHarness trade
+receipt-pending               -receiptHarness pending
+receipt-failed                -receiptHarness failed
+receipt-unknown               -receiptHarness unknown
+receipt-error                 -receiptHarness error

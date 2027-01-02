@@ -1,0 +1,7 @@
+handle-first-run              -MonacoHandleSample firstRun
+handle-revoked                -MonacoHandleSample revoked
+handle-checking               -MonacoHandleSample checking
+handle-check-failed           -MonacoHandleSample checkFailed
+handle-saving                 -MonacoHandleSample saving
+handle-available              -MonacoHandleSample available
+handle-taken                  -MonacoHandleSample taken

@@ -1,0 +1,4 @@
+group-nav-root                -MonacoGroupNavSample root
+group-nav-list                -MonacoGroupNavSample list
+group-nav-create              -MonacoGroupNavSample create
+group-nav-start               -MonacoGroupNavSample start

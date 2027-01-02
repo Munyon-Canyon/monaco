@@ -10,7 +10,7 @@ Start here if you are picking this work up on another machine.
 2. Set up the repo as [README.md](https://github.com/Munyon-Canyon/monaco/blob/staging/README.md) says. `.env.keys` and the Privy config are not in git. Get them from Logan.
 3. Steps 1 to 13 are built, and the app compiles. Draw any screen with `scripts/qa/sheet.sh`.
 4. Build the pages with `sh designs/build.sh` (Python 3, Node 22, Xcode), or open [`../layouts/layouts.html`](../layouts/layouts.html), a built copy.
-5. Read [README.md](README.md) for the design rules, then [handoff.md](handoff.md) for the state of each step and the traps already met.
+5. Read [README.md](README.md) for the design rules, then [handoff.md](handoff.md) for the traps already met.
 
 ## Where the target is
 
@@ -22,23 +22,7 @@ Start here if you are picking this work up on another machine.
 
 ## Steps
 
-Finish, look at and commit each step before the next. [handoff.md](handoff.md) says what is left in steps 4 and 5.
-
-| Step | Screens | Ids | State |
-|---|---|---|---|
-| 1 | Lighter carved boxes | | Done |
-| 2 | Tab bar with the green plus | `fan` | Done. The plus opens the propose flow |
-| 3 | Home | `homefeed` `homefeed2` `newuser` | Done |
-| 4 | A cabal | `portfolio` `chatcards` `cabalabout` `members` `cabalmenu` `invite` `rules` `empty3` | Done |
-| 5 | The proposal | `prop3` `voteword` `passed2` `notpassed` | Done |
-| 6 | Propose a trade | `pstock` `pamount2` `why` | Done |
-| 7 | Cabals, leaderboard, joining | `cabalscov` `leaders` `addcabal` `join` `joinlook` `newcabal` | Done. Join takes an invite link, because the API has no codes |
-| 8 | Markets and a stock | `mk3` `results` `nomatch` `stock4` `stockabout` | Done |
-| 9 | Profiles | `profx` `person3` `followers` `race` | Done. No race lines, no chart on another person: the API has no history for other people |
-| 10 | Feed and posts | `homefeed2` `thread` `compose` `peek` `nofeed` | Done, except `compose`: the API cannot create a feed post |
-| 11 | Money | `deposit` `fund` `cashout` `withdraw` `history` `receipt` `moneyfail` | Done |
-| 12 | Sign-up | `welcome` `phone` `code` `name` `askpush` | Done |
-| 13 | Notifications, settings, loading, offline | `notifs` `lock` `notifset` `settings2` `loading` `offline` | Done |
+Finish, look at and commit each step before the next. The steps are the files of `docs/design/system/steps/`, one per step, with its screens, frame ids and state. A new step is a new file, and a finished step changes only its own.
 
 Steps 6 to 13 can change order. Each needs only steps 1 and 2.
 

@@ -1,0 +1,8 @@
+discover-results              -MonacoDiscoverSample results
+discover-results-dark         -MonacoDiscoverSample results -AppleInterfaceStyle Dark
+discover-no-results           -MonacoDiscoverSample noResults
+discover-request-pending      -MonacoDiscoverSample requestPending
+discover-loading              -MonacoDiscoverSample loading
+discover-error                -MonacoDiscoverSample error
+discover-browse               -MonacoDiscoverSample browse
+discover-results-large-text   -MonacoDiscoverSample results -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL

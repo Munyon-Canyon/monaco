@@ -13,7 +13,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/GovernanceProposeFromAssetJourney.
 
 A voter opens GOOGL on the Markets tab, taps "Buy", picks a cabal and reaches the Phantom keypad, where an amount over the cabal's empty pot is refused. The rules are [Proposals](../../architecture/proposals.md).
 
-Old app (`c838bd24`): Asset `AssetTradeBar` "Propose buy" -> `GroupPickerForProposalView` -> `ProposeAmountView` -> `ProposeReviewView` -> Send -> toast. Spec: "Choose a cabal" and "Amount" under "Propose" and "Stock screen" in [screens.md](../../screens.md#propose-613).
+Old app (`c838bd24`): Asset `AssetTradeBar` "Propose buy" -> `GroupPickerForProposalView` -> `ProposeAmountView` -> `ProposeReviewView` -> Send -> toast. Spec: "Choose a cabal" and "Amount" under "Propose" and "Stock screen" in [screens/propose.md](../../screens/propose.md).
 
 The format of this doc is in [App journeys](../README.md).
 

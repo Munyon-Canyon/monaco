@@ -19,7 +19,7 @@ Read these in order to understand the repo:
 | [architecture/backend-platform.md](architecture/backend-platform.md) | You are building the new backend: rings, lint, tests, flows, NATS, deploy. The rewrite's source of truth |
 | [architecture/ci.md](architecture/ci.md) | You are changing CI: what runs on which PRs, runner choice, minute budget |
 | [design.md](design.md) | You are changing the iOS UI: colours, type, layout rules |
-| [screens.md](screens.md) | You are building or changing an iOS screen: what each tab and screen shows, top to bottom, and which ticket builds each part |
+| [screens.md](screens.md) and `docs/screens/` | You are building or changing an iOS screen: the shared rules, then one file per screen with what each tab and screen shows, top to bottom, and which ticket builds each part |
 | [multi-user-verification.md](multi-user-verification.md) | You changed auth, membership, money or boards and need to re-verify |
 
 ## How-to

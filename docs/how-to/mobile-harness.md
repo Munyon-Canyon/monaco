@@ -24,7 +24,7 @@ final class HomeSampleHarnessEntry: SampleHarnessEntry {
 
 `SampleHarnessRegistry.requestedRoot(auth:)` asks every direct subclass. One match becomes the window's root. Two matches trip an assertion. No match falls through to `AuthGateView`, which is the login screen.
 
-Launch flags stay exactly as they are (`-MonacoHomeSample populated`, `-MonacoCabalsTabSample`, `-MonacoDesignGallery`, `-MonacoChatSampleQA`, and the rest). `scripts/qa/screens.sh --check` fails in both directions. A new `-Monaco…Sample`, `-Monaco…Gallery` or `-…Harness` flag, or a new scenario case, with no line in `scripts/qa/sample-screens.txt` fails it. So does a line whose flag or scenario no harness reads, which is how a deleted harness leaves a gallery shot that shows the login screen. The Journeys CI job runs it.
+Launch flags stay exactly as they are (`-MonacoHomeSample populated`, `-MonacoCabalsTabSample`, `-MonacoDesignGallery`, `-MonacoChatSampleQA`, and the rest). `scripts/qa/screens.sh --check` fails in both directions. A new `-Monaco…Sample`, `-Monaco…Gallery` or `-…Harness` flag, or a new scenario case, with no line in `scripts/qa/sample-screens/` fails it. So does a line whose flag or scenario no harness reads, which is how a deleted harness leaves a gallery shot that shows the login screen. The Journeys CI job runs it. Each file there holds the lines of one flag. A new harness adds a file, and a flag with many screens can have several. `f__<frame>` lines are the F launch frames in `docs/design/f/screens`. `worst-…` lines add `-MonacoWorstData`, which fills every sample reply with the longest names and largest amounts the backend accepts, and `-MonacoSheetWidth 375`, the smallest supported iPhone width.
 
 ## Flow scenarios
 
@@ -33,7 +33,7 @@ Every flow whose app status in `packages/flows/app/<id>.tsv` is `built` or `veri
 `cmd/gen flows` generates two of the three parts:
 
 - `Flow<id>Scenario` in `packages/flows/Sources/MonacoFlows/Flow<id>Scenarios.gen.swift`, whose `matching(_:)` reads the flag. `import MonacoCore` brings it into the app.
-- The lines between `# BEGIN generated flow scenarios` and `# END generated flow scenarios` in `scripts/qa/sample-screens.txt`. Never edit that block. `scripts/ci/ready.sh` fails when it is stale, and `scripts/check-gate-changes.py` warns on a hand edit inside it.
+- The lines between `# BEGIN generated flow scenarios` and `# END generated flow scenarios` in `scripts/qa/sample-screens/flow.txt`. Never edit that block. `scripts/ci/ready.sh` fails when it is stale, and `scripts/check-gate-changes.py` warns on a hand edit inside it.
 
 The harness entry is the only hand-written part. Put it in the flow's feature folder, next to its other entry, and drive the screen's model with a canned transport that answers each scenario. Flow 00's is `SystemPingFlowHarnessEntry` in `apps/mobile/Monaco/Features/SystemPing/SystemPingSampleHarness.swift`:
 

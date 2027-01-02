@@ -14,7 +14,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/JoinJourney.swift, apps/mobile/Mon
 
 Another member finds a cabal by search and joins it. An Open cabal takes them in at once. An Approval required cabal takes a request the creator approves or declines. The rules are [Cabals](../../architecture/cabals.md#join-and-access-requests).
 
-The copy is [Join a cabal](../../screens.md#cabals-tab) and the [Cabal screen](../../screens.md#cabal-screen-cabalroute) in `screens.md`. Each Expect cell ends with the old-app tap it matches where the old app had one.
+The copy is [Join a cabal](../../screens/cabals-tab.md) and the [Cabal screen](../../screens/cabal.md). Each Expect cell ends with the old-app tap it matches where the old app had one.
 
 The format of this doc is in [App journeys](../README.md).
 

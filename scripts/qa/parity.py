@@ -5,7 +5,7 @@
       The f__<frame> names of the launch frames, one per line, or one anchored alternation for
       MONACO_QA_SCREEN_ONLY.
   parity.py lines [--design f|v5|r13] [--manifest FILE] [--strict]
-      Read the f__ lines of scripts/qa/sample-screens.txt (the  block) and print each
+      Read the f__ lines of scripts/qa/sample-screens/ and print each
       screen or board frame that has no line, with its owner. Exits 1 on an f__ line whose frame
       is not a launch frame, or on a line for a system frame; with --strict also when any screen
       or board frame has no line.
@@ -38,7 +38,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_REFS = ROOT / "docs" / "design" / "f" / "screens"
-DEFAULT_MANIFEST = ROOT / "scripts" / "qa" / "sample-screens.txt"
+DEFAULT_MANIFEST = ROOT / "scripts" / "qa" / "sample-screens"
 APPEARANCES = ("light", "dark")
 KINDS = ("screen", "board", "system")
 PREFIX = "f__"
@@ -523,7 +523,9 @@ def command_frames(args):
 
 def manifest_names(path):
     names = []
-    for line in Path(path).read_text().splitlines():
+    path = Path(path)
+    files = sorted(path.glob("*.txt")) if path.is_dir() else [path]
+    for line in "".join(file.read_text() for file in files).splitlines():
         line = line.strip()
         if line and not line.startswith("#"):
             names.append(line.split()[0])

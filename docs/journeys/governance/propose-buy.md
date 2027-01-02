@@ -18,7 +18,7 @@ A funds the Treasury with $2.00 and B with $1.00 on the amount keypad. A propose
 
 This version extends version 1 (propose only) and version 5 (stop at the stub) instead of adding a second id. `governance/vote` covers voting on a seeded proposal, ballot changes and See all; this journey covers the path from the stock picker to the hand-off.
 
-Flow: Cabal -> Propose -> stock search -> amount keypad -> why page -> slide to send. Spec: "Propose" in [screens.md](../../screens.md#propose-613).
+Flow: Cabal -> Propose -> stock search -> amount keypad -> why page -> slide to send. Spec: "Propose" in [screens/propose.md](../../screens/propose.md).
 
 The format of this doc is in [App journeys](../README.md).
 

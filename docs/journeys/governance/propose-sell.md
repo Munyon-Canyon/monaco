@@ -13,7 +13,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/GovernanceProposeSellJourney.swift
 
 A voter in a cabal that holds a stock taps Propose, picks Sell, picks the holding, enters 25% on the keypad, reviews and sends the proposal. The rules are [Proposals](../../architecture/proposals.md).
 
-Old app (`c838bd24`): Cabal -> Propose -> `ProposeChooserView` -> `ProposeSellView` -> `ProposeAmountView` -> `ProposeReviewView` -> Send -> toast. Spec: "Sell" under "Propose" in [screens.md](../../screens.md#propose-613).
+Old app (`c838bd24`): Cabal -> Propose -> `ProposeChooserView` -> `ProposeSellView` -> `ProposeAmountView` -> `ProposeReviewView` -> Send -> toast. Spec: "Sell" under "Propose" in [screens/propose.md](../../screens/propose.md).
 
 The format of this doc is in [App journeys](../README.md).
 

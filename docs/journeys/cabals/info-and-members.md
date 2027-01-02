@@ -11,7 +11,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/CabalsInfoAndMembersJourney.swift,
 
 # Members and voters on the cabal page
 
-A cabal's creator opens the cabal on About, reads the members, opens the full list and makes the second member a voter by proposal. Per founder decision Q4 the voters change by proposal, so S2 sends the proposal from B's row, A votes Yes on it, and B's row then offers to remove B as a voter. [cabals/edit-rules](edit-rules.md) covers the rules. The spec is [the cabal page](../../screens.md#cabal-screen-cabalroute). The rules are [Cabals](../../architecture/cabals.md#rules).
+A cabal's creator opens the cabal on About, reads the members, opens the full list and makes the second member a voter by proposal. Per founder decision Q4 the voters change by proposal, so S2 sends the proposal from B's row, A votes Yes on it, and B's row then offers to remove B as a voter. [cabals/edit-rules](edit-rules.md) covers the rules. The spec is [the cabal page](../../screens/cabal.md). The rules are [Cabals](../../architecture/cabals.md#rules).
 
 Frames: `docs/design/v5/screens/03-cabal-members.png`.
 

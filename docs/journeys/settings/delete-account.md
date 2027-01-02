@@ -11,7 +11,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/SettingsDeleteAccountJourney.swift
 
 # Delete your account
 
-A member opens Settings, reads what deleting their account removes, checks the cash-out and withdraw checklist, backs out once, and then deletes the account. A second member who sits in a cabal with no money of theirs sees the cash-out step done, without that cabal. The design is Settings and "Delete account" in the [Profile tab](../../screens.md#profile-tab) section, flow `01e`, and [`AccountCopy`](https://github.com/Munyon-Canyon/monaco/blob/staging/packages/mobile-core/Sources/MonacoCore/AccountCopy.swift). The old app at `c838bd24` had no way to delete an account, so every step is new in the spec.
+A member opens Settings, reads what deleting their account removes, checks the cash-out and withdraw checklist, backs out once, and then deletes the account. A second member who sits in a cabal with no money of theirs sees the cash-out step done, without that cabal. The design is Settings and "Delete account" in the [Profile tab](../../screens/profile.md) section, flow `01e`, and [`AccountCopy`](https://github.com/Munyon-Canyon/monaco/blob/staging/packages/mobile-core/Sources/MonacoCore/AccountCopy.swift). The old app at `c838bd24` had no way to delete an account, so every step is new in the spec.
 
 The format of this doc is in [App journeys](../README.md). The Old app column names the old app's tap or element for each step, or says the step is new in the spec.
 

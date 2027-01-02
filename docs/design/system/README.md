@@ -12,7 +12,9 @@ This is the approved target. The app has its colours, type, materials, buttons, 
 - **A part.** Change it in `apps/mobile/Monaco/Design` and in `designs/system` in the same PR.
 - **A screen's layout.** Edit `designs/layouts`. It is newer than `designs/app/screens`, which supplies the parts.
 
-[build-plan.md](build-plan.md) lists the steps that put the layouts in the app.
+[build-plan.md](build-plan.md) says how the layouts go in the app.
+
+`system.html` here is a built copy of 3.8 MB, so two rebuilt copies always conflict. A screen PR changes only the sources in `designs/system`. Whoever merges the screen PRs rebuilds once after the last one and copies `designs/system/system.html` over this file.
 
 The build needs Python 3, Node 22 and Xcode. It writes `designs/system/system.html`, `designs/app/app.html` and `designs/layouts/layouts.html`.
 

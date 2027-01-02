@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Screenshot every Debug sample-harness screen listed in scripts/qa/sample-screens.txt.
+# Screenshot every Debug sample-harness screen listed in scripts/qa/sample-screens/.
 #
 #   scripts/qa/screens.sh --check                       # manifest covers every harness?
 #   scripts/qa/screens.sh <sim udid> <Monaco.app> <dir> # install, launch each screen, shoot
 #
+# The manifest is every file of scripts/qa/sample-screens/, one line per screen: <name> <launch arguments...>.
+# Each file holds lines of one harness flag.
 # The manifest is the only list of screens. --check reads the app sources and fails both ways.
 # Forward: a `-Monaco…Sample`/`…Gallery` or `-…Harness` launch flag, or a scenario of a
 # `…Sample…` enum in a file that declares a SampleHarnessEntry, has no manifest line. Reverse: a
@@ -12,7 +14,7 @@
 # the login screen. It also fails when a `-MonacoFlow <id> <outcome>` line of the generated block
 # has no SampleHarnessEntry that reads Flow<id>Scenario.matching. -MonacoSampleAct and
 # -MonacoSampleScroll are shared flags that no manifest line carries, so the forward check skips
-# them. The Journeys CI job runs it.
+# them. It fails too when a file holds two flags or two lines share a name. The Journeys CI job runs it.
 # Capture runs the check too and exits 1 when a screen failed to launch or shoot, or the check
 # failed.
 #
@@ -30,7 +32,7 @@
 set -uo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-manifest="$root/scripts/qa/sample-screens.txt"
+manifest=("$root"/scripts/qa/sample-screens/*.txt)
 app_src="$root/apps/mobile/Monaco"
 core_src="$root/packages/mobile-core/Sources"
 settle="${MONACO_QA_SCREEN_SETTLE:-3}"
@@ -38,7 +40,7 @@ timeout="${MONACO_QA_SCREEN_TIMEOUT:-20}"
 only="${MONACO_QA_SCREEN_ONLY:-}"
 
 entries() { # name<TAB>args, comments and blank lines dropped
-  sed -E 's/#.*//' "$manifest" | awk 'NF { name=$1; $1=""; sub(/^ +/, ""); print name "\t" $0 }'
+  sed -E 's/#.*//' "${manifest[@]}" | awk 'NF { name=$1; $1=""; sub(/^ +/, ""); print name "\t" $0 }'
 }
 
 selected() { # entries, narrowed to the names matching MONACO_QA_SCREEN_ONLY when it is set
@@ -85,7 +87,7 @@ flow_scenarios() {
   awk '
     /^# BEGIN generated flow scenarios$/ { inside=1; next }
     /^# END generated flow scenarios$/ { inside=0 }
-    inside && $2 == "-MonacoFlow" { print $3, $4 }' "$manifest"
+    inside && $2 == "-MonacoFlow" { print $3, $4 }' "${manifest[@]}"
 }
 
 # Manifest lines outside the generated flow block, as name<TAB>args.
@@ -94,7 +96,7 @@ hand_entries() {
     /^# BEGIN generated flow scenarios$/ { skip=1 }
     /^# END generated flow scenarios$/ { skip=0 }
     { sub(/#.*/, "") }
-    !skip && NF { name=$1; $1=""; sub(/^ +/, ""); print name "\t" $0 }' "$manifest"
+    !skip && NF { name=$1; $1=""; sub(/^ +/, ""); print name "\t" $0 }' "${manifest[@]}"
 }
 
 check() {
@@ -104,9 +106,19 @@ check() {
   entries | cut -f2 > "$index/args"
   manifest_args="$index/args"
 
+  awk '
+    { sub(/#.*/, "") }
+    !NF { next }
+    { file=FILENAME; sub(/.*\//, "", file) }
+    $1 in name { print "screens: " $1 " is in " name[$1] " and " file > "/dev/stderr"; bad=1 }
+    { name[$1]=file }
+    (file in flag) && flag[file] != $2 { print "screens: " file " holds " flag[file] " and " $2 ", give each flag its own file" > "/dev/stderr"; bad=1 }
+    { flag[file]=$2 }
+    END { exit bad }' "${manifest[@]}" || missing=1
+
   while read -r flag; do
     if ! in_manifest "$flag"; then
-      echo "screens: $flag has no line in scripts/qa/sample-screens.txt" >&2
+      echo "screens: $flag has no line in scripts/qa/sample-screens/" >&2
       missing=1
     fi
   done < <(grep -rhoE '"-(Monaco[A-Za-z]*(Sample|Gallery)[A-Za-z]*|[a-z][A-Za-z]*Harness)"' "$app_src" --include='*.swift' | tr -d '"' | grep -vxE -- '-MonacoSample(Act|Scroll)' | sort -u)
@@ -123,7 +135,7 @@ check() {
     fi
     while read -r scenario; do
       if ! in_manifest "$flags" "$scenario"; then
-        echo "screens: $flags $scenario has no line in scripts/qa/sample-screens.txt" >&2
+        echo "screens: $flags $scenario has no line in scripts/qa/sample-screens/" >&2
         missing=1
       fi
     done < <(enum_cases "$file")
@@ -257,7 +269,7 @@ same_pictures() {
 
 case "${1:-}" in
   --check) check ;;
-  -h|--help|"") sed -n '2,29p' "$0"; [[ -n "${1:-}" ]] ;;
+  -h|--help|"") sed -n '2,31p' "$0"; [[ -n "${1:-}" ]] ;;
   *)
     [[ $# -eq 3 ]] || { echo "usage: $0 --check | <sim udid> <Monaco.app> <out dir>" >&2; exit 2; }
     capture "$@"

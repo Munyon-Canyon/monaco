@@ -1,0 +1,2 @@
+pattern	file	why
+<prefix>-range-<range>	apps/mobile/Monaco/Design/MonacoRangeChips.swift	one chip per chart range, prefixed per screen

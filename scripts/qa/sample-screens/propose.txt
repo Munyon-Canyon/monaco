@@ -1,0 +1,39 @@
+propose-chooser                -MonacoProposeSample chooser
+propose-chooser-not-member     -MonacoProposeSample chooserNotMember
+propose-buy-list               -MonacoProposeSample buyList
+propose-buy-list-paused        -MonacoProposeSample buyListPaused
+propose-buy-loading            -MonacoProposeSample buyLoading
+propose-buy-error              -MonacoProposeSample buyError
+propose-buy-no-results         -MonacoProposeSample buyNoResults
+propose-sell-list              -MonacoProposeSample sellList
+propose-sell-no-holdings       -MonacoProposeSample sellNoHoldings
+propose-amount                 -MonacoProposeSample amount
+propose-amount-sell            -MonacoProposeSample amountSell
+propose-amount-sell-base       -MonacoProposeSample amountSellBase
+propose-amount-typed           -MonacoProposeSample amountTyped
+propose-amount-insufficient    -MonacoProposeSample amountInsufficient
+propose-amount-empty-thesis    -MonacoProposeSample amountEmptyThesis
+propose-amount-error           -MonacoProposeSample amountError
+propose-pot-failed             -MonacoProposeSample potFailed
+propose-pick-cabal             -MonacoProposeSample pickCabal
+propose-no-cabal               -MonacoProposeSample noCabal
+propose-sell                   -MonacoProposeSample sell
+propose-review                 -MonacoProposeSample review
+propose-sell-review            -MonacoProposeSample sellReview
+propose-review-long-thesis     -MonacoProposeSample reviewLongThesis
+propose-review-submitting      -MonacoProposeSample reviewSubmitting
+propose-review-sent            -MonacoProposeSample reviewSent
+propose-review-error           -MonacoProposeSample reviewError
+propose-review-nvidia          -MonacoProposeSample reviewNvidia
+propose-review-spacex          -MonacoProposeSample reviewSpaceX
+propose-review-thesis-typing   -MonacoProposeSample reviewThesisTyping
+propose-review-thesis-preipo   -MonacoProposeSample reviewThesisPreIpo
+propose-review-expanded        -MonacoProposeSample review -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
+propose-chooser-large-text     -MonacoProposeSample chooser -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
+propose-amount-large-text      -MonacoProposeSample amount -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
+propose-review-large-text      -MonacoProposeSample review -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
+f__08-review-sheet                  -MonacoProposeSample reviewNvidia
+f__08-review-sheet-preipo           -MonacoProposeSample reviewSpaceX
+worst-propose-review              -MonacoProposeSample reviewNvidia -AppleInterfaceStyle Dark -MonacoWorstData
+worst-propose-review-ax           -MonacoProposeSample reviewNvidia -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-propose-review-375          -MonacoProposeSample reviewNvidia -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData

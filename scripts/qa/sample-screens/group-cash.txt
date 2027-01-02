@@ -1,0 +1,4 @@
+group-cash-ready              -groupCashHarness ready
+group-cash-unavailable        -groupCashHarness unavailable
+group-cash-loading            -groupCashHarness loading
+group-cash-error              -groupCashHarness error

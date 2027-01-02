@@ -1,0 +1,85 @@
+cabal-ready                       -MonacoGroupDetailSample ready
+cabal-ready-dark                  -MonacoGroupDetailSample ready -AppleInterfaceStyle Dark
+cabal-ready-large-text            -MonacoGroupDetailSample ready -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
+cabal-ready-upper                 -MonacoGroupDetailSample ready -MonacoSampleScroll 0.3
+cabal-ready-center                -MonacoGroupDetailSample ready -MonacoSampleScroll center
+cabal-ready-bottom                -MonacoGroupDetailSample ready -MonacoSampleScroll bottom
+cabal-no-share                    -MonacoGroupDetailSample noShare
+cabal-cash-only                   -MonacoGroupDetailSample cashOnly
+cabal-no-proposals                -MonacoGroupDetailSample noProposals
+cabal-no-proposals-center         -MonacoGroupDetailSample noProposals -MonacoSampleScroll center
+cabal-executing                   -MonacoGroupDetailSample executing -MonacoSampleScroll center
+cabal-completed                   -MonacoGroupDetailSample completed -MonacoSampleScroll center
+cabal-empty                       -MonacoGroupDetailSample empty
+cabal-loading                     -MonacoGroupDetailSample loading
+cabal-error                       -MonacoGroupDetailSample error
+cabal-paused                      -MonacoGroupDetailSample paused
+cabal-paused-center               -MonacoGroupDetailSample paused -MonacoSampleScroll center
+cabal-votes                       -MonacoGroupDetailSample votes
+cabal-votes-center                -MonacoGroupDetailSample votes -MonacoSampleScroll center
+cabal-public-preview              -MonacoGroupDetailSample publicPreview
+cabal-public-preview-dark         -MonacoGroupDetailSample publicPreview -AppleInterfaceStyle Dark
+cabal-public-preview-large-text   -MonacoGroupDetailSample publicPreview -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
+cabal-public-pending              -MonacoGroupDetailSample publicPending
+cabal-public-member               -MonacoGroupDetailSample publicMember
+cabal-public-private              -MonacoGroupDetailSample publicPrivate
+cabal-public-invited              -MonacoGroupDetailSample invited
+cabal-public-outsider             -MonacoGroupDetailSample outsider
+cabal-info                        -MonacoGroupDetailSample info
+cabal-info-dark                   -MonacoGroupDetailSample info -AppleInterfaceStyle Dark
+cabal-info-admin                  -MonacoGroupDetailSample infoAdmin
+cabal-info-bottom                 -MonacoGroupDetailSample info -MonacoSampleScroll bottom
+cabal-members                     -MonacoGroupDetailSample members
+cabal-members-dark                -MonacoGroupDetailSample members -AppleInterfaceStyle Dark
+cabal-voters                      -MonacoGroupDetailSample voters
+cabal-chat                        -MonacoGroupDetailSample chat
+cabal-chat-draft                  -MonacoGroupDetailSample chat -MonacoChatSampleDraft nvda
+cabal-members-requests            -MonacoGroupDetailSample requests
+cabal-members-requests-empty      -MonacoGroupDetailSample requestsEmpty
+cabal-invite                      -MonacoGroupDetailSample invite
+cabal-invite-dark                 -MonacoGroupDetailSample invite -AppleInterfaceStyle Dark
+cabal-invite-no-proposal          -MonacoGroupDetailSample inviteNoProposal
+cabal-invite-member               -MonacoGroupDetailSample inviteMember
+cabal-invite-loading              -MonacoGroupDetailSample inviteLoading
+cabal-invite-failed               -MonacoGroupDetailSample inviteFailed
+cabal-invite-preview              -MonacoGroupDetailSample invitePreview
+cabal-invite-invalid              -MonacoGroupDetailSample inviteInvalid
+cabal-invite-pending              -MonacoGroupDetailSample invitePending
+cabal-f-treasury                  -MonacoGroupDetailSample fTreasury -AppleInterfaceStyle Dark
+cabal-f-treasury-light            -MonacoGroupDetailSample fTreasuryLight
+cabal-f-treasury-scrolled         -MonacoGroupDetailSample fTreasuryScrolled -AppleInterfaceStyle Dark -MonacoSampleScroll 1
+cabal-f-treasury-history          -MonacoGroupDetailSample fTreasuryHistory -AppleInterfaceStyle Dark
+cabal-f-rules                     -MonacoGroupDetailSample fRules -AppleInterfaceStyle Dark
+cabal-f-rules-scrolled            -MonacoGroupDetailSample fRulesScrolled -AppleInterfaceStyle Dark -MonacoSampleScroll 1
+cabal-f-rules-sides               -MonacoGroupDetailSample fRulesSides -AppleInterfaceStyle Dark -MonacoSampleScroll 1
+cabal-f-empty                     -MonacoGroupDetailSample fEmpty -AppleInterfaceStyle Dark
+cabal-f-fresh                     -MonacoGroupDetailSample fFresh
+cabal-f-fresh-large-text          -MonacoGroupDetailSample fFresh -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
+cabal-f-rule-proposal             -MonacoGroupDetailSample fRuleProposal -MonacoSampleRuleSheet -AppleInterfaceStyle Dark
+cabal-f-rule-proposal-open        -MonacoGroupDetailSample fRuleProposalOpen -AppleInterfaceStyle Dark
+cabal-f-members                   -MonacoGroupDetailSample fMembers -AppleInterfaceStyle Dark
+cabal-picture                 -MonacoGroupDetailSample picture
+cabal-no-picture              -MonacoGroupDetailSample noPicture
+cabal-picture-not-creator     -MonacoGroupDetailSample pictureNotCreator
+cabal-picture-upload-failure  -MonacoGroupDetailSample pictureUploadFailure
+f__03-cabal-treasury                -MonacoGroupDetailSample fTreasury
+f__03-cabal-treasury-light          -MonacoGroupDetailSample fTreasuryLight
+f__03-cabal-treasury-scrolled       -MonacoGroupDetailSample fTreasuryScrolled -MonacoSampleScroll 1
+f__03-cabal-treasury-scrolled-long-name  -MonacoGroupDetailSample fTreasuryScrolledLongName -MonacoSampleScroll 1
+f__03-cabal-rules                   -MonacoGroupDetailSample fRules
+f__03-cabal-rules-scrolled          -MonacoGroupDetailSample fRulesScrolled -MonacoSampleScroll 1
+f__03-cabal-rules-sides             -MonacoGroupDetailSample fRulesSides -MonacoSampleScroll 1
+f__03-cabal-members                 -MonacoGroupDetailSample fMembers
+f__03-cabal-members-scrolled        -MonacoGroupDetailSample fMembersScrolled -MonacoSampleScroll 1
+f__03-cabal-members-all             -MonacoGroupDetailSample fMembersAll
+f__03-cabal-empty                   -MonacoGroupDetailSample fEmpty
+cabal-f-members-scrolled          -MonacoGroupDetailSample fMembersScrolled -AppleInterfaceStyle Dark -MonacoSampleScroll 1
+cabal-f-members-all               -MonacoGroupDetailSample fMembersAll -AppleInterfaceStyle Dark
+cabal-f-voters                    -MonacoGroupDetailSample fVoters -AppleInterfaceStyle Dark
+cabal-f-members-large             -MonacoGroupDetailSample fMembersLarge -AppleInterfaceStyle Dark
+worst-cabal                       -MonacoGroupDetailSample fTreasury -AppleInterfaceStyle Dark -MonacoWorstData
+worst-cabal-ax                    -MonacoGroupDetailSample fTreasury -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-cabal-375                   -MonacoGroupDetailSample fTreasury -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-cabal-members               -MonacoGroupDetailSample fMembers -AppleInterfaceStyle Dark -MonacoWorstData
+worst-cabal-members-ax            -MonacoGroupDetailSample fMembers -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-cabal-members-375           -MonacoGroupDetailSample fMembers -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
