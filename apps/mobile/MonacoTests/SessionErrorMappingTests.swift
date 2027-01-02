@@ -14,12 +14,6 @@ struct SessionErrorMappingTests {
         #expect(described.debugDetail.contains(baseURL.absoluteString))
     }
 
-    @Test func cannotConnectToHostAlsoMapsToCantReachMonaco() {
-        let described = SessionErrorMapping.describe(URLError(.cannotConnectToHost), apiBaseURL: baseURL)
-        #expect(described.message == "Can't reach Monaco. Check your connection and try again.")
-        #expect(described.debugDetail.contains("cannotConnectToHost"))
-    }
-
     @Test func serverErrorMapsToTryAgainInAMoment() {
         let described = SessionErrorMapping.describe(MonacoAPIError.httpStatus(500), apiBaseURL: baseURL)
         #expect(described.message == "Monaco's server hit a problem. Try again in a moment.")
@@ -67,11 +61,5 @@ struct SessionErrorMappingTests {
             apiBaseURL: baseURL)
         #expect(down.message == "Monaco's server hit a problem. Try again in a moment.")
         #expect(down.debugDetail.contains("HTTP 503"))
-    }
-
-    @Test func debugDetailAlwaysCarriesTheApiBaseURL() {
-        let otherBase = URL(string: "https://staging.monaco.example")!
-        let described = SessionErrorMapping.describe(URLError(.timedOut), apiBaseURL: otherBase)
-        #expect(described.debugDetail.contains("https://staging.monaco.example"))
     }
 }

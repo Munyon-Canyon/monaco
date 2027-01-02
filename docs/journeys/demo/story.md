@@ -99,8 +99,8 @@ Beat 22.
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S8.1 | A | tap | the Profile tab, then `profile-standing` | | `leaderboard-page` shows within 15 s (beat 22, See who's up; Leaderboard C) |
-| S8.2 | A | scroll, then wait | `leaderboard-section-unranked`, then B's `leaderboard-row-<id>` | | B, with one resolved vote, shows under "Not ranked yet" reading "4 more to rank" with Week selected within 15 s (#6514; `ranking/leaderboards` S1.4 asserts the same rows) |
+| S8.1 | A | tap | the Cabals tab, then `cabals-top-leaderboard` | | `leaderboard-page` shows within 15 s (beat 22, See who's up) |
+| S8.2 | A | tap | the "People" chip | | Every `leaderboard-row-<id>` reads dollars and "percent", or `leaderboard-empty` shows, within 15 s (`ranking/leaderboards` S2.1) |
 
 ## Ground truth
 

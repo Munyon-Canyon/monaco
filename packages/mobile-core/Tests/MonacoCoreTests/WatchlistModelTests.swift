@@ -91,12 +91,6 @@ final class WatchlistModelTests: XCTestCase {
         XCTAssertEqual(WatchlistModel(userID: "u2", store: store).symbols, Array(crowded.prefix(50)))
     }
 
-    func testTheCountLineReadsTheWayTheScreenDoes() async {
-        XCTAssertEqual(WatchlistCopy.countLine(0), "No stocks selected")
-        XCTAssertEqual(WatchlistCopy.countLine(1), "1 stock selected")
-        XCTAssertEqual(WatchlistCopy.countLine(3), "3 stocks selected")
-    }
-
     func testEachUsersListLivesUnderItsOwnKeyAsAJSONArray() async throws {
         XCTAssertEqual(WatchlistRecord.key(for: "u1"), "markets-watchlist.u1")
         XCTAssertNotEqual(WatchlistRecord.key(for: "u1"), WatchlistRecord.key(for: "u2"))

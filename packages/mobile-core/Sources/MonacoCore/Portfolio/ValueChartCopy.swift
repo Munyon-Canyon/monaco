@@ -20,6 +20,19 @@ extension LeaderboardRange {
         .oneHour, .oneDay, .oneWeek, .oneMonth, .threeMonths, .sixMonths, .all,
     ]
     public static let cabalPeriods: [LeaderboardRange] = [.oneHour, .oneDay, .oneWeek, .oneMonth, .all]
+    public static let boardPeriods: [LeaderboardRange] = [.oneDay, .oneWeek, .oneMonth, .all]
+
+    public var boardPeriodName: String {
+        switch self {
+        case .oneHour: "Hour"
+        case .oneDay: "Day"
+        case .oneWeek: "Week"
+        case .oneMonth: "Month"
+        case .threeMonths: "3 months"
+        case .sixMonths: "6 months"
+        case .all: "All time"
+        }
+    }
 
     public var profitTitle: String {
         switch self {
@@ -29,7 +42,7 @@ extension LeaderboardRange {
         case .oneMonth: "Profit this month"
         case .threeMonths: "Profit in 3 months"
         case .sixMonths: "Profit in 6 months"
-        case .all: "Profit so far"
+        case .all: "Profit all time"
         }
     }
 

@@ -189,7 +189,7 @@ private func apiScript(for scenario: ProfileSampleScenario) -> SampleAPIScript {
     script.pnlHistory = .sampleCurve(range: ._1m, count: 31)
     script.pnlHistory?.pnlMicros = 456_000_000
     script.pnlHistory?.returnBps = 410
-    script.peopleBoard = ProfileSampleFriends.board
+    script.friendsBoard = ProfileSampleFriends.board
     script.homeCabals = [
         ProfileSampleCabals.cabal(.sampleACCapital, role: "creator"),
         ProfileSampleCabals.cabal(.sampleTechTitans),
@@ -212,7 +212,7 @@ private func apiScript(for scenario: ProfileSampleScenario) -> SampleAPIScript {
     case .empty, .tabsEmpty, .raceAlone:
         script.homeCabals = []
         script.invites = []
-        script.peopleBoard = ProfileSampleFriends.alone
+        script.friendsBoard = ProfileSampleFriends.alone
         script.userActivity = .sampleEmpty
         if scenario == .empty {
             script.portfolio = nil

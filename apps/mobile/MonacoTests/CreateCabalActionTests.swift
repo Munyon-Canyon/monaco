@@ -39,8 +39,9 @@ struct CreateCabalActionTests {
         #expect(CreateCabalForm(name: "a\tb c").nameProblem?.isHard == true)
     }
 
-    @Test func startACabalHidesToPassAndStillSendsMajority() async throws {
-        #expect(CabalRulesCopy.createShowsThreshold == false)
+    @Test func startACabalSaysMoreThanHalfAndSendsMajority() async throws {
+        #expect(CabalRulesCopy.passes(.majority) == "More than half")
+        #expect(CabalRulesCopy.passes(.unanimous) == "Everyone agrees")
         #expect(CabalRulesCopy.createPickedCaption == "Only you vote until you add people in Cabal settings.")
         let transport = StubTransport(.json(.created, Self.created))
         let actions = LiveCabalsActionSource(auth: Self.auth, api: Self.api(transport))

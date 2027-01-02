@@ -4,11 +4,8 @@ import SwiftUI
 struct CabalsTabScreen: View {
     static let sections: [any CabalsTabSection.Type] = [
         CabalsJoinSlot.self,
-        CabalsVoteSlot.self,
-        CabalsUpNextSlot.self,
         CabalsGridSlot.self,
         CabalsTopSlot.self,
-        CabalsShareListSlot.self,
     ]
 
     let sections: [any CabalsTabSection.Type]
@@ -16,7 +13,6 @@ struct CabalsTabScreen: View {
     @Environment(ToastCenter.self) private var toasts
     @Environment(PortfolioModel.self) private var portfolio: PortfolioModel?
     @Environment(ScreenRefresh.self) private var refresh: ScreenRefresh?
-    @Environment(\.accountRestricted) private var accountRestricted
     @State private var store: CabalsTabStore?
 
     init(sections: [any CabalsTabSection.Type] = Self.sections) {
@@ -30,17 +26,22 @@ struct CabalsTabScreen: View {
                 NotMigratedView(screen: "Cabals")
             } else if let store {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: MonacoTheme.Space.l) {
                         ForEach(Array(live.enumerated()), id: \.offset) { _, section in
                             AnyView(section.body(for: ()))
                         }
-                        emptyState(store)
                     }
                     .padding(.bottom, MonacoTheme.Space.l)
                 }
+                .sampleScrollSections()
+                .monacoFoldedTitle(CabalsTab.title)
                 .environment(store)
                 .environment(\.homeVoteNeeds, store.needs)
                 .onChange(of: store.content?.tiles.map(\.id)) { _, _ in store.syncOrder() }
+                .onChange(of: store.votes.rows, initial: true) { _, _ in
+                    store.syncVotes()
+                    environment.navigator.tabBadges[.cabals] = store.totalWaiting
+                }
                 .onChange(of: store.order.failureTick) { _, _ in
                     if let error = store.order.lastError { toasts.show(error) }
                 }
@@ -53,35 +54,13 @@ struct CabalsTabScreen: View {
             }
         }
         .task { await start() }
-        .onScreenVisibilityChange { store?.top.setVisible($0) }
+        .onScreenVisibilityChange { visible in
+            store?.top.setVisible(visible)
+            store?.votes.setVisible(visible)
+        }
         .onAppear {
             guard let store, store.content == nil, !store.hasFailed else { return }
             Task { await store.tab.load() }
-        }
-    }
-
-    @ViewBuilder private func emptyState(_ store: CabalsTabStore) -> some View {
-        if let content = store.content, content.isEmpty {
-            EmptyState(
-                title: "Your cabal starts here",
-                message: accountRestricted
-                    ? "Open a shared invitation to join a cabal." : "Create a cabal or open a shared invitation.",
-                actionTitle: accountRestricted ? nil : "Create a cabal",
-                systemImage: MonacoIcon.cabals.symbol,
-                secondaryActionTitle: accountRestricted ? nil : "Find a cabal",
-                action: accountRestricted ? nil : { environment.navigator.open(CreateCabalRoute(), in: .cabals) },
-                secondaryAction: accountRestricted
-                    ? nil : { environment.navigator.open(DiscoverCabalsRoute(query: ""), in: .cabals) }
-            )
-            .accessibilityIdentifier("cabals-list-empty")
-        } else if store.hasFailed {
-            EmptyState(
-                title: "Couldn't load this view",
-                message: "Your existing information hasn't been changed. Try again when your connection is available.",
-                actionTitle: "Try again", actionIdentifier: "cabals-list-retry",
-                systemImage: MonacoIcon.offline.symbol,
-                action: { Task { await store.tab.load() } }
-            )
         }
     }
 

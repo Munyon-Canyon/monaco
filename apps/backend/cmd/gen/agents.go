@@ -158,7 +158,9 @@ func enforcerProblem(repo fs.FS, enforcedBy string) string {
 	}
 	switch kind {
 	case "hook":
-		return hookProblem(repo, target)
+		if !exists("scripts/" + target) {
+			return fmt.Sprintf("hook %q is not a file in scripts/", target)
+		}
 	case "ci":
 		if !exists(".github/workflows/" + target + ".yml") {
 			return fmt.Sprintf("no workflow .github/workflows/%s.yml", target)
@@ -171,17 +173,6 @@ func enforcerProblem(repo fs.FS, enforcedBy string) string {
 		return fmt.Sprintf("unknown enforcer kind %q", kind)
 	}
 	return ""
-}
-
-func hookProblem(repo fs.FS, target string) string {
-	guard, err := fs.ReadFile(repo, "scripts/agent-guard.py")
-	if err != nil {
-		return "cannot read scripts/agent-guard.py"
-	}
-	if _, err := fs.Stat(repo, "scripts/"+target); err == nil || strings.Contains(string(guard), "def "+target+"(") {
-		return ""
-	}
-	return fmt.Sprintf("hook %q is neither a rule in scripts/agent-guard.py nor a file in scripts/", target)
 }
 
 func renderRules(rules []rule, surface string) string {

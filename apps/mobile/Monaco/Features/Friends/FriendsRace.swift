@@ -113,11 +113,11 @@ private struct FriendsRaceRow: View {
                     preview: UserPreview(displayName: row.name, handle: row.handle, photoURL: row.pictureURL)))
         ) {
             RankedRow(
-                rank: .place(row.rank), name: row.isViewer ? "You" : row.name, isYou: false, subtitle: "",
-                figure: profit, detail: percent,
-                isYouBand: row.isViewer, detailColor: color
+                rank: row.rank, name: row.name, isYou: row.isViewer, pnl: profit, percent: percent,
+                direction: PortfolioSummary.Direction(pnlMicros: row.pnlMicros), isLast: true
             ) {
-                MonacoAvatar(photoURL: row.pictureURL, displayName: row.name, size: .row, seed: row.id)
+                MonacoAvatar(
+                    photoURL: row.pictureURL, displayName: row.name, size: RankedRowMetrics.faceSize, seed: row.id)
             }
             .monacoPrivate()
         }
@@ -132,10 +132,5 @@ private struct FriendsRaceRow: View {
 
     private var percent: String {
         row.returnBps.map { PercentFormatter.format(basisPoints: $0, signed: true, fractionDigits: 1) } ?? "\u{2014}"
-    }
-
-    private var color: Color {
-        guard let bps = row.returnBps, bps != 0 else { return MonacoTheme.secondaryText }
-        return bps > 0 ? MonacoTheme.profit : MonacoTheme.loss
     }
 }

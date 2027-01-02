@@ -7,38 +7,41 @@ import XCTest
 
 @MainActor
 final class CabalsTopModelTests: XCTestCase {
-    private static let path = "/v1/leaderboards/calls?board=cabals&period=month"
+    private static let path = "/v1/leaderboards/cabals?range=1M&limit=5&sort=pnl"
+    private static let ids = (1...3).map { "01890a5d-ac96-774b-bcce-b3020000000\($0)" }
 
-    private static func rows() -> [Components.Schemas.CallBoardRow] {
-        let board = Components.Schemas.CallBoard.cabalsMonth
-        var top = board.top
-        top[1].isMine = false
-        top[2].isMine = false
-        var nightShift = top[2]
-        nightShift.subject.name = "Night Shift"
-        nightShift.ratePct = 75
-        nightShift.right = 6
-        nightShift.resolved = 8
-        nightShift.isMine = false
-        return [top[0], top[1], nightShift]
+    private static func rows() -> [Components.Schemas.LeaderboardRow] {
+        [
+            .sample(
+                rank: 1, id: ids[0], name: "Long Game", kind: .cabal, pnlMicros: 6_240_000_000, returnBps: 1_820),
+            .sample(rank: 2, id: ids[1], name: "Night Owls", kind: .cabal, pnlMicros: 390_500_000, returnBps: 1_240),
+            .sample(rank: 3, id: ids[2], name: "Dip Buyers", kind: .cabal, pnlMicros: -4_560_000, returnBps: -96),
+        ]
     }
 
-    private static func board(_ rows: [Components.Schemas.CallBoardRow]) -> Components.Schemas.CallBoard {
-        var board = Components.Schemas.CallBoard.cabalsMonth
-        board.top = rows
-        return board
-    }
-
-    private static func reply(_ board: Components.Schemas.CallBoard) throws -> StubTransport.Reply {
+    private static func encoded(_ value: some Encodable) throws -> StubTransport.Reply {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        return .json(.ok, String(decoding: try encoder.encode(board), as: UTF8.self))
+        return .json(.ok, String(decoding: try encoder.encode(value), as: UTF8.self))
+    }
+
+    private static func reply(
+        _ rows: [Components.Schemas.LeaderboardRow] = rows()
+    ) throws -> StubTransport.Reply {
+        var page = Components.Schemas.LeaderboardPage.samplePeople(count: 0)
+        page.board = "cabals"
+        page.rows = rows
+        return try encoded(page)
     }
 
     private func make(
-        _ replies: [StubTransport.Reply], hints: FakeHintStream = FakeHintStream()
-    ) -> (CabalsTopModel, StubTransport) {
-        let transport = StubTransport(scripted: replies)
+        _ replies: [StubTransport.Reply], cabals: StubTransport.Reply? = nil,
+        hints: FakeHintStream = FakeHintStream()
+    ) throws -> (CabalsTopModel, StubTransport) {
+        let cabal = try cabals ?? Self.encoded(Components.Schemas.Cabal.sampleWithMembers(role: nil))
+        var routes = [Self.path: replies]
+        for id in Self.ids { routes["/v1/cabals/\(id)"] = Array(repeating: cabal, count: 4) }
+        let transport = StubTransport(routes: routes)
         let api = APIClient(serverURL: testServerURL, tokens: StubTokenProvider(token: "token"), transport: transport)
         return (CabalsTopModel(api: api, hints: hints), transport)
     }
@@ -55,65 +58,53 @@ final class CabalsTopModelTests: XCTestCase {
         return await predicate()
     }
 
-    func testTheTopThreeShowTheirLinesAndTheModelReadsTheMonthsCabalsBoardOnce() async throws {
-        let (model, transport) = make([try Self.reply(Self.board(Self.rows()))])
+    func testTheTopCabalsShowTheMonthsProfitWithTheirMembers() async throws {
+        let (model, transport) = try make([try Self.reply()])
         XCTAssertEqual(model.phase, .loading)
 
         await model.load()
 
         guard case .ready(let tiles) = model.phase else { return XCTFail("not ready: \(model.phase)") }
-        XCTAssertEqual(tiles.map(\.name), ["Pilates", "Tech Titans", "Night Shift"])
+        let sample = Components.Schemas.Cabal.sampleWithMembers(role: nil)
+        XCTAssertEqual(tiles.map(\.name), ["Long Game", "Night Owls", "Dip Buyers"])
+        XCTAssertEqual(tiles.map(\.pnlText), ["+$6,240", "+$391", "\u{2212}$4.56"])
+        XCTAssertEqual(tiles.map(\.crowd?.memberCount), Array(repeating: sample.memberCount, count: 3))
         XCTAssertEqual(
-            tiles.map(\.line), ["93% right · 13 of 14", "89% right · 8 of 9", "75% right · 6 of 8"])
-        let sent = await transport.sent
-        XCTAssertEqual(sent.count, 1)
-        XCTAssertEqual(sent.first?.path, Self.path)
+            tiles[0].crowd?.faces.map(\.id), sample.members.prefix(CabalFace.shownOnCover).map(\.userId))
+        let boardReads = await getCount(transport)
+        XCTAssertEqual(boardReads, 1)
     }
 
-    func testTheLineIsPercentThenRightOfResolved() async throws {
-        XCTAssertEqual(CabalsTopModel.line(ratePct: 93, right: 13, resolved: 14), "93% right · 13 of 14")
-    }
-
-    func testARowTheViewerBelongsToOrWithNoRateIsLeftOut() async throws {
-        var rows = Self.rows()
-        rows[0].isMine = true
-        rows[1].ratePct = nil
-        let tiles = CabalsTopModel.tiles(Self.board(rows))
-        XCTAssertEqual(tiles.map(\.name), ["Night Shift"])
-    }
-
-    func testTilesKeepTheBoardOrderPictureAndId() async throws {
-        var rows = Self.rows()
-        rows[0].subject.pictureUrl = "https://example.test/p.png"
-        let tiles = CabalsTopModel.tiles(Self.board(rows))
-        XCTAssertEqual(tiles.first?.pictureURL, "https://example.test/p.png")
-        XCTAssertEqual(tiles.map(\.id), rows.map(\.subject.id))
-    }
-
-    func testMoreThanThreeEligibleRowsShowThree() async throws {
-        let rows = Self.rows()
-        let tiles = CabalsTopModel.tiles(Self.board(rows + [rows[0]]))
+    func testACabalThatCannotBeReadStillShowsItsFigures() async throws {
+        let (model, _) = try make([try Self.reply()], cabals: .json(.internalServerError, "{}"))
+        await model.load()
+        guard case .ready(let tiles) = model.phase else { return XCTFail("not ready: \(model.phase)") }
         XCTAssertEqual(tiles.count, 3)
+        XCTAssertEqual(tiles.compactMap(\.crowd), [])
     }
 
-    func testWhenEveryTopRowIsLeftOutTheBlockIsHidden() async throws {
-        var rows = Self.rows()
-        rows[0].isMine = true
-        rows[1].ratePct = nil
-        rows[2].isMine = true
-        let (model, _) = make([try Self.reply(Self.board(rows))])
+    func testARefreshReadsTheMembersAgain() async throws {
+        let (model, transport) = try make([try Self.reply(), try Self.reply()])
+        await model.load()
+        await model.load()
+        let cabalReads = await transport.sent.filter { $0.path?.hasPrefix("/v1/cabals/") == true }.count
+        XCTAssertEqual(cabalReads, 6)
+    }
+
+    func testAnEmptyBoardHidesTheBlock() async throws {
+        let (model, _) = try make([try Self.reply([])])
         await model.load()
         XCTAssertEqual(model.phase, .hidden)
     }
 
     func testAFailedFirstReadHidesTheBlock() async throws {
-        let (model, _) = make([.json(.internalServerError, "{}")])
+        let (model, _) = try make([.json(.internalServerError, "{}")])
         await model.load()
         XCTAssertEqual(model.phase, .hidden)
     }
 
     func testAFailedRefreshKeepsTheTiles() async throws {
-        let (model, _) = make([try Self.reply(Self.board(Self.rows())), .json(.internalServerError, "{}")])
+        let (model, _) = try make([try Self.reply(), .json(.internalServerError, "{}")])
         await model.load()
         await model.load()
         guard case .ready(let tiles) = model.phase else { return XCTFail("lost the tiles: \(model.phase)") }
@@ -121,7 +112,7 @@ final class CabalsTopModelTests: XCTestCase {
     }
 
     func testACancelledFirstLoadChangesNothing() async throws {
-        let (model, transport) = make([.hang])
+        let (model, transport) = try make([.hang])
         let load = Task { await model.load() }
         let started = await waitUntil { await transport.sent.count >= 1 }
         XCTAssertTrue(started)
@@ -131,20 +122,20 @@ final class CabalsTopModelTests: XCTestCase {
     }
 
     func testACancelledLoadThatStillGetsABoardChangesNothing() async throws {
-        let (model, transport) = make([.gate])
+        let (model, transport) = try make([.gate])
         let load = Task { await model.load() }
         let started = await waitUntil { await transport.sent.count >= 1 }
         XCTAssertTrue(started)
         load.cancel()
-        await transport.releaseGate(try Self.reply(Self.board(Self.rows())))
+        await transport.releaseGate(try Self.reply())
         await load.value
         XCTAssertEqual(model.phase, .loading)
     }
 
     func testALeaderboardsUpdatedHintReloadsOnlyWhileVisible() async throws {
         let hints = FakeHintStream()
-        let reply = try Self.reply(Self.board(Self.rows()))
-        let (model, transport) = make([reply, reply, reply], hints: hints)
+        let reply = try Self.reply()
+        let (model, transport) = try make([reply, reply, reply], hints: hints)
         await model.load()
         let task = Task { await model.observe() }
         addTeardownBlock { task.cancel() }
@@ -163,8 +154,8 @@ final class CabalsTopModelTests: XCTestCase {
 
     func testAHintWhileVisibleReloadsOnce() async throws {
         let hints = FakeHintStream()
-        let reply = try Self.reply(Self.board(Self.rows()))
-        let (model, transport) = make([reply, reply, reply], hints: hints)
+        let reply = try Self.reply()
+        let (model, transport) = try make([reply, reply, reply], hints: hints)
         await model.load()
         let task = Task { await model.observe() }
         addTeardownBlock { task.cancel() }

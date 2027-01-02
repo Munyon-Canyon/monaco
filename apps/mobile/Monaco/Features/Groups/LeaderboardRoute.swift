@@ -1,26 +1,16 @@
 import MonacoCore
-import MonacoRanking
 import SwiftUI
 
 nonisolated struct LeaderboardRoute: AppRoute {
-    var tab: CallBoardTab = .people
-    var period: CallPeriod = .month
+    let board: LeaderboardBoardKind
+    let range: LeaderboardRange
 
-    init(tab: CallBoardTab = .people, period: CallPeriod = .month) {
-        self.tab = tab
-        self.period = period
-    }
-
-    init(board: LeaderboardBoardKind, range: LeaderboardRange) {
-        tab = board == .cabals ? .cabals : .people
-        switch range {
-        case .oneWeek: period = .week
-        case .oneMonth: period = .month
-        default: period = .all
-        }
+    init(board: LeaderboardBoardKind = .people, range: LeaderboardRange = .oneMonth) {
+        self.board = board
+        self.range = LeaderboardRange.boardPeriods.contains(range) ? range : .all
     }
 
     @MainActor func destination() -> some View {
-        LeaderboardView(tab: tab, period: period)
+        LeaderboardView(board: board, range: range)
     }
 }

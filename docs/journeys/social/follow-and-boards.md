@@ -11,7 +11,7 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/FollowAndBoardsJourney.swift, apps
 
 # Follow and the boards
 
-A member finds another member on the Leaderboard's People tab (opened from the standing line on Profile), opens their profile and follows them, and sees them under Following on Find friends. The followed member opens the Profile tab, reads the new follower and finds them in the follower list. The first member then unfollows, and Following goes empty again. The design is Leaderboard C (`13-leaderboard-C-people`), `10-profile-other`, the user profile (#620), `ProfileFollowCountsSlot` on the [Profile tab](../../screens.md#profile-tab) and the Following list on Find friends.
+A member finds another member on the Leaderboard's People tab (opened from the Cabals tab), opens their profile and follows them, and sees them under Following on Find friends. The followed member opens the Profile tab, reads the new follower and finds them in the follower list. The first member then unfollows, and Following goes empty again. The design is Leaderboard C (`13-leaderboard-C-people`), `10-profile-other`, the user profile (#620), `ProfileFollowCountsSlot` on the [Profile tab](../../screens.md#profile-tab) and the Following list on Find friends.
 
 The format of this doc is in [App journeys](../README.md). It covers the path across screens that [ranking/leaderboards](../ranking/leaderboards.md), [profile/user-profile](../profile/user-profile.md) and [profile/follow-lists](../profile/follow-lists.md) each cover one part of.
 
@@ -29,7 +29,7 @@ The format of this doc is in [App journeys](../README.md). It covers the path ac
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S1.1 | A | tap, tap, then tap | the Profile tab, `profile-standing`, then `leaderboard-tab-people` | | `leaderboard-page` shows People, and `leaderboard-row-<A id>` and `leaderboard-row-<B id>` each read a rate with "percent" and no "not ranked" within 30 s (`13-leaderboard-C-people`: "Around you" rows) |
+| S1.1 | A | tap, tap, then tap | the Cabals tab, `cabals-top-leaderboard`, then the "People" chip | | `leaderboard-page` shows People, and `leaderboard-row-<A id>` and `leaderboard-row-<B id>` each read a result with "percent" and no "not ranked" within 30 s |
 
 ### S2 Following with no follows
 
@@ -45,7 +45,7 @@ Starts where S2 ended.
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S3.1 | A | tap, tap, tap, then tap | the Profile tab, `profile-standing`, `leaderboard-tab-people`, then `leaderboard-row-<B id>` | | `user-profile-card` shows within 15 s with `user-profile-name` reading "Bartholomez", `user-profile-handle` starting with "@", `user-profile-followers` reading "0 followers", `user-profile-following` reading "0 following" and `user-profile-follow` reading "Follow" |
+| S3.1 | A | tap, tap, tap, then tap | the Cabals tab, `cabals-top-leaderboard`, the "People" chip, then `leaderboard-row-<B id>` | | `user-profile-card` shows within 15 s with `user-profile-name` reading "Bartholomez", `user-profile-handle` starting with "@", `user-profile-followers` reading "0 followers", `user-profile-following` reading "0 following" and `user-profile-follow` reading "Follow" |
 | S3.2 | A | tap | `user-profile-follow` | | `user-profile-follow` reads "Following" and `user-profile-followers` reads "1 follower" within 5 s, and `user-profile-following` still reads "0 following" |
 | S3.3 | A | tap, tap, then tap | Settings from the Profile tab, `profile-find-friends`, then `friends-tab-following` | | `friends-following-row-<B id>` shows within 15 s reading "Bartholomez", and `friends-following-empty` is gone (screens.md Find friends: Following lists the people the viewer follows) |
 
@@ -64,7 +64,7 @@ Starts where S4 ended.
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S5.1 | A | tap, tap, tap, tap, then tap | the Profile tab, `profile-standing`, `leaderboard-tab-people`, `leaderboard-row-<B id>`, then `user-profile-follow` | | B's profile shows `user-profile-follow` reading "Following" within 15 s. After the tap it reads "Follow" and `user-profile-followers` reads "0 followers" within 5 s, with `user-profile-following` still reading "0 following" |
+| S5.1 | A | tap, tap, tap, tap, then tap | the Cabals tab, `cabals-top-leaderboard`, the "People" chip, `leaderboard-row-<B id>`, then `user-profile-follow` | | B's profile shows `user-profile-follow` reading "Following" within 15 s. After the tap it reads "Follow" and `user-profile-followers` reads "0 followers" within 5 s, with `user-profile-following` still reading "0 following" |
 | S5.2 | A | tap, tap, then tap | Settings from the Profile tab, `profile-find-friends`, then `friends-tab-following` | | `friends-following-empty` reads "You're not following anyone yet" within 10 s |
 
 ## Ground truth

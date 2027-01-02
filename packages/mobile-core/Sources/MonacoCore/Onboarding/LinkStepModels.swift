@@ -18,6 +18,8 @@ public enum LinkCopy {
     public static let confirmingTitle = "Confirming your number"
     public static let tryAgain = "Try again"
     public static let phoneSubtext = "We match your contacts to find friends. Your number stays private."
+    public static let phonePrompt = "Phone number"
+    public static let codeTitle = "Enter\nthe code."
     public static let sendCode = "Send code"
     public static let sendingCode = "Sending code\u{2026}"
     public static let linking = "Linking\u{2026}"
@@ -44,7 +46,8 @@ public enum LinkCopy {
     public static func codeSent(to number: String) -> String { "Code sent to \(number)" }
 
     public static let auditedStrings = [
-        phoneTitle, confirmingTitle, tryAgain, phoneSubtext, sendCode, sendingCode, linking, changeNumber, newCodeSent,
+        phoneTitle, phonePrompt, codeTitle, confirmingTitle, tryAgain, phoneSubtext, sendCode, sendingCode, linking,
+        changeNumber, newCodeSent,
         phoneLinkedElsewhere, signInWithNumber, phoneAlreadyOnAccount, invalidCode, phoneAdded, xTitle, xSubtext,
         connectX, connecting,
         xLinkedElsewhere, xUnavailable,

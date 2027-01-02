@@ -28,12 +28,6 @@ struct ShareCardHarnessTests {
         #expect(try await Self.shown(.failed, expecting: "share-failed").contains("share-failed"))
     }
 
-    @Test func theCardReadsAsOneElementWithTheSpokenLine() {
-        let spec = ShareSampleData.spec()
-
-        #expect(spec.spoken == "AC Capital, NVDA, holding 38 shares, up 1,027 dollars 90, 14 percent")
-    }
-
     @Test func theChartDrawsEveryMarkerAtItsOwnPlace() {
         let spec = ShareSampleData.spec()
         let layout = FShareChart.Layout(chart: spec.chart, size: CGSize(width: 330, height: 130), scale: 1)

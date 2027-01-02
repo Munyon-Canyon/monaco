@@ -114,6 +114,6 @@ final class HomeFigureCopyTests: XCTestCase {
     func testProfitTitlesNameTheRange() {
         XCTAssertEqual(
             LeaderboardRange.cabalPeriods.map(\.profitTitle),
-            ["Profit this hour", "Profit today", "Profit this week", "Profit this month", "Profit so far"])
+            ["Profit this hour", "Profit today", "Profit this week", "Profit this month", "Profit all time"])
     }
 }

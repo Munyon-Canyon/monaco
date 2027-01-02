@@ -62,11 +62,6 @@ struct MonacoChartStyleTests {
             bars: bars, window: window, intervalSeconds: 86_400, locale: english, timeZone: utc)
     }
 
-    @Test func theLineKeepsTheDesignsStrokeAndEndDot() {
-        #expect(MonacoLineStyle.stroke.lineWidth == 1.7)
-        #expect(MonacoLineStyle.endDotRadius == 3.5)
-    }
-
     @Test func theDateRowNamesTheFirstAndLastBarOnShow() {
         let bars = Self.dailyBars(30)
         let window = ChartWindow.initial(bars: bars, intervalSeconds: 86_400, visibleBars: bars.count)

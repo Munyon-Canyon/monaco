@@ -1,37 +1,19 @@
+import MonacoCore
 import SwiftUI
 
 enum RankedRowMetrics {
-    static let rankWidth: CGFloat = 24
+    static let rankWidth: CGFloat = 26
+    static let faceSize: CGFloat = 44
     static let avatarSize: CGFloat = 40
     static let verticalPadding: CGFloat = 10
     static let columnGap: CGFloat = MonacoTheme.Space.sm
-    static let movementGlyphSize: CGFloat = 8
-    static let minHeight: CGFloat = MonacoRowLayout.minHeight
-    static let placeMinHeight: CGFloat = 72
+    static let minHeight: CGFloat = MonacoTheme.Size.row
     static let bandInset: CGFloat = MonacoTheme.Space.s
-    static let bandStroke: CGFloat = 1
-
-    static let ruleInset = MonacoTheme.Space.gutter + rankWidth + columnGap + avatarSize + columnGap
-}
-
-enum RankedRowRank: Equatable {
-    case ranked(Int, movement: Int?)
-    case place(Int)
-    case unranked
+    static let figureWidth: CGFloat = 72
+    static let ruleInset = MonacoTheme.Space.gutter + rankWidth + columnGap + faceSize
 }
 
 enum RankedRowSpeech {
-    enum Glyph: Equatable {
-        case up(Int)
-        case down(Int)
-        case none
-    }
-
-    static func glyph(for movement: Int?) -> Glyph {
-        guard let movement, movement != 0 else { return .none }
-        return movement > 0 ? .up(movement) : .down(-movement)
-    }
-
     static func ordinal(_ rank: Int) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .ordinal
@@ -39,214 +21,115 @@ enum RankedRowSpeech {
         return formatter.string(from: NSNumber(value: rank)) ?? "\(rank)"
     }
 
-    static func spoken(
-        rank: RankedRowRank, name: String, suffix: String? = nil, isYou: Bool, subtitle: String, figure: String,
-        detail: String
-    ) -> String {
-        let named = name + (suffix ?? "")
-        let person = isYou ? "\(named), you" : named
-        let result = [figure.replacingOccurrences(of: "%", with: " percent"), detail]
-            .filter { !$0.isEmpty }.joined(separator: ", ")
-        switch rank {
-        case .unranked:
-            return ["Not ranked", person, [figure, detail].filter { !$0.isEmpty }.joined(separator: " "), subtitle]
-                .filter { !$0.isEmpty }.joined(separator: ". ") + "."
-        case .place(let place):
-            return [ordinal(place), person, result, subtitle].filter { !$0.isEmpty }.joined(separator: ". ") + "."
-        case .ranked(let place, let movement):
-            var position = ordinal(place)
-            switch glyph(for: movement) {
-            case .up(let places): position += ", up \(places)"
-            case .down(let places): position += ", down \(places)"
-            case .none: break
-            }
-            return [position, person, result, subtitle].filter { !$0.isEmpty }.joined(separator: ". ") + "."
-        }
+    static func spoken(rank: Int, name: String, isYou: Bool, pnl: String, percent: String) -> String {
+        let result = "\(PnLSpeech.dollars(pnl)), \(PnLSpeech.percent(percent))"
+        return "\(ordinal(rank)). \(isYou ? "You" : name). \(result)."
     }
 }
 
 struct RankedRow<Leading: View>: View {
-    typealias Rank = RankedRowRank
-
-    let rank: Rank
+    let rank: Int
     let name: String
-    let suffix: String?
-    let isYou: Bool
-    let subtitle: String
-    let figure: String
-    let detail: String
-    let isYouBand: Bool
-    let detailColor: Color
+    var isYou = false
+    let pnl: String
+    let percent: String
+    let direction: PortfolioSummary.Direction
+    var line: [CurvePoint]?
+    var isLast = false
     @ViewBuilder let leading: Leading
 
-    init(
-        rank: Rank, name: String, suffix: String? = nil, isYou: Bool, subtitle: String, figure: String,
-        detail: String, isYouBand: Bool? = nil, detailColor: Color = MonacoTheme.secondaryText,
-        @ViewBuilder leading: () -> Leading
-    ) {
-        self.rank = rank
-        self.name = name
-        self.suffix = suffix
-        self.isYou = isYou
-        self.subtitle = subtitle
-        self.figure = figure
-        self.detail = detail
-        self.isYouBand = isYouBand ?? isYou
-        self.detailColor = detailColor
-        self.leading = leading()
-    }
-
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.colorSchemeContrast) private var contrast
-    @ScaledMetric(relativeTo: .footnote) private var movementGlyphSize = RankedRowMetrics.movementGlyphSize
 
-    private var isPlace: Bool {
-        if case .place = rank { return true }
-        return false
-    }
-
-    private var layout: MonacoRowLayout {
-        MonacoRowLayout(dynamicTypeSize: dynamicTypeSize)
-    }
+    private var isStacked: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
         Group {
-            if layout.isStacked {
+            if isStacked {
                 VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-                    HStack(spacing: RankedRowMetrics.columnGap) {
-                        rankColumn
-                        avatar
-                        labels
-                    }
-                    trailing(alignment: .leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: RankedRowMetrics.columnGap) { lead }
+                    figures(alignment: .leading)
                 }
             } else {
                 HStack(spacing: RankedRowMetrics.columnGap) {
-                    rankColumn
-                    avatar
-                    labels
-                    trailing(alignment: .trailing)
+                    lead
+                    if let line, line.count > 1 { MonacoMiniRibbon(points: line, direction: direction) }
+                    figures(alignment: .trailing)
+                        .frame(minWidth: RankedRowMetrics.figureWidth, alignment: .trailing)
                         .layoutPriority(1)
                 }
             }
         }
         .padding(.horizontal, MonacoTheme.Space.gutter)
         .padding(.vertical, RankedRowMetrics.verticalPadding)
-        .frame(minHeight: isPlace ? RankedRowMetrics.placeMinHeight : RankedRowMetrics.minHeight)
+        .frame(maxWidth: .infinity, minHeight: RankedRowMetrics.minHeight, alignment: .leading)
         .background {
-            if isYouBand {
-                let band = RoundedRectangle(cornerRadius: MonacoTheme.Radius.compact, style: .continuous)
-                band.fill(MonacoTheme.surface)
-                    .overlay {
-                        if isPlace || contrast == .increased {
-                            band.strokeBorder(MonacoTheme.hairline, lineWidth: RankedRowMetrics.bandStroke)
-                        }
-                    }
+            if isYou {
+                Color.clear
+                    .monacoMaterial(
+                        .raised, in: RoundedRectangle(cornerRadius: MonacoTheme.Radius.inner, style: .continuous)
+                    )
                     .padding(.horizontal, RankedRowMetrics.bandInset)
             }
         }
         .overlay(alignment: .bottom) {
-            if !isYouBand, !isPlace {
-                MonacoRule(color: MonacoTheme.hairline)
-                    .padding(.leading, layout.isStacked ? MonacoTheme.Space.gutter : RankedRowMetrics.ruleInset)
+            if !isYou, !isLast {
+                MonacoRule()
+                    .padding(.leading, isStacked ? MonacoTheme.Space.gutter : RankedRowMetrics.ruleInset)
+                    .padding(.trailing, MonacoTheme.Space.gutter)
             }
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            RankedRowSpeech.spoken(
-                rank: rank, name: name, suffix: suffix, isYou: isYou, subtitle: subtitle, figure: figure, detail: detail
-            ))
+            RankedRowSpeech.spoken(rank: rank, name: name, isYou: isYou, pnl: pnl, percent: percent))
     }
 
-    private var avatar: some View {
-        leading.frame(width: RankedRowMetrics.avatarSize, height: RankedRowMetrics.avatarSize)
-    }
-
-    private var rankColumn: some View {
-        VStack(spacing: 0) {
-            switch rank {
-            case .unranked:
-                Text("–")
-                    .font(MonacoTheme.Typo.rank)
-                    .foregroundStyle(MonacoTheme.secondaryText)
-            case .place(let place):
-                placeText(place)
-            case .ranked(let place, let movement):
-                placeText(place)
-                movementMark(movement)
-            }
-        }
-        .fixedSize()
-        .frame(minWidth: RankedRowMetrics.rankWidth)
-    }
-
-    private func placeText(_ place: Int) -> some View {
-        Text("\(place)")
+    @ViewBuilder private var lead: some View {
+        Text("\(rank)")
             .font(MonacoTheme.Typo.rank)
-            .foregroundStyle(MonacoTheme.primaryText)
+            .foregroundStyle(MonacoTheme.secondaryText)
             .lineLimit(1)
+            .fixedSize()
+            .frame(minWidth: RankedRowMetrics.rankWidth)
+        leading.frame(width: RankedRowMetrics.faceSize, height: RankedRowMetrics.faceSize)
+        Text(isYou ? "You" : name)
+            .font(MonacoTheme.Typo.headline)
+            .foregroundStyle(MonacoTheme.primaryText)
+            .lineLimit(isStacked ? 3 : 1)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    @ViewBuilder private func movementMark(_ movement: Int?) -> some View {
-        switch RankedRowSpeech.glyph(for: movement) {
-        case .up(let places):
-            movementLabel(symbol: "arrowtriangle.up.fill", places: places)
-        case .down(let places):
-            movementLabel(symbol: "arrowtriangle.down.fill", places: places)
-        case .none:
-            Text("–")
-                .font(MonacoTheme.Typo.caption)
-                .foregroundStyle(MonacoTheme.secondaryText)
-        }
-    }
-
-    private func movementLabel(symbol: String, places: Int) -> some View {
-        HStack(spacing: MonacoTheme.Space.xs) {
-            Image(systemName: symbol)
-                .font(.system(size: movementGlyphSize))
-            Text("\(places)")
-                .font(MonacoTheme.Typo.caption)
-        }
-        .foregroundStyle(MonacoTheme.secondaryText)
-    }
-
-    private var labels: some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
-            nameText
-                .lineLimit(layout.titleLineLimit)
-                .truncationMode(.tail)
-            if !subtitle.isEmpty {
-                Text(subtitle)
-                    .font(MonacoTheme.Typo.subhead)
-                    .foregroundStyle(MonacoTheme.secondaryText)
-                    .lineLimit(layout.subtitleLineLimit)
-                    .truncationMode(.tail)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var nameText: Text {
-        var text = Text(name).font(MonacoTheme.Typo.headline).foregroundStyle(MonacoTheme.primaryText)
-        if let suffix {
-            text = text + Text(suffix).font(MonacoTheme.Typo.headline).foregroundStyle(MonacoTheme.secondaryText)
-        }
-        guard isYou else { return text }
-        return text + Text(" · you").font(MonacoTheme.Typo.headline).foregroundStyle(MonacoTheme.secondaryText)
-    }
-
-    private func trailing(alignment: HorizontalAlignment) -> some View {
-        VStack(alignment: alignment, spacing: MonacoTheme.Space.xs) {
-            Text(figure)
-                .font(MonacoTheme.Typo.headline)
-                .monospacedDigit()
+    private func figures(alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 0) {
+            Text(pnl)
+                .moneyFigure(.row)
                 .foregroundStyle(MonacoTheme.primaryText)
-            Text(detail)
-                .font(MonacoTheme.Typo.subhead)
-                .foregroundStyle(detailColor)
+            Text(percent)
+                .font(MonacoTheme.Typo.subhead.monospacedDigit())
+                .foregroundStyle(MonacoTheme.signed(percent))
+                .monacoPrivate()
         }
-        .fixedSize(horizontal: !layout.isStacked, vertical: false)
+        .lineLimit(1)
+    }
+}
+
+struct RankedRowSkeleton: View {
+    private static let nameWidth: CGFloat = 120
+
+    var body: some View {
+        HStack(spacing: RankedRowMetrics.columnGap) {
+            Color.clear.frame(width: RankedRowMetrics.rankWidth, height: 1)
+            SkeletonBlock(
+                width: RankedRowMetrics.faceSize, height: RankedRowMetrics.faceSize,
+                radius: RankedRowMetrics.faceSize / 2)
+            SkeletonBlock(
+                width: Self.nameWidth, height: SkeletonMetrics.lineHeight, radius: SkeletonMetrics.lineRadius)
+            Spacer(minLength: 0)
+            SkeletonBlock(
+                width: RankedRowMetrics.figureWidth, height: SkeletonMetrics.lineHeight,
+                radius: SkeletonMetrics.lineRadius)
+        }
+        .padding(.horizontal, MonacoTheme.Space.gutter)
+        .frame(minHeight: RankedRowMetrics.minHeight)
     }
 }

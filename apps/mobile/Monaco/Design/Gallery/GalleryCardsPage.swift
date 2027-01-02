@@ -97,72 +97,41 @@ struct GalleryBoardRowSamples: View {
 struct GalleryRankedRowSamples: View {
     private let cabal = GalleryFixtures.cabalNames[0]
 
+    private static let line = [1, 1.6, 1.3, 2.2, 2, 2.9, 3.4].enumerated().map { index, value in
+        CurvePoint(at: Date(timeIntervalSince1970: TimeInterval(index) * 86_400), value: Int64(value * 1_000_000))
+    }
+
     private func avatar(_ name: String) -> some View {
-        MonacoAvatar(photoURL: nil, displayName: name, size: 40, seed: "gallery-ranked-\(name)")
+        MonacoAvatar(
+            photoURL: nil, displayName: name, size: RankedRowMetrics.faceSize, seed: "gallery-ranked-\(name)")
     }
 
     var body: some View {
         GalleryGroup(title: "Ranked rows") {
             VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-                GalleryCase(caption: "Ranked and up, down, same, new") {
+                GalleryCase(caption: "People, up and down") {
                     VStack(spacing: 0) {
-                        RankedRow(
-                            rank: .ranked(7, movement: 1), name: "Kai", isYou: false, subtitle: "Voted 14 of 14",
-                            figure: "79%", detail: "11 of 14 right"
-                        ) { avatar("Kai") }
-                        RankedRow(
-                            rank: .ranked(9, movement: -1), name: "Rosa", isYou: false, subtitle: "Voted 8 of 9",
-                            figure: "71%", detail: "5 of 7 right"
-                        ) { avatar("Rosa") }
-                        RankedRow(
-                            rank: .ranked(10, movement: 0), name: "Mo", isYou: false, subtitle: "Voted 9 of 11",
-                            figure: "67%", detail: "6 of 9 right"
-                        ) { avatar("Mo") }
-                        RankedRow(
-                            rank: .ranked(11, movement: nil), name: "Lena", isYou: false, subtitle: "Voted 5 of 5",
-                            figure: "60%", detail: "3 of 5 right"
-                        ) { avatar("Lena") }
+                        RankedRow(rank: 1, name: "Mia", pnl: "+$4,210", percent: "+21.0%", direction: .up) {
+                            avatar("Mia")
+                        }
+                        RankedRow(rank: 2, name: "Rosa", pnl: "\u{2212}$47", percent: "\u{2212}1.7%", direction: .down)
+                        {
+                            avatar("Rosa")
+                        }
                     }
                     .monacoBleed()
                 }
-                GalleryCase(caption: "Your row on the surface band") {
+                GalleryCase(caption: "Your row on the raised band") {
                     RankedRow(
-                        rank: .ranked(8, movement: 1), name: "Andres", isYou: true, subtitle: "Voted 11 of 11",
-                        figure: "78%", detail: "7 of 9 right"
+                        rank: 8, name: "Andres", isYou: true, pnl: "+$456", percent: "+4.1%", direction: .up
                     ) { avatar("Andres") }
                     .monacoBleed()
                 }
-                GalleryCase(caption: "Places by profit, your row banded") {
-                    VStack(spacing: 0) {
-                        RankedRow(
-                            rank: .place(1), name: "Mia", isYou: false, subtitle: "", figure: "+$4,210",
-                            detail: "+21.0%", detailColor: MonacoTheme.profit
-                        ) { avatar("Mia") }
-                        RankedRow(
-                            rank: .place(8), name: "You", isYou: false, subtitle: "", figure: "+$456",
-                            detail: "+4.1%", isYouBand: true, detailColor: MonacoTheme.profit
-                        ) { avatar("You") }
-                    }
-                    .monacoBleed()
-                }
-                GalleryCase(caption: "Unranked") {
-                    VStack(spacing: 0) {
-                        RankedRow(
-                            rank: .unranked, name: "Rosa", isYou: false, subtitle: "2 resolved · voted 3 of 4",
-                            figure: "3 more", detail: "to rank"
-                        ) { avatar("Rosa") }
-                        RankedRow(
-                            rank: .unranked, name: "Andres", isYou: true, subtitle: "3 resolved · voted 3 of 3",
-                            figure: "2 more", detail: "to rank"
-                        ) { avatar("Andres") }
-                    }
-                    .monacoBleed()
-                }
-                GalleryCase(caption: "Crest-led cabal row") {
+                GalleryCase(caption: "A cabal with its mini ribbon") {
                     RankedRow(
-                        rank: .ranked(3, movement: 2), name: cabal.name, isYou: false, subtitle: "Voted 12 of 12",
-                        figure: "82%", detail: "9 of 11 right"
-                    ) { CabalMark(groupId: cabal.id, name: cabal.name, size: .row) }
+                        rank: 3, name: cabal.name, pnl: "+$2,610", percent: "+11.9%", direction: .up, line: Self.line,
+                        isLast: true
+                    ) { CabalMark(groupId: cabal.id, name: cabal.name, size: RankedRowMetrics.faceSize) }
                     .monacoBleed()
                 }
             }

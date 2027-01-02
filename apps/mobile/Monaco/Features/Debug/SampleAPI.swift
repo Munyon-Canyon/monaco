@@ -55,6 +55,9 @@ nonisolated struct SampleAPIScript: Sendable {
     var proposals: [String: Components.Schemas.ProposalDetail] = [:]
     var assets: [String: Components.Schemas.AssetDetail] = [:]
     var cabalBoard: [Components.Schemas.LeaderboardRow] = []
+    var peopleBoard: [Components.Schemas.LeaderboardRow] = []
+    var boardViewer: Components.Schemas.LeaderboardRow?
+    var boardsFail = false
     var callBoard: Components.Schemas.CallBoard?
     var catchUpCount = 0
     var portfolioReadsBeforeFailing: Int?
@@ -72,7 +75,7 @@ nonisolated struct SampleAPIScript: Sendable {
     var cabalEdit: (@Sendable (inout Components.Schemas.Cabal) -> Void)?
     var openProposal: Components.Schemas.Proposal?
     var valueHistory: Components.Schemas.CabalValueHistory?
-    var peopleBoard: Components.Schemas.LeaderboardPage?
+    var friendsBoard: Components.Schemas.LeaderboardPage?
     var userCabals = Components.Schemas.UserCabals.sample
     var userActivity = Components.Schemas.UserActivityPage.sampleOwn
     var followers = Components.Schemas.FollowsPage.sampleEmpty
@@ -277,11 +280,6 @@ nonisolated final class SampleAPIProtocol: URLProtocol {
         }
         if let own = socialReply(path: path) ?? ownReply(path: path, parts: parts, script: script) { return own }
         switch path {
-        case "/v1/leaderboards/cabals" where !script.cabalBoard.isEmpty:
-            var page = Components.Schemas.LeaderboardPage.samplePeople(count: 0)
-            page.board = "cabals"
-            page.rows = script.cabalBoard
-            return json(page)
         case "/v1/leaderboards/people", "/v1/leaderboards/cabals", "/v1/leaderboards/calls":
             return boardReply(path: path, script: script, empty: empty)
         case "/v1/feed":
@@ -384,10 +382,22 @@ nonisolated extension SampleAPIProtocol {
     }
 
     private static func boardReply(path: String, script: SampleAPIScript, empty: Bool) -> Reply {
+        if script.boardsFail { return problem(503, "unavailable", "The leaderboard can't be read right now.") }
+        if path == "/v1/leaderboards/people", !script.peopleBoard.isEmpty {
+            var page = Components.Schemas.LeaderboardPage.samplePeople(count: 0, me: script.boardViewer)
+            page.rows = script.peopleBoard
+            return json(page)
+        }
+        if path == "/v1/leaderboards/cabals", !script.cabalBoard.isEmpty {
+            var page = Components.Schemas.LeaderboardPage.samplePeople(count: 0)
+            page.board = "cabals"
+            page.rows = script.cabalBoard
+            return json(page)
+        }
         if path == "/v1/leaderboards/calls" {
             return json(script.callBoard ?? .empty)
         }
-        if path == "/v1/leaderboards/people", let board = script.peopleBoard { return json(board) }
+        if path == "/v1/leaderboards/people", let board = script.friendsBoard { return json(board) }
         return json(Components.Schemas.LeaderboardPage.samplePeople(count: empty ? 0 : 3))
     }
 

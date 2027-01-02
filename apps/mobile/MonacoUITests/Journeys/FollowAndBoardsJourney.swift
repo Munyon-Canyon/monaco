@@ -36,11 +36,7 @@ enum FollowAndBoardsJourney {
     }
 
     static func openBoard(_ app: XCUIApplication, step: String) {
-        RankingLeaderboardsJourney.openPage(app, step: step)
-        XCTAssertTrue(
-            app.element("leaderboard-tab-people").waitForExistence(timeout: 10),
-            "\(step): no leaderboard-tab-people")
-        app.element("leaderboard-tab-people").tap()
+        RankingLeaderboardsJourney.open(app, board: "People", step: step)
     }
 
     static func openFollowing(_ app: XCUIApplication, step: String) {

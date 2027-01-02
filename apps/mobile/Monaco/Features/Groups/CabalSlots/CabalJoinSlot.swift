@@ -104,7 +104,6 @@ struct CabalEntryActions: View {
         VStack(spacing: MonacoTheme.Space.sm) {
             switch model.standing {
             case .join:
-                policyNote
                 enterButton(idle: model.joinPolicy == .open ? "Join" : "Request to join")
             case .declined:
                 declinedNote
@@ -117,15 +116,6 @@ struct CabalEntryActions: View {
                 EmptyView()
             }
         }
-    }
-
-    private var policyNote: some View {
-        Text(model.joinPolicy.prospectNote)
-            .font(MonacoTheme.Typo.caption)
-            .foregroundStyle(MonacoTheme.secondaryText)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityIdentifier("cabal-join-policy")
     }
 
     private var declinedNote: some View {
@@ -145,6 +135,7 @@ struct CabalEntryActions: View {
         }
         .buttonStyle(.monacoPrimary)
         .disabled(model.isBusy)
+        .accessibilityHint(model.joinPolicy.prospectNote)
         .accessibilityIdentifier("cabal-join-button")
     }
 
