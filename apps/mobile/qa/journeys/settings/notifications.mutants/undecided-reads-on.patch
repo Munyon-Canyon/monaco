@@ -4,15 +4,14 @@ expect-fail: S1
 The Notifications row reads "On" before anyone asked. S1.2 reads "Off", so it must fail.
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
-diff --git a/apps/mobile/Monaco/Features/Settings/SettingsView.swift b/apps/mobile/Monaco/Features/Settings/SettingsView.swift
 --- a/apps/mobile/Monaco/Features/Settings/SettingsView.swift
 +++ b/apps/mobile/Monaco/Features/Settings/SettingsView.swift
-@@ -224,7 +224,7 @@ struct SettingsList: View {
-                 } label: {
-                     MonacoRow(
-                         title: SettingsRow.notifications.title,
--                        subtitle: status.map { $0 == .authorized ? "On" : "Off" },
-+                        subtitle: status.map { $0 == .denied ? "Off" : "On" },
-                         chevron: true,
-                         isLast: preferences == nil,
-                         leading: { SunkenGlyphMark(systemImage: SettingsRow.notifications.systemImage) }
+@@ -278,7 +278,7 @@
+         case .notifications:
+             MonacoMenuRow(
+                 title: row.title, systemImage: row.systemImage,
+-                value: status.map { $0 == .authorized ? "On" : "Off" })
++                value: status.map { $0 == .denied ? "Off" : "On" })
+         case .cash:
+             MonacoMenuRow(
+                 title: row.title, systemImage: row.systemImage,

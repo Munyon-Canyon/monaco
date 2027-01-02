@@ -6,12 +6,12 @@ scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
 --- a/apps/mobile/Monaco/Features/Settings/SettingsView.swift
 +++ b/apps/mobile/Monaco/Features/Settings/SettingsView.swift
-@@ -73,7 +73,7 @@
-         case .inviteFriends: "profile-invite-row"
-         case .viewAsOthers: "profile-view-as-others"
-         case .activity: "settings-activity"
+@@ -58,7 +58,7 @@
+         case .notifications: "settings-notifications"
+         case .privacy: "settings-privacy"
+         case .cash: "settings-cash"
 -        case .withdraw: "settings-withdraw"
 +        case .withdraw: "settings-withdraw-gone"
-         case .blockedPeople: "settings-blocked-people"
-         case .advanced: "settings-advanced"
-         case .contactSupport: "settings-contact-support"
+         case .activity: "settings-activity"
+         case .findFriends: "profile-find-friends"
+         case .inviteFriends: "profile-invite-row"

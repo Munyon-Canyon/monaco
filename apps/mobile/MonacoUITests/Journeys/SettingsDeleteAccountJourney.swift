@@ -2,7 +2,7 @@ import XCTest
 
 enum SettingsDeleteAccountJourney {
     static let id = "settings/delete-account"
-    static let version = 6
+    static let version = 7
 
     static let explainer =
         "Deleting your account removes your name, photo and phone from Monaco. Your handle stays reserved. "
@@ -47,8 +47,14 @@ enum SettingsDeleteAccountJourney {
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "\(step): Settings did not open")
     }
 
-    static func openDeleteAccount(_ app: XCUIApplication, step: String) {
+    static func openPrivacy(_ app: XCUIApplication, step: String) {
         openSettings(app, step: step)
+        app.element("settings-privacy").tap()
+        XCTAssertTrue(app.navigationBars["Privacy"].waitForExistence(timeout: 10), "\(step): Privacy did not open")
+    }
+
+    static func openDeleteAccount(_ app: XCUIApplication, step: String) {
+        openPrivacy(app, step: step)
         let row = app.element("settings-delete-account")
         app.scrollIntoReach(row)
         row.tap()
@@ -63,7 +69,7 @@ enum SettingsDeleteAccountJourney {
         }
 
         recorder.step("S1.2", "open Settings") {
-            openSettings(app, step: "S1.2")
+            openPrivacy(app, step: "S1.2")
             let row = app.element("settings-delete-account")
             app.scrollIntoReach(row)
             XCTAssertTrue(row.label.contains("Delete account"), "S1.2: the row reads '\(row.label)'")

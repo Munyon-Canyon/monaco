@@ -4,14 +4,10 @@ import MonacoAPI
 public enum CatchUpCopy {
     public typealias Item = Components.Schemas.CatchUpItem
 
-    public static let title = "Catch up"
+    public static let title = "Notifications"
     public static let oneByOne = "One by one"
-    public static let loadingLabel = "Loading Catch up"
+    public static let loadingLabel = "Loading notifications"
 
-    public static let waitingHeader = "Waiting on you"
-    public static let repliesHeader = "Replies and mentions"
-    public static let invitesHeader = "Invites"
-    public static let resultsHeader = "Results"
     public static let clearedHeader = "Cleared today"
     public static let clearAction = "Clear"
     public static let caughtUpTitle = "You’re caught up"
@@ -32,22 +28,6 @@ public enum CatchUpCopy {
         return "Nothing in \(who) waits on you. The next vote lands here first."
     }
 
-    public static func clearedSubtitle(_ item: Item, now: Date) -> String {
-        let cabal = item.kind == .invite ? nil : item.cabal?.name
-        switch item.clearedReason {
-        case .voted:
-            if item.kind == .result { return resultSubtitle(item) }
-            let vote = item.proposal?.yourChoice.map { "you voted \($0 == .yes ? "Yes" : "No")" } ?? "you voted"
-            return [cabal, vote].compactMap { $0 }.joined(separator: " · ")
-        case .replied: return [cabal, "you replied"].compactMap { $0 }.joined(separator: " · ")
-        case .joined: return [cabal, "you joined"].compactMap { $0 }.joined(separator: " · ")
-        case .cleared, nil:
-            let own = subtitle(item, now: now)
-            guard item.kind == .invite else { return own }
-            return own.isEmpty ? "later" : "\(own) · later"
-        }
-    }
-
     public static func spokenTime(_ at: Date, now: Date, calendar: Calendar) -> String {
         let seconds = now.timeIntervalSince(at)
         func unit(_ value: Int, _ name: String) -> String { "\(value) \(name)\(value == 1 ? "" : "s") ago" }
@@ -59,26 +39,18 @@ public enum CatchUpCopy {
     }
 
     public static func accessibilityLabel(_ item: Item, now: Date, calendar: Calendar) -> String {
-        var head = rowTitle(item)
+        let sentence = CatchUpSentence(item)
+        let spoken = "\(sentence.name) \(sentence.rest)".replacingOccurrences(of: ": @", with: ", at ")
+            .replacingOccurrences(of: "@", with: "at ")
+        let detail: String
         switch item.kind {
         case .reply, .mention:
-            if let cabal = item.cabal?.name { head += " in \(cabal)" }
-            if let proposal = item.proposal { head += ", \(proposalTitle(proposal))" }
-            if let quote = item.quote {
-                let spoken = quote.text.replacingOccurrences(of: ": @", with: ", at ")
-                    .replacingOccurrences(of: "@", with: "at ")
-                head += ": \(spoken)"
-            }
+            detail = [item.cabal?.name, item.proposal.map(proposalTitle)].compactMap { $0 }.joined(separator: ", ")
         case .waitingVote, .result, .invite:
-            head += ", \(subtitle(item, now: now))"
+            detail = subtitle(item, now: now)
         }
         let when = spokenTime(item.at, now: now, calendar: calendar) + (item.unread ? ", unread" : "")
-        let separator = [".", "?", "!"].contains(where: head.hasSuffix) ? " " : ". "
-        return head + separator + when + "."
-    }
-
-    public static func subLine(count: Int, hasVotes: Bool) -> String {
-        hasVotes ? "\(count) to catch up. Votes first." : "\(count) to catch up."
+        return [spoken, detail.isEmpty ? nil : "\(detail).", "\(when)."].compactMap { $0 }.joined(separator: " ")
     }
 
     public static func joinedToast(_ cabalName: String) -> String {
@@ -225,24 +197,4 @@ public enum CatchUpCopy {
         let month = calendar.shortMonthSymbols[(parts.month ?? 1) - 1]
         return "\(month) \(parts.day ?? 1)"
     }
-
-    public static func leading(_ item: Item) -> CatchUpLeading {
-        switch item.kind {
-        case .reply, .mention, .invite:
-            .person(id: item.actor?.id ?? "", name: personName(item), photoURL: item.actor?.photoUrl)
-        case .waitingVote, .result:
-            .asset(
-                symbol: item.proposal.map(symbol) ?? "", logoURL: item.proposal?.assetLogoUrl,
-                seed: item.proposal?.id ?? "")
-        }
-    }
-
-    public static func badge(_ item: Item) -> Components.Schemas.CatchUpCabal? {
-        item.cabal
-    }
-}
-
-public enum CatchUpLeading: Equatable, Sendable {
-    case person(id: String, name: String, photoURL: String?)
-    case asset(symbol: String, logoURL: String?, seed: String)
 }
