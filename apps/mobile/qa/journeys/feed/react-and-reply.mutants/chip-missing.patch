@@ -5,10 +5,11 @@ A reaction chip loses its identifier, so the chip does not show after "+". S1.2 
 scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 
 diff --git a/apps/mobile/Monaco/Features/Reactions/ReactionRow.swift b/apps/mobile/Monaco/Features/Reactions/ReactionRow.swift
+index bb9d22229..c7fb044f1 100644
 --- a/apps/mobile/Monaco/Features/Reactions/ReactionRow.swift
 +++ b/apps/mobile/Monaco/Features/Reactions/ReactionRow.swift
-@@ -81,7 +81,7 @@ struct ReactionRow<Trailing: View>: View {
-                     Haptics.selection()
+@@ -99,7 +99,7 @@ struct ReactionRow<Trailing: View>: View {
+                 ) {
                      onToggle(reaction.emoji)
                  }
 -                .accessibilityIdentifier("reaction-chip-\(target.key)-\(reaction.emoji.reactionHex)")
