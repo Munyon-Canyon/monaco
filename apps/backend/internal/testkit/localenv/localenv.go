@@ -1,13 +1,14 @@
-package fakes
+package localenv
 
 import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/chain"
 	"github.com/monaco/monaco/apps/backend/internal/testkit"
+	"github.com/monaco/monaco/apps/backend/internal/testkit/fakes"
 )
 
 const PrivyAppID = "verify-app"
 
-func BackendEnv(base string) []string {
+func Backend(base string) []string {
 	return append([]string{
 		"MONACO_JUPITER_SWAP_BASE_URL=" + base + "/jupiter/swap/v2",
 		"MONACO_JUPITER_PRICE_BASE_URL=" + base + "/jupiter/price/v3",
@@ -26,11 +27,11 @@ func BackendEnv(base string) []string {
 		"ABLY_REST_HOST=" + base + "/ably",
 		"PRIVY_APP_ID=" + PrivyAppID,
 		"PRIVY_APP_SECRET=verify-app-secret",
-		"PRIVY_VERIFICATION_KEY=" + PrivyVerificationKey(),
+		"PRIVY_VERIFICATION_KEY=" + fakes.PrivyVerificationKey(),
 		"PRIVY_BASE_URL=" + base + "/privy",
-		"PRIVY_AUTHORIZATION_KEY_ID=" + PrivyAuthorizationKeyID,
-		"PRIVY_AUTHORIZATION_PRIVATE_KEY=" + PrivyAuthorizationKeyConfig(),
-		"RELAYER_PRIVATE_KEY=" + chain.EncodeBase58(FixtureKey("verify-relayer")),
+		"PRIVY_AUTHORIZATION_KEY_ID=" + fakes.PrivyAuthorizationKeyID,
+		"PRIVY_AUTHORIZATION_PRIVATE_KEY=" + fakes.PrivyAuthorizationKeyConfig(),
+		"RELAYER_PRIVATE_KEY=" + chain.EncodeBase58(fakes.FixtureKey("verify-relayer")),
 		"APNS_BASE_URL=" + base + "/apns",
 	}, testkit.APNsEnv()...)
 }

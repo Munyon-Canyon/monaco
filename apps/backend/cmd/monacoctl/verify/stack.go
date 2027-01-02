@@ -22,11 +22,11 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/config"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/testkit"
-	upstreams "github.com/monaco/monaco/apps/backend/internal/testkit/fakes"
+	"github.com/monaco/monaco/apps/backend/internal/testkit/localenv"
 )
 
 const (
-	PrivyAppID   = upstreams.PrivyAppID
+	PrivyAppID   = localenv.PrivyAppID
 	pollEvery    = 50 * time.Millisecond
 	logPollEvery = 10 * time.Millisecond
 	procFakes    = "fakes"
@@ -206,7 +206,7 @@ func (s *Stack) processes(ctx context.Context) error {
 		"MONACO_BUS_ACK_WAIT=100ms",
 		"APP_STORE_URL=https://apps.apple.com/app/id6820853661",
 	)
-	s.env = append(s.env, upstreams.BackendEnv("http://"+fakes.addr)...)
+	s.env = append(s.env, localenv.Backend("http://"+fakes.addr)...)
 	s.Fakes = "http://" + fakes.addr
 	apiEnv, workerEnv := []string{"TRUST_PROXY_HEADERS=true", rpcBreakerOpen, fundSigningLease}, []string(nil)
 	if s.opts.Faultpoint != "" {

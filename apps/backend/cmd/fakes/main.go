@@ -20,6 +20,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/observability/boundary"
 	"github.com/monaco/monaco/apps/backend/internal/testkit/fakes"
 	"github.com/monaco/monaco/apps/backend/internal/testkit/fakes/multichain"
+	"github.com/monaco/monaco/apps/backend/internal/testkit/localenv"
 )
 
 const defaultAddr = "127.0.0.1:8099"
@@ -68,7 +69,7 @@ func printLocalEnv(environ []string, w io.Writer) {
 		"MONACO_DEV_TOKEN_KEY=" + auth.PlaceholderDevTokenKey,
 		"APP_STORE_URL=https://apps.apple.com/app/id6820853661",
 	}
-	for _, kv := range append(local, fakes.BackendEnv("http://"+listenAddr(environ))...) {
+	for _, kv := range append(local, localenv.Backend("http://"+listenAddr(environ))...) {
 		k, v, _ := strings.Cut(kv, "=")
 		if !set[k] {
 			_, _ = fmt.Fprintf(w, "export %s='%s'\n", k, strings.ReplaceAll(v, "'", `'\''`))
