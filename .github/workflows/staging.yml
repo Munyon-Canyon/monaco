@@ -55,8 +55,8 @@ jobs:
     with:
       stage: staging
 
-  # Each backend leg and backend-checks above save a per-SHA Go build cache, and backend-checks the module cache once per go.sum (ci-jobs.yml), and the ios job a per-SHA Swift package
-  # and DerivedData/Build cache (ci-ios.yml). Keep the newest per leg, and the newest iOS one, on this ref.
+  # Each backend leg and backend-checks above save a per-SHA Go build cache, and backend-checks the module cache once per go.sum (ci-jobs.yml).
+  # Keep the newest per leg on this ref.
   prune:
     needs: [moved, staging]
     if: always() && needs.moved.outputs.run == 'true'
@@ -81,11 +81,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REF: ${{ github.ref }}
         run: scripts/ci/prune-caches.sh "$REF" swiftpm-linux-6.3-
-      - name: Prune superseded iOS caches
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REF: ${{ github.ref }}
-        run: scripts/ci/prune-caches.sh "$REF" xcode-ios-
       - name: Warn when the caches pass the 7 GB budget
         env:
           GH_TOKEN: ${{ github.token }}

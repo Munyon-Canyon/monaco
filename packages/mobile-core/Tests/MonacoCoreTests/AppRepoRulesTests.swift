@@ -1,7 +1,8 @@
 import Foundation
 import Testing
 
-struct RepoRulesTests {
+/// App rules that read source text only, kept here so every PR runs them on Linux without building the app.
+struct AppRepoRulesTests {
     static let taskOnEmptyViewOwners: [String: Int] = [:]
 
     @Test
@@ -28,7 +29,7 @@ struct RepoRulesTests {
 
     @Test
     func noUITestTapsASwitchWithoutTapSwitch() throws {
-        let flagged = try Self.appSources(directory: "MonacoUITests").flatMap { path, source in
+        let flagged = try Self.appSources(under: "apps/mobile/MonacoUITests").flatMap { path, source in
             SwitchTapRule.violations(in: source).map { "\(path):\($0)" }
         }
         #expect(flagged.isEmpty, "a switch ignores a centre tap, use tapSwitch() instead: \(flagged)")
@@ -42,16 +43,10 @@ struct RepoRulesTests {
         #expect(flagged.isEmpty, "use .monacoPlain, .monacoSelect or a style with monacoPressFeedback: \(flagged)")
     }
 
-    private static func appSources(
-        directory: String = "Monaco", filePath: String = #filePath
-    ) throws -> [(String, String)] {
-        let root = URL(filePath: filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: directory)
-        let files = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
-        return try files.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }.map { url in
-            let path = String(url.standardizedFileURL.path.dropFirst(root.standardizedFileURL.path.count + 1))
-            return (path, try String(contentsOf: url, encoding: .utf8))
-        }
+    static func appSources(under directory: String = "apps/mobile/Monaco") throws -> [(String, String)] {
+        let paths = RepoTree.swiftFiles(under: directory)
+        try #require(!paths.isEmpty, "no Swift files under \(directory), so the rule would pass unread")
+        return try paths.map { ($0, try RepoTree.read($0) as String) }
     }
 }
 
@@ -103,10 +98,22 @@ enum PrivateMaskAccessibilityRule {
 enum TaskOnEmptyViewRule {
     static let loadingModifiers: Set<String> = ["task", "onAppear"]
 
+    private static let openBrace = UInt16(UInt8(ascii: "{"))
+    private static let closeBrace = UInt16(UInt8(ascii: "}"))
+    private static let openParen = UInt16(UInt8(ascii: "("))
+    private static let closeParen = UInt16(UInt8(ascii: ")"))
+    private static let quote = UInt16(UInt8(ascii: "\""))
+    private static let backslash = UInt16(UInt8(ascii: "\\"))
+    private static let dot = UInt16(UInt8(ascii: "."))
+    private static let space = UInt16(UInt8(ascii: " "))
+    private static let newline = UInt16(UInt8(ascii: "\n"))
+    private static let whitespace = Array(" \t\r\n".utf16)
+
     static func violations(in source: String, emptyTypes: Set<String> = []) -> [Int] {
-        let text = Array(source)
+        guard loadingModifiers.contains(where: { source.contains(".\($0)") }) else { return [] }
+        let text = Array(source.utf16)
         let receivers =
-            groups(in: text) + emptyViews(in: text) + computedViews(in: text, source: source)
+            groups(in: text, source: source) + emptyViews(in: source) + computedViews(in: text, source: source)
             + childViews(of: emptyTypes, in: text, source: source)
         return Set(receivers.filter { loads(after: $0.end, in: text) }.map { line(of: $0.start, in: text) }).sorted()
     }
@@ -116,21 +123,21 @@ enum TaskOnEmptyViewRule {
         let end: Int
     }
 
-    private static func groups(in text: [Character]) -> [Receiver] {
-        matches(of: #"\bGroup\s*\{"#, in: String(text)).compactMap { range in
+    private static func groups(in text: [UInt16], source: String) -> [Receiver] {
+        matches(of: #"\bGroup\s*\{"#, in: source).compactMap { range in
             let open = range.upperBound - 1
             guard let close = closing(open, in: text),
-                canRenderNothing(String(text[(open + 1)..<close]))
+                canRenderNothing(string(text[(open + 1)..<close]))
             else { return nil }
             return Receiver(start: range.lowerBound, end: close + 1)
         }
     }
 
-    private static func emptyViews(in text: [Character]) -> [Receiver] {
-        matches(of: #"\bEmptyView\(\)"#, in: String(text)).map { Receiver(start: $0.lowerBound, end: $0.upperBound) }
+    private static func emptyViews(in source: String) -> [Receiver] {
+        matches(of: #"\bEmptyView\(\)"#, in: source).map { Receiver(start: $0.lowerBound, end: $0.upperBound) }
     }
 
-    private static func computedViews(in text: [Character], source: String) -> [Receiver] {
+    private static func computedViews(in text: [UInt16], source: String) -> [Receiver] {
         emptyComputedViews(in: text, source: source).flatMap { name in
             matches(of: #"(?m)^[ \t]*\#(name)(?=\s*\.)"#, in: source).map { use in
                 Receiver(start: use.upperBound - name.count, end: use.upperBound)
@@ -138,29 +145,29 @@ enum TaskOnEmptyViewRule {
         }
     }
 
-    private static func emptyComputedViews(in text: [Character], source: String) -> [String] {
+    private static func emptyComputedViews(in text: [UInt16], source: String) -> [String] {
         matches(of: #"\bvar (\w+): some View \{"#, in: source).compactMap { range in
-            let name = String(String(text[range]).dropFirst(4).prefix { $0 != ":" })
+            let name = String(string(text[range]).dropFirst(4).prefix { $0 != ":" })
             let open = range.upperBound - 1
             guard name != "body", let close = closing(open, in: text),
-                canRenderNothing(String(text[(open + 1)..<close]))
+                canRenderNothing(string(text[(open + 1)..<close]))
             else { return nil }
             return name
         }
     }
 
     static func emptyTypes(in source: String) -> Set<String> {
-        let text = Array(source)
+        let text = Array(source.utf16)
         return Set(
             matches(of: #"\bstruct (\w+)\b[^{]*\bView\b[^{]*\{"#, in: source).compactMap { range in
-                let name = String(String(text[range]).dropFirst(7).prefix { $0.isLetter || $0.isNumber || $0 == "_" })
+                let name = String(string(text[range]).dropFirst(7).prefix { $0.isLetter || $0.isNumber || $0 == "_" })
                 guard let close = closing(range.upperBound - 1, in: text) else { return nil }
-                let declaration = String(text[range.upperBound..<close])
-                let members = Array(declaration)
+                let declaration = string(text[range.upperBound..<close])
+                let members = Array(declaration.utf16)
                 guard let body = matches(of: #"\bvar body: some View \{"#, in: declaration).first,
                     let bodyClose = closing(body.upperBound - 1, in: members)
                 else { return nil }
-                let bodyText = String(members[body.upperBound..<bodyClose])
+                let bodyText = string(members[body.upperBound..<bodyClose])
                 let root = bodyText.trimmingCharacters(in: .whitespacesAndNewlines)
                     .prefix { $0.isLetter || $0.isNumber || $0 == "_" }
                 let emptyRoot = emptyComputedViews(in: members, source: declaration).contains(String(root))
@@ -169,61 +176,63 @@ enum TaskOnEmptyViewRule {
         )
     }
 
-    private static func childViews(of types: Set<String>, in text: [Character], source: String) -> [Receiver] {
-        types.flatMap { name in
-            matches(of: #"(?m)^[ \t]*\#(name)\("#, in: source).compactMap { use -> Receiver? in
-                guard var end = closing(use.upperBound - 1, in: text, open: "(", close: ")") else { return nil }
-                let trailing = skipWhitespace(from: end + 1, in: text)
-                if trailing < text.count, text[trailing] == "{" {
-                    guard let close = closing(trailing, in: text) else { return nil }
-                    end = close
-                }
-                return Receiver(start: use.upperBound - name.count - 1, end: end + 1)
+    private static func childViews(of types: Set<String>, in text: [UInt16], source: String) -> [Receiver] {
+        guard !types.isEmpty else { return [] }
+        let names = types.sorted().joined(separator: "|")
+        return matches(of: #"(?m)^[ \t]*(?:\#(names))\("#, in: source).compactMap { use in
+            guard var end = closing(use.upperBound - 1, in: text, open: openParen, close: closeParen) else {
+                return nil
             }
+            let trailing = skipWhitespace(from: end + 1, in: text)
+            if trailing < text.count, text[trailing] == openBrace {
+                guard let close = closing(trailing, in: text) else { return nil }
+                end = close
+            }
+            return Receiver(start: skipWhitespace(from: use.lowerBound, in: text), end: end + 1)
         }
     }
 
     private static func canRenderNothing(_ body: String) -> Bool {
-        let text = Array(body.trimmingCharacters(in: .whitespacesAndNewlines))
-        if text.starts(with: Array("if ")) {
+        let text = Array(body.trimmingCharacters(in: .whitespacesAndNewlines).utf16)
+        if text.starts(with: "if ".utf16) {
             return ifWithoutElse(text)
         }
-        if text.starts(with: Array("switch ")),
-            let open = text.firstIndex(of: "{"),
+        if text.starts(with: "switch ".utf16),
+            let open = text.firstIndex(of: openBrace),
             let close = closing(open, in: text),
-            text[(close + 1)...].allSatisfy(\.isWhitespace)
+            text[(close + 1)...].allSatisfy(whitespace.contains)
         {
-            let cases = String(text[(open + 1)..<close])
+            let cases = string(text[(open + 1)..<close])
             return !matches(of: #":\s*EmptyView\(\)\s*(?=case\s|default\s*:|$)"#, in: cases).isEmpty
         }
         return false
     }
 
-    private static func ifWithoutElse(_ text: [Character]) -> Bool {
+    private static func ifWithoutElse(_ text: [UInt16]) -> Bool {
         var index = 0
-        while let open = text[index...].firstIndex(of: "{"), let close = closing(open, in: text) {
+        while let open = text[index...].firstIndex(of: openBrace), let close = closing(open, in: text) {
             index = skipWhitespace(from: close + 1, in: text)
-            guard text[index...].starts(with: Array("else")) else {
+            guard text[index...].starts(with: "else".utf16) else {
                 return index == text.count
             }
             index = skipWhitespace(from: index + 4, in: text)
-            if index < text.count, text[index] == "{" {
+            if index < text.count, text[index] == openBrace {
                 return false
             }
         }
         return false
     }
 
-    private static func loads(after end: Int, in text: [Character]) -> Bool {
+    private static func loads(after end: Int, in text: [UInt16]) -> Bool {
         var index = skipWhitespace(from: end, in: text)
-        while index < text.count, text[index] == "." {
-            let name = String(text[(index + 1)...].prefix { $0.isLetter || $0.isNumber || $0 == "_" })
+        while index < text.count, text[index] == dot {
+            let name = string(text[(index + 1)...].prefix(while: isWord))
             if loadingModifiers.contains(name) {
                 return true
             }
             index += 1 + name.count
-            for bracket: (Character, Character) in [("(", ")"), ("{", "}")] {
-                while index < text.count, text[index] == " " { index += 1 }
+            for bracket in [(openParen, closeParen), (openBrace, closeBrace)] {
+                while index < text.count, text[index] == space { index += 1 }
                 if index < text.count, text[index] == bracket.0 {
                     guard let close = closing(index, in: text, open: bracket.0, close: bracket.1) else { return false }
                     index = close + 1
@@ -235,18 +244,18 @@ enum TaskOnEmptyViewRule {
     }
 
     private static func closing(
-        _ open: Int, in text: [Character], open opener: Character = "{", close closer: Character = "}"
+        _ open: Int, in text: [UInt16], open opener: UInt16 = openBrace, close closer: UInt16 = closeBrace
     ) -> Int? {
         var depth = 0
         var inString = false
         var index = open
         while index < text.count {
             let character = text[index]
-            if character == "\\" && inString {
+            if character == backslash && inString {
                 index += 2
                 continue
             }
-            if character == "\"" {
+            if character == quote {
                 inString.toggle()
             } else if !inString && character == opener {
                 depth += 1
@@ -259,36 +268,28 @@ enum TaskOnEmptyViewRule {
         return nil
     }
 
-    private static func skipWhitespace(from start: Int, in text: [Character]) -> Int {
+    private static func skipWhitespace(from start: Int, in text: [UInt16]) -> Int {
         var index = start
-        while index < text.count, text[index].isWhitespace { index += 1 }
+        while index < text.count, whitespace.contains(text[index]) { index += 1 }
         return index
     }
 
     private static func matches(of pattern: String, in source: String) -> [Range<Int>] {
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
-        let utf16 = Array(source.utf16)
-        let characterOffsets = characterIndexByUTF16Offset(source)
-        return regex.matches(in: source, range: NSRange(location: 0, length: utf16.count)).compactMap { match in
-            guard let lower = characterOffsets[match.range.location],
-                let upper = characterOffsets[match.range.location + match.range.length]
-            else { return nil }
-            return lower..<upper
+        return regex.matches(in: source, range: NSRange(location: 0, length: source.utf16.count)).map {
+            $0.range.location..<($0.range.location + $0.range.length)
         }
     }
 
-    private static func characterIndexByUTF16Offset(_ source: String) -> [Int: Int] {
-        var offsets: [Int: Int] = [:]
-        var utf16Offset = 0
-        for (characterIndex, character) in source.enumerated() {
-            offsets[utf16Offset] = characterIndex
-            utf16Offset += character.utf16.count
-        }
-        offsets[utf16Offset] = source.count
-        return offsets
+    private static func string(_ units: ArraySlice<UInt16>) -> String {
+        String(decoding: units, as: UTF16.self)
     }
 
-    private static func line(of index: Int, in text: [Character]) -> Int {
-        text[..<index].filter { $0 == "\n" }.count + 1
+    private static func isWord(_ unit: UInt16) -> Bool {
+        unit == 0x5F || (0x30...0x39).contains(unit) || (0x41...0x5A).contains(unit) || (0x61...0x7A).contains(unit)
+    }
+
+    private static func line(of index: Int, in text: [UInt16]) -> Int {
+        text[..<index].filter { $0 == newline }.count + 1
     }
 }

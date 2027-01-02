@@ -1,8 +1,6 @@
 name: CI iOS
 
-# Called from ci-jobs.yml's ios job in the pr and staging stages, never in the queue stage.
-# Kept in its own file so the `plan` job's `ios` path filter can key on this file instead of
-# ci-jobs.yml, which most CI PRs touch. docs/architecture/ci.md#what-runs-where
+# Called from ios-after-merge.yml, never by a PR. docs/architecture/ci.md#what-runs-where
 on:
   workflow_call:
     inputs:
@@ -52,7 +50,7 @@ jobs:
       # took 229 s on a macos-26 runner (tens of thousands of small files); the image is one file,
       # extracted in seconds and mounted at the DerivedData path xcodebuild always uses, so xcodebuild
       # resolves packages offline and builds incrementally. Each staging save gets its own key; PRs
-      # restore the newest entry for the same Xcode and Package.resolved files, and staging.yml's prune
+      # restore the newest entry for the same Xcode and Package.resolved files, and ios-after-merge.yml's prune
       # job keeps only the newest.
       - name: Restore DerivedData
         id: cache

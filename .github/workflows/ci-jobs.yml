@@ -445,15 +445,6 @@ jobs:
       probe: ${{ inputs.stage == 'staging' || needs.plan.outputs.generator == 'true' }}
       save-cache: ${{ inputs.stage == 'staging' }}
 
-  # The only macOS job: builds the app and MonacoTests, then runs MonacoTests. Staging indicator only: it took about
-  # 12 minutes on a mobile PR (#3399), and owners build the app and run MonacoTests locally before they push.
-  ios:
-    needs: plan
-    if: inputs.stage == 'staging' && needs.plan.outputs.reuse != 'true' && (needs.plan.outputs.ios == 'true' || needs.plan.outputs.unknown == 'true')
-    uses: ./.github/workflows/ci-ios.yml
-    with:
-      save-cache: ${{ inputs.stage == 'staging' }}
-
   # Runs the F<id>IntegrationTests of only the flows the stack touches; a flow-path change that
   # touches no flow with an integration test class exits 0 before anything boots.
   mobile-integration:
@@ -547,7 +538,6 @@ jobs:
       go-deps: ${{ inputs.stage == 'pr' && steps.filter.outputs.go-deps == 'true' }}
       mobile-core: ${{ steps.top.outputs.skip != 'true' && steps.stage0.outputs.skip != 'true' && steps.filter.outputs.mobile-core == 'true' }}
       mobile-tests: ${{ steps.top.outputs.skip != 'true' && steps.stage0.outputs.skip != 'true' && steps.filter.outputs.mobile-tests == 'true' }}
-      ios: ${{ steps.top.outputs.skip != 'true' && steps.stage0.outputs.skip != 'true' && steps.filter.outputs.ios == 'true' }}
       generator: ${{ steps.top.outputs.skip != 'true' && steps.stage0.outputs.skip != 'true' && steps.filter.outputs.generator == 'true' }}
       flows: ${{ steps.top.outputs.skip != 'true' && steps.stage0.outputs.skip != 'true' && steps.filter.outputs.flows == 'true' }}
       journeys: ${{ steps.top.outputs.skip != 'true' && steps.stage0.outputs.skip != 'true' && steps.filter.outputs.journeys == 'true' }}
@@ -830,7 +820,7 @@ jobs:
         run: scripts/ci/stage0-attested.sh
 
       # A workflow-only change runs this lint and the scripts/ci tests below, plus the `scripts` job (its filter
-      # lists `.github/workflows/*.yml`) and `ios` or `mobile-core` when their own workflow file changed. The other
+      # lists `.github/workflows/*.yml`) and `mobile-core` when its own workflow file changed. The other
       # jobs a workflow defines stay off.
       - name: Lint workflows
         if: steps.reuse.outputs.reuse != 'true' && steps.filter.outputs.workflows == 'true'
@@ -857,7 +847,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [plan, backend-checks, backend, backend-report, e2e, scripts, mobile-checks, mobile-core, ios, mobile-integration]
+    needs: [plan, backend-checks, backend, backend-report, e2e, scripts, mobile-checks, mobile-core, mobile-integration]
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.stage == 'queue' && 6 || 2 }}
     permissions:
@@ -869,7 +859,7 @@ jobs:
         if: inputs.stage != 'queue'
         with:
           jobs: ${{ toJSON(needs) }}
-          allowed-skips: backend-checks, backend, backend-report, e2e, scripts, mobile-checks, mobile-core, ios, mobile-integration
+          allowed-skips: backend-checks, backend, backend-report, e2e, scripts, mobile-checks, mobile-core, mobile-integration
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: inputs.stage == 'queue'
