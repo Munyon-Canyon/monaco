@@ -26,6 +26,18 @@ func (Assets) BySymbol(ctx context.Context, q db.Querier, symbol string) (contra
 	return toAsset(row), findError(err)
 }
 
+func (Assets) ByMint(ctx context.Context, q db.Querier, mints []string) (map[string]contract.Asset, error) {
+	rows, err := store.New(q).ListAssetsByMint(ctx, mints)
+	if err != nil {
+		return nil, errs.Wrap(err, "list assets by mint")
+	}
+	assets := make(map[string]contract.Asset, len(rows))
+	for _, row := range rows {
+		assets[row.Mint] = toAsset(row)
+	}
+	return assets, nil
+}
+
 func (a Assets) Tradable(ctx context.Context, q db.Querier, id uuid.UUID) (contract.Tradability, error) {
 	asset, err := a.Asset(ctx, q, id)
 	return asset.Tradability, err

@@ -26,5 +26,11 @@ SELECT * FROM assets WHERE id = @id;
 -- name: GetAssetBySymbol :one
 SELECT * FROM assets WHERE symbol = @symbol AND issuer_tradable;
 
+-- name: ListAssetsByMint :many
+SELECT * FROM assets WHERE mint = ANY(@mints::text[]);
+
+-- name: LockCatalogSync :exec
+SELECT pg_advisory_xact_lock(hashtextextended('market.catalog', 0));
+
 -- name: ListEnabledAssets :many
 SELECT * FROM assets WHERE enabled ORDER BY popular_rank NULLS LAST, symbol;

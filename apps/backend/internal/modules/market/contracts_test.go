@@ -1,12 +1,14 @@
 package market_test
 
 import (
+	"maps"
 	"math/big"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/monaco/monaco/apps/backend/internal/modules/market/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
@@ -17,6 +19,20 @@ func TestAnUnknownStockIsNotReportedUntradable(t *testing.T) {
 	w := newWorld(t)
 	if _, err := w.module.Assets.Tradable(t.Context(), w.uow, uuid.Nil); errs.CodeOf(err) != contract.AssetNotFound {
 		t.Fatalf("ended with %v", err)
+	}
+}
+
+func TestAHeldStockIsFoundByMintAfterItIsDelisted(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	apple, tesla := w.asset("AAPLx"), w.asset("TSLAx")
+	w.xstocks.tokens = []app.Token{token("AAPLx", "apple")}
+	w.must(w.sync(t.Context()))
+	tesla.Tradability = contract.Untradable
+	got, err := w.module.Catalog.ByMint(t.Context(), w.uow, []string{"apple", "tesla", "unknown"})
+	w.must(err)
+	if want := map[string]contract.Asset{"apple": apple, "tesla": tesla}; !maps.Equal(got, want) {
+		t.Fatalf("found %+v, want %+v", got, want)
 	}
 }
 

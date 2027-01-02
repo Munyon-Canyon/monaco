@@ -59,6 +59,7 @@ type Cabals interface {
 	Cabal(ctx context.Context, q db.Querier, id uuid.UUID) (Cabal, error)
 	Cabals(ctx context.Context, q db.Querier, ids []uuid.UUID) (map[uuid.UUID]Cabal, error)
 	IsPaused(ctx context.Context, q db.Querier, id uuid.UUID) (bool, error)
+	WindingDown(ctx context.Context, q db.Querier) ([]uuid.UUID, error)
 }
 
 type Lifecycle interface {

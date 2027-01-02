@@ -51,3 +51,7 @@ type Assets interface {
 	BySymbol(ctx context.Context, q db.Querier, symbol string) (Asset, error)
 	Tradable(ctx context.Context, q db.Querier, id uuid.UUID) (Tradability, error)
 }
+
+type Catalog interface {
+	ByMint(ctx context.Context, q db.Querier, mints []string) (map[string]Asset, error)
+}
