@@ -1,13 +1,13 @@
 -- name: UpsertFeedItem :one
 INSERT INTO feed_items (kind, ref_kind, ref_id, cabal_id, actor_id, asset_id, payload, hidden_at)
-VALUES (@kind, @ref_kind, @ref_id, @cabal_id, @actor_id, @asset_id, @payload, @hidden_at)
+VALUES (@kind, @ref_kind, @ref_id, @cabal_id, @actor_id, @asset_id, @payload, CASE WHEN @is_hidden::bool THEN now() END)
 ON CONFLICT (ref_id, ref_kind, kind) DO UPDATE
 SET
   actor_id = coalesce(feed_items.actor_id, excluded.actor_id),
   asset_id = coalesce(feed_items.asset_id, excluded.asset_id),
   payload = feed_items.payload || excluded.payload,
   updated_at = now()
-RETURNING id;
+RETURNING id, actor_id;
 
 -- name: GetFeedItem :one
 SELECT * FROM feed_items WHERE id = @id AND hidden_at IS NULL;

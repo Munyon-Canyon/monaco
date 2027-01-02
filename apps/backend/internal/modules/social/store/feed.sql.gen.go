@@ -116,14 +116,14 @@ func (q *Queries) ListFeed(ctx context.Context, arg ListFeedParams) ([]FeedItem,
 
 const upsertFeedItem = `-- name: UpsertFeedItem :one
 INSERT INTO feed_items (kind, ref_kind, ref_id, cabal_id, actor_id, asset_id, payload, hidden_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+VALUES ($1, $2, $3, $4, $5, $6, $7, CASE WHEN $8::bool THEN now() END)
 ON CONFLICT (ref_id, ref_kind, kind) DO UPDATE
 SET
   actor_id = coalesce(feed_items.actor_id, excluded.actor_id),
   asset_id = coalesce(feed_items.asset_id, excluded.asset_id),
   payload = feed_items.payload || excluded.payload,
   updated_at = now()
-RETURNING id
+RETURNING id, actor_id
 `
 
 type UpsertFeedItemParams struct {
@@ -134,10 +134,15 @@ type UpsertFeedItemParams struct {
 	ActorID  pgtype.UUID
 	AssetID  pgtype.UUID
 	Payload  []byte
-	HiddenAt pgtype.Timestamptz
+	IsHidden bool
 }
 
-func (q *Queries) UpsertFeedItem(ctx context.Context, arg UpsertFeedItemParams) (uuid.UUID, error) {
+type UpsertFeedItemRow struct {
+	ID      uuid.UUID
+	ActorID pgtype.UUID
+}
+
+func (q *Queries) UpsertFeedItem(ctx context.Context, arg UpsertFeedItemParams) (UpsertFeedItemRow, error) {
 	row := q.db.QueryRow(ctx, upsertFeedItem,
 		arg.Kind,
 		arg.RefKind,
@@ -146,9 +151,9 @@ func (q *Queries) UpsertFeedItem(ctx context.Context, arg UpsertFeedItemParams) 
 		arg.ActorID,
 		arg.AssetID,
 		arg.Payload,
-		arg.HiddenAt,
+		arg.IsHidden,
 	)
-	var id uuid.UUID
-	err := row.Scan(&id)
-	return id, err
+	var i UpsertFeedItemRow
+	err := row.Scan(&i.ID, &i.ActorID)
+	return i, err
 }

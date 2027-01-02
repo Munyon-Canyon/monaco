@@ -48,6 +48,9 @@ func run(ctx context.Context, log *slog.Logger) error {
 	}).Routes {
 		mux.Handle(pattern, handler)
 	}
+	for pattern, handler := range newSocial(uow, people, log).Routes {
+		mux.Handle(pattern, handler)
+	}
 	server := &http.Server{
 		Addr:              cmp.Or(os.Getenv("API_ADDR"), ":8080"),
 		Handler:           mux,

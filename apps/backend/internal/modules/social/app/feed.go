@@ -1,0 +1,137 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/monaco/monaco/apps/backend/internal/modules/social/domain"
+	"github.com/monaco/monaco/apps/backend/internal/modules/social/store"
+	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
+)
+
+type Post struct {
+	ID         uuid.UUID       `json:"id"`
+	Kind       string          `json:"kind"`
+	RefID      uuid.UUID       `json:"ref_id"`
+	Actor      *person         `json:"actor"`
+	Cabal      *Cabal          `json:"cabal"`
+	AssetID    *uuid.UUID      `json:"asset_id"`
+	Proposal   *ProposalCard   `json:"proposal"`
+	Trade      *TradeCard      `json:"trade"`
+	PriceMove  json.RawMessage `json:"price_move"`
+	ReplyCount int64           `json:"reply_count"`
+	Reactions  []Reaction      `json:"reactions"`
+	CreatedAt  time.Time       `json:"created_at"`
+	UpdatedAt  time.Time       `json:"updated_at"`
+}
+
+type Feed struct {
+	Posts      []Post  `json:"posts"`
+	NextCursor *string `json:"next_cursor"`
+}
+
+type feedParts struct {
+	people    map[uuid.UUID]*person
+	cabals    map[uuid.UUID]Cabal
+	proposals map[uuid.UUID]ProposalCard
+	trades    map[uuid.UUID]TradeCard
+	reactions map[uuid.UUID][]Reaction
+	replies   map[uuid.UUID]int64
+}
+
+func (a App) ReadFeed(ctx context.Context, viewerID uuid.UUID, isFollowingOnly bool, page domain.Page) (Feed, error) {
+	hidden, err := a.hiddenFrom(ctx, a.UoW, viewerID)
+	if err != nil {
+		return Feed{}, err
+	}
+	rows, err := store.New(a.UoW).ListFeed(ctx, store.ListFeedParams{
+		ViewerID: viewerID, OnlyFollowing: isFollowingOnly, HiddenUserIds: hidden,
+		BeforeCreatedAt: page.From.At, BeforeID: page.From.ID, MaxRows: page.Limit + 1,
+	})
+	if err != nil {
+		return Feed{}, errs.Wrap(err, "list feed")
+	}
+	rows, next := cut(rows, page.Limit, func(f store.FeedItem) domain.Cursor {
+		return domain.Cursor{At: f.CreatedAt, ID: f.ID}
+	})
+	parts, err := a.feedParts(ctx, viewerID, hidden, rows)
+	if err != nil {
+		return Feed{}, err
+	}
+	feed := Feed{Posts: make([]Post, 0, len(rows)), NextCursor: next}
+	for _, row := range rows {
+		if !parts.cabals[row.CabalID.Bytes].IsBanned {
+			feed.Posts = append(feed.Posts, parts.post(row))
+		}
+	}
+	return feed, nil
+}
+
+func (a App) feedParts(
+	ctx context.Context, viewerID uuid.UUID, hidden []uuid.UUID, rows []store.FeedItem,
+) (parts feedParts, err error) {
+	items := make([]uuid.UUID, 0, len(rows))
+	var actors, cabals, proposals, swaps []uuid.UUID
+	for _, row := range rows {
+		items = append(items, row.ID)
+		if row.ActorID.Valid {
+			actors = append(actors, row.ActorID.Bytes)
+		}
+		if row.CabalID.Valid {
+			cabals = append(cabals, row.CabalID.Bytes)
+		}
+		if row.RefKind == store.FeedRefKindProposal {
+			proposals = append(proposals, row.RefID)
+		}
+		if row.RefKind == store.FeedRefKindSwap {
+			swaps = append(swaps, row.RefID)
+		}
+	}
+	if parts.people, err = a.people(ctx, a.UoW, actors); err != nil {
+		return parts, err
+	}
+	if parts.cabals, err = a.Cabals.Cabals(ctx, a.UoW, cabals); err != nil {
+		return parts, errs.Wrap(err, "read cabals")
+	}
+	if parts.proposals, err = a.Proposals.Cards(ctx, a.UoW, proposals, viewerID); err != nil {
+		return parts, errs.Wrap(err, "read proposal cards")
+	}
+	if parts.trades, err = a.Trades.Cards(ctx, a.UoW, swaps); err != nil {
+		return parts, errs.Wrap(err, "read trade cards")
+	}
+	if parts.reactions, err = itemReactions(ctx, a.UoW, viewerID, items); err != nil {
+		return parts, err
+	}
+	replies, err := store.New(a.UoW).CountReplies(ctx, store.CountRepliesParams{
+		FeedItemIds: items, HiddenUserIds: hidden,
+	})
+	parts.replies = make(map[uuid.UUID]int64, len(replies))
+	for _, row := range replies {
+		parts.replies[row.ThreadID] = row.Total
+	}
+	return parts, errs.Wrap(err, "count replies")
+}
+
+func (p feedParts) post(row store.FeedItem) Post {
+	post := Post{
+		ID: row.ID, Kind: string(row.Kind), RefID: row.RefID, Actor: p.people[row.ActorID.Bytes],
+		AssetID: idOrNil(row.AssetID), ReplyCount: p.replies[row.ID],
+		Reactions: append([]Reaction{}, p.reactions[row.ID]...), CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
+	}
+	if cabal, isFound := p.cabals[row.CabalID.Bytes]; isFound {
+		post.Cabal = &cabal
+	}
+	if card, isFound := p.proposals[row.RefID]; isFound {
+		post.Proposal = &card
+	}
+	if card, isFound := p.trades[row.RefID]; isFound {
+		post.Trade = &card
+	}
+	if row.Kind == store.FeedItemKindPriceMove {
+		post.PriceMove = row.Payload
+	}
+	return post
+}
