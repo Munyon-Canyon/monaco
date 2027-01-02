@@ -88,7 +88,51 @@ paths:
         '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
         '429': { $ref: '#/components/responses/Error', description: RateLimited }
         '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable or StorageUnavailable }
+  /v1/admin/users/{id}/ban:
+    post:
+      operationId: banUser
+      summary: Ban a person. They keep the right to cash out and withdraw.
+      parameters:
+        - $ref: '#/components/parameters/UserID'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AdminReason' }
+      responses:
+        '204': { description: The person is banned }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput or ReasonRequired }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AdminForbidden or AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: UserNotFound }
+        '409': { $ref: '#/components/responses/Error', description: AlreadyBanned or RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
+  /v1/admin/users/{id}/unban:
+    post:
+      operationId: unbanUser
+      summary: Lift a ban
+      parameters:
+        - $ref: '#/components/parameters/UserID'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AdminReason' }
+      responses:
+        '204': { description: The ban is lifted }
+        '400': { $ref: '#/components/responses/Error', description: InvalidInput or ReasonRequired }
+        '401': { $ref: '#/components/responses/Error', description: Unauthorized }
+        '403': { $ref: '#/components/responses/Error', description: AdminForbidden or AccountDeleted }
+        '404': { $ref: '#/components/responses/Error', description: UserNotFound }
+        '409': { $ref: '#/components/responses/Error', description: NotBanned or RequestInProgress }
+        '422': { $ref: '#/components/responses/Error', description: IdempotencyKeyReused }
+        '503': { $ref: '#/components/responses/Error', description: PrivyUnavailable }
 components:
+  requestBodies:
+    AdminReason:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [reason]
+            properties:
+              reason: { type: string, description: Kept in the audit log }
   securitySchemes:
     privyToken:
       type: http
@@ -96,6 +140,11 @@ components:
       bearerFormat: JWT
       description: The Privy access token, valid for one hour
   parameters:
+    UserID:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     IdempotencyKey:
       name: Idempotency-Key
       in: header

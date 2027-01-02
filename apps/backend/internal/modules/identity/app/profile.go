@@ -11,6 +11,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity/store"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
+	"github.com/monaco/monaco/apps/backend/internal/platform/events"
 )
 
 func (a App) SetHandle(ctx context.Context, userID uuid.UUID, handle domain.Handle) (Me, error) {
@@ -56,7 +57,13 @@ func (a App) changeProfile(
 		if changed == 0 {
 			return accountDeleted()
 		}
-		if err := emit(ctx, tx, userID, contract.UserProfileUpdated{UserID: userID}); err != nil {
+		if err := emit(
+			ctx,
+			tx,
+			userID,
+			events.ByUser(userID),
+			contract.UserProfileUpdated{UserID: userID},
+		); err != nil {
 			return err
 		}
 		me, err = a.me(ctx, tx, userID)

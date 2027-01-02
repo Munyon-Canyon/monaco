@@ -14,4 +14,9 @@ const (
 	StorageUnavailable    errs.Code = "StorageUnavailable"
 	AccountHasPositions   errs.Code = "AccountHasPositions"
 	AccountHasBalance     errs.Code = "AccountHasBalance"
+	UserNotFound          errs.Code = "UserNotFound"
+	AdminForbidden        errs.Code = "AdminForbidden"
+	ReasonRequired        errs.Code = "ReasonRequired"
+	AlreadyBanned         errs.Code = "AlreadyBanned"
+	NotBanned             errs.Code = "NotBanned"
 )

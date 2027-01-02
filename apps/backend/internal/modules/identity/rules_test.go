@@ -14,6 +14,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity/domain"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth"
+	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 )
 
 func TestParallelFirstSignInsDoNotCreateTwoUsersOrFail(t *testing.T) {
@@ -33,6 +34,65 @@ func TestParallelFirstSignInsDoNotCreateTwoUsersOrFail(t *testing.T) {
 		}
 	}
 	w.requireEvents("user.created")
+}
+
+func TestASignInThatRacesADeleteIsToldTheAccountIsDeleted(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	ana := w.signUp("ana")
+	signedIn := make(chan reply, 1)
+	w.balances.onRead = func(tx *db.Tx) {
+		if _, err := tx.Exec(t.Context(), `LOCK TABLE wallets IN ACCESS EXCLUSIVE MODE`); err != nil {
+			t.Error(err)
+		}
+		go func() { signedIn <- w.call(ana, "POST /v1/auth/sign-in", "") }()
+		w.waitForBlockedWalletRead()
+	}
+	w.requireDone(w.call(ana, "DELETE /v1/me", ""))
+	if got := <-signedIn; got.Status != http.StatusForbidden || got.Code != "AccountDeleted" {
+		t.Fatalf("replied %d %q", got.Status, got.Code)
+	}
+}
+
+func (w *world) waitForBlockedWalletRead() {
+	w.t.Helper()
+	for range 1000 {
+		var isBlocked bool
+		if err := w.uow.QueryRow(w.t.Context(), `SELECT EXISTS (
+			SELECT FROM pg_locks JOIN pg_database d ON d.oid = database
+			WHERE datname = current_database() AND relation = 'wallets'::regclass AND NOT granted
+		) FROM pg_sleep(0.005)`).Scan(&isBlocked); err != nil {
+			w.t.Error(err)
+			return
+		}
+		if isBlocked {
+			return
+		}
+	}
+	w.t.Error("the sign-in never reached the wallet read")
+}
+
+func TestABanAndItsLiftAreAuditedOnceEachWithAReason(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	admin, ana := w.signUpAdmin(), w.newUser("ana")
+	route, key := "POST /v1/admin/users/"+ana.String()+"/ban", w.newKey()
+	for range 2 {
+		w.requireDone(w.send(t.Context(), admin, route, []byte(`{"reason":" spam "}`), key))
+	}
+	w.requireDone(w.unban(admin, ana, "appeal"))
+	w.requireEvents("user.created", "user.created",
+		"user.account_status_changed", "admin.action", "user.account_status_changed", "admin.action")
+	var log []string
+	if err := w.uow.QueryRow(t.Context(), `SELECT array_agg(concat_ws(' ', payload ->> 'standing',
+			payload ->> 'action', payload ->> 'target_type', payload ->> 'reason') ORDER BY occurred_at)
+		FROM events WHERE actor_kind = 'admin' AND subject = $1::text
+			AND $1 IN (payload ->> 'user_id', payload ->> 'target_id')`, ana.String()).Scan(&log); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"banned", "user_ban user spam", "active", "user_unban user appeal"}; !slices.Equal(log, want) {
+		t.Fatalf("the audit reads %q, want %q", log, want)
+	}
 }
 
 func TestALaterSignInNeedsNoWalletFromPrivy(t *testing.T) {
@@ -139,7 +199,7 @@ func TestEveryServedRouteIsInTheSpec(t *testing.T) {
 			specified = append(specified, strings.ToUpper(name)+" "+path)
 		}
 	}
-	for route := range identity.Routes(identity.Deps{}) {
+	for route := range identity.New(identity.Deps{}).Routes {
 		if !slices.Contains(specified, route) {
 			t.Errorf("openapi.yaml misses %s", route)
 		}

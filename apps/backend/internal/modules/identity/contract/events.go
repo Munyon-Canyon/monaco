@@ -22,3 +22,11 @@ type UserDeleted struct {
 
 func (UserDeleted) EventType() string   { return "user.deleted" }
 func (UserDeleted) EventVersion() int32 { return 1 }
+
+type UserAccountStatusChanged struct {
+	UserID   uuid.UUID `json:"user_id"`
+	Standing Standing  `json:"standing"`
+}
+
+func (UserAccountStatusChanged) EventType() string   { return "user.account_status_changed" }
+func (UserAccountStatusChanged) EventVersion() int32 { return 1 }

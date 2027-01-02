@@ -38,6 +38,7 @@ type world struct {
 	photos   *photos
 	now      time.Time
 	keys     int
+	module   identity.Module
 	handler  http.Handler
 }
 
@@ -57,11 +58,12 @@ func newWorld(t *testing.T) *world {
 		t: t, uow: db.New(testkit.DB(t)), privy: authtest.NewPrivy(), balances: &balances{}, photos: &photos{},
 		now: time.Unix(1_800_000_000, 0),
 	}
-	mux := http.NewServeMux()
-	for pattern, handler := range identity.Routes(identity.Deps{
+	w.module = identity.New(identity.Deps{
 		UoW: w.uow, Privy: w.privy, Balances: w.balances, Photos: w.photos,
 		Log: slog.New(slog.DiscardHandler), Now: func() time.Time { return w.now },
-	}) {
+	})
+	mux := http.NewServeMux()
+	for pattern, handler := range w.module.Routes {
 		mux.Handle(pattern, handler)
 	}
 	w.handler = mux
@@ -110,6 +112,37 @@ func (w *world) signUp(name string) (token string) {
 	token = w.privy.SignUp(name, auth.Email)
 	w.requireOK(w.call(token, "POST /v1/auth/sign-in", ""))
 	return token
+}
+
+func (w *world) signUpAdmin() (token string) {
+	w.t.Helper()
+	token = w.signUp("admin")
+	id := w.call(token, "POST /v1/auth/sign-in", "").ID
+	w.do(func(tx *db.Tx) error { return w.module.Users.SetAdmin(w.t.Context(), tx, id, true) })
+	return token
+}
+
+func (w *world) ban(token string, userID uuid.UUID, reason string) reply {
+	w.t.Helper()
+	return w.order(w.t.Context(), token, "ban", userID, reason)
+}
+
+func (w *world) unban(token string, userID uuid.UUID, reason string) reply {
+	w.t.Helper()
+	return w.order(w.t.Context(), token, "unban", userID, reason)
+}
+
+func (w *world) order(ctx context.Context, token, verb string, userID uuid.UUID, reason string) reply {
+	w.t.Helper()
+	route := "POST /v1/admin/users/" + userID.String() + "/" + verb
+	return w.send(ctx, token, route, fmt.Appendf(nil, `{"reason":%q}`, reason), w.newKey())
+}
+
+func (w *world) requireDone(got reply) {
+	w.t.Helper()
+	if got.Status != http.StatusNoContent {
+		w.t.Fatalf("replied %d %s", got.Status, got.Code)
+	}
 }
 
 func (w *world) requireOK(got reply) {
@@ -184,7 +217,10 @@ func listedOutcomes(t *testing.T, flow string) []string {
 	return strings.Split(table[1][slices.Index(table[0], "outcomes")], ";")
 }
 
-type balances struct{ holding app.Holding }
+type balances struct {
+	holding app.Holding
+	onRead  func(tx *db.Tx)
+}
 
 func (*balances) LockUser(ctx context.Context, tx *db.Tx, userID uuid.UUID) error {
 	return tx.Lock(ctx, db.UserLock, userID)
@@ -193,6 +229,9 @@ func (*balances) LockUser(ctx context.Context, tx *db.Tx, userID uuid.UUID) erro
 func (b *balances) Holding(_ context.Context, tx *db.Tx, userID uuid.UUID) (app.Holding, error) {
 	if !tx.Holds(db.UserLock, userID) {
 		return app.Holding{}, errs.New(errs.Internal, "a deposit can land after the balance check")
+	}
+	if b.onRead != nil {
+		b.onRead(tx)
 	}
 	return b.holding, nil
 }

@@ -80,8 +80,8 @@ func (a App) me(ctx context.Context, q db.Querier, userID uuid.UUID) (Me, error)
 	return me, nil
 }
 
-func emit(ctx context.Context, tx *db.Tx, userID uuid.UUID, payload events.Payload) error {
-	event, err := events.New(userID.String(), events.ByUser(userID), payload)
+func emit(ctx context.Context, tx *db.Tx, userID uuid.UUID, actor events.Actor, payload events.Payload) error {
+	event, err := events.New(userID.String(), actor, payload)
 	if err != nil {
 		return err
 	}

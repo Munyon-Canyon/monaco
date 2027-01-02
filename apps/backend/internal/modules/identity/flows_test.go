@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
+
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity/app"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth"
 )
@@ -104,6 +106,32 @@ func TestFlow23aProfilePhotoEndsInEveryListedOutcome(t *testing.T) {
 				w.requireOK(w.uploadNew(ana))
 			}
 			return w.uploadNew(ana)
+		},
+	})
+}
+
+func TestFlow47BanUserEndsInEveryListedOutcome(t *testing.T) {
+	t.Parallel()
+	testOutcomes(t, "47", map[string]func(w *world) reply{
+		"ok": func(w *world) reply {
+			return w.ban(w.signUpAdmin(), w.newUser("ana"), "spam")
+		},
+		"ReasonRequired": func(w *world) reply {
+			return w.ban(w.signUpAdmin(), w.newUser("ana"), "  ")
+		},
+		"AdminForbidden": func(w *world) reply {
+			return w.ban(w.signUp("ben"), w.newUser("ana"), "spam")
+		},
+		"UserNotFound": func(w *world) reply {
+			return w.ban(w.signUpAdmin(), uuid.Nil, "spam")
+		},
+		"AlreadyBanned": func(w *world) reply {
+			admin, ana := w.signUpAdmin(), w.newUser("ana")
+			w.requireDone(w.ban(admin, ana, "spam"))
+			return w.ban(admin, ana, "spam")
+		},
+		"NotBanned": func(w *world) reply {
+			return w.unban(w.signUpAdmin(), w.newUser("ana"), "appeal")
 		},
 	})
 }

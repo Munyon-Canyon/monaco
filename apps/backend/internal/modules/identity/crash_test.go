@@ -39,3 +39,16 @@ func TestDeleteAfterACrashStillDeletesOnce(t *testing.T) {
 	}
 	w.requireEvents("user.created", "user.deleted")
 }
+
+func TestABanAfterACrashIsAppliedOnceAndNotRefusedAsARepeat(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	admin, ana := w.signUpAdmin(), w.newUser("ana")
+	ctx, _ := faultpoint.Arm(t.Context(), faultpoint.BeforeCommit, 2)
+	if got := w.order(ctx, admin, "ban", ana, "spam"); got.Status != http.StatusInternalServerError {
+		t.Fatalf("the crash replied %d", got.Status)
+	}
+	w.requireEvents("user.created", "user.created")
+	w.requireDone(w.ban(admin, ana, "spam"))
+	w.requireEvents("user.created", "user.created", "user.account_status_changed", "admin.action")
+}

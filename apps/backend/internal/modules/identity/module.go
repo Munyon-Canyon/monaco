@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity/app"
+	"github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	identityhttp "github.com/monaco/monaco/apps/backend/internal/modules/identity/http"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
@@ -21,12 +22,24 @@ type Deps struct {
 	Now      func() time.Time
 }
 
-func Routes(d Deps) map[string]http.Handler {
-	return identityhttp.API{
+type Module struct {
+	Routes  map[string]http.Handler
+	Users   contract.Users
+	Wallets contract.Wallets
+	Devices contract.Devices
+	Blocks  contract.Blocks
+}
+
+func New(d Deps) Module {
+	api := identityhttp.API{
 		App: app.App{
 			UoW: d.UoW, Privy: d.Privy, Balances: d.Balances, Photos: d.Photos, Uploads: app.NewUploadLimit(d.Now),
 		},
 		Idem: idem.NewStore(d.UoW, d.Now),
 		Log:  d.Log,
-	}.Routes()
+	}
+	return Module{
+		Routes: api.Routes(), Users: app.Users{Photos: d.Photos},
+		Wallets: app.Wallets{}, Devices: app.Devices{}, Blocks: app.Blocks{},
+	}
 }

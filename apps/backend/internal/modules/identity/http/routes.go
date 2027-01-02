@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -41,11 +42,13 @@ type userHandler func(w http.ResponseWriter, r *http.Request, userID uuid.UUID)
 
 func (a API) Routes() map[string]http.Handler {
 	return map[string]http.Handler{
-		"POST /v1/auth/sign-in":     http.HandlerFunc(a.signIn),
-		"PUT /v1/me/handle":         a.signedIn(a.setHandle),
-		"PATCH /v1/me":              a.signedIn(a.updateProfile),
-		"POST /v1/me/profile-photo": a.signedIn(a.once(a.uploadPhoto)),
-		"DELETE /v1/me":             http.HandlerFunc(a.deleteAccount),
+		"POST /v1/auth/sign-in":           http.HandlerFunc(a.signIn),
+		"PUT /v1/me/handle":               a.signedIn(a.setHandle),
+		"PATCH /v1/me":                    a.signedIn(a.updateProfile),
+		"POST /v1/me/profile-photo":       a.signedIn(a.once(a.uploadPhoto, domain.PhotoInvalid())),
+		"POST /v1/admin/users/{id}/ban":   a.signedIn(a.once(a.adminOrder(a.App.BanUser), bodyTooLarge())),
+		"POST /v1/admin/users/{id}/unban": a.signedIn(a.once(a.adminOrder(a.App.UnbanUser), bodyTooLarge())),
+		"DELETE /v1/me":                   http.HandlerFunc(a.deleteAccount),
 	}
 }
 
@@ -120,6 +123,32 @@ func (a API) deleteAccount(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (a API) adminOrder(run func(ctx context.Context, order app.AdminOrder) error) userHandler {
+	return func(w http.ResponseWriter, r *http.Request, adminID uuid.UUID) {
+		var body struct {
+			Reason string `json:"reason"`
+		}
+		if err := readJSON(w, r, &body); err != nil {
+			a.fail(w, r, err)
+			return
+		}
+		userID, err := uuid.Parse(r.PathValue("id"))
+		if err != nil {
+			a.fail(w, r, errs.WrapCode(err, errs.InvalidInput, errs.InvalidInput, "read user id"))
+			return
+		}
+		if err := run(r.Context(), app.AdminOrder{AdminID: adminID, UserID: userID, Reason: body.Reason}); err != nil {
+			a.fail(w, r, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func bodyTooLarge() error {
+	return errs.New(errs.InvalidInput, "the request body is too large")
+}
+
 func (a API) authenticate(r *http.Request) (uuid.UUID, error) {
 	token, err := auth.BearerToken(r)
 	if err != nil {
@@ -139,7 +168,7 @@ func (a API) signedIn(next userHandler) http.Handler {
 	})
 }
 
-func (a API) once(next userHandler) userHandler {
+func (a API) once(next userHandler, tooLarge error) userHandler {
 	return func(w http.ResponseWriter, r *http.Request, userID uuid.UUID) {
 		idem.Middleware{
 			Store: a.Idem,
@@ -147,7 +176,7 @@ func (a API) once(next userHandler) userHandler {
 			User:  func(*http.Request) (uuid.UUID, error) { return userID, nil },
 			Fail: func(w http.ResponseWriter, r *http.Request, err error) {
 				if _, isTooLarge := errors.AsType[*http.MaxBytesError](err); isTooLarge {
-					err = domain.PhotoInvalid()
+					err = tooLarge
 				}
 				a.fail(w, r, err)
 			},

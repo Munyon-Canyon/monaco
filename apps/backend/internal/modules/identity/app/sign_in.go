@@ -13,6 +13,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
+	"github.com/monaco/monaco/apps/backend/internal/platform/events"
 )
 
 func (a App) SignIn(ctx context.Context, token string) (Me, error) {
@@ -74,7 +75,7 @@ func insertUser(ctx context.Context, tx *db.Tx, privyUserID string, wallet auth.
 	}); err != nil {
 		return uuid.Nil, errs.Wrap(err, "insert wallet")
 	}
-	return userID, emit(ctx, tx, userID, contract.UserCreated{UserID: userID})
+	return userID, emit(ctx, tx, userID, events.ByUser(userID), contract.UserCreated{UserID: userID})
 }
 
 func isAllowed(method auth.LoginMethod) bool {

@@ -9,6 +9,7 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity/store"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
+	"github.com/monaco/monaco/apps/backend/internal/platform/events"
 )
 
 func (a App) DeleteAccount(ctx context.Context, userID uuid.UUID) error {
@@ -36,6 +37,6 @@ func (a App) DeleteAccount(ctx context.Context, userID uuid.UUID) error {
 		if deleted == 0 {
 			return accountDeleted()
 		}
-		return emit(ctx, tx, userID, contract.UserDeleted{UserID: userID})
+		return emit(ctx, tx, userID, events.ByUser(userID), contract.UserDeleted{UserID: userID})
 	})
 }
