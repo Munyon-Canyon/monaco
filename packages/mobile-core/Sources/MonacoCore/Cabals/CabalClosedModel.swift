@@ -4,14 +4,14 @@ import Observation
 @Observable
 @MainActor
 public final class CabalClosedModel {
-    public static let activeStatus = "active"
+    public nonisolated static let activeStatus = "active"
     public static let closedStatus = "closed"
     public static let windingDownMessage =
         "Monaco closed this cabal. Everyone's slice is being cashed out to their account balance."
     public static let closedMessage =
         "This cabal is closed. Everyone's slice was cashed out to their account balance."
 
-    public static func isReadOnly(_ status: String) -> Bool { status != activeStatus }
+    public nonisolated static func isReadOnly(_ status: String) -> Bool { status != activeStatus }
 
     public static func message(for status: String) -> String {
         status == closedStatus ? closedMessage : windingDownMessage

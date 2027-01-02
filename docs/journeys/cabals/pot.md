@@ -66,6 +66,6 @@ None known.
 
 ## Not covered
 
-- "Cabals like yours start with" (`cabal-starters`, #6524). The app shows it only when the cabal is funded and has no proposal yet (`CabalEmptyGate`), and this journey moves no money, so a $0.00 cabal shows `cabal-holdings-empty` instead.
+- "Cabals like yours start with" (`cabal-starters`, #6524). The app shows it only when the cabal is funded and has no proposal yet (`CabalSetup`), and this journey moves no money, so a $0.00 cabal shows `cabal-holdings-empty` instead.
 - A zero pot has no Cash row: the Treasury tab shows only `cabal-holdings-empty`. The Cash row (`cabal-holdings-cash`, which opens "Cabal cash") and a holding row (`cabal-holding-<ticker>`, which opens that asset) need a funded pot, and this journey moves no money.
 - The all-time chip "▲ $0.73 · all time", "38% of the pot", the allocation bar legend, and a stock row ("0.73 shares · $341.58") opening its asset. Each needs a funded pot with a buy, and this journey moves no money.

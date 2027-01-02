@@ -57,6 +57,7 @@ enum GroupDetailSampleScenario: String, CaseIterable {
     case fVoters
     case fMembersLarge
     case fEmpty
+    case fFresh
 
     static let launchArgument = "-MonacoGroupDetailSample"
 
@@ -65,6 +66,16 @@ enum GroupDetailSampleScenario: String, CaseIterable {
 extension GroupDetailSampleScenario {
     @MainActor
     var script: SampleAPIScript {
+        var script = baseScript
+        switch self {
+        case .ready, .fTreasury, .fTreasuryScrolled: script.cabalTrades = GroupDetailSampleData.trades
+        default: break
+        }
+        return script
+    }
+
+    @MainActor
+    private var baseScript: SampleAPIScript {
         switch self {
         case .ready, .invitePreview, .inviteInvalid, .invitePending, .inviteMember:
             SampleAPIScript(role: "member", unreadCount: 3)
@@ -77,6 +88,7 @@ extension GroupDetailSampleScenario {
         case .fMembersLarge: GroupDetailSampleData.fMembersLarge
         case .fRulesSides: GroupDetailSampleData.fRulesSides
         case .fEmpty: GroupDetailSampleData.fEmpty
+        case .fFresh: GroupDetailSampleData.fFresh
         case .fRuleProposalOpen: GroupDetailSampleData.fRuleProposalOpen
         case .invite: SampleAPIScript(role: "creator", unreadCount: 3)
         case .inviteNoProposal: SampleAPIScript(role: "creator", unreadCount: 3, invitePreview: .noProposal)
@@ -128,12 +140,11 @@ extension GroupDetailSampleScenario {
         let id = GroupDetailSampleData.cabalID
         switch self {
         case .info, .infoAdmin, .fRules, .fRulesScrolled, .fRulesSides, .fRuleProposal, .fRuleProposalOpen:
-            return [CabalRoute(id: id, tab: .rules)]
+            return [CabalRoute(id: id, tab: .about), CabalRulesRoute(cabalID: id)]
         case .fTreasuryHistory: return [CabalTreasuryHistoryRoute(cabalID: id)]
-        case .fMembers, .fMembersScrolled: return [CabalRoute(id: id, tab: .members)]
-        case .fVoters: return [CabalRoute(id: id, tab: .voters)]
-        case .members, .fMembersAll, .fMembersLarge, .requests, .requestsEmpty: return [MembersRoute(cabalID: id)]
-        case .voters: return [CabalRoute(id: id, tab: .voters)]
+        case .fMembers, .fMembersScrolled: return [CabalRoute(id: id, tab: .about)]
+        case .members, .fMembersAll, .fMembersLarge, .requests, .requestsEmpty, .fVoters, .voters:
+            return [MembersRoute(cabalID: id)]
         case .chat: return [CabalRoute(id: id, tab: .chat)]
         case .publicMember: return [CabalSampleRoute(kind: .publicMember)]
         case .publicPrivate: return [CabalSampleRoute(kind: .publicPrivate)]
@@ -143,7 +154,7 @@ extension GroupDetailSampleScenario {
         case .invitePreview: return [CabalSampleRoute(kind: .invite(.invited, role: "member"))]
         case .inviteInvalid: return [CabalSampleRoute(kind: .invite(.unavailable, role: "member"))]
         case .invitePending: return [CabalSampleRoute(kind: .invite(.requested, role: "member"))]
-        default: return [CabalRoute(id: id, tab: .treasury)]
+        default: return [CabalRoute(id: id, tab: .portfolio)]
         }
     }
 }
@@ -158,6 +169,19 @@ extension Components.Schemas.CabalPot {
 
 enum GroupDetailSampleData {
     static let cabalID = Components.Schemas.Cabal.sample(role: nil).id
+
+    static var trades: [Components.Schemas.Proposal] {
+        var bought = Components.Schemas.Proposal.sample(status: .executed)
+        bought.id = "trade-bought"
+        bought.symbol = "NVDAx"
+        bought.usdcMicros = 2_888_000_000
+        bought.createdAt = .now.addingTimeInterval(-86_400 * 3)
+        var sell = Components.Schemas.Proposal.sample(status: .failed, kind: .sell)
+        sell.id = "trade-sell"
+        sell.symbol = "TSLAx"
+        sell.usdcMicros = 900_000_000
+        return [bought, sell]
+    }
 
     static var invite: Components.Schemas.CabalInvite {
         var invite = Components.Schemas.CabalInvite.sample
@@ -233,10 +257,30 @@ enum GroupDetailSampleData {
     }
 
     @MainActor
+    static var fFresh: SampleAPIScript {
+        var script = SampleAPIScript(role: "creator", pot: .sampleZero)
+        script.hidesProposals = true
+        script.cabalEdit = { cabal in
+            cabal.name = "Garage Fund"
+            cabal.memberCount = 1
+            cabal.voterCount = 1
+            cabal.openProposalCount = 0
+            cabal.createdAt = .now
+        }
+        return script
+    }
+
+    @MainActor
     static var fMembers: SampleAPIScript {
         var script = fTreasury
         var page = Components.Schemas.CabalMemberPage.sampleACCapital
+        page.items = page.items.map { item in
+            var item = item
+            if item.role == .creator { item.role = .admin }
+            return item
+        }
         page.items[0].userId = Components.Schemas.Me.sample.id
+        page.items[0].role = .creator
         script.memberPage = page
         return script
     }
@@ -401,7 +445,7 @@ private struct CabalSampleHost: View {
         case .publicPrivate:
             PublicCabalView(cabal: cabal, isPrivate: true, retry: {})
         case .invite(let mode, let role):
-            CabalScreen(cabalID: cabalID, tab: .treasury)
+            CabalScreen(cabalID: cabalID, tab: .portfolio)
                 .sheet(isPresented: .constant(true)) {
                     CabalInviteSheet(cabal: .sample(role: role), mode: mode)
                 }

@@ -19,6 +19,7 @@ extension LeaderboardRange {
     public static let figurePeriods: [LeaderboardRange] = [
         .oneHour, .oneDay, .oneWeek, .oneMonth, .threeMonths, .sixMonths, .all,
     ]
+    public static let cabalPeriods: [LeaderboardRange] = [.oneHour, .oneDay, .oneWeek, .oneMonth, .all]
 
     public var returnPeriodPhrase: String {
         switch self {

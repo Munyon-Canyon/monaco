@@ -11,9 +11,7 @@ Branch `logan/feat/new-layouts`. Paths are relative to the repo root unless they
 
 ## Start here
 
-- **The app does not compile at the newest commit.** `9e50d64dd` is work in progress on step 4.
-- The last commit that built and passed its tests is `fcc87cd5a` (step 3).
-- First job: finish the files under "Step 4, remaining work" until the app builds.
+- The app builds again. Step 4 is done on `logan/feat/layouts-cabal`. Step 5, the proposal, is next.
 - The target is `designs/layouts/`. Build it with `sh designs/build.sh`, or open the built copy in `docs/design/layouts/layouts.html`. Steps 1 to 3 were built from an earlier copy of the same screens.
 - Screenshots and my helper scripts are only on the first machine.
 
@@ -38,7 +36,7 @@ Read before coding: [build-plan.md](build-plan.md), `AGENTS.md`, `docs/design/sy
 | 1. Lighter carved boxes | Done | `d8da61967` |
 | 2. Four tabs and the green plus | Done | `36d1e9363` |
 | 3. Home | Done | `fcc87cd5a` |
-| 4. A cabal | Started, does not compile | `9e50d64dd` |
+| 4. A cabal | Done | `logan/feat/layouts-cabal` |
 | 5. The proposal | Not started, code read only | none |
 
 **Step 1.** App built. MonacoContrastTests passed, 20 of 20. Looked at on the simulator. Commit check passed.
@@ -47,7 +45,7 @@ Read before coding: [build-plan.md](build-plan.md), `AGENTS.md`, `docs/design/sy
 
 **Step 3.** App built. 65 of 65 app tests passed in 11 suites. 102 of 102 core tests passed for the areas touched. `scripts/qa/screens.sh --check` passed. Commit check passed. Looked at.
 
-**Step 4.** The changed Swift files parse, pass `swift format lint --strict`, and pass the commit check. Nothing in the commit was built or tested. That includes the rewritten core tests. Nothing was looked at.
+**Step 4.** App built. 396 of 396 app tests passed in 62 suites that touch the cabal, votes, Home and navigation. 3829 core tests passed. `tokens.py --check` and `scripts/qa/screens.sh --check` passed. Every cabal frame was looked at beside its drawing, with Large Text and Reduce Motion, plus Home, Pending votes, Leaderboard, Profile and another person's profile. The ··· menu was not opened on the simulator.
 
 **Never run for any step:** the full `just test mobile`, `just build mobile`, the full MonacoTests, and the UI journeys.
 
@@ -216,7 +214,8 @@ Nothing is written. Target frames: prop3, voteword, passed2, notpassed. Find the
 
 - **Looked at:** the carved boxes. The tab bar, plus button, a pushed page, the feed and the controls gallery. Home with data, its cabals and stocks, loading, large text and a loss.
 - **Looked at once, not opened after its last change:** Home for a new user, after Deposit became a quiet button.
-- **Not looked at:** everything in step 4 and step 5. Home on the two new shared parts. Leaderboard, Profile, another person's profile and Pending votes with the new tabs.
+- **Looked at in step 4:** every cabal tab and state, Home, Pending votes, Leaderboard, Profile and another person's profile.
+- **Not looked at:** step 5, and the cabal ··· menu open.
 
 ## Traps
 

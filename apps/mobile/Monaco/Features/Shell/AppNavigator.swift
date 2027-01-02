@@ -149,7 +149,8 @@ final class AppNavigator {
 
     func closeCabal(id: String, in tab: MainTab) {
         let path = binding(for: tab)
-        guard let cabal = path.wrappedValue.lastIndex(of: AnyAppRoute(CabalRoute(id: id))) else { return }
+        let routes = Set(CabalTab.allCases.map { AnyAppRoute(CabalRoute(id: id, tab: $0)) })
+        guard let cabal = path.wrappedValue.lastIndex(where: routes.contains) else { return }
         path.wrappedValue.removeSubrange(cabal...)
     }
 

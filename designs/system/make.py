@@ -53,6 +53,7 @@ A=[("Foundations",(("Colour","Motion","Haptics"),("Type","Icons"),("Rules","Spac
 ("Overlays",(("Sheet and toast",),("Toasts",),("Notice",)))]
 B=[("Voting",(("Proposal card",),("Vote result",),("When you can’t",))),
 ("Cabal",(("Chat",),("Leaderboard",),("Stats",))),
+("Cabal page",(("Cabal page",),)),
 ("Money",(("Balance and chart","Balance states","Transactions"),("Receipt","Deposit address"),("Amount","Money result","Card and rows")))]
 D=dict(F); used=[n for _,cs in A+B for c0 in cs for n in c0]; assert sorted(used)==sorted(D),set(used)^set(D)
 import glob,os

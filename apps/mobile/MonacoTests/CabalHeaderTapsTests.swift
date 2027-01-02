@@ -12,8 +12,8 @@ struct CabalHeaderTapsTests {
         #expect(!CabalHeaderSlot.canChangePicture(.sample(role: nil)))
     }
 
-    @Test func coverHeightIs136() {
-        #expect(CabalPageMetrics.coverHeight == 136)
+    @Test func theCoverIsTheBannerHeight() {
+        #expect(CabalPageMetrics.coverHeight == MonacoTheme.Size.banner)
     }
 
     @Test func insetCoverUsesCardRadiusAndNoScrim() {

@@ -101,7 +101,13 @@ final class PushRouter {
 
 extension AppNavigator {
     func openChat(cabalID: String) {
-        open(chain: [CabalRoute(id: cabalID, tab: .chat)], in: .cabals)
+        let chat = AnyAppRoute(CabalRoute(id: cabalID, tab: .chat))
+        let routes = Set(CabalTab.allCases.map { AnyAppRoute(CabalRoute(id: cabalID, tab: $0)) })
+        guard let index = cabalsPath.lastIndex(where: routes.contains) else {
+            return open(chain: [CabalRoute(id: cabalID, tab: .chat)], in: .cabals)
+        }
+        selectedTab = .cabals
+        cabalsPath.replaceSubrange(index..., with: [chat])
     }
 
     func open(reply destination: ReplyDestination) {

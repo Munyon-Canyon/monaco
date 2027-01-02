@@ -22,7 +22,6 @@ final class CabalMembersModelTests: XCTestCase {
         await model.loadFirst()
         XCTAssertEqual(model.rows.count, 50)
         XCTAssertEqual(model.totals?.voters, 80)
-        XCTAssertEqual(CabalMemberCopy.sectionTitle(.voter, totals: try XCTUnwrap(model.totals)), "Voters 80")
         XCTAssertTrue(model.hasMore)
 
         await model.loadMore(after: model.rows[10])
@@ -35,7 +34,7 @@ final class CabalMembersModelTests: XCTestCase {
         XCTAssertEqual(ids.count, 120)
         XCTAssertEqual(Set(ids).count, 120)
         XCTAssertFalse(model.hasMore)
-        XCTAssertEqual(model.preview.count, 5)
+        XCTAssertEqual(model.preview.count, 4)
         let paths = await transport.sent.map { $0.path ?? "" }
         XCTAssertTrue(paths[0].contains("order=role_share"))
         XCTAssertTrue(paths[1].contains("cursor=c1"))

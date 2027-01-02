@@ -10,13 +10,11 @@ import UIKit
 @MainActor
 struct ChartSkeletonHeightTests {
     private typealias MyHistory = Components.Schemas.MyPnlHistory
-    private typealias CabalHistory = Components.Schemas.CabalValueHistory
     private typealias Replies = [String: StubTransport.Reply]
 
     private static let tolerance: CGFloat = 2
     private static let portfolioPath = "/v1/me/portfolio"
     private static let homeHistoryPath = "/v1/me/pnl-history?range=1M"
-    private static let cabalHistoryPath = "/v1/cabals/cabal-1/value-history?range=1M"
     private static let cabalPath = "/v1/cabals/cabal-1"
     private static let cabalPotPath = "/v1/cabals/cabal-1/pot"
 
@@ -34,22 +32,6 @@ struct ChartSkeletonHeightTests {
     func aHomeRangeWithoutHistoryTakesTheHeightOfOneWithHistory() async throws {
         let with = try await Self.homeHeight(withHistory: true)
         let without = try await Self.homeHeight(withHistory: false)
-
-        #expect(abs(without - with) < Self.tolerance, "with history \(with), without \(without)")
-    }
-
-    @Test(.timeLimit(.minutes(1)))
-    func theCabalChartKeepsItsHeightWhenItsHistoryLoads() async throws {
-        let skeleton = try await Self.cabalHeight(history: .gate)
-        let loaded = try await Self.cabalHeight(withHistory: true)
-
-        #expect(abs(loaded - skeleton) < Self.tolerance, "skeleton \(skeleton), loaded \(loaded)")
-    }
-
-    @Test(.timeLimit(.minutes(1)))
-    func aCabalRangeWithoutHistoryTakesTheHeightOfOneWithHistory() async throws {
-        let with = try await Self.cabalHeight(withHistory: true)
-        let without = try await Self.cabalHeight(withHistory: false)
 
         #expect(abs(without - with) < Self.tolerance, "with history \(with), without \(without)")
     }
@@ -99,7 +81,7 @@ struct ChartSkeletonHeightTests {
         if !withHistory { history.points = [] }
         return try await homeHeight(
             portfolio: reply(Components.Schemas.MyPortfolio.sample), history: reply(history),
-            waitingFor: withHistory ? "home-pnl-chart" : "home-portfolio-short")
+            waitingFor: withHistory ? "home-pnl-chart" : "home-portfolio-chart-short")
     }
 
     private static func homeHeight(
@@ -108,21 +90,6 @@ struct ChartSkeletonHeightTests {
         try await height(
             of: HomeScreen(sections: [HomeChartSlot.self]),
             replies: [portfolioPath: portfolio, homeHistoryPath: history], waitingFor: marker)
-    }
-
-    private static func cabalHeight(withHistory: Bool) async throws -> CGFloat {
-        var history = CabalHistory.sample(cabalID: "cabal-1")
-        if !withHistory { history.points = [] }
-        return try await cabalHeight(
-            history: reply(history), waitingFor: withHistory ? "cabal-value-chart" : "cabal-value-chart-short")
-    }
-
-    private static func cabalHeight(
-        history: StubTransport.Reply, waitingFor marker: String? = nil
-    ) async throws -> CGFloat {
-        try await height(
-            of: CabalValueChart(cabalID: "cabal-1", topInset: MonacoTheme.Space.s),
-            replies: [cabalHistoryPath: history], waitingFor: marker)
     }
 
     private static func cabalHeroHeight(

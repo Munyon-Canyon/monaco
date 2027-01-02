@@ -15,9 +15,7 @@ struct CabalComingSlotsTests {
     @Test func cabalScreenOrderPutsTheHeaderFirst() {
         #expect(
             CabalScreen.sections.map { String(describing: $0) } == [
-                "CabalHeaderSlot", "CabalClosedSlot", "CabalPauseSlot", "CabalJoinSlot", "CabalPotSlot",
-                "CabalEmptySlot", "CabalActionsSlot", "CabalProposalsSlot", "CabalStartersSlot",
-                "CabalTabs",
+                "CabalHeaderSlot", "CabalClosedSlot", "CabalPauseSlot", "CabalJoinSlot", "CabalTabs",
             ])
     }
 }

@@ -77,6 +77,7 @@ private struct PollBubbleContent: View {
     private func optionRow(_ option: Components.Schemas.PollOption) -> some View {
         let shape = RoundedRectangle(cornerRadius: PollBubbleMetrics.radius, style: .continuous)
         let mine = model.myPosition == option.position
+        let showsTotals = model.myPosition != nil || model.isClosed
         return Button {
             Task { await model.tap(option.position) }
         } label: {
@@ -84,7 +85,7 @@ private struct PollBubbleContent: View {
                 GeometryReader { proxy in
                     Rectangle()
                         .fill(MonacoTheme.pollVoteWash.opacity(mine ? 0.28 : 0.14))
-                        .frame(width: proxy.size.width * CGFloat(model.shareBps(option)) / 10_000)
+                        .frame(width: showsTotals ? proxy.size.width * CGFloat(model.shareBps(option)) / 10_000 : 0)
                 }
                 HStack(spacing: MonacoTheme.Space.s) {
                     if mine {
@@ -95,9 +96,11 @@ private struct PollBubbleContent: View {
                         .foregroundStyle(MonacoTheme.primaryText)
                         .lineLimit(1)
                     Spacer(minLength: 0)
-                    Text("\(model.percent(option))% · \(option.count)")
-                        .font(MonacoTheme.Typo.caption)
-                        .foregroundStyle(MonacoTheme.secondaryText)
+                    if showsTotals {
+                        Text("\(model.percent(option))% · \(option.count)")
+                            .font(MonacoTheme.Typo.caption)
+                            .foregroundStyle(MonacoTheme.secondaryText)
+                    }
                 }
                 .padding(.horizontal, MonacoTheme.Space.sm)
             }
@@ -110,7 +113,9 @@ private struct PollBubbleContent: View {
         .disabled(model.isClosed)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "\(option.label), \(model.percent(option)) percent, \(CommentsCopy.pollVotes(option.count))"
+            showsTotals
+                ? "\(option.label), \(model.percent(option)) percent, \(CommentsCopy.pollVotes(option.count))"
+                : option.label
         )
         .accessibilityValue(mine ? "Your vote" : "")
         .accessibilityAddTraits(mine ? .isSelected : [])

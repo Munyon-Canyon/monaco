@@ -20,12 +20,6 @@ struct CabalTreasurySlotTests {
                 == "https://solscan.io/account/Dht9c9YfstFWkNYXgqr8HZbhqVn563bCpNU6zL32Ftqf")
     }
 
-    @Test func theTreasuryTabRendersTheTabBodyInPlaceOfTheOldSlots() {
-        let names = CabalTabs.sections(for: .treasury).map { String(describing: $0) }
-        #expect(names == ["CabalTreasuryTabSlot"])
-        #expect(CabalTreasuryTabSlot.isLive)
-    }
-
     @Test func theBotRowStaysHiddenWhileTradingBotsAreNotLaunched() {
         #expect(LaunchFeatures.bots == false)
         #expect(CabalTreasuryBody.showsBotRow() == false)
@@ -37,7 +31,7 @@ struct CabalTreasurySlotTests {
     }
 
     @Test(.timeLimit(.minutes(1)))
-    func theBodyListsTheCashPositionsAndTheCardWithoutTheBotRow() async throws {
+    func theBodyListsThePositionsThenCashWithoutTheBotRow() async throws {
         try AccessibilityTree.setAutomation(enabled: true)
         defer { try? AccessibilityTree.setAutomation(enabled: false) }
         let rendered = try await Self.render(.sampleACCapital)
@@ -46,56 +40,11 @@ struct CabalTreasurySlotTests {
         let identifiers = AccessibilityTree.identifiers(in: rendered.window)
         for expected in [
             "cabal-holdings-cash", "cabal-holding-NVDA", "cabal-holding-AAPL", "cabal-holding-tSpaceX",
-            "cabal-treasury-cash-out", "cabal-treasury-history", "cabal-treasury-footnote",
         ] {
             #expect(identifiers.contains(expected), "\(expected) missing from \(identifiers)")
         }
         #expect(!identifiers.contains("cabal-treasury-bot"), "identifiers: \(identifiers)")
         #expect(!identifiers.contains("cabal-treasury-bot-toggle"), "identifiers: \(identifiers)")
-    }
-
-    @Test(.timeLimit(.minutes(1)))
-    func cashOutOpensTheCashOutRoute() async throws {
-        try AccessibilityTree.setAutomation(enabled: true)
-        defer { try? AccessibilityTree.setAutomation(enabled: false) }
-        let rendered = try await Self.render(.sampleACCapital)
-        defer { TestWindow.close(rendered.window) }
-
-        try Self.activate("cabal-treasury-cash-out", in: rendered.window)
-
-        let route = rendered.opened.routes.last as? CashOutRoute
-        #expect(route == CashOutRoute(cabalID: Components.Schemas.CabalPot.sampleACCapital.cabalId))
-    }
-
-    @Test(.timeLimit(.minutes(1)))
-    func theHistoryRowOpensTreasuryHistory() async throws {
-        try AccessibilityTree.setAutomation(enabled: true)
-        defer { try? AccessibilityTree.setAutomation(enabled: false) }
-        let rendered = try await Self.render(.sampleACCapital)
-        defer { TestWindow.close(rendered.window) }
-
-        try Self.activate("cabal-treasury-history", in: rendered.window)
-
-        let route = rendered.opened.routes.last as? CabalTreasuryHistoryRoute
-        #expect(route == CabalTreasuryHistoryRoute(cabalID: Components.Schemas.CabalPot.sampleACCapital.cabalId))
-    }
-
-    @Test(.timeLimit(.minutes(1)))
-    func aZeroPotStillOffersTreasuryHistory() async throws {
-        try AccessibilityTree.setAutomation(enabled: true)
-        defer { try? AccessibilityTree.setAutomation(enabled: false) }
-        let rendered = try await Self.render(.sampleZero)
-        defer { TestWindow.close(rendered.window) }
-
-        let identifiers = AccessibilityTree.identifiers(in: rendered.window)
-        #expect(identifiers.contains("cabal-holdings-empty"), "identifiers: \(identifiers)")
-        #expect(identifiers.contains("cabal-treasury-history"), "identifiers: \(identifiers)")
-        #expect(!identifiers.contains("cabal-treasury-cash-out"), "identifiers: \(identifiers)")
-
-        try Self.activate("cabal-treasury-history", in: rendered.window)
-
-        let route = rendered.opened.routes.last as? CabalTreasuryHistoryRoute
-        #expect(route == CabalTreasuryHistoryRoute(cabalID: Components.Schemas.CabalPot.sampleZero.cabalId))
     }
 
     @Test(.timeLimit(.minutes(1)))
@@ -113,35 +62,6 @@ struct CabalTreasurySlotTests {
                 == CabalHoldingRoute(cabalID: Components.Schemas.CabalPot.sampleACCapital.cabalId, symbol: "NVDAx"))
     }
 
-    @Test(.timeLimit(.minutes(1)))
-    func withoutAShareThereIsNoCashOutRow() async throws {
-        try AccessibilityTree.setAutomation(enabled: true)
-        defer { try? AccessibilityTree.setAutomation(enabled: false) }
-        let rendered = try await Self.render(.noShare)
-        defer { TestWindow.close(rendered.window) }
-
-        let identifiers = AccessibilityTree.identifiers(in: rendered.window)
-        #expect(!identifiers.contains("cabal-treasury-cash-out"), "identifiers: \(identifiers)")
-        #expect(!identifiers.contains("cabal-treasury-footnote"), "identifiers: \(identifiers)")
-        #expect(identifiers.contains("cabal-treasury-history"), "identifiers: \(identifiers)")
-    }
-
-    @Test(.timeLimit(.minutes(1)))
-    func theHeaderTreasuryLineOpensTreasuryHistory() async throws {
-        let model = CabalPotModel.preview(.sampleACCapital)
-        await model.load()
-        var opened = 0
-        try AccessibilityTree.setAutomation(enabled: true)
-        defer { try? AccessibilityTree.setAutomation(enabled: false) }
-        let window = try ProposalTestWindow.hosting(CabalPotBand(model: model, move: nil) { opened += 1 })
-        defer { TestWindow.close(window) }
-        await ProposalTestWindow.until { AccessibilityTree.identifiers(in: window).contains("cabal-pot-value") }
-
-        try Self.activate("cabal-pot-value", in: window)
-
-        #expect(opened == 1)
-    }
-
     final class Opened {
         var routes: [any AppRoute] = []
     }
@@ -154,10 +74,10 @@ struct CabalTreasurySlotTests {
         let opened = Opened()
         let window = try ProposalTestWindow.hosting(
             ScrollView {
-                CabalTreasuryBody(model: model, cabalID: pot.cabalId, move: nil) { opened.routes.append($0) }
+                CabalTreasuryBody(model: model, cabalID: pot.cabalId) { opened.routes.append($0) }
             })
         await ProposalTestWindow.until {
-            AccessibilityTree.identifiers(in: window).contains("cabal-treasury-history")
+            AccessibilityTree.identifiers(in: window).contains("cabal-holdings-cash")
         }
         return (window, opened)
     }

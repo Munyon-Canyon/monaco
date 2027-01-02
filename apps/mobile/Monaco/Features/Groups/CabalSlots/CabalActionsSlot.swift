@@ -61,9 +61,7 @@ struct CabalActionsRow: View {
     @Environment(\.cabalPotModel) private var potModel
     @Environment(\.accountRestricted) private var accountRestricted
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var showsProposeChooser = false
-
-    private var hasNoShare: Bool { potModel?.summary?.slice == CabalPotSummary.Slice.none }
+    @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
         content
@@ -75,8 +73,8 @@ struct CabalActionsRow: View {
     }
 
     @ViewBuilder private var content: some View {
-        CabalEmptyReader { isEmpty in
-            if isEmpty || cabalModel?.cabal.map({ CabalClosedModel.isReadOnly($0.status) }) == true {
+        CabalSetupReader { setup in
+            if CabalSetup.isBare(setup) {
                 Color.clear.frame(height: 0)
             } else {
                 actionsContent
@@ -91,7 +89,7 @@ struct CabalActionsRow: View {
             if cabalModel?.cabal?.me == nil, cabalModel?.cabal != nil {
                 Color.clear.frame(height: 0)
             } else {
-                SkeletonBlock(height: MonacoButtonMetrics.minimumHeight, radius: MonacoTheme.Radius.button)
+                SkeletonBlock(height: CabalStakeMetrics.skeletonHeight, radius: MonacoTheme.Radius.card)
                     .accessibilityHidden(true)
             }
         case .hidden:
@@ -99,58 +97,73 @@ struct CabalActionsRow: View {
         case .failed:
             MonacoErrorRow(
                 thing: "the cabal actions", identifier: "cabal-actions-failed", inset: false, retry: retry)
-        case .member(let canVote):
-            if let model {
-                buttons(cabalID: model.cabalID, canPropose: cabalModel?.cabal?.me?.canPropose ?? canVote)
+        case .member:
+            switch potModel?.state ?? .loading {
+            case .loaded: if let model { stake(cabalID: model.cabalID) }
+            case .failed: Color.clear.frame(height: 0)
+            case .idle, .loading:
+                SkeletonBlock(height: CabalStakeMetrics.skeletonHeight, radius: MonacoTheme.Radius.card)
+                    .accessibilityHidden(true)
             }
         }
     }
 
-    private func buttons(cabalID: String, canPropose: Bool) -> some View {
-        VStack(spacing: MonacoTheme.Space.sm) {
-            pair(cabalID: cabalID, canPropose: canPropose)
-            if !canPropose {
-                Text(CabalCopy.onlyVotersCaption)
-                    .font(MonacoTheme.Typo.caption)
-                    .foregroundStyle(MonacoTheme.secondaryText)
-                    .multilineTextAlignment(.center)
-                    .accessibilityIdentifier("cabal-action-propose-caption")
-            }
-            if hasNoShare {
-                MonacoNotice(.info, message: CabalCopy.noShareNotice)
-                    .accessibilityIdentifier("cabal-no-share-notice")
-            }
-        }
+    private var isReadOnly: Bool {
+        cabalModel?.cabal.map { CabalClosedModel.isReadOnly($0.status) } ?? false
     }
 
-    private func pair(cabalID: String, canPropose: Bool) -> some View {
+    private func stake(cabalID: String) -> some View {
+        let summary = potModel?.summary
+        let share = summary?.shareMicros ?? 0
+        let profile = environment.sessionStore.profile
         let layout =
             dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: MonacoTheme.Space.s))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MonacoTheme.Space.sm))
             : AnyLayout(HStackLayout(spacing: MonacoTheme.Space.sm))
-        return layout {
-            if !accountRestricted {
-                Button {
-                    open(FundRoute(cabalID: cabalID, cabalName: cabalModel?.cabal?.name))
-                } label: {
-                    Label("Fund", systemImage: MonacoIcon.deposit.symbol)
+        return MonacoCard(style: .tight) {
+            layout {
+                HStack(spacing: MonacoTheme.Space.sm) {
+                    MonacoAvatar(
+                        photoURL: profile?.photoURL?.absoluteString, displayName: profile?.displayName ?? "",
+                        size: MonacoRowLayout.baseMarkSize, seed: environment.viewer?.userID)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(CabalHeaderCopy.compactDollars(share))
+                            .moneyFigure(.row)
+                            .foregroundStyle(MonacoTheme.ink)
+                            .lineLimit(1)
+                            .monacoPrivate()
+                            .accessibilityIdentifier("cabal-share-value")
+                        Text(CabalCopy.yours(basisPoints: summary?.sliceBps ?? 0))
+                            .font(MonacoTheme.Typo.subhead)
+                            .foregroundStyle(MonacoTheme.secondaryText)
+                            .monacoPrivate()
+                    }
+                    .accessibilityElement(children: .combine)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .buttonStyle(.monacoPrimary)
-                .accessibilityLabel(CabalCopy.fundTerm)
-                .accessibilityIdentifier("cabal-action-fund")
-            }
-            if canPropose {
-                Button {
-                    showsProposeChooser = true
-                } label: {
-                    Label("Propose", systemImage: MonacoIcon.propose.symbol)
+                HStack(spacing: MonacoTheme.Space.s) {
+                    if share > 0 {
+                        Button("Cash out") { open(CashOutRoute(cabalID: cabalID)) }
+                            .buttonStyle(.monacoCompact)
+                            .accessibilityIdentifier("cabal-treasury-cash-out")
+                    }
+                    if !accountRestricted && !isReadOnly {
+                        Button("Fund") { open(FundRoute(cabalID: cabalID, cabalName: cabalModel?.cabal?.name)) }
+                            .buttonStyle(.monacoCompactProminent)
+                            .accessibilityLabel(CabalCopy.fundTerm)
+                            .accessibilityIdentifier("cabal-action-fund")
+                    }
                 }
-                .buttonStyle(.monacoSecondary)
-                .accessibilityIdentifier("cabal-action-propose")
-                .proposeChooser(isPresented: $showsProposeChooser, cabalID: cabalID)
+                .fixedSize(horizontal: true, vertical: false)
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("cabal-stake")
     }
+}
+
+enum CabalStakeMetrics {
+    static let skeletonHeight: CGFloat = 76
 }
 
 #if DEBUG

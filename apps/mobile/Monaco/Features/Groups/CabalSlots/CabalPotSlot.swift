@@ -7,68 +7,77 @@ enum CabalPotSlot: CabalSection {
 
     static func body(for context: CabalContext) -> some View {
         CabalPotModelHost(cabalID: context.cabalID) { model in
-            CabalTreasuryLine(model: model, cabalID: context.cabalID)
+            CabalSetupReader { setup in
+                if !CabalSetup.isBare(setup) {
+                    CabalTreasuryFigure(model: model, cabalID: context.cabalID)
+                }
+            }
         }
     }
 }
 
-private struct CabalTreasuryLine: View {
+struct CabalTreasuryFigure: View {
     let model: CabalPotModel?
     let cabalID: String
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.hostMainTab) private var hostMainTab
+    @Environment(\.cabalValueChart) private var chart
 
     var body: some View {
-        CabalEmptyReader { isEmpty in
-            let action: (() -> Void)? = isEmpty ? nil : { openHistory() }
-            CabalMoveReader(cabalID: cabalID) { move in
-                CabalPotBand(model: model, move: move, openHistory: action)
+        VStack(alignment: .leading, spacing: MonacoTheme.Space.sm) {
+            figure
+                .padding(.horizontal, MonacoTheme.Space.gutter)
+            if case .loaded(let summary) = model?.state, summary.state == .invested {
+                MonacoPerformanceChart(
+                    model: chart, plot: .nav, thing: "the chart", identifier: "cabal-treasury-chart",
+                    statePrefix: "cabal-chart", rangePrefix: "cabal-range")
+            } else if case .loaded = model?.state {
+                QuietChart(message: CabalTreasuryCopy.noPositions)
+                    .accessibilityIdentifier("cabal-chart-quiet")
+            } else {
+                MonacoPerformanceChartSkeleton(identifier: "cabal-chart-loading", ranges: LeaderboardRange.cabalPeriods)
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("cabal-pot")
     }
 
-    private func openHistory() {
-        environment.navigator.open(
-            CabalTreasuryHistoryRoute(cabalID: cabalID), in: hostMainTab ?? environment.navigator.selectedTab)
-    }
-}
-
-struct CabalMoveReader<Content: View>: View {
-    let cabalID: String
-    @ViewBuilder let content: (CabalHeaderCopy.Move?) -> Content
-
-    @Environment(AppEnvironment.self) private var environment
-    @Environment(\.cabalRetry) private var retry
-    @Environment(\.cabalModel) private var cabalModel
-    @Environment(\.cabalValueChart) private var shared
-    @State private var chart: ValueChartModel?
-
-    private var move: CabalHeaderCopy.Move? {
-        guard let createdAt = cabalModel?.cabal?.createdAt else { return nil }
-        return CabalHeaderCopy.move((shared ?? chart)?.curve, createdAt: createdAt, now: .now)
-    }
-
-    var body: some View {
-        content(move)
-            .task(id: retry.tick) {
-                guard shared == nil else { return }
-                let chart = prepared()
-                await withTaskGroup(of: Void.self) { group in
-                    group.addTask { await chart.load() }
-                    group.addTask { await chart.observe() }
-                }
+    @ViewBuilder private var figure: some View {
+        switch model?.state ?? .loading {
+        case .idle, .loading:
+            MonacoFigureSkeleton()
+                .accessibilityLabel(CabalTreasuryCopy.loading)
+                .accessibilityIdentifier("cabal-pot-loading")
+        case .failed:
+            MonacoErrorRow(thing: "the pot", identifier: "cabal-pot-failed", inset: false) {
+                Task { await model?.load() }
             }
-            .onScreenVisibilityChange { chart?.setVisible($0) }
-    }
-
-    private func prepared() -> ValueChartModel {
-        if let chart { return chart }
-        let created = ValueChartModel(
-            subjects: [.cabal(id: cabalID)], ranges: [.oneMonth], range: .oneMonth, api: environment.api,
-            hints: environment.hints)
-        chart = created
-        return created
+        case .loaded(let summary):
+            let change = CabalHeaderCopy.treasuryChange(chart?.curve)
+            Button {
+                Haptics.selection()
+                environment.navigator.open(
+                    CabalTreasuryHistoryRoute(cabalID: cabalID), in: hostMainTab ?? environment.navigator.selectedTab)
+            } label: {
+                VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
+                    MonacoFigure(title: "Treasury", micros: summary.potMicros, identifier: "cabal-pot-value")
+                        .monacoPrivate()
+                    if let change, change.direction != .flat {
+                        MonacoFigureChange(text: change.text, direction: change.direction)
+                            .monacoPrivate()
+                            .accessibilityLabel(change.text)
+                            .accessibilityIdentifier("cabal-pot-move")
+                    } else {
+                        Text(" ").font(MonacoTheme.Typo.headline).accessibilityHidden(true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(CabalTreasuryCopy.historyHint)
+        }
     }
 }
 
@@ -101,134 +110,6 @@ struct CabalPotModelHost<Content: View>: View {
     }
 }
 
-struct CabalPotBand: View {
-    let model: CabalPotModel?
-    var move: CabalHeaderCopy.Move?
-    var openHistory: (() -> Void)?
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.cabalModel) private var cabalModel
-
-    var body: some View {
-        facts
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, MonacoTheme.Space.gutter)
-    }
-
-    private var facts: some View {
-        let cabal = cabalModel?.cabal
-        let share = CabalSliceBand(model: model, cabalKnown: cabal != nil, isMember: cabal?.me != nil)
-        return ViewThatFits(in: .horizontal) {
-            if dynamicTypeSize < .xxxLarge {
-                HStack(alignment: .top, spacing: MonacoTheme.Space.l) {
-                    treasury
-                    if share.isShown { share }
-                }
-            }
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.s) {
-                treasury
-                if share.isShown { share }
-            }
-        }
-    }
-
-    @ViewBuilder private var treasury: some View {
-        switch model?.state ?? .loading {
-        case .idle, .loading:
-            VStack(alignment: .leading, spacing: 0) {
-                label
-                Text("$0.00").moneyFont(.row).skeletonBar(width: 120)
-            }
-            .frame(minHeight: MonacoButtonMetrics.hitTarget, alignment: .topLeading)
-            .accessibilityIdentifier("cabal-pot-loading")
-        case .failed:
-            MonacoErrorRow(thing: "the pot", identifier: "cabal-pot-failed", inset: false) {
-                Task { await model?.load() }
-            }
-        case .loaded(let summary):
-            loaded(summary)
-        }
-    }
-
-    @ViewBuilder private func loaded(_ summary: CabalPotSummary) -> some View {
-        let fact = fact(figure: Text(Self.dimmedCents(summary.potValue)), chevron: openHistory != nil)
-        if let openHistory {
-            Button(action: openHistory) {
-                fact
-                    .contentShape(Rectangle())
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Self.spoken(summary.potValue, move: move))
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(CabalTreasuryCopy.historyHint)
-            .accessibilityIdentifier("cabal-pot-value")
-        } else {
-            fact
-                .contentShape(.accessibility, Rectangle())
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Self.spoken(summary.potValue, move: move))
-                .accessibilityIdentifier("cabal-pot-value")
-        }
-    }
-
-    private var label: some View {
-        Text("Treasury")
-            .font(MonacoTheme.Typo.subhead)
-            .foregroundStyle(MonacoTheme.secondaryText)
-    }
-
-    private func fact(figure: Text, chevron: Bool) -> some View {
-        let layout =
-            dynamicTypeSize >= .xxxLarge
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MonacoTheme.Space.xs))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: MonacoTheme.Space.s))
-        return VStack(alignment: .leading, spacing: 0) {
-            label
-            HStack(spacing: MonacoTheme.Space.s) {
-                layout { parts(figure) }
-                if chevron { MonacoRowChevron() }
-            }
-        }
-        .frame(minHeight: MonacoButtonMetrics.hitTarget, alignment: .topLeading)
-    }
-
-    @ViewBuilder private func parts(_ figure: Text) -> some View {
-        figure
-            .moneyFigure(.row)
-            .foregroundStyle(MonacoTheme.primaryText)
-            .lineLimit(1)
-            .minimumScaleFactor(MoneyStyle.row.minimumScaleFactor)
-        if let move {
-            Text(move.line)
-                .font(MonacoTheme.Typo.subhead)
-                .foregroundStyle(Self.color(move.direction))
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("cabal-pot-move")
-        }
-    }
-
-    static func dimmedCents(_ amount: String) -> AttributedString {
-        var text = AttributedString(amount)
-        if let dot = amount.lastIndex(of: "."), let range = text.range(of: String(amount[dot...])) {
-            text[range].foregroundColor = MonacoTheme.secondaryText
-        }
-        return text
-    }
-
-    static func spoken(_ amount: String, move: CabalHeaderCopy.Move?) -> String {
-        guard let move else { return "Treasury, \(amount)" }
-        return "Treasury, \(amount), \(PnLSpeech.percent(move.percent)), \(CabalHeaderCopy.moveRange)"
-    }
-
-    private static func color(_ direction: PortfolioSummary.Direction) -> Color {
-        switch direction {
-        case .up: MonacoTheme.profit
-        case .down: MonacoTheme.loss
-        case .flat: MonacoTheme.secondaryText
-        }
-    }
-}
-
 #if DEBUG
 final class CabalPotSampleHarnessEntry: SampleHarnessEntry {
     @MainActor
@@ -258,8 +139,8 @@ private struct CabalPotHarnessScreen: View {
         NavigationStack(path: $path) {
             ScrollView {
                 SectionStackLayout(spacing: CabalPageMetrics.spacing) {
-                    CabalPotBand(model: model)
-                    CabalTreasuryBody(model: model, cabalID: pot.cabalId, move: nil) { path.append(AnyAppRoute($0)) }
+                    CabalTreasuryFigure(model: model, cabalID: pot.cabalId)
+                    CabalTreasuryBody(model: model, cabalID: pot.cabalId) { path.append(AnyAppRoute($0)) }
                 }
                 .padding(.top, MonacoTheme.Space.gutter + CabalPageMetrics.spacing)
             }

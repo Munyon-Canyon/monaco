@@ -47,6 +47,7 @@ public struct CabalPotSummary: Equatable, Sendable {
     }
 
     public let potValue: String
+    public let potMicros: Int64
     public let allTime: String
     public let allTimeReturn: String?
     public let cash: String
@@ -63,6 +64,7 @@ public struct CabalPotSummary: Equatable, Sendable {
 
     public init(_ pot: Components.Schemas.CabalPot) {
         potValue = UsdAmountFormatter.format(micros: pot.potValueMicros)
+        potMicros = pot.potValueMicros
         allTime = UsdAmountFormatter.format(signedMicros: pot.pnlMicros)
         allTimeReturn = pot.returnBps.map {
             PercentFormatter.format(basisPoints: Int64($0), signed: true, fractionDigits: 1)

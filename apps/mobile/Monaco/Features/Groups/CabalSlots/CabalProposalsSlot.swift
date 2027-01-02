@@ -18,9 +18,7 @@ struct CabalProposals: View {
     @Environment(ScreenRefresh.self) private var refresh: ScreenRefresh?
     @Environment(\.cabalModel) private var cabalModel
     @State private var model: ProposalListModel?
-    @Environment(\.analytics) private var analytics
     @State private var assets = CabalProposalAssets()
-    @State private var cards = CabalVoteCards()
     private let makeModel: @MainActor (AppEnvironment, String) -> ProposalListModel
 
     init(
@@ -63,13 +61,17 @@ struct CabalProposals: View {
                     Color.clear.frame(height: 0)
                 }
             } else {
-                VStack(spacing: MonacoTheme.Space.m) {
+                VStack(spacing: MonacoTheme.Space.sm) {
                     ForEach(open) { proposal in
-                        HomeVoteCard(
-                            model: card(for: proposal), identifierPrefix: Self.cardPrefix,
-                            tab: hostMainTab ?? environment.navigator.selectedTab, inCabal: true,
-                            canVote: proposal.canVote
-                        )
+                        HomeVoteRow(
+                            row: Self.pendingVote(proposal, asset: assets.byTicker[proposal.symbol]),
+                            showsVote: proposal.canVote && proposal.myBallot == nil,
+                            identifierPrefix: Self.cardPrefix
+                        ) {
+                            environment.navigator.open(
+                                ProposalRoute(proposalID: proposal.id),
+                                in: hostMainTab ?? environment.navigator.selectedTab)
+                        }
                         .id(proposal.id)
                     }
                 }
@@ -83,17 +85,6 @@ struct CabalProposals: View {
     }
 
     static let cardPrefix = "cabal-open-proposal"
-
-    private func card(for proposal: ProposalSummary) -> HomeVoteCardModel {
-        let row = Self.pendingVote(proposal, asset: assets.byTicker[proposal.symbol])
-        return cards.card(
-            for: row, ballot: proposal.myBallot.flatMap(ProposalBallot.init(rawValue:)), environment: environment
-        ) {
-            [environment, toasts, analytics, weak model] card, outcome in
-            HomeVoteCommit.accepted(card, outcome, environment: environment, toasts: toasts, analytics: analytics)
-            Task { await model?.refresh() }
-        }
-    }
 
     static func pendingVote(_ proposal: ProposalSummary, asset: ProposalAsset?) -> HomePendingVote {
         HomePendingVote(

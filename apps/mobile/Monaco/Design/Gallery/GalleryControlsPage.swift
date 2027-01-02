@@ -182,12 +182,12 @@ struct GalleryUsageRow<Content: View>: View {
 }
 
 struct GalleryBoardControlSamples: View {
-    private static let tabs = ["Treasury", "Rules", "Members", "Voters"]
+    private static let tabs = ["Portfolio", "Chat", "About"]
     private static let ranges = ["1H", "1D", "1W", "1M", "3M", "6M", "All"]
     private static let periods = ["Week", "Month", "All time"]
     private static let filters = ["All", "Watchlist", "Pre-IPO", "Held"]
 
-    @State private var tab = "Treasury"
+    @State private var tab = "Portfolio"
     @State private var range = "1M"
     @State private var period = "Month"
     @State private var filter = "All"
@@ -207,11 +207,27 @@ struct GalleryBoardControlSamples: View {
         VStack(alignment: .leading, spacing: MonacoTheme.Space.l) {
             GalleryUsageRow(title: "Underline tabs", note: "sibling sections of one screen · max 1 row") {
                 MonacoUnderlineTabs(
-                    Self.tabs, selection: $tab, count: { $0 == "Members" ? 8 : nil },
-                    dot: { $0 == "Voters" },
+                    Self.tabs, selection: $tab, dot: { $0 == "Chat" },
                     identifier: { "gallery-tab-\($0)" }
                 ) { $0 }
                 .monacoBleed()
+            }
+            GalleryUsageRow(title: "Setup steps", note: "a new cabal's first steps · one current step") {
+                MonacoStepList(
+                    steps: [1, 2, 3, 4], done: [1], current: 2,
+                    title: { ["Start a cabal", "Invite friends", "Put money in", "Propose a stock"][$0 - 1] }
+                ) { _ in
+                    Button("Invite") {}.buttonStyle(.monacoCompactProminent)
+                }
+            }
+            GalleryUsageRow(title: "Result badge", note: "a done or failed trade on its stock mark") {
+                HStack(spacing: MonacoTheme.Space.l) {
+                    StockMark(symbol: "NVDAx", size: MonacoRowLayout.baseMarkSize).monacoResultBadge(isDone: true)
+                    StockMark(symbol: "TSLAx", size: MonacoRowLayout.baseMarkSize).monacoResultBadge(isDone: false)
+                }
+            }
+            GalleryUsageRow(title: "Section header link", note: "a text link beside a section title") {
+                MonacoSectionHeader("Members", trailing: "Invite") {}.linkAction()
             }
             GalleryUsageRow(
                 title: "Chart ranges · periods",

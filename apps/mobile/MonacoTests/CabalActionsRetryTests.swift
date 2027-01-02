@@ -141,9 +141,12 @@ private final class RetryTick {
 private struct RetryHost: View {
     let tick: RetryTick
     let model: CabalActionsModel
+    @State private var pot = CabalPotModel.preview(.sampleInvested)
 
     var body: some View {
         CabalActionsLive(cabalID: model.cabalID, model: model)
             .environment(\.cabalRetry, CabalRetry(tick: tick.value) { tick.value += 1 })
+            .environment(\.cabalPotModel, pot)
+            .task { await pot.load() }
     }
 }

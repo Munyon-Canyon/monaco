@@ -272,6 +272,8 @@ cabal-f-rules                     -MonacoGroupDetailSample fRules -AppleInterfac
 cabal-f-rules-scrolled            -MonacoGroupDetailSample fRulesScrolled -AppleInterfaceStyle Dark -MonacoSampleScroll 1
 cabal-f-rules-sides               -MonacoGroupDetailSample fRulesSides -AppleInterfaceStyle Dark -MonacoSampleScroll 1
 cabal-f-empty                     -MonacoGroupDetailSample fEmpty -AppleInterfaceStyle Dark
+cabal-f-fresh                     -MonacoGroupDetailSample fFresh
+cabal-f-fresh-large-text          -MonacoGroupDetailSample fFresh -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL
 cabal-f-rule-proposal             -MonacoGroupDetailSample fRuleProposal -MonacoSampleRuleSheet -AppleInterfaceStyle Dark
 cabal-f-rule-proposal-open        -MonacoGroupDetailSample fRuleProposalOpen -AppleInterfaceStyle Dark
 cabal-f-members                   -MonacoGroupDetailSample fMembers -AppleInterfaceStyle Dark

@@ -313,7 +313,7 @@ struct CreateGroupView: View {
 
     private func showCreated(_ cabal: Components.Schemas.Cabal) {
         guard let navigator = environment?.navigator else { return }
-        let created: AnyAppRoute = AnyAppRoute(CabalRoute(id: cabal.id, tab: .treasury))
+        let created: AnyAppRoute = AnyAppRoute(CabalRoute(id: cabal.id, tab: .portfolio))
         navigator.selectedTab = .cabals
         navigator.cabalsPath = navigator.cabalsPath.filter { $0 != AnyAppRoute(CreateCabalRoute()) } + [created]
     }

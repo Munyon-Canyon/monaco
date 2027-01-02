@@ -107,8 +107,8 @@ struct VoteHoldMachine: Equatable {
 }
 
 struct VotePair: View {
-    let yes: Int
-    let no: Int
+    let yes: Int?
+    let no: Int?
     @Binding var selection: VoteSelection
     let isEnabled: Bool
     let identifierPrefix: String
@@ -130,7 +130,7 @@ struct VotePair: View {
         }
     }
 
-    private func count(_ side: VoteSide) -> Int { side == .yes ? yes : no }
+    private func count(_ side: VoteSide) -> Int? { side == .yes ? yes : no }
 
     private func buttonPhase(_ side: VoteSide) -> VoteHoldPhase {
         Self.buttonPhase(
