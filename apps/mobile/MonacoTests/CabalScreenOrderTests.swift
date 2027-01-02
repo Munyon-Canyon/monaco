@@ -12,7 +12,7 @@ struct CabalScreenOrderTests {
     private static let cabalPath = "/v1/cabals/cabal-1"
     private static let potPath = "/v1/cabals/cabal-1/pot"
     private static let myCabalsPath = "/v1/me/cabals"
-    private static let actionIDs = ["cabal-action-fund", "cabal-action-propose"]
+    private static let actionIDs = ["cabal-action-fund"]
 
     enum Variant: String, CaseIterable, Sendable, CustomTestStringConvertible {
         case member
@@ -44,18 +44,18 @@ struct CabalScreenOrderTests {
     @Test func theTopLevelIsTheHeaderOrderThenTheTabs() {
         #expect(
             Self.names(CabalScreen.sections) == [
-                "CabalHeaderSlot", "CabalClosedSlot", "CabalPauseSlot", "CabalJoinSlot", "CabalPotSlot",
-                "CabalEmptySlot", "CabalActionsSlot", "CabalProposalsSlot", "CabalStartersSlot",
-                "CabalTabs",
+                "CabalHeaderSlot", "CabalClosedSlot", "CabalPauseSlot", "CabalJoinSlot", "CabalTabs",
             ])
     }
 
     @Test func eachTabHostsItsSlots() {
         #expect(CabalTabs.sections(for: .chat).isEmpty)
-        #expect(Self.names(CabalTabs.sections(for: .treasury)) == ["CabalTreasuryTabSlot"])
-        #expect(Self.names(CabalTabs.sections(for: .rules)) == ["CabalRulesSlot"])
-        #expect(Self.names(CabalTabs.sections(for: .members)) == ["CabalMembersSlot"])
-        #expect(Self.names(CabalTabs.sections(for: .voters)) == ["CabalVotersSlot"])
+        #expect(
+            Self.names(CabalTabs.sections(for: .portfolio)) == [
+                "CabalEmptySlot", "CabalPotSlot", "CabalActionsSlot", "CabalProposalsSlot", "CabalTreasuryTabSlot",
+                "CabalTradesSlot", "CabalStartersSlot",
+            ])
+        #expect(Self.names(CabalTabs.sections(for: .about)) == ["CabalMembersSlot", "CabalRulesFactsSlot"])
     }
 
     @Test func theTabSlotsLeaveTheTopLevel() {
@@ -64,51 +64,56 @@ struct CabalScreenOrderTests {
         #expect(moved.allSatisfy { !top.contains($0) })
     }
 
-    @Test func theMoreMenuOffersEditTreasuryAddressReportAndLeaveWithNoChat() {
-        #expect(CabalMoreItem.items(role: "creator", status: "active") == [.edit, .treasury, .leave])
-        #expect(CabalMoreItem.items(role: "member", status: "active") == [.treasury, .report, .leave])
+    @Test func theMoreMenuCarriesInviteRulesShareAndTheOldItems() {
         #expect(
-            CabalMoreItem.items(role: "member", status: CabalClosedModel.closedStatus) == [.treasury, .report, .leave])
-        #expect(CabalMoreItem.items(role: "member", status: "winding_down") == [.treasury, .report, .leave])
+            CabalMoreItem.items(role: "creator", status: "active") == [
+                .invite, .rules, .edit, .share, .treasury, .leave,
+            ])
+        #expect(
+            CabalMoreItem.items(role: "member", status: "active") == [
+                .invite, .rules, .share, .treasury, .report, .leave,
+            ])
+        #expect(
+            CabalMoreItem.items(role: "member", status: CabalClosedModel.closedStatus) == [
+                .rules, .treasury, .report, .leave,
+            ])
         #expect(CabalMoreItem.items(role: nil, status: "active") == [.report])
-        #expect(CabalMoreItem.items(role: "creator", status: "active").last == .leave)
     }
 
-    @Test func aRouteOpensChatUnlessItNamesATab() {
-        #expect(CabalRoute(id: "cabal-1").tab == .chat)
-        #expect(CabalRoute(id: "cabal-1") == CabalRoute(id: "cabal-1", tab: .chat))
-        #expect(CabalRoute(id: "cabal-1", tab: .members).tab == .members)
-        #expect(CabalRoute(id: "cabal-1") != CabalRoute(id: "cabal-1", tab: .rules))
+    @Test func aRouteOpensPortfolioUnlessItNamesATab() {
+        #expect(CabalRoute(id: "cabal-1").tab == .portfolio)
+        #expect(CabalRoute(id: "cabal-1") == CabalRoute(id: "cabal-1", tab: .portfolio))
+        #expect(CabalRoute(id: "cabal-1", tab: .about).tab == .about)
+        #expect(CabalRoute(id: "cabal-1") != CabalRoute(id: "cabal-1", tab: .chat))
     }
 
     @Test func theTabsPinOnceTheirTopReachesTheBar() {
-        #expect(!CabalTabsPin.isPinned(tab: .treasury, tabsTop: nil, barBottom: 103))
-        #expect(!CabalTabsPin.isPinned(tab: .treasury, tabsTop: 480, barBottom: 103))
-        #expect(CabalTabsPin.isPinned(tab: .treasury, tabsTop: 103, barBottom: 103))
-        #expect(CabalTabsPin.isPinned(tab: .treasury, tabsTop: -60, barBottom: 103))
+        #expect(!CabalTabsPin.isPinned(tab: .portfolio, tabsTop: nil, barBottom: 103))
+        #expect(!CabalTabsPin.isPinned(tab: .portfolio, tabsTop: 480, barBottom: 103))
+        #expect(CabalTabsPin.isPinned(tab: .portfolio, tabsTop: 103, barBottom: 103))
+        #expect(CabalTabsPin.isPinned(tab: .about, tabsTop: -60, barBottom: 103))
+        #expect(CabalTabsPin.isPinned(tab: .chat, tabsTop: nil, barBottom: 0))
     }
 
-    @Test func aClosedOrPublicCabalLandsOnTreasuryAndAMemberCabalKeepsChat() {
+    @Test func aClosedOrPublicCabalLeavesChatForPortfolio() {
         let member = Components.Schemas.Cabal.sample(role: "member")
         var closed = member
         closed.status = CabalClosedModel.closedStatus
-        var winding = member
-        winding.status = "winding_down"
         var outsider = member
         outsider.me = nil
         #expect(CabalScreen.landingTab(tab: .chat, cabal: nil) == .chat)
         #expect(CabalScreen.landingTab(tab: .chat, cabal: member) == .chat)
-        #expect(CabalScreen.landingTab(tab: .chat, cabal: closed) == .treasury)
-        #expect(CabalScreen.landingTab(tab: .chat, cabal: winding) == .treasury)
-        #expect(CabalScreen.landingTab(tab: .chat, cabal: outsider) == .treasury)
-        #expect(CabalScreen.landingTab(tab: .rules, cabal: closed) == .rules)
+        #expect(CabalScreen.landingTab(tab: .chat, cabal: closed) == .portfolio)
+        #expect(CabalScreen.landingTab(tab: .chat, cabal: outsider) == .portfolio)
+        #expect(CabalScreen.landingTab(tab: .about, cabal: closed) == .about)
+        #expect(!CabalTab.shown(isReadOnly: true).contains(.chat))
     }
 
     @Test func theNavigatorHearsOfChatOnlyWhileItIsSelectedAndOnScreen() {
         let member = Components.Schemas.Cabal.sample(role: "member")
         #expect(CabalScreen.isChatVisible(tab: .chat, cabal: member, onScreen: true))
         #expect(!CabalScreen.isChatVisible(tab: .chat, cabal: member, onScreen: false))
-        #expect(!CabalScreen.isChatVisible(tab: .treasury, cabal: member, onScreen: true))
+        #expect(!CabalScreen.isChatVisible(tab: .portfolio, cabal: member, onScreen: true))
         #expect(!CabalScreen.isChatVisible(tab: .chat, cabal: nil, onScreen: true))
         var closed = member
         closed.status = CabalClosedModel.closedStatus
@@ -116,15 +121,8 @@ struct CabalScreenOrderTests {
         #expect(AppNavigator().visibleChatCabalID == nil)
     }
 
-    @Test func chatLeadsTheTabsAndIsAlwaysPinned() {
-        #expect(CabalTab.shown.first == .chat)
-        #expect(!CabalTab.shown(isReadOnly: true).contains(.chat))
-        #expect(CabalTabsPin.isPinned(tab: .chat, tabsTop: nil, barBottom: 0))
-        #expect(CabalRoute(id: "cabal-1", tab: .chat).tab == .chat)
-    }
-
-    @Test(.timeLimit(.minutes(1)), arguments: [CabalTab.treasury, .rules, .members])
-    func theScreenShowsTheFourTabsAndOpensOnTheRoutesTab(tab: CabalTab) async throws {
+    @Test(.timeLimit(.minutes(1)), arguments: [CabalTab.portfolio, .about])
+    func theScreenShowsTheThreeTabsAndOpensOnTheRoutesTab(tab: CabalTab) async throws {
         let transport = StubTransport(routes: [
             Self.cabalPath: Array(repeating: .json(.ok, try Self.json(Variant.member.cabal)), count: 8),
             Self.potPath: Array(repeating: .json(.ok, try Self.json(Variant.member.pot)), count: 8),
@@ -137,14 +135,10 @@ struct CabalScreenOrderTests {
             hosting: CabalScreen(cabalID: "cabal-1", tab: tab, sections: sections), over: transport)
         defer { TestWindow.close(window) }
 
-        await ProposalTestWindow.until { AccessibilityTree.identifiers(in: window).contains("cabal-tab-members") }
+        await ProposalTestWindow.until { AccessibilityTree.identifiers(in: window).contains("cabal-tab-about") }
         let identifiers = AccessibilityTree.identifiers(in: window)
-        for shown in CabalTab.shown {
+        for shown in CabalTab.allCases {
             #expect(identifiers.contains("cabal-tab-\(shown.rawValue)"), "identifiers: \(identifiers)")
-        }
-        if tab == .rules {
-            await ProposalTestWindow.until { AccessibilityTree.identifiers(in: window).contains("cabal-rules") }
-            #expect(AccessibilityTree.identifiers(in: window).contains("cabal-rules"))
         }
     }
 
@@ -169,10 +163,10 @@ struct CabalScreenOrderTests {
         try AccessibilityTree.setAutomation(enabled: true)
         defer { try? AccessibilityTree.setAutomation(enabled: false) }
         let window = try Self.window(
-            hosting: CabalScreen(cabalID: "cabal-1", tab: .treasury, sections: sections), over: transport)
+            hosting: CabalScreen(cabalID: "cabal-1", tab: .portfolio, sections: sections), over: transport)
         defer { TestWindow.close(window) }
 
-        let ready = (variant == .closed) ? "cabal-closed-row" : "cabal-action-propose"
+        let ready = (variant == .closed) ? "cabal-closed-row" : "cabal-action-fund"
         await ProposalTestWindow.until { AccessibilityTree.identifiers(in: window).contains(ready) }
         await ProposalTestWindow.until { AccessibilityTree.identifiers(in: window).contains("cabal-pot-value") }
         for _ in 0..<500 { await Task.yield() }

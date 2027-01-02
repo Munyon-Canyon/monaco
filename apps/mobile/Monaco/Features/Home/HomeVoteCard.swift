@@ -47,13 +47,14 @@ struct HomeVoteCard: View {
 
     private var row: HomePendingVote { model.row }
     private var tally: ProposalTally { model.tally }
+    private var showsTotals: Bool { model.isCommitted }
 
     var body: some View {
         VoteCard(
             title: inCabal && row.isRule ? "Rule change" : model.headline,
             mark: row.isRule ? .rule : .stock(symbol: row.symbol ?? "", name: row.assetName, logoURL: row.logoURL),
             line: line,
-            yes: tally.yes, no: tally.no, eligible: tally.voters,
+            yes: showsTotals ? tally.yes : 0, no: showsTotals ? tally.no : 0, eligible: tally.voters,
             identifierPrefix: identifierPrefix, identifierSuffix: model.id, showsChevron: !compact,
             ruleIcon: inCabal ? .eye : .thesis,
             onOpen: { openProposal() }
@@ -118,14 +119,15 @@ struct HomeVoteCard: View {
                 no: frozen(.no, held: side.voteSide, progress: progress))
         } else {
             VotePair(
-                yes: tally.yes, no: tally.no, selection: selection, isEnabled: true, identifierPrefix: identifierPrefix,
+                yes: showsTotals ? tally.yes : nil, no: showsTotals ? tally.no : nil, selection: selection,
+                isEnabled: true, identifierPrefix: identifierPrefix,
                 identifierSuffix: model.id, onCommit: commit, onPhaseChange: { holding = $0 == .holding })
         }
     }
 
     private func frozen(_ side: VoteSide, held: VoteSide, progress: Double) -> some View {
         VoteHoldButton(
-            side: side, count: side == .yes ? tally.yes : tally.no,
+            side: side, count: showsTotals ? (side == .yes ? tally.yes : tally.no) : nil,
             phase: VotePair.buttonPhase(
                 side, selection: .picked(held), holding: held, progress: progress, isEnabled: true)
         )

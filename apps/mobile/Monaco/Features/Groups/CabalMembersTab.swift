@@ -37,68 +37,48 @@ private struct CabalMembersTabBody: View {
     let model: CabalMembersModel
 
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.hostMainTab) private var hostMainTab
     @State private var showsInvite = false
 
     private var canInvite: Bool { !CabalClosedModel.isReadOnly(cabal.status) }
 
-    private var footer: String {
-        let names = (cabal.admins ?? []).map { admin in
-            admin.displayName.isEmpty ? (admin.handle.map { "@\($0)" } ?? "Someone") : admin.displayName
-        }
-        return CabalMemberCopy.membersFooter(admins: names, cabal: CabalHeaderCopy.shortName(cabal.name))
-    }
-
     var body: some View {
         let viewerID = environment.viewer?.userID
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+                .padding(.horizontal, MonacoTheme.Space.gutter)
             CabalMembersList(model: model) {
-                MonacoCard(style: .inset) {
-                    MonacoGroupedList {
-                        ForEach(model.preview) { entry in
-                            let subtitle = CabalMemberCopy.tabLine(entry.row)
-                            CabalMemberLink(
-                                entry: entry, viewerID: viewerID, subtitle: subtitle,
-                                chevron: true, isLast: entry.id == model.preview.last?.id,
-                                hint: CabalMemberCopy.rightCallHint
-                            )
-                            .id(CabalMemberCopy.tabRowKey(entry.row))
-                        }
-                    }
-                }
-                .padding(.horizontal, MonacoTheme.Space.gutter)
-            }
-            MonacoCard(style: .inset) {
-                VStack(spacing: 0) {
-                    NavigationLink(value: AnyAppRoute(MembersRoute(cabalID: cabal.id))) {
-                        CabalCardRow(
-                            symbol: "person.2", tone: MonacoTheme.brand,
-                            title: CabalMemberCopy.seeAll(cabal.memberCount),
-                            titleTone: MonacoTheme.brand, detail: nil, isLast: !canInvite,
-                            trailing: { MonacoRowChevron() })
-                    }
-                    .buttonStyle(.monacoRow)
-                    .accessibilityIdentifier("cabal-members-see-all")
-                    if canInvite {
-                        Button {
-                            showsInvite = true
-                        } label: {
-                            CabalCardRow(
-                                symbol: "person.badge.plus", tone: MonacoTheme.brand, title: CabalMemberCopy.invite,
-                                titleTone: MonacoTheme.brand, detail: nil, isLast: true, trailing: { EmptyView() })
-                        }
-                        .buttonStyle(.monacoRow)
-                        .accessibilityIdentifier("cabal-members-invite")
+                MonacoGroupedList {
+                    ForEach(model.preview) { entry in
+                        CabalMemberLink(
+                            entry: entry, viewerID: viewerID,
+                            subtitle: entry.row.role == .creator ? CabalMemberCopy.roleWord(entry.row) ?? "" : "",
+                            chevron: true, isLast: entry.id == model.preview.last?.id, showsShare: false
+                        )
                     }
                 }
             }
+            Button {
+                environment.navigator.open(
+                    MembersRoute(cabalID: cabal.id), in: hostMainTab ?? environment.navigator.selectedTab)
+            } label: {
+                MonacoLinkLabel(title: CabalMemberCopy.seeAll(cabal.memberCount))
+            }
+            .buttonStyle(.plain)
             .padding(.horizontal, MonacoTheme.Space.gutter)
-            Text(footer)
-                .font(MonacoTheme.Typo.caption)
-                .foregroundStyle(MonacoTheme.muted)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, MonacoTheme.Space.gutter)
-                .accessibilityIdentifier("cabal-members-footer")
+            .accessibilityIdentifier("cabal-members-see-all")
         }
         .sheet(isPresented: $showsInvite) { CabalInviteSheet(cabal: cabal) }
+    }
+
+    @ViewBuilder private var header: some View {
+        if canInvite {
+            MonacoSectionHeader("Members", trailing: "Invite", actionIdentifier: "cabal-members-invite") {
+                showsInvite = true
+            }
+            .linkAction()
+        } else {
+            MonacoSectionHeader("Members")
+        }
     }
 }

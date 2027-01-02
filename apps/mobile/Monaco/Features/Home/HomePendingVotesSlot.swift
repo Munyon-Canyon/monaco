@@ -100,8 +100,10 @@ struct HomePendingVotes: View {
     }
 }
 
-private struct HomeVoteRow: View {
+struct HomeVoteRow: View {
     let row: HomePendingVote
+    var showsVote = true
+    var identifierPrefix = "home-vote"
     let open: () -> Void
 
     var body: some View {
@@ -124,11 +126,15 @@ private struct HomeVoteRow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityIdentifier("home-vote-open-\(row.id)")
-                Button("Vote", action: open)
-                    .buttonStyle(.monacoCompactProminent)
-                    .accessibilityLabel("Vote on \(HomeVoteCardModel.headline(of: row))")
-                    .accessibilityIdentifier("home-vote-\(row.id)")
+                .accessibilityIdentifier("\(identifierPrefix)-open-\(row.id)")
+                if showsVote {
+                    Button("Vote", action: open)
+                        .buttonStyle(.monacoCompactProminent)
+                        .accessibilityLabel("Vote on \(HomeVoteCardModel.headline(of: row))")
+                        .accessibilityIdentifier("\(identifierPrefix)-\(row.id)")
+                } else {
+                    MonacoRowChevron()
+                }
             }
         }
     }

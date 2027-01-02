@@ -35,7 +35,7 @@ final class CabalMembersModelTests: XCTestCase {
         XCTAssertEqual(ids.count, 120)
         XCTAssertEqual(Set(ids).count, 120)
         XCTAssertFalse(model.hasMore)
-        XCTAssertEqual(model.preview.count, 5)
+        XCTAssertEqual(model.preview.count, 4)
         let paths = await transport.sent.map { $0.path ?? "" }
         XCTAssertTrue(paths[0].contains("order=role_share"))
         XCTAssertTrue(paths[1].contains("cursor=c1"))

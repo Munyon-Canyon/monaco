@@ -27,4 +27,25 @@ public enum CabalHeaderCopy {
         if basisPoints > 0, basisPoints < 100 { return "<1%" }
         return "\((max(basisPoints, 0) + 50) / 100)%"
     }
+
+    public struct TreasuryChange: Equatable, Sendable {
+        public let text: String
+        public let direction: PortfolioSummary.Direction
+    }
+
+    public static func treasuryChange(_ curve: ValueCurve?) -> TreasuryChange? {
+        guard let points = curve?.drawnNavPoints, let first = points.first?.value, first > 0,
+            let last = points.last?.value
+        else { return nil }
+        let delta = last - first
+        let scaled = delta * 10_000
+        let half = first / 2
+        let basisPoints = (scaled >= 0 ? scaled + half : scaled - half) / first
+        let direction = PortfolioSummary.Direction(signedMicros: delta)
+        let percent = PercentFormatter.format(basisPoints: abs(basisPoints), signed: false, fractionDigits: 1)
+        guard let pnl = curve?.change(.pnl), pnl.direction == direction, let amount = pnl.amountText else {
+            return TreasuryChange(text: percent, direction: direction)
+        }
+        return TreasuryChange(text: "\(amount) \u{00B7} \(percent)", direction: direction)
+    }
 }

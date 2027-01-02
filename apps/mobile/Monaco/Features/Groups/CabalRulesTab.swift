@@ -247,3 +247,76 @@ struct CabalCardRow<Trailing: View>: View {
         }
     }
 }
+
+enum CabalRulesFactsSlot: CabalSection {
+    static let isLive = true
+
+    static func body(for context: CabalContext) -> some View {
+        CabalRulesFacts(cabalID: context.cabalID)
+    }
+}
+
+struct CabalRulesFacts: View {
+    let cabalID: String
+
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.hostMainTab) private var hostMainTab
+    @Environment(\.cabalModel) private var cabalModel
+
+    var body: some View {
+        if let cabal = cabalModel?.cabal {
+            let facts = CabalRulesRows.facts(cabal)
+            VStack(alignment: .leading, spacing: 0) {
+                MonacoSectionHeader("Rules", trailing: "Edit", actionIdentifier: "cabal-rules-edit") {
+                    environment.navigator.open(
+                        CabalRulesRoute(cabalID: cabalID), in: hostMainTab ?? environment.navigator.selectedTab)
+                }
+                .linkAction()
+                MonacoCard(style: .inset) {
+                    MonacoKeyRows {
+                        ForEach(facts) { fact in
+                            ReceiptLine(
+                                label: fact.title, value: .words(fact.value), isLast: fact.id == facts.last?.id)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, MonacoTheme.Space.gutter)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("cabal-rules-facts")
+        }
+    }
+}
+
+nonisolated struct CabalRulesRoute: AppRoute {
+    let cabalID: String
+
+    @MainActor func destination() -> some View {
+        CabalRulesPage(cabalID: cabalID)
+    }
+}
+
+struct CabalRulesPage: View {
+    let cabalID: String
+
+    @Environment(AppEnvironment.self) private var environment
+    @State private var models = CabalScreenModels()
+
+    var body: some View {
+        let (cabal, _) = models.prepared(cabalID: cabalID, environment: environment)
+        ScrollView {
+            CabalRulesTab()
+                .padding(.vertical, MonacoTheme.Space.m)
+        }
+        .environment(\.cabalModel, cabal)
+        .monacoCanvas()
+        .navigationTitle("Rules")
+        .navigationBarTitleDisplayMode(.inline)
+        .monacoTabBarHidden()
+        .task {
+            await cabal.load()
+            await cabal.observe()
+        }
+        .onScreenVisibilityChange { cabal.setVisible($0) }
+    }
+}

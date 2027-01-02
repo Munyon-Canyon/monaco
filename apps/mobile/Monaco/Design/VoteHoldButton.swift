@@ -11,14 +11,15 @@ enum VoteHoldPhase: Equatable {
 
 struct VoteHoldButton: View {
     let side: VoteSide
-    let count: Int
+    let count: Int?
     let phase: VoteHoldPhase
 
     static let height: CGFloat = 44
 
-    static func spokenLabel(side: VoteSide, count: Int, isCommitted: Bool) -> String {
-        let votes = count == 1 ? "1 vote" : "\(count) votes"
-        return isCommitted ? "Voted \(side.title), \(votes)" : "\(side.title), \(votes)"
+    static func spokenLabel(side: VoteSide, count: Int?, isCommitted: Bool) -> String {
+        let title = isCommitted ? "Voted \(side.title)" : side.title
+        guard let count else { return title }
+        return "\(title), \(count == 1 ? "1 vote" : "\(count) votes")"
     }
 
     static func sweepWidth(progress: Double, width: CGFloat) -> CGFloat {
@@ -54,7 +55,7 @@ struct VoteHoldButton: View {
     private func labelRow(_ color: Color) -> some View {
         HStack(spacing: MonacoTheme.Space.xs) {
             Label(side.title, systemImage: side.symbol)
-            Text("\(count)").monospacedDigit()
+            if let count { Text("\(count)").monospacedDigit() }
         }
         .font(MonacoTheme.Typo.button)
         .foregroundStyle(color)

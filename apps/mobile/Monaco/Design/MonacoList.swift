@@ -7,6 +7,21 @@ enum SectionHeaderMetrics {
     static let bottomSpacing = MonacoTheme.Space.titleGap
 }
 
+struct MonacoLinkLabel: View {
+    let title: String
+
+    var body: some View {
+        HStack(spacing: MonacoTheme.Space.xs) {
+            Text(title)
+            Image(systemName: "chevron.right").font(MonacoTheme.Typo.captionStrong)
+        }
+        .font(MonacoTheme.Typo.headline)
+        .foregroundStyle(MonacoTheme.primaryText)
+        .frame(minHeight: MonacoButtonMetrics.hitTarget)
+        .contentShape(Rectangle())
+    }
+}
+
 /// Sentence-case section title with an optional trailing text button ("See all").
 struct MonacoSectionHeader: View {
     private let title: String
@@ -27,6 +42,7 @@ struct MonacoSectionHeader: View {
     private var titleSuffixSpoken: String?
     private var infoAction: (() -> Void)?
     private var infoIdentifier: String?
+    private var actionIsLink = false
 
     init(
         _ title: String, count: Int? = nil, trailing: String? = nil, actionIdentifier: String? = nil,
@@ -49,6 +65,12 @@ struct MonacoSectionHeader: View {
         var copy = self
         copy.titleSuffix = text
         copy.titleSuffixSpoken = spoken
+        return copy
+    }
+
+    func linkAction() -> Self {
+        var copy = self
+        copy.actionIsLink = true
         return copy
     }
 
@@ -122,7 +144,12 @@ struct MonacoSectionHeader: View {
             }
             if !stacks { Spacer(minLength: MonacoTheme.Space.s) }
             if let trailing {
-                if let action {
+                if let action, actionIsLink {
+                    Button(action: action) { MonacoLinkLabel(title: trailing) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(trailing)
+                        .accessibilityIdentifier(actionIdentifier ?? "")
+                } else if let action {
                     Button(trailing, action: action)
                         .buttonStyle(.monacoCompact)
                         .accessibilityIdentifier(actionIdentifier ?? "")

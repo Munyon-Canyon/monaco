@@ -3,14 +3,20 @@ import MonacoCore
 import SwiftUI
 
 enum CabalMoreItem: CaseIterable {
+    case invite
+    case rules
     case edit
+    case share
     case treasury
     case report
     case leave
 
     var title: String {
         switch self {
+        case .invite: "Invite friends"
+        case .rules: "Edit rules"
         case .edit: "Edit name and picture"
+        case .share: "Share cabal"
         case .treasury: "Treasury address"
         case .report: "Report cabal"
         case .leave: "Leave cabal"
@@ -19,7 +25,10 @@ enum CabalMoreItem: CaseIterable {
 
     var systemImage: String {
         switch self {
+        case .invite: "person.badge.plus"
+        case .rules: "slider.horizontal.3"
         case .edit: MonacoIcon.edit.symbol
+        case .share: MonacoIcon.share.symbol
         case .treasury: MonacoIcon.wallet.symbol
         case .report: MonacoIcon.report.symbol
         case .leave: MonacoIcon.trash.symbol
@@ -28,7 +37,10 @@ enum CabalMoreItem: CaseIterable {
 
     var identifier: String {
         switch self {
+        case .invite: "cabal-more-invite"
+        case .rules: "cabal-more-rules"
         case .edit: "cabal-more-edit"
+        case .share: "cabal-share-button"
         case .treasury: "cabal-more-treasury"
         case .report: "cabal-more-report"
         case .leave: "cabal-more-leave"
@@ -37,8 +49,10 @@ enum CabalMoreItem: CaseIterable {
 
     static func items(role: String?, status: String) -> [CabalMoreItem] {
         guard role != nil else { return [.report] }
-        var items: [CabalMoreItem] = []
+        let isReadOnly = CabalClosedModel.isReadOnly(status)
+        var items: [CabalMoreItem] = isReadOnly ? [.rules] : [.invite, .rules]
         if role == "creator" { items.append(.edit) }
+        if !isReadOnly { items.append(.share) }
         items.append(.treasury)
         if role != "creator" { items.append(.report) }
         items.append(.leave)
@@ -73,6 +87,7 @@ struct CabalMoreMenu: View {
 }
 
 private enum CabalMoreSheet: String, Identifiable {
+    case invite
     case treasury
     case leave
 
@@ -84,9 +99,11 @@ struct CabalMoreActions: ViewModifier {
     let cabal: CabalModel
     let edit: CabalEditModel
     @Binding var pending: CabalMoreItem?
+    let share: () -> Void
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(ToastCenter.self) private var toasts
+    @Environment(\.hostMainTab) private var hostMainTab
     @State private var sheet: CabalMoreSheet?
     @State private var editing = false
     @State private var reporting: ReportTarget?
@@ -107,6 +124,7 @@ struct CabalMoreActions: ViewModifier {
             }
             .sheet(item: $sheet) { sheet in
                 switch sheet {
+                case .invite: if let loaded = cabal.cabal { CabalInviteSheet(cabal: loaded) }
                 case .treasury: treasury
                 case .leave: leave
                 }
@@ -115,6 +133,11 @@ struct CabalMoreActions: ViewModifier {
 
     private func run(_ item: CabalMoreItem) {
         switch item {
+        case .invite: sheet = .invite
+        case .rules:
+            environment.navigator.open(
+                CabalRulesRoute(cabalID: cabalID), in: hostMainTab ?? environment.navigator.selectedTab)
+        case .share: share()
         case .edit:
             Task {
                 await edit.load()
@@ -147,8 +170,9 @@ struct CabalMoreActions: ViewModifier {
 
 extension View {
     func cabalMoreActions(
-        cabalID: String, cabal: CabalModel, edit: CabalEditModel, pending: Binding<CabalMoreItem?>
+        cabalID: String, cabal: CabalModel, edit: CabalEditModel, pending: Binding<CabalMoreItem?>,
+        share: @escaping () -> Void
     ) -> some View {
-        modifier(CabalMoreActions(cabalID: cabalID, cabal: cabal, edit: edit, pending: pending))
+        modifier(CabalMoreActions(cabalID: cabalID, cabal: cabal, edit: edit, pending: pending, share: share))
     }
 }

@@ -61,6 +61,7 @@ nonisolated struct SampleAPIScript: Sendable {
     var pendingVotesFail = false
     var pendingVotesHang = false
     var closedProposals: [Components.Schemas.Proposal] = []
+    var cabalTrades: [Components.Schemas.Proposal] = []
     var closedProposalsFail = false
     var closedProposalsHang = false
     var catalog: [Components.Schemas.AssetSummary] = []
@@ -260,7 +261,8 @@ nonisolated final class SampleAPIProtocol: URLProtocol {
             let tail = Array(parts.dropFirst(3))
             return proposeReply(id: parts[2], tail: tail, method: method, query: query, script: script)
                 ?? membersReply(id: parts[2], tail: tail, method: method, query: query, script: script)
-                ?? cabalReply(id: parts[2], tail: tail, method: method, range: range, script: script)
+                ?? cabalReply(
+                    id: parts[2], tail: tail, method: method, range: range, filter: query["filter"], script: script)
         }
         if parts.count >= 3, parts[1] == "proposals" {
             return proposalReply(
@@ -694,8 +696,31 @@ nonisolated extension SampleAPIProtocol {
         return json(Components.Schemas.ProposalVotePage(items: items, nextCursor: nil))
     }
 
+    private static func proposals(isClosed: Bool, script: SampleAPIScript) -> Components.Schemas.ProposalList {
+        let empty = script.mode == .empty
+        if isClosed { return .init(proposals: empty ? [] : script.cabalTrades, nextCursor: nil) }
+        var proposal = script.openProposal ?? .sample(status: script.proposalStatus)
+        proposal.canVote = script.viewerCanVote
+        return .init(proposals: empty || script.hidesProposals ? [] : [proposal], nextCursor: nil)
+    }
+
+    private static func valueHistory(
+        id: String, isEmpty: Bool, script: SampleAPIScript
+    ) -> Components.Schemas.CabalValueHistory {
+        if isEmpty { return .init(cabalId: id, range: ._1d, points: [], pricesAsOf: nil) }
+        if let history = script.valueHistory { return history }
+        var history = Components.Schemas.CabalValueHistory.sampleCurve(cabalID: id)
+        guard let base = history.points.first?.valueMicros, base > 0 else { return history }
+        history.points = history.points.map { point in
+            var point = point
+            point.navPerShareMicros = 1_000_000 * point.valueMicros / base
+            return point
+        }
+        return history
+    }
+
     private static func cabalReply(
-        id: String, tail: [String], method: String, range: String?, script: SampleAPIScript
+        id: String, tail: [String], method: String, range: String?, filter: String?, script: SampleAPIScript
     ) -> Reply {
         let empty = script.mode == .empty
         switch tail.first {
@@ -704,21 +729,13 @@ nonisolated extension SampleAPIProtocol {
         case "pot":
             return potReply(id: id, script: script)
         case "proposals":
-            var proposal = script.openProposal ?? .sample(status: script.proposalStatus)
-            proposal.canVote = script.viewerCanVote
-            return json(
-                Components.Schemas.ProposalList(
-                    proposals: empty || script.hidesProposals ? [] : [proposal], nextCursor: nil))
+            return json(proposals(isClosed: filter == "closed", script: script))
         case "activity":
             return json(empty ? Components.Schemas.CabalActivityPage.sampleEmpty : .sampleFirst)
         case "leaderboard":
             return json(Components.Schemas.LeaderboardPage.samplePeople(count: empty ? 0 : 3))
         case "value-history":
-            let history: Components.Schemas.CabalValueHistory =
-                empty || range == "1D"
-                ? .init(cabalId: id, range: ._1d, points: [], pricesAsOf: nil)
-                : script.valueHistory ?? .sampleCurve(cabalID: id)
-            return json(history)
+            return json(valueHistory(id: id, isEmpty: empty || range == "1D", script: script))
         case "cashouts" where tail.last == "preview":
             return json(script.cashOut)
         case "access-requests":

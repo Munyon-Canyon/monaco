@@ -156,7 +156,7 @@ struct CabalInviteSheet: View {
             Button {
                 dismiss()
                 environment.navigator.open(
-                    CabalRoute(id: cabal.id, tab: .rules), in: hostMainTab ?? environment.navigator.selectedTab)
+                    CabalRulesRoute(cabalID: cabal.id), in: hostMainTab ?? environment.navigator.selectedTab)
             } label: {
                 Label(CabalInviteCopy.joiningLine(joinMode: cabal.rules.joinMode), systemImage: "person.badge.plus")
             }

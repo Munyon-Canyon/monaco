@@ -25,9 +25,7 @@ struct ScreenMapOrderTests {
     @Test func cabalScreenFollowsTheScreenMap() {
         #expect(
             names(CabalScreen.sections) == [
-                "CabalHeaderSlot", "CabalClosedSlot", "CabalPauseSlot", "CabalJoinSlot", "CabalPotSlot",
-                "CabalEmptySlot",
-                "CabalActionsSlot", "CabalProposalsSlot", "CabalStartersSlot", "CabalTabs",
+                "CabalHeaderSlot", "CabalClosedSlot", "CabalPauseSlot", "CabalJoinSlot", "CabalTabs",
             ])
     }
 

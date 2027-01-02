@@ -30,6 +30,14 @@ enum CabalHeaderTitle {
     }
 }
 
+enum CabalBannerMetrics {
+    static let crest = MonacoTheme.Size.crest
+    static let crestRadius: CGFloat = 20
+    static let crestRing: CGFloat = 4
+    static let crestOverlap: CGFloat = 48
+    static let tallNameOverlap: CGFloat = 44
+}
+
 enum CabalHeroMetrics {
     static let nameInset: CGFloat = 20
     static let bottomInset: CGFloat = 54
@@ -44,10 +52,12 @@ private struct CabalHeader: View {
     @Environment(ToastCenter.self) private var toasts
     @Environment(\.cabalRetry) private var retry
     @Environment(\.cabalModel) private var model
+    @Environment(\.cabalEmptyModel) private var emptyModel
+    @Environment(\.cabalTabSelection) private var selection
+    @Environment(\.cabalBarTop) private var barTop
 
     var body: some View {
         content
-            .padding(.horizontal, MonacoTheme.Space.gutter)
             .onChange(of: model?.failureTick) { _, _ in
                 guard model?.cabal != nil, let error = model?.lastError else { return }
                 toasts.show(error)
@@ -57,38 +67,84 @@ private struct CabalHeader: View {
     @ViewBuilder private var content: some View {
         switch model?.state ?? .loading {
         case .idle, .loading:
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.sm) {
-                SkeletonBlock(height: CabalPageMetrics.coverHeight, radius: MonacoTheme.Radius.card)
-                VStack(alignment: .leading, spacing: MonacoTheme.Space.sm) {
-                    HStack(spacing: MonacoTheme.Space.sm) {
-                        SkeletonBlock(
-                            width: CabalMark.Size.row.rawValue, height: CabalMark.Size.row.rawValue,
-                            radius: CabalMark.Size.row.rawValue * MonacoTheme.Radius.squircleFraction)
-                        Text(" ").font(MonacoTheme.Typo.title2).skeletonBar(width: 220)
-                    }
-                    Text(" ").font(MonacoTheme.Typo.subhead).skeletonBar(width: 160)
-                }
-            }
-            .accessibilityElement()
-            .accessibilityLabel("Loading this cabal")
-            .accessibilityIdentifier("cabal-header-loading")
+            CabalHeaderSkeleton(barTop: barTop)
         case .failed:
             MonacoErrorRow(thing: "this cabal", identifier: "cabal-header-failed", inset: false) {
                 if let again = retry.retry { again() } else { Task { await model?.load() } }
             }
+            .padding(.horizontal, MonacoTheme.Space.gutter)
         case .loaded(let cabal):
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.sm) {
-                CabalHeroCover(
-                    cabal: cabal, inset: true,
-                    pictureWriter: LiveCabalPictureWriter(api: environment.api),
-                    pictureResult: { toast in
-                        toasts.current = toast
-                        guard toast.isSuccess else { return }
-                        Task { await model?.load() }
-                    })
-                CabalIdentityRow(cabal: cabal)
+            CabalSetupReader { setup in
+                if emptyModel?.isSettled == false && cabal.openProposalCount == 0 {
+                    CabalHeaderSkeleton(barTop: barTop)
+                } else {
+                    let isTall = CabalSetup.isBare(setup) && selection?.tab != .about && selection?.tab != .chat
+                    VStack(alignment: isTall ? .center : .leading, spacing: 0) {
+                        CabalHeroCover(
+                            cabal: cabal, style: isTall ? .bannerTall : .banner,
+                            pictureWriter: LiveCabalPictureWriter(api: environment.api),
+                            pictureResult: { toast in
+                                toasts.current = toast
+                                guard toast.isSuccess else { return }
+                                Task { await model?.load() }
+                            }
+                        )
+                        .padding(.top, -barTop)
+                        if isTall {
+                            CabalTallName(cabal: cabal)
+                        } else {
+                            CabalIdentityRow(cabal: cabal)
+                                .padding(.horizontal, MonacoTheme.Space.gutter)
+                        }
+                    }
+                }
             }
         }
+    }
+}
+
+private struct CabalHeaderSkeleton: View {
+    let barTop: CGFloat
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
+            SkeletonBlock(height: MonacoTheme.Size.banner, radius: 0)
+                .padding(.top, -barTop)
+            VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
+                SkeletonBlock(
+                    width: CabalBannerMetrics.crest, height: CabalBannerMetrics.crest,
+                    radius: CabalBannerMetrics.crestRadius
+                )
+                .padding(.top, -CabalBannerMetrics.crestOverlap)
+                Text(" ").font(MonacoTheme.Typo.title2).skeletonBar(width: 200)
+                Text(" ").font(MonacoTheme.Typo.subhead).skeletonBar(width: 90)
+            }
+            .padding(.horizontal, MonacoTheme.Space.gutter)
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Loading this cabal")
+        .accessibilityIdentifier("cabal-header-loading")
+    }
+}
+
+private struct CabalTallName: View {
+    let cabal: Components.Schemas.Cabal
+
+    var body: some View {
+        Text(cabal.name)
+            .font(MonacoTheme.Typo.display)
+            .foregroundStyle(MonacoTheme.primaryText)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, MonacoTheme.Space.gutter)
+            .padding(.top, -CabalBannerMetrics.tallNameOverlap)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("cabal-header-name")
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(key: CabalHeaderNameBottom.self, value: proxy.frame(in: .global).maxY)
+                }
+            }
     }
 }
 
@@ -97,96 +153,46 @@ private struct CabalIdentityRow: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    @Environment(AppEnvironment.self) private var environment
-    @State private var pager: CabalMembersPager?
-
-    private var people: [CabalMemberRow] {
-        CabalHeaderCopy.headerMembers(rows: pager?.rows ?? [], viewerID: environment.viewer?.userID)
-    }
-
-    private var names: [String] {
-        people.prefix(2).map { CabalInviteCopy.firstName($0.member.displayName) }
-    }
-
-    private var peopleText: String { CabalHeaderCopy.peopleNames(names: names, memberCount: cabal.memberCount) }
-
-    private var sinceText: String { CabalHeaderCopy.since(cabal.createdAt, now: .now) }
-
-    private var faces: [MonacoFaceStack.Member] {
-        people.prefix(CabalHeaderCopy.headerFaces).map {
-            .init(id: $0.id, displayName: $0.member.displayName, photoURL: $0.member.photoUrl)
-        }
-    }
-
-    @ViewBuilder private var peopleLayout: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
-                if !faces.isEmpty {
-                    MonacoFaceStack(members: faces, total: faces.count)
-                }
-                Text(peopleText + CabalHeaderCopy.separator + sinceText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        } else {
-            HStack(spacing: MonacoTheme.Space.xs) {
-                if !faces.isEmpty {
-                    MonacoFaceStack(members: faces, total: faces.count)
-                }
-                HStack(spacing: 0) {
-                    Text(peopleText)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                    Text(CabalHeaderCopy.separator + sinceText)
-                        .lineLimit(1)
-                        .layoutPriority(1)
-                }
-            }
-        }
-    }
-
-    private var peopleRow: some View {
-        peopleLayout
-            .font(MonacoTheme.Typo.subhead)
-            .foregroundStyle(MonacoTheme.secondaryText)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(peopleText), \(sinceText)")
-            .accessibilityIdentifier("cabal-member-count")
-            .task(id: "\(cabal.id)-\(cabal.memberCount)") {
-                let loaded = CabalMembersPager(cabalID: cabal.id, api: environment.api, pageSize: 4)
-                await loaded.loadFirst()
-                pager = loaded
-            }
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: MonacoTheme.Space.sm) {
-            HStack(spacing: MonacoTheme.Space.sm) {
-                CabalMark(
-                    groupId: cabal.id, name: cabal.name, size: .row, pictureUrl: cabal.pictureUrl,
-                    accessibilityLabel: "Picture of \(cabal.name)")
-                Text(cabal.name)
-                    .font(MonacoTheme.Typo.title2)
-                    .foregroundStyle(MonacoTheme.primaryText)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
-                    .truncationMode(.tail)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("cabal-header-name")
-                    .background {
-                        GeometryReader { proxy in
-                            Color.clear.preference(
-                                key: CabalHeaderNameBottom.self, value: proxy.frame(in: .global).maxY)
-                        }
+        VStack(alignment: .leading, spacing: MonacoTheme.Space.xs) {
+            CabalMark(
+                groupId: cabal.id, name: cabal.name, size: CabalBannerMetrics.crest, pictureUrl: cabal.pictureUrl,
+                accessibilityLabel: "Picture of \(cabal.name)"
+            )
+            .padding(CabalBannerMetrics.crestRing)
+            .background(
+                MonacoTheme.canvas,
+                in: RoundedRectangle(
+                    cornerRadius: CabalBannerMetrics.crestRadius + CabalBannerMetrics.crestRing, style: .continuous)
+            )
+            .padding(.leading, -CabalBannerMetrics.crestRing)
+            .padding(.top, -CabalBannerMetrics.crestOverlap - CabalBannerMetrics.crestRing)
+            .padding(.bottom, MonacoTheme.Space.xs)
+            Text(cabal.name)
+                .font(MonacoTheme.Typo.title2)
+                .foregroundStyle(MonacoTheme.primaryText)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
+                .truncationMode(.tail)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("cabal-header-name")
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear.preference(key: CabalHeaderNameBottom.self, value: proxy.frame(in: .global).maxY)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            peopleRow
+                }
+            Text(CabalCopy.memberCount(cabal.memberCount))
+                .font(MonacoTheme.Typo.subhead)
+                .foregroundStyle(MonacoTheme.secondaryText)
+                .accessibilityIdentifier("cabal-member-count")
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 struct CabalHeroCover: View {
     let cabal: Components.Schemas.Cabal
+    var style: CabalCover<EmptyView>.Style?
     var subtitle: String?
     var tall = false
     var inset = false
@@ -202,6 +208,7 @@ struct CabalHeroCover: View {
 
     init(
         cabal: Components.Schemas.Cabal,
+        style: CabalCover<EmptyView>.Style? = nil,
         subtitle: String? = nil,
         tall: Bool = false,
         inset: Bool = false,
@@ -211,6 +218,7 @@ struct CabalHeroCover: View {
         pictureResult: @escaping (MonacoToast) -> Void = { _ in }
     ) {
         self.cabal = cabal
+        self.style = style
         self.subtitle = subtitle
         self.tall = tall
         self.inset = inset
@@ -249,7 +257,17 @@ struct CabalHeroCover: View {
             }
     }
 
-    private var cover: some View {
+    @ViewBuilder private var cover: some View {
+        if let style {
+            CabalCover(
+                cabalId: cabal.id, tint: .forGroupId(cabal.id), pictureURL: CabalMark.resolvedURL(editor.pictureUrl),
+                style: style)
+        } else {
+            styledCover
+        }
+    }
+
+    private var styledCover: some View {
         CabalCover(
             cabalId: cabal.id, tint: .forGroupId(cabal.id), pictureURL: CabalMark.resolvedURL(editor.pictureUrl),
             style: inset ? .heroInset : (tall ? .heroTall : .hero)

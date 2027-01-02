@@ -21,7 +21,7 @@ struct MembersView: View {
         let (cabal, _) = models.prepared(cabalID: cabalID, environment: environment)
         content(cabal)
             .navigationTitle("Members")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .monacoCanvas()
             .task(id: retryTick) {
                 await cabal.load()
@@ -67,8 +67,10 @@ private struct MembersAllList: View {
     }
 
     @Environment(AppEnvironment.self) private var environment
+    @Environment(ToastCenter.self) private var toasts
     @Environment(\.hostMainTab) private var hostMainTab
     @State private var showsInvite = false
+    @State private var proposal: CabalRuleProposalModel?
 
     private var items: [Item] {
         var items = model.requests.map(Item.request)
@@ -117,7 +119,42 @@ private struct MembersAllList: View {
         }
         .monacoTabBarHidden()
         .sheet(isPresented: $showsInvite) { CabalInviteSheet(cabal: cabal) }
+        .sheet(item: $proposal) { model in
+            CabalRuleProposalSheet(model: model) { outcome in
+                proposal = nil
+                if case .proposed = outcome {
+                    toasts.show(success: outcome.toast)
+                } else {
+                    toasts.current = MonacoToast(message: outcome.toast)
+                }
+            }
+        }
         .accessibilityIdentifier("members-list")
+    }
+
+    @ViewBuilder
+    private func actions(_ entry: CabalMemberEntry) -> some View {
+        if model.canPropose {
+            let group = CabalMemberGroup(entry.row)
+            Button(CabalMemberCopy.voterAction(group)) {
+                propose(.voter(userID: entry.id, canVote: !group.votes))
+            }
+            .accessibilityIdentifier("cabal-voters-propose-voter")
+            Button(CabalMemberCopy.adminAction(group)) {
+                propose(.admin(userID: entry.id, isAdmin: group != .admin))
+            }
+            .accessibilityIdentifier("cabal-voters-propose-admin")
+            if CabalRuleProposalModel.offersPassCreator(cabal, to: entry.row) {
+                Button(CabalMemberCopy.passCreatorAction) {
+                    propose(.creator(userID: entry.id))
+                }
+                .accessibilityIdentifier("cabal-voters-propose-creator")
+            }
+        }
+    }
+
+    private func propose(_ change: CabalRuleProposalModel.Change) {
+        proposal = CabalRuleProposalModel(cabal: cabal, change: change, api: environment.api)
     }
 
     private func open(_ row: Components.Schemas.CabalMemberRow) {
@@ -148,6 +185,7 @@ private struct MembersAllList: View {
                     chevron: true, isLast: entry.id == model.rows.last?.id)
             }
             .buttonStyle(.monacoRow)
+            .contextMenu { actions(entry) }
             .onAppear { Task { await model.loadMore(after: entry) } }
         case .invite:
             MonacoCard(style: .inset) {
@@ -156,7 +194,7 @@ private struct MembersAllList: View {
                 } label: {
                     CabalCardRow(
                         symbol: "person.badge.plus", tone: MonacoTheme.brand,
-                        title: CabalMemberCopy.inviteTo(CabalHeaderCopy.shortName(cabal.name)),
+                        title: CabalMemberCopy.invite,
                         titleTone: MonacoTheme.brand, detail: nil, isLast: true, trailing: { EmptyView() })
                 }
                 .buttonStyle(.monacoRow)
