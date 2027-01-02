@@ -7,12 +7,12 @@ scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
 diff --git a/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalActionsSlot.swift b/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalActionsSlot.swift
 --- a/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalActionsSlot.swift
 +++ b/apps/mobile/Monaco/Features/Groups/CabalSlots/CabalActionsSlot.swift
-@@ -151,7 +151,7 @@
-                         Button("Fund") { open(FundRoute(cabalID: cabalID, cabalName: cabalModel?.cabal?.name)) }
-                             .buttonStyle(.monacoCompactProminent)
-                             .accessibilityLabel(CabalCopy.fundTerm)
--                            .accessibilityIdentifier("cabal-action-fund")
-+                            .accessibilityIdentifier("cabal-action-add")
-                     }
-                 }
-                 .fixedSize(horizontal: true, vertical: false)
+@@ -163,7 +163,7 @@
+                 Button("Fund") { open(FundRoute(cabalID: cabalID, cabalName: cabalModel?.cabal?.name)) }
+                     .buttonStyle(.monacoCompactProminent)
+                     .accessibilityLabel(CabalCopy.fundTerm)
+-                    .accessibilityIdentifier("cabal-action-fund")
++                    .accessibilityIdentifier("cabal-action-add")
+             }
+         }
+         .fixedSize(horizontal: true, vertical: false)

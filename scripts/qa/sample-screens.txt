@@ -978,3 +978,60 @@ cabal-f-members-scrolled          -MonacoGroupDetailSample fMembersScrolled -App
 cabal-f-members-all               -MonacoGroupDetailSample fMembersAll -AppleInterfaceStyle Dark
 cabal-f-voters                    -MonacoGroupDetailSample fVoters -AppleInterfaceStyle Dark
 cabal-f-members-large             -MonacoGroupDetailSample fMembersLarge -AppleInterfaceStyle Dark
+
+# Worst case: -MonacoWorstData rewrites every sample reply with the longest names the backend accepts and
+# large amounts and counts. -MonacoSheetWidth 375 draws at the smallest supported iPhone width.
+worst-home                        -MonacoHomeSample fReady -AppleInterfaceStyle Dark -MonacoWorstData
+worst-home-ax                     -MonacoHomeSample fReady -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-home-375                    -MonacoHomeSample fReady -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-home-scrolled               -MonacoHomeSample fScrolled -MonacoSampleScroll 0.7 -AppleInterfaceStyle Dark -MonacoWorstData
+worst-home-scrolled-ax            -MonacoHomeSample fScrolled -MonacoSampleScroll 0.7 -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-home-scrolled-375           -MonacoHomeSample fScrolled -MonacoSampleScroll 0.7 -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-cabals-tab                  -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fReady -AppleInterfaceStyle Dark -MonacoWorstData
+worst-cabals-tab-ax               -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fReady -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-cabals-tab-375              -MonacoCabalsTabSample -MonacoCabalsTabSampleScenario fReady -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-cabal                       -MonacoGroupDetailSample fTreasury -AppleInterfaceStyle Dark -MonacoWorstData
+worst-cabal-ax                    -MonacoGroupDetailSample fTreasury -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-cabal-375                   -MonacoGroupDetailSample fTreasury -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-cabal-members               -MonacoGroupDetailSample fMembers -AppleInterfaceStyle Dark -MonacoWorstData
+worst-cabal-members-ax            -MonacoGroupDetailSample fMembers -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-cabal-members-375           -MonacoGroupDetailSample fMembers -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-proposal                    -MonacoProposalSample nvdaOpen -AppleInterfaceStyle Dark -MonacoWorstData
+worst-proposal-ax                 -MonacoProposalSample nvdaOpen -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-proposal-375                -MonacoProposalSample nvdaOpen -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-proposal-bottom             -MonacoProposalSample nvdaOpen -MonacoSampleScroll bottom -AppleInterfaceStyle Dark -MonacoWorstData
+worst-proposal-bottom-ax          -MonacoProposalSample nvdaOpen -MonacoSampleScroll bottom -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-proposal-bottom-375         -MonacoProposalSample nvdaOpen -MonacoSampleScroll bottom -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-markets                     -MonacoStocksTabSample ready -AppleInterfaceStyle Dark -MonacoWorstData
+worst-markets-ax                  -MonacoStocksTabSample ready -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-markets-375                 -MonacoStocksTabSample ready -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-stock                       -MonacoAssetDetailSample open -AppleInterfaceStyle Dark -MonacoWorstData
+worst-stock-ax                    -MonacoAssetDetailSample open -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-stock-375                   -MonacoAssetDetailSample open -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-propose-review              -MonacoProposeSample reviewNvidia -AppleInterfaceStyle Dark -MonacoWorstData
+worst-propose-review-ax           -MonacoProposeSample reviewNvidia -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-propose-review-375          -MonacoProposeSample reviewNvidia -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-fund                        -MonacoFundCabalSample typed -AppleInterfaceStyle Dark -MonacoWorstData
+worst-fund-ax                     -MonacoFundCabalSample typed -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-fund-375                    -MonacoFundCabalSample typed -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-withdraw                    -MonacoWithdrawSample typed -AppleInterfaceStyle Dark -MonacoWorstData
+worst-withdraw-ax                 -MonacoWithdrawSample typed -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-withdraw-375                -MonacoWithdrawSample typed -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-profile                     -MonacoProfileSample ready -AppleInterfaceStyle Dark -MonacoWorstData
+worst-profile-ax                  -MonacoProfileSample ready -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-profile-375                 -MonacoProfileSample ready -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-profile-other               -MonacoProfileSample personChristelleActivity -AppleInterfaceStyle Dark -MonacoWorstData
+worst-profile-other-ax            -MonacoProfileSample personChristelleActivity -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-profile-other-375           -MonacoProfileSample personChristelleActivity -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-feed                        -feedHarness items -AppleInterfaceStyle Dark -MonacoWorstData
+worst-feed-ax                     -feedHarness items -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-feed-375                    -feedHarness items -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-post                        -feedPostHarness logan -AppleInterfaceStyle Dark -MonacoWorstData
+worst-post-ax                     -feedPostHarness logan -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-post-375                    -feedPostHarness logan -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-settings                    -settingsHarness on -AppleInterfaceStyle Dark -MonacoWorstData
+worst-settings-ax                 -settingsHarness on -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-settings-375                -settingsHarness on -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData
+worst-sign-in                     -MonacoWelcomeSample signInEmail -AppleInterfaceStyle Dark -MonacoWorstData
+worst-sign-in-ax                  -MonacoWelcomeSample signInEmail -AppleInterfaceStyle Dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL -MonacoWorstData
+worst-sign-in-375                 -MonacoWelcomeSample signInEmail -AppleInterfaceStyle Dark -MonacoSheetWidth 375 -MonacoWorstData

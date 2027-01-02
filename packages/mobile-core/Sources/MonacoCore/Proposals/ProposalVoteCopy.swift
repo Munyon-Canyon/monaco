@@ -77,7 +77,9 @@ public enum ProposalVoteCopy {
 
     public static func statusFacts(tally: ProposalTally, replies: Int, expiresAt: Date, now: Date) -> [String] {
         var facts = [turnout(tally)]
-        if replies > 0 { facts.append(replies == 1 ? "1 reply" : "\(replies) replies") }
+        if replies > 0 {
+            facts.append(replies == 1 ? "1 reply" : "\(FollowCountFormatter.count(replies)) replies")
+        }
         facts.append(endsIn(expiresAt, now: now))
         return facts
     }
@@ -113,7 +115,9 @@ public enum ProposalVoteCopy {
         var facts: [String] = []
         if let cabalName, !cabalName.isEmpty { facts.append(cabalName) }
         facts.append(turnout(tally))
-        if let replies, replies > 0 { facts.append(replies == 1 ? "1 reply" : "\(replies) replies") }
+        if let replies, replies > 0 {
+            facts.append(replies == 1 ? "1 reply" : "\(FollowCountFormatter.count(replies)) replies")
+        }
         let close = closesIn(expiresAt, now: now)
         let separator = " \u{00B7} "
         return VoteCardLine(

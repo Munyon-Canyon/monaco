@@ -46,7 +46,9 @@ public struct CabalRulesRows: Equatable, Sendable {
             Fact(
                 title: "Who votes",
                 value: cabal.voterCount >= cabal.memberCount
-                    ? "Everyone" : "\(cabal.voterCount) of \(cabal.memberCount)"),
+                    ? "Everyone"
+                    : "\(FollowCountFormatter.count(Int(cabal.voterCount))) of \(FollowCountFormatter.count(Int(cabal.memberCount)))"
+            ),
             Fact(title: "Started", value: cabal.createdAt.formatted(.dateTime.month().day().year())),
         ]
     }

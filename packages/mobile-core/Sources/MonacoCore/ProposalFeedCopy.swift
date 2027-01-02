@@ -36,7 +36,7 @@ public enum ProposalFeedCopy {
     }
 
     public static func commentCount(_ count: Int) -> String {
-        count == 1 ? "1 comment" : "\(count) comments"
+        count == 1 ? "1 comment" : "\(FollowCountFormatter.count(count)) comments"
     }
 
     public static func proposedBy(_ name: String) -> String {

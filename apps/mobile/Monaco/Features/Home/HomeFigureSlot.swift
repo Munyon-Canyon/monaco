@@ -16,7 +16,7 @@ struct HomeFigureView: View {
     @Environment(\.homeReads) private var reads
 
     var body: some View {
-        Group {
+        ZStack(alignment: .topLeading) {
             if reads?.plan.showsSharedRow == true {
                 HomeSharedErrorState()
             } else {
@@ -27,6 +27,7 @@ struct HomeFigureView: View {
                 }
             }
         }
+        .animation(.easeOut(duration: MonacoTheme.Motion.press), value: HomeReadStatus(portfolio?.state ?? .loading))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-portfolio")
         .onChange(of: HomeReadStatus(portfolio?.state ?? .loading), initial: true) { _, status in

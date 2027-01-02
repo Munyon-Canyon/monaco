@@ -115,50 +115,58 @@ struct CabalActionsRow: View {
     private func stake(cabalID: String) -> some View {
         let summary = potModel?.summary
         let share = summary?.shareMicros ?? 0
-        let profile = environment.sessionStore.profile
-        let layout =
-            dynamicTypeSize >= .xxxLarge
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MonacoTheme.Space.sm))
-            : AnyLayout(HStackLayout(spacing: MonacoTheme.Space.sm))
         return MonacoCard(style: .tight) {
-            layout {
-                HStack(spacing: MonacoTheme.Space.sm) {
-                    MonacoAvatar(
-                        photoURL: profile?.photoURL?.absoluteString, displayName: profile?.displayName ?? "",
-                        size: MonacoRowLayout.baseMarkSize, seed: environment.viewer?.userID)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(CabalHeaderCopy.compactDollars(share))
-                            .moneyFigure(.row)
-                            .foregroundStyle(MonacoTheme.ink)
-                            .lineLimit(1)
-                            .monacoPrivateFigure()
-                            .accessibilityIdentifier("cabal-share-value")
-                        Text(CabalCopy.yours(basisPoints: summary?.sliceBps ?? 0))
-                            .font(MonacoTheme.Typo.subhead)
-                            .foregroundStyle(MonacoTheme.secondaryText)
-                            .monacoPrivate()
-                    }
-                    .accessibilityElement(children: .combine)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                HStack(spacing: MonacoTheme.Space.s) {
-                    if share > 0 {
-                        Button("Cash out") { open(CashOutRoute(cabalID: cabalID)) }
-                            .buttonStyle(.monacoCompact)
-                            .accessibilityIdentifier("cabal-treasury-cash-out")
-                    }
-                    if !accountRestricted && !isReadOnly {
-                        Button("Fund") { open(FundRoute(cabalID: cabalID, cabalName: cabalModel?.cabal?.name)) }
-                            .buttonStyle(.monacoCompactProminent)
-                            .accessibilityLabel(CabalCopy.fundTerm)
-                            .accessibilityIdentifier("cabal-action-fund")
+            ViewThatFits(in: .horizontal) {
+                if dynamicTypeSize < .xxxLarge {
+                    HStack(spacing: MonacoTheme.Space.sm) {
+                        stakeParts(cabalID: cabalID, share: share, summary: summary)
                     }
                 }
-                .fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: MonacoTheme.Space.sm) {
+                    stakeParts(cabalID: cabalID, share: share, summary: summary)
+                }
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("cabal-stake")
+    }
+
+    @ViewBuilder
+    private func stakeParts(cabalID: String, share: Int64, summary: CabalPotSummary?) -> some View {
+        let profile = environment.sessionStore.profile
+        HStack(spacing: MonacoTheme.Space.sm) {
+            MonacoAvatar(
+                photoURL: profile?.photoURL?.absoluteString, displayName: profile?.displayName ?? "",
+                size: MonacoRowLayout.baseMarkSize, seed: environment.viewer?.userID)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(CabalHeaderCopy.compactDollars(share))
+                    .moneyFigure(.row)
+                    .foregroundStyle(MonacoTheme.ink)
+                    .lineLimit(1)
+                    .monacoPrivateFigure()
+                    .accessibilityIdentifier("cabal-share-value")
+                Text(CabalCopy.yours(basisPoints: summary?.sliceBps ?? 0))
+                    .font(MonacoTheme.Typo.subhead)
+                    .foregroundStyle(MonacoTheme.secondaryText)
+                    .monacoPrivate()
+            }
+            .accessibilityElement(children: .combine)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        HStack(spacing: MonacoTheme.Space.s) {
+            if share > 0 {
+                Button("Cash out") { open(CashOutRoute(cabalID: cabalID)) }
+                    .buttonStyle(.monacoCompact)
+                    .accessibilityIdentifier("cabal-treasury-cash-out")
+            }
+            if !accountRestricted && !isReadOnly {
+                Button("Fund") { open(FundRoute(cabalID: cabalID, cabalName: cabalModel?.cabal?.name)) }
+                    .buttonStyle(.monacoCompactProminent)
+                    .accessibilityLabel(CabalCopy.fundTerm)
+                    .accessibilityIdentifier("cabal-action-fund")
+            }
+        }
+        .fixedSize(horizontal: true, vertical: false)
     }
 }
 

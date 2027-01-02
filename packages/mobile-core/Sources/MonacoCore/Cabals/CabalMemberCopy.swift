@@ -55,7 +55,7 @@ public enum CabalMemberCopy {
         return "Asked to join \u{00B7} \(via)'s link \u{00B7} \(age)"
     }
 
-    public static func seeAll(_ count: Int32) -> String { "View all \(count)" }
+    public static func seeAll(_ count: Int32) -> String { "View all \(FollowCountFormatter.count(Int(count)))" }
 
     public static func joinedToast(name: String, cabal: String) -> String { "\(name) joined \(cabal)." }
 

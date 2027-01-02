@@ -17,6 +17,7 @@ struct ProposeReviewScreen: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.hostMainTab) private var hostMainTab
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var isWriting: Bool
     @State private var model: MonacoCore.ProposeReviewModel?
     @State private var cabalFailed = false
@@ -54,11 +55,15 @@ struct ProposeReviewScreen: View {
 
     @ViewBuilder
     private func content(_ model: MonacoCore.ProposeReviewModel) -> some View {
-        if let proposalID = model.proposalID {
-            sent(model, proposalID: proposalID)
-        } else {
-            form(model)
+        ZStack {
+            if let proposalID = model.proposalID {
+                sent(model, proposalID: proposalID)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
+            } else {
+                form(model)
+            }
         }
+        .animation(.smooth(duration: MonacoTheme.Motion.change), value: model.proposalID)
     }
 
     private func sent(_ model: MonacoCore.ProposeReviewModel, proposalID: String) -> some View {
@@ -197,6 +202,10 @@ struct ProposeReviewScreen: View {
             .disabled(!model.canSend)
             .accessibilityIdentifier("propose-review-send")
         }
+        .animation(
+            reduceMotion ? .easeOut(duration: MonacoTheme.Motion.press) : .snappy(duration: MonacoTheme.Motion.change),
+            value: model.errorMessage
+        )
         .padding(.horizontal, MonacoTheme.Space.gutter)
         .padding(.vertical, MonacoTheme.Space.sm)
         .background(MonacoTheme.canvas)

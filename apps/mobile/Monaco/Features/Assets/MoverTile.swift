@@ -76,7 +76,7 @@ struct MoverTile: View {
                 logoURL: asset.logoURL
             )
             .padding(.bottom, Self.logoGap)
-            Text(name).font(MonacoTheme.Typo.headline)
+            Text(name).font(MonacoTheme.Typo.headline).minimumScaleFactor(1)
             Text(price).font(MonacoTheme.Typo.subhead.monospacedDigit())
             if let basisPoints = asset.changeBasisPoints {
                 MarketsDayChange(basisPoints: basisPoints).font(MonacoTheme.Typo.headline.monospacedDigit())

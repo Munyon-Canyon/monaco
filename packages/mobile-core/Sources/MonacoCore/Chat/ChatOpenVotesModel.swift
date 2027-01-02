@@ -78,7 +78,7 @@ public final class ChatOpenVotesModel {
 
     private static func replies(_ count: Int) -> String? {
         guard count > 0 else { return nil }
-        return count == 1 ? "1 reply" : "\(count) replies"
+        return count == 1 ? "1 reply" : "\(FollowCountFormatter.count(count)) replies"
     }
 
     private static func ordered(_ items: [ProposalSummary]) -> [ProposalSummary] {

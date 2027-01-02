@@ -152,6 +152,9 @@ enum ScreenSheet {
         if let style = LaunchArguments.value(after: "-AppleInterfaceStyle", in: arguments) {
             window.overrideUserInterfaceStyle = style == "Dark" ? .dark : .light
         }
+        if let width = LaunchArguments.value(after: "-MonacoSheetWidth", in: arguments).flatMap(Double.init) {
+            window.frame.size.width = width
+        }
         window.makeKeyAndVisible()
         return window
     }

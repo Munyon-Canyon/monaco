@@ -104,6 +104,6 @@ public enum GroupChatCopy {
     }
 
     public static func replies(_ count: Int) -> String {
-        count == 1 ? "1 reply" : "\(count) replies"
+        count == 1 ? "1 reply" : "\(FollowCountFormatter.count(count)) replies"
     }
 }
