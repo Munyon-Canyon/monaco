@@ -9,22 +9,12 @@ import (
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity/store"
+	treasury "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
 	"github.com/monaco/monaco/apps/backend/internal/platform/events"
 )
-
-type Holding struct {
-	HasShares     bool
-	HasCash       bool
-	IsMoneyMoving bool
-}
-
-type Balances interface {
-	LockUser(ctx context.Context, tx *db.Tx, userID uuid.UUID) error
-	Holding(ctx context.Context, tx *db.Tx, userID uuid.UUID) (Holding, error)
-}
 
 type PhotoStore interface {
 	Put(ctx context.Context, key, contentType string, body []byte) error
@@ -34,7 +24,7 @@ type PhotoStore interface {
 type App struct {
 	UoW      *db.UnitOfWork
 	Privy    auth.Privy
-	Balances Balances
+	Balances treasury.Balances
 	Photos   PhotoStore
 	Uploads  *UploadLimit
 }

@@ -21,7 +21,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity"
-	"github.com/monaco/monaco/apps/backend/internal/modules/identity/app"
+	treasury "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth/authtest"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
@@ -218,7 +218,7 @@ func listedOutcomes(t *testing.T, flow string) []string {
 }
 
 type balances struct {
-	holding app.Holding
+	holding treasury.Holding
 	onRead  func(tx *db.Tx)
 }
 
@@ -226,9 +226,9 @@ func (*balances) LockUser(ctx context.Context, tx *db.Tx, userID uuid.UUID) erro
 	return tx.Lock(ctx, db.UserLock, userID)
 }
 
-func (b *balances) Holding(_ context.Context, tx *db.Tx, userID uuid.UUID) (app.Holding, error) {
+func (b *balances) Holding(_ context.Context, tx *db.Tx, userID uuid.UUID) (treasury.Holding, error) {
 	if !tx.Holds(db.UserLock, userID) {
-		return app.Holding{}, errs.New(errs.Internal, "a deposit can land after the balance check")
+		return treasury.Holding{}, errs.New(errs.Internal, "a deposit can land after the balance check")
 	}
 	if b.onRead != nil {
 		b.onRead(tx)

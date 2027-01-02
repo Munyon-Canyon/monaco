@@ -21,13 +21,13 @@ func (a App) DeleteAccount(ctx context.Context, userID uuid.UUID) error {
 		switch {
 		case err != nil:
 			return errs.Wrap(err, "read holding")
-		case holding.HasShares || holding.IsMoneyMoving:
+		case holding.HasShares() || holding.IsMoneyMoving:
 			return errs.NewCode(
 				errs.Conflict,
 				contract.AccountHasPositions,
 				"the person holds shares or money is moving",
 			)
-		case holding.HasCash:
+		case holding.HasCash():
 			return errs.NewCode(errs.Conflict, contract.AccountHasBalance, "the person has cash")
 		}
 		deleted, err := store.New(tx).TombstoneUser(ctx, userID)
