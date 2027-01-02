@@ -300,6 +300,19 @@ Two lines are the risk, and together they are 35 of the 54 seconds:
 14. **Split or shrink tests in modules that stay over 25 s.** Depends on real numbers from 11.
 15. **Try one managed 8-CPU runner, only if p50 is still over 60 s.** Depends on 14, and on the vendor's answer about fork PRs.
 
+## Measure every CI change with `scripts/ci/timing.py`
+
+**Run it on the same window before and after a change, and put both outputs in the PR.** It prints push to `ci-ok` at p50 and p95, runner-minutes, and queue, setup and execution per job. Add `--json` for a machine-readable version.
+
+```sh
+python3 scripts/ci/timing.py --workflow ci.yml --since 2026-10-28 --until 2026-11-06 --filter-job "Backend tests"
+```
+
+- `--filter-job` keeps only runs where a job with that name ran. `--branch` and `--required-job` narrow it further.
+- Responses are cached in `.cache/ci-timing/`, so running a past window again costs no API calls. The first pull of the window above cost 1,253 calls.
+- It stops when fewer than 500 calls are left in the shared 5,000-an-hour quota.
+- Its numbers for that window are 65 runs, 584 s p50 and 1,057 s p95. The 67 / 562 / 1,027 above were counted differently, and only 65 of those runs are still in the API. Setup here means the runner's own setup, about 1 s. The setup column above also counts checkout and the test environment.
+
 ## Not checked
 
 - The new job has never run on a GitHub runner. Step 9 is the first real proof.
