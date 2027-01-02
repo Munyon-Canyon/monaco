@@ -6,7 +6,9 @@ import (
 	"github.com/google/uuid"
 
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury/app"
+	"github.com/monaco/monaco/apps/backend/internal/platform/apns"
 	"github.com/monaco/monaco/apps/backend/internal/platform/auth"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
@@ -30,6 +32,8 @@ func (unbuilt) Put(context.Context, string, string, []byte) error {
 	return notBuilt("photo storage")
 }
 
+func (unbuilt) Send(context.Context, apns.Push) error { return notBuilt("the APNs client") }
+
 func (unbuilt) URL(key string) string { return key }
 
 func (unbuilt) Status(context.Context, db.Querier, uuid.UUID) (app.CabalStatus, error) {
@@ -46,8 +50,8 @@ func (unbuilt) WindingDown(context.Context, db.Querier) ([]uuid.UUID, error) {
 
 func (unbuilt) MarkWoundDown(context.Context, *db.Tx, uuid.UUID) error { return notBuilt("cabal") }
 
-func (unbuilt) Latest(context.Context, db.Querier, []string) (map[string]app.Price, error) {
-	return nil, notBuilt("market")
+func (unbuilt) ByMint(context.Context, db.Querier, []string) ([]market.Asset, error) {
+	return nil, notBuilt("the catalog lookup by mint")
 }
 
 func (unbuilt) Sign(context.Context, app.Transfer) (ledger.SignedTx, error) {

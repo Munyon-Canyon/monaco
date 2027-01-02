@@ -8,6 +8,7 @@ import (
 	"time"
 
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury/app"
 	treasurycontract "github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
@@ -103,6 +104,40 @@ func TestANewFundIsNotPricedByItsOwnMoneyAndRoundsTowardThePot(t *testing.T) {
 	want := new(big.Int).Div(big.NewInt(100*coin*300*coin), big.NewInt(360*coin)).Int64()
 	if w.shares(w.ben) != want {
 		t.Fatalf("minted %d shares at a pot of 360, want %d", w.shares(w.ben), want)
+	}
+}
+
+func TestTokenUnitsAreValuedByTheDisplayedSharesTheyStandFor(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	w.invest(300, 300, 200)
+	w.multiplier = market.Multiplier{Num: 5, Den: 2}
+	if got := w.snapshotValue(); got != 400*coin+500*coin {
+		t.Fatalf("a token of 2.5 shares puts the pot at %d, want 900 USDC", got)
+	}
+	w.isSaleFailing = true
+	w.requireAccepted(w.cashOut("ana", 300*coin))
+	w.settle()
+	if want := int64(250 * coin * 300 / 450); w.shares(w.ana) != want {
+		t.Errorf("the unsold 250 USDC of stock returned %d shares, want %d", w.shares(w.ana), want)
+	}
+}
+
+func TestAPriceFromBeforeASplitDoesNotValueTheSplitTokens(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	w.invest(300, 0, 200)
+	w.nextMultiplier = market.NextMultiplier{
+		Multiplier: market.Multiplier{Num: 10, Den: 1}, At: w.now().Add(-time.Second),
+	}
+	w.pricedAt = w.now().Add(-time.Minute)
+	waiting := w.requireAccepted(w.fund("ben", "100"))
+	must(t, w.round(t.Context()))
+	w.requireStatus(waiting.ID, ledger.Landed)
+	w.price, w.pricedAt = w.price/10, time.Time{}
+	w.settle()
+	if w.shares(w.ben) != 100*coin {
+		t.Errorf("minted %d shares after the split was priced", w.shares(w.ben))
 	}
 }
 

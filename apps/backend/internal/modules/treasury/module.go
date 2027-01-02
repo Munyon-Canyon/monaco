@@ -14,7 +14,7 @@ import (
 
 type Deps struct {
 	app.App
-	Auth treasuryhttp.Auth
+	Authenticate treasuryhttp.Authenticate
 }
 
 type Consumer struct {
@@ -36,7 +36,7 @@ func NewBalances(locks ledger.Locks, reader ledger.BalanceReader, usdc string) c
 }
 
 func New(d Deps) Module {
-	api := treasuryhttp.API{App: d.App, Auth: d.Auth, Idem: idem.NewStore(d.UoW, d.Now), Log: d.Log}
+	api := treasuryhttp.API{App: d.App, Authenticate: d.Authenticate, Idem: idem.NewStore(d.UoW, d.Now), Log: d.Log}
 	ended := []string{"trade.confirmed", "trade.failed"}
 	return Module{
 		Routes: api.Routes(),

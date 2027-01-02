@@ -23,6 +23,7 @@ import (
 	ledgermodule "github.com/monaco/monaco/apps/backend/internal/modules/ledger"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract/ledgertest"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury/app"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury/http/apitest"
@@ -51,16 +52,18 @@ type world struct {
 	clockMu sync.Mutex
 	clock   time.Time
 
-	pot, ana, ben uuid.UUID
-	people        map[string]uuid.UUID
-	standing      identity.Standing
-	outsider      uuid.UUID
-	status        app.CabalStatus
-	price         int64
-	pricedAt      time.Time
-	isSaleFailing bool
-	isTradingOff  bool
-	keys          int
+	pot, ana, ben  uuid.UUID
+	people         map[string]uuid.UUID
+	standing       identity.Standing
+	outsider       uuid.UUID
+	status         app.CabalStatus
+	price          int64
+	pricedAt       time.Time
+	multiplier     market.Multiplier
+	nextMultiplier market.NextMultiplier
+	isSaleFailing  bool
+	isTradingOff   bool
+	keys           int
 }
 
 type reply struct {
@@ -82,6 +85,7 @@ func newWorld(t *testing.T) *world {
 	w := &world{
 		t: t, uow: db.New(testkit.DB(t)), chain: newFakeChain(), price: 200 * coin,
 		people: map[string]uuid.UUID{}, standing: identity.Active,
+		multiplier: market.Multiplier{Num: 1, Den: 1},
 	}
 	must(t, w.uow.QueryRow(t.Context(), "SELECT now()").Scan(&w.clock))
 	w.restart()
@@ -108,10 +112,10 @@ func (w *world) restart() {
 	w.module = treasury.New(treasury.Deps{
 		App: app.App{
 			UoW: w.uow, Store: w.book.Store, Reader: w.book.Reader, Cycle: w.book.Cycle, Users: people{w: w},
-			Wallets: wallets{}, Cabals: w, Prices: w, Transfers: w.chain, Rent: w.chain, USDC: usdc,
+			Wallets: wallets{}, Cabals: w, Catalog: w, Prices: w, Transfers: w.chain, Rent: w.chain, USDC: usdc,
 			Log: slog.New(slog.DiscardHandler), Now: w.now,
 		},
-		Auth: func(_ context.Context, token string) (uuid.UUID, error) {
+		Authenticate: func(_ context.Context, token string) (uuid.UUID, error) {
 			if id, isKnown := w.people[token]; isKnown {
 				return id, nil
 			}
@@ -158,14 +162,24 @@ func (w *world) MarkWoundDown(ctx context.Context, tx *db.Tx, cabalID uuid.UUID)
 	return emit(ctx, tx, woundDown{cabalID})
 }
 
-func (w *world) Latest(_ context.Context, _ db.Querier, mints []string) (map[string]app.Price, error) {
-	prices := map[string]app.Price{}
+func (w *world) ByMint(_ context.Context, _ db.Querier, mints []string) (assets []market.Asset, err error) {
 	for _, mint := range mints {
-		at := w.pricedAt
-		if at.IsZero() {
-			at = w.now()
-		}
-		prices[mint] = app.Price{Micros: ledger.NewAmount(w.price), PerUnits: ledger.NewAmount(100_000_000), At: at}
+		assets = append(assets, market.Asset{
+			ID: uuid.NewSHA1(uuid.Nil, []byte(mint)), Mint: mint, Decimals: 8,
+			Multiplier: w.multiplier, NextMultiplier: w.nextMultiplier,
+		})
+	}
+	return assets, nil
+}
+
+func (w *world) Latest(_ context.Context, _ db.Querier, ids []uuid.UUID) (map[uuid.UUID]market.Price, error) {
+	at := w.pricedAt
+	if at.IsZero() {
+		at = w.now()
+	}
+	prices := map[uuid.UUID]market.Price{}
+	for _, id := range ids {
+		prices[id] = market.Price{MicrosPerShare: big.NewInt(w.price), At: at}
 	}
 	return prices, nil
 }

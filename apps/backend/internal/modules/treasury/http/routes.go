@@ -16,13 +16,13 @@ import (
 	"github.com/monaco/monaco/apps/backend/internal/platform/idem"
 )
 
-type Auth func(ctx context.Context, token string) (uuid.UUID, error)
+type Authenticate func(ctx context.Context, token string) (uuid.UUID, error)
 
 type API struct {
-	App  app.App
-	Auth Auth
-	Idem *idem.Store
-	Log  *slog.Logger
+	App          app.App
+	Authenticate Authenticate
+	Idem         *idem.Store
+	Log          *slog.Logger
 }
 
 type opResponse struct {
@@ -116,7 +116,7 @@ func (a API) authenticate(r *http.Request) (uuid.UUID, error) {
 	if err != nil {
 		return uuid.Nil, err
 	}
-	return a.Auth(r.Context(), token)
+	return a.Authenticate(r.Context(), token)
 }
 
 func (a API) fail(w http.ResponseWriter, r *http.Request, err error) {

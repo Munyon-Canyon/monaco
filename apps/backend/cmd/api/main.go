@@ -14,6 +14,8 @@ import (
 
 	"github.com/monaco/monaco/apps/backend/internal/modules/identity"
 	"github.com/monaco/monaco/apps/backend/internal/modules/ledger"
+	"github.com/monaco/monaco/apps/backend/internal/modules/market"
+	"github.com/monaco/monaco/apps/backend/internal/modules/notify"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury/app"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
@@ -48,7 +50,12 @@ func run(ctx context.Context, log *slog.Logger) error {
 		UoW: uow, Privy: unbuilt{}, Balances: treasury.NewBalances(book.Store, book.Reader, usdc),
 		Photos: unbuilt{}, Log: log, Now: time.Now,
 	})
-	pots := treasury.New(treasury.Deps{Auth: people.Authenticate, App: app.App{
+	stocks := market.New(market.Deps{UoW: uow, Log: log, Now: time.Now})
+	pushes := notify.New(notify.Deps{
+		UoW: uow, Authenticate: people.Authenticate, Users: people.Users, Devices: people.Devices,
+		APNS: unbuilt{}, Log: log, Now: time.Now,
+	})
+	pots := treasury.New(treasury.Deps{Authenticate: people.Authenticate, App: app.App{
 		UoW:       uow,
 		Store:     book.Store,
 		Reader:    book.Reader,
@@ -56,14 +63,15 @@ func run(ctx context.Context, log *slog.Logger) error {
 		Users:     people.Users,
 		Wallets:   people.Wallets,
 		Cabals:    unbuilt{},
-		Prices:    unbuilt{},
+		Catalog:   unbuilt{},
+		Prices:    stocks.Prices,
 		Transfers: unbuilt{},
 		Rent:      unbuilt{},
 		USDC:      usdc,
 		Log:       log,
 		Now:       time.Now,
 	}})
-	for _, routes := range []map[string]http.Handler{people.Routes, pots.Routes} {
+	for _, routes := range []map[string]http.Handler{people.Routes, pushes.Routes, pots.Routes} {
 		for pattern, handler := range routes {
 			mux.Handle(pattern, handler)
 		}

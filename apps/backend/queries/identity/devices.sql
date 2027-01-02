@@ -6,6 +6,9 @@ SET user_id = excluded.user_id, environment = excluded.environment, last_seen_at
 -- name: DeleteDevice :execrows
 DELETE FROM device_tokens WHERE token = @token;
 
+-- name: DeleteOwnDevice :execrows
+DELETE FROM device_tokens WHERE token = @token AND user_id = @user_id;
+
 -- name: DeleteUserDevices :execrows
 DELETE FROM device_tokens WHERE user_id = @user_id;
 

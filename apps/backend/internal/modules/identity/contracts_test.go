@@ -211,6 +211,11 @@ func TestAPhoneThatChangesHandsStopsGettingItsOldOwnersPushes(t *testing.T) {
 	phone.UserID = ben
 	register(phone)
 	require(phone, tablet)
+	w.do(func(tx *db.Tx) error { return w.module.Devices.RemoveOwn(t.Context(), tx, ana, "phone") })
+	require(phone, tablet)
+	w.do(func(tx *db.Tx) error { return w.module.Devices.RemoveOwn(t.Context(), tx, ben, "phone") })
+	require(tablet)
+	register(phone)
 	w.do(func(tx *db.Tx) error { return w.module.Devices.Remove(t.Context(), tx, "phone") })
 	require(tablet)
 	w.do(func(tx *db.Tx) error { return w.module.Devices.DeleteFor(t.Context(), tx, ana) })
@@ -256,4 +261,19 @@ func TestABlockHidesBothPeopleAndARepeatIsNotANewBlock(t *testing.T) {
 	change(unblock, true)
 	change(unblock, false)
 	requireHidden(ben)
+}
+
+func TestOtherModulesRefuseTheTokenOfADeletedAccount(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	ana := w.newUser("ana")
+	if got, err := w.module.Authenticate(t.Context(), "ana"); got != ana || err != nil {
+		t.Fatalf("signed in as %v, %v", got, err)
+	}
+	w.requireDone(w.call("ana", "DELETE /v1/me", ""))
+	for token, want := range map[string]errs.Code{"ana": contract.AccountDeleted, "expired": errs.Unauthorized} {
+		if _, err := w.module.Authenticate(t.Context(), token); errs.CodeOf(err) != want {
+			t.Errorf("token %q: %v, want %s", token, err, want)
+		}
+	}
 }

@@ -10,6 +10,7 @@ import (
 
 	identity "github.com/monaco/monaco/apps/backend/internal/modules/identity/contract"
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 	"github.com/monaco/monaco/apps/backend/internal/platform/errs"
@@ -29,14 +30,8 @@ type Cabals interface {
 	MarkWoundDown(ctx context.Context, tx *db.Tx, cabalID uuid.UUID) error
 }
 
-type Price struct {
-	Micros   ledger.Amount
-	PerUnits ledger.Amount
-	At       time.Time
-}
-
-type Prices interface {
-	Latest(ctx context.Context, q db.Querier, mints []string) (map[string]Price, error)
+type Catalog interface {
+	ByMint(ctx context.Context, q db.Querier, mints []string) ([]market.Asset, error)
 }
 
 type Transfer struct {
@@ -63,7 +58,8 @@ type App struct {
 	Users     identity.People
 	Wallets   identity.Wallets
 	Cabals    Cabals
-	Prices    Prices
+	Catalog   Catalog
+	Prices    market.Prices
 	Transfers Transfers
 	Rent      Rent
 	USDC      string

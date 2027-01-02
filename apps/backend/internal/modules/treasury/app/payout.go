@@ -130,8 +130,7 @@ func (a App) returnLeg(
 	if err != nil {
 		return false, err
 	}
-	price := p.prices[sale.Asset]
-	worth, err := ledger.MulDiv(units, price.Micros, price.PerUnits)
+	worth, err := p.prices[sale.Asset].worth(units, ledger.MulDiv)
 	if err != nil {
 		return false, err
 	}

@@ -10,9 +10,47 @@ import (
 	"github.com/google/uuid"
 
 	ledger "github.com/monaco/monaco/apps/backend/internal/modules/ledger/contract"
+	market "github.com/monaco/monaco/apps/backend/internal/modules/market/contract"
 	"github.com/monaco/monaco/apps/backend/internal/modules/treasury/contract"
 	"github.com/monaco/monaco/apps/backend/internal/platform/db"
 )
+
+type quote struct {
+	asset market.Asset
+	price market.Price
+}
+
+func (q quote) worth(
+	units ledger.Amount, divide func(a, b, divisor ledger.Amount) (ledger.Amount, error),
+) (ledger.Amount, error) {
+	sharesPerToken := q.asset.SharesPerToken(q.price.At)
+	microsPerToken := new(big.Int).Mul(q.price.MicrosPerShare, big.NewInt(sharesPerToken.Num))
+	unitsPerToken := new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(q.asset.Decimals)), nil)
+	return divide(units, ledger.AmountFromBig(microsPerToken),
+		ledger.AmountFromBig(unitsPerToken.Mul(unitsPerToken, big.NewInt(sharesPerToken.Den))))
+}
+
+func (a App) quotes(ctx context.Context, q db.Querier, mints []string) (map[string]quote, error) {
+	assets, err := a.Catalog.ByMint(ctx, q, mints)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]uuid.UUID, len(assets))
+	for i, asset := range assets {
+		ids[i] = asset.ID
+	}
+	prices, err := a.Prices.Latest(ctx, q, ids)
+	if err != nil {
+		return nil, err
+	}
+	quotes := map[string]quote{}
+	for _, asset := range assets {
+		if price, isPriced := prices[asset.ID]; isPriced {
+			quotes[asset.Mint] = quote{asset: asset, price: price}
+		}
+	}
+	return quotes, nil
+}
 
 const (
 	priceIsFreshFor    = 150 * time.Second
@@ -24,7 +62,7 @@ type pot struct {
 	now             time.Time
 	treasury, venue map[string]ledger.Amount
 	shares          ledger.Amount
-	prices          map[string]Price
+	prices          map[string]quote
 }
 
 func (a App) pot(ctx context.Context, q db.Querier, cabalID uuid.UUID, alsoPrice ...string) (pot, error) {
@@ -46,7 +84,7 @@ func (a App) pot(ctx context.Context, q db.Querier, cabalID uuid.UUID, alsoPrice
 	}
 	mints := slices.Concat(p.stocks(), alsoPrice)
 	if len(mints) > 0 {
-		p.prices, err = a.Prices.Latest(ctx, q, mints)
+		p.prices, err = a.quotes(ctx, q, mints)
 	}
 	return p, err
 }
@@ -59,12 +97,13 @@ func (p pot) stocks() []string {
 }
 
 func (p pot) isFresh(mint string) bool {
-	price, isFound := p.prices[mint]
-	return isFound && p.now.Sub(price.At) <= priceIsFreshFor
+	q, isFound := p.prices[mint]
+	return isFound && p.now.Sub(q.price.At) <= priceIsFreshFor &&
+		q.asset.SharesPerToken(q.price.At) == q.asset.SharesPerToken(p.now)
 }
 
 func (p pot) isGivenUp(mint string) bool {
-	return p.now.Sub(p.prices[mint].At) >= priceIsGivenUpFrom
+	return p.now.Sub(p.prices[mint].price.At) >= priceIsGivenUpFrom
 }
 
 func (p pot) isPriced() bool {
@@ -74,8 +113,7 @@ func (p pot) isPriced() bool {
 func (p pot) value() (ledger.Amount, error) {
 	total := p.treasury[p.usdc].Add(p.venue[p.usdc])
 	for _, mint := range p.stocks() {
-		price := p.prices[mint]
-		worth, err := ledger.MulDivCeil(p.treasury[mint].Add(p.venue[mint]), price.Micros, price.PerUnits)
+		worth, err := p.prices[mint].worth(p.treasury[mint].Add(p.venue[mint]), ledger.MulDivCeil)
 		if err != nil {
 			return ledger.Amount{}, err
 		}
@@ -98,7 +136,7 @@ func (a App) Snapshot(ctx context.Context, tx *db.Tx, cabalID uuid.UUID) (contra
 		PricedAt: p.now, IsPriced: p.isPriced(),
 	}
 	for _, mint := range p.stocks() {
-		if at := p.prices[mint].At; at.Before(snapshot.PricedAt) {
+		if at := p.prices[mint].price.At; at.Before(snapshot.PricedAt) {
 			snapshot.PricedAt = at
 		}
 	}
