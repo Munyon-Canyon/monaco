@@ -6,7 +6,7 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 if [[ "${VOTE_TRUTH_ENV:-}" != 1 ]]; then
-  VOTE_TRUTH_ENV=1 exec scripts/with-dotenv-local.sh "$0" "$@" 2> >(grep -v -e '^with-dotenv-local:' -e 'injected env' >&2)
+  VOTE_TRUTH_ENV=1 exec scripts/with-local-env.sh "$0" "$@" 2> >(grep -v -e '^with-local-env:' >&2)
 fi
 
 : "${MONACO_QA_HANDOFF:?journey.py sets MONACO_QA_HANDOFF}"

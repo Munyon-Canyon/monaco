@@ -32,6 +32,8 @@ const sleeperGo = `#!/usr/bin/env bash
 out="$PWD/../../bin"
 mkdir -p "$out"
 for name in api worker monacoctl; do cp "$SLEEPER" "$out/$name"; done
+printf '%s' "$FAKES_STUB" > "$out/fakes"
+chmod +x "$out/fakes"
 `
 
 // iosSimStub stands in for the mobile build: it waits for the backend to come up, then
@@ -173,7 +175,7 @@ func TestJustRun_failedFundPageInstallStillStopsTheBackendOnCtrlC(t *testing.T) 
 	r.waitExit(t)
 }
 
-// Ctrl-C before the dotenvx chain has exec'd bin/api must still stop it: a name kill finds
+// Ctrl-C before with-local-env.sh has exec'd bin/api must still stop it: a name kill finds
 // worker but no api, and api would start afterwards with nothing left to stop it.
 func TestJustRun_ctrlCWhileAPIIsStartingStillStopsIt(t *testing.T) {
 	t.Parallel()

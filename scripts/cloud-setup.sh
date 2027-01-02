@@ -9,9 +9,8 @@ set -euo pipefail
 # Go: go.mod asks for 1.25.0; auto lets the preinstalled go fetch it from proxy.golang.org.
 export GOTOOLCHAIN=auto
 
-# just + dotenvx (usually preinstalled; installed only if missing)
+# just (usually preinstalled; installed only if missing)
 command -v just >/dev/null || npm install -g rust-just
-command -v dotenvx >/dev/null || npm install -g @dotenvx/dotenvx
 
 # Swift (for `just test mobile` = host `swift test` in packages/mobile-core).
 # Tarball + gpg check instead of swiftly: swift.org serves its keys gzip-encoded,
@@ -55,7 +54,7 @@ if ! command -v swift >/dev/null && [[ "$swift_shim" -eq 0 ]]; then
   fi
 fi
 
-go version; just --version; dotenvx --version
+go version; just --version
 if [[ "$swift_shim" -eq 0 ]]; then
   swift --version
 else

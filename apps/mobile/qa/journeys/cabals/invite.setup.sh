@@ -41,7 +41,7 @@ token() {
   local error_file out
   error_file="$(mktemp)"
   if ! out="$(scripts/qa/monacoctl.sh dev token --user "$1" "${@:2}" --ttl 1h 2>"$error_file")"; then
-    grep -v -e '^with-dotenv-local:' -e 'injected env' "$error_file" >&2 || true
+    grep -v -e '^with-local-env:' "$error_file" >&2 || true
     echo "monacoctl dev token --user $1 failed" >&2
     rm -f "$error_file"
     exit 1
@@ -99,9 +99,9 @@ uuid7() {
 # governance.ProposeTrade writes them (see feed/react-and-reply.setup.sh).
 open_proposal() {
   local cabal="$1" proposer="$2" thesis="$3"
-  scripts/with-dotenv-local.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -tA -q \
+  scripts/with-local-env.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -tA -q \
     -v cabal="$cabal" -v proposer="$proposer" -v thesis="$thesis" \
-    2> >(grep -v -e '^with-dotenv-local:' -e 'injected env' >&2) >/dev/null <<SQL
+    2> >(grep -v -e '^with-local-env:' >&2) >/dev/null <<SQL
 WITH asset AS (
   SELECT symbol, mint, (5000000 * 10::numeric ^ decimals / coalesce(
     (SELECT price_micros FROM price_points WHERE price_points.mint = assets.mint ORDER BY ts DESC LIMIT 1),
@@ -136,8 +136,8 @@ SQL
 
 for actor in A B; do
   printf '%s\n' "UPDATE users SET auth_state = 'ONBOARDING_COMPLETED', auth_state_changed_at = now() WHERE privy_user_id = :'did' AND auth_state <> 'ONBOARDING_COMPLETED'" |
-    scripts/with-dotenv-local.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -v did="$(column "$actor" privy_user_id)" -tA \
-      2> >(grep -v -e '^with-dotenv-local:' -e 'injected env' >&2) >/dev/null
+    scripts/with-local-env.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -v did="$(column "$actor" privy_user_id)" -tA \
+      2> >(grep -v -e '^with-local-env:' >&2) >/dev/null
 done
 token_a="$(token "$(user_id A)")"
 token_b="$(token "$(user_id B)")"
@@ -165,8 +165,8 @@ case "$scenario" in
     ;;
   S2)
     printf '%s\n' "DELETE FROM cabal_members m USING cabals c WHERE m.cabal_id = c.id AND m.user_id = :'id' AND c.name LIKE 'QA mine %'" |
-      scripts/with-dotenv-local.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -v id="$(user_id A)" -tA \
-        2> >(grep -v -e '^with-dotenv-local:' -e 'injected env' >&2) >/dev/null
+      scripts/with-local-env.sh apps/mobile/qa/journeys/psql.sh -v ON_ERROR_STOP=1 -v id="$(user_id A)" -tA \
+        2> >(grep -v -e '^with-local-env:' >&2) >/dev/null
     name="QA mine $run"
     call POST /v1/cabals "$token_a" \
       "{\"name\":\"$name\",\"join_mode\":\"request\",\"voter_mode\":\"all\",\"threshold\":\"majority\",\"proposal_expiry_seconds\":86400}" >/dev/null

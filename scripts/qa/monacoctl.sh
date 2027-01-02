@@ -19,4 +19,4 @@ while read -r name; do
   drop+=(-u "$name")
 done < <(compgen -e | grep -E '^(MONACO_API_BASE_URL|MONACO_QA_.*)$' || true)
 
-exec env ${drop[@]+"${drop[@]}"} scripts/with-dotenv-local.sh bin/monacoctl "$@"
+exec env ${drop[@]+"${drop[@]}"} scripts/with-local-env.sh bin/monacoctl "$@"

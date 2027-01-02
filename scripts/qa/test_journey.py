@@ -39,6 +39,11 @@ REAL_TAKE_SIM_SLOT, REAL_RELEASE_SIM_SLOT = journey.take_sim_slot, journey.relea
 journey.take_sim_slot = lambda udid: None
 journey.release_sim_slot = lambda udid: None
 
+# No test reads this Mac's local env for a Privy app or trade URLs; the LocalEnvGuards tests use the real checks.
+REAL_REQUIRE_REAL_PRIVY, REAL_REFUSE_FAKE_MONEY = journey.require_real_privy, journey.refuse_fake_money
+journey.require_real_privy = lambda: None
+journey.refuse_fake_money = lambda env: None
+
 DOC = """---
 id: auth/sign-in
 title: Sign in
@@ -88,6 +93,18 @@ TESTS_SWIFT = """nonisolated final class SignInJourneyUITests: XCTestCase {
     }
 }
 """
+
+
+class LocalEnvGuards(unittest.TestCase):
+    def test_a_run_on_the_fakes_privy_app_stops_before_it_takes_a_slot(self):
+        with unittest.mock.patch.object(journey, "with_local_env", lambda args: "verify-app"):
+            with self.assertRaisesRegex(journey.JourneyError, "real Privy app"):
+                REAL_REQUIRE_REAL_PRIVY()
+
+    def test_a_real_money_run_refuses_an_rpc_on_the_fakes(self):
+        with unittest.mock.patch.object(journey, "with_local_env", lambda args: "http://127.0.0.1:8099/rpc/"):
+            with self.assertRaisesRegex(journey.JourneyError, "SOLANA_RPC_URL points at the fakes"):
+                REAL_REFUSE_FAKE_MONEY({})
 
 
 class SharedBuildLock(unittest.TestCase):
@@ -537,8 +554,8 @@ class SetupMonacoctl(Tree):
         self.assertEqual(len(problems), 1)
         self.assertIn("qa/auth/sign-in.setup.sh:1: runs monacoctl itself", problems[0])
 
-    def test_a_truth_script_that_runs_it_through_with_dotenv_is_named(self):
-        self.write("qa/auth/sign-in.truth.sh", "scripts/with-dotenv-local.sh bin/monacoctl dev token\n")
+    def test_a_truth_script_that_runs_it_through_with_local_env_is_named(self):
+        self.write("qa/auth/sign-in.truth.sh", "scripts/with-local-env.sh bin/monacoctl dev token\n")
         self.assertEqual(len(journey.check_setup_monacoctl()), 1)
 
     def test_a_call_through_a_variable_path_or_go_run_is_named(self):
@@ -802,10 +819,10 @@ class Funds(Tree):
         self.assertIn("qa fund --user <A's user id, after its first sign-in> --usdc 2", before_sign_in)
 
     def test_the_user_id_lookup_quotes_only_a_privy_id(self):
-        with unittest.mock.patch.object(journey, "with_dotenv", lambda args: "never"):
+        with unittest.mock.patch.object(journey, "with_local_env", lambda args: "never"):
             self.assertEqual(journey.actor_user_id({"privy_user_id": "x'; DROP TABLE users; --"}), "")
         seen = []
-        with unittest.mock.patch.object(journey, "with_dotenv", lambda args: seen.append(args) or "u-1"):
+        with unittest.mock.patch.object(journey, "with_local_env", lambda args: seen.append(args) or "u-1"):
             self.assertEqual(journey.actor_user_id({"privy_user_id": "did:privy:abc"}), "u-1")
         self.assertIn("SELECT id FROM users WHERE privy_user_id = 'did:privy:abc'", seen[0])
 
@@ -818,7 +835,7 @@ class Funds(Tree):
     def test_an_exported_phantom_refund_address_wins_over_the_pot(self):
         asked = []
         with unittest.mock.patch.dict(os.environ, {"MONACO_QA_REFUND_ADDRESS": "Phantom1"}), \
-                unittest.mock.patch.object(journey, "with_dotenv", lambda args: asked.append(args) or "Pot1"):
+                unittest.mock.patch.object(journey, "with_local_env", lambda args: asked.append(args) or "Pot1"):
             self.assertEqual(journey.refund_address(), "Phantom1")
             env = journey.actor_environment({}, "sms", "RUN123", prefix="TEST_RUNNER_")
         self.assertEqual(env["TEST_RUNNER_MONACO_QA_REFUND_ADDRESS"], "Phantom1")
@@ -827,7 +844,7 @@ class Funds(Tree):
     def test_without_an_export_the_refund_address_is_the_qa_pot(self):
         asked = []
         with unittest.mock.patch.dict(os.environ, {"MONACO_QA_REFUND_ADDRESS": ""}), \
-                unittest.mock.patch.object(journey, "with_dotenv", lambda args: asked.append(args) or "Pot1"):
+                unittest.mock.patch.object(journey, "with_local_env", lambda args: asked.append(args) or "Pot1"):
             self.assertEqual(journey.refund_address(), "Pot1")
             env = journey.actor_environment({}, "sms", "RUN123", prefix="TEST_RUNNER_")
         self.assertEqual(env["TEST_RUNNER_MONACO_QA_REFUND_ADDRESS"], "Pot1")
@@ -835,7 +852,7 @@ class Funds(Tree):
 
     def test_a_money_run_refuses_to_start_with_no_refund_address(self):
         with unittest.mock.patch.dict(os.environ, {"MONACO_QA_REFUND_ADDRESS": ""}), \
-                unittest.mock.patch.object(journey, "with_dotenv", lambda args: ""):
+                unittest.mock.patch.object(journey, "with_local_env", lambda args: ""):
             with self.assertRaisesRegex(journey.JourneyError, "monacoctl qa pot --address"):
                 journey.refund_address()
 
@@ -2299,7 +2316,7 @@ class StopBackend(unittest.TestCase):
 
     def test_wrappers_are_killed_first_then_api_and_worker_get_sigterm(self):
         api, worker = str(journey.ROOT / "bin" / "api"), str(journey.ROOT / "bin" / "worker")
-        both = self.listing((100, 100, "just run backend"), (101, 100, "bash with-dotenv-local.sh"),
+        both = self.listing((100, 100, "just run backend"), (101, 100, "bash with-local-env.sh"),
                             (102, 100, api), (103, 100, worker), (200, 200, api), (201, 200, worker))
         gone = self.listing((200, 200, api), (201, 200, worker))
         calls, signals, groups, _ = self.stop([both, gone])
@@ -2347,7 +2364,7 @@ class BusApply(unittest.TestCase):
                 unittest.mock.patch.object(journey.subprocess, "Popen", popen), redirect_stdout(StringIO()):
             with self.assertRaises(StopIteration):
                 journey.start_backend("http://127.0.0.1:8080")
-        self.assertEqual(order[-2:], ["scripts/with-dotenv-local.sh bin/monacoctl bus apply", "BOOT just run backend"])
+        self.assertEqual(order[-2:], ["scripts/with-local-env.sh bin/monacoctl bus apply", "BOOT just run backend"])
         self.assertLess(order.index("docker compose up -d --wait postgres"), len(order) - 2)
 
     def test_a_failed_bus_apply_stops_the_run_before_boot(self):
@@ -2749,7 +2766,7 @@ class MutantRunSetup(unittest.TestCase):
                                 ("stamp", lambda: "T")):
                 stack.enter_context(unittest.mock.patch.object(journey, name, value))
             stack.enter_context(unittest.mock.patch.dict(os.environ, {"MONACO_QA_REFUND_ADDRESS": ""}))
-            stack.enter_context(unittest.mock.patch.object(journey, "with_dotenv", lambda args: "Pot1"))
+            stack.enter_context(unittest.mock.patch.object(journey, "with_local_env", lambda args: "Pot1"))
             stack.enter_context(unittest.mock.patch.object(
                 journey.shutil, "disk_usage", lambda p: unittest.mock.Mock(free=free)))
             args = unittest.mock.Mock(journey="money/withdraw", only=[] if patches > 1 else ["bug"], sim="", runs=1,
@@ -3003,7 +3020,7 @@ class All(Output):
                 unittest.mock.patch.object(journey, "run_once", run_once), \
                 unittest.mock.patch.object(journey, "build_label", lambda mutant=None: "abc"), \
                 unittest.mock.patch.dict(os.environ, {"MONACO_QA_REFUND_ADDRESS": refund}), \
-                unittest.mock.patch.object(journey, "with_dotenv", lambda args: pot), \
+                unittest.mock.patch.object(journey, "with_local_env", lambda args: pot), \
                 redirect_stdout(StringIO()) as printed, unittest.mock.patch("sys.stderr", StringIO()) as err:
             code = journey.main(argv)
         return code, ran, (len(backends), len(builds)), printed.getvalue() + err.getvalue()
@@ -3131,7 +3148,7 @@ class Seed(unittest.TestCase):
         root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, str(root))
         for name, body in (("bin/monacoctl", 'env | grep "^MONACO_" || true; echo ran'),
-                           ("scripts/with-dotenv-local.sh", 'exec "$@"')):
+                           ("scripts/with-local-env.sh", 'exec "$@"')):
             (root / name).parent.mkdir(parents=True, exist_ok=True)
             (root / name).write_text("#!/bin/bash\n%s\n" % body)
             (root / name).chmod(0o755)

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Monaco iOS sim launch with Privy env from dotenvx .env.local.
+# Monaco iOS sim build and launch. The Privy ids come from the committed app config;
+# scripts/ios-launch-env.sh passes the launch-time overrides.
 # In a linked worktree it builds, installs and launches on the lane's own simulator, so
 # several worktrees run at once. In the primary checkout it prefers SimSlim gold when
 # SIMSLIM_UDID exists and simslim is ready, else warns and boots a stock simulator.
@@ -8,10 +9,6 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
-
-if [[ "${MONACO_PRIVY_ENV:-}" != "1" ]]; then
-  exec "$repo_root/scripts/with-ios-privy-env.sh" "$0" "$@"
-fi
 
 # shellcheck disable=SC1091 # sourced path is dynamic
 source "$repo_root/scripts/run-with-logs.sh"
@@ -74,6 +71,7 @@ while IFS= read -r a; do cache_args+=("$a"); done < <(./scripts/xcode-cache-args
   -derivedDataPath "$derived" \
   -skipPackagePluginValidation \
   "${cache_args[@]}" \
+  ${MONACO_ENVIRONMENT:+MONACO_ENVIRONMENT="$MONACO_ENVIRONMENT"} \
   CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES \
   build || rc=$?
 if (( rc != 0 )); then
@@ -93,5 +91,8 @@ xcrun simctl boot "$udid" >/dev/null 2>&1 || true
 xcrun simctl bootstatus "$udid" -b >/dev/null
 monaco_step "mobile: installing and launching ${bundle_id}"
 xcrun simctl install "$udid" "$app_path"
+# shellcheck source=scripts/ios-launch-env.sh
+source "$repo_root/scripts/ios-launch-env.sh"
+ios_launch_env
 xcrun simctl launch "$udid" "$bundle_id" >/dev/null
 monaco_step "mobile: ready on ${sim_name:-simulator} (${udid})"

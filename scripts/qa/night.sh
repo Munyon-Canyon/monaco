@@ -21,10 +21,6 @@
 #      (1 with --until), `journey.py mutants` for each journey `journey.py affected` lists
 #      for origin/staging over the last 24 h, and `journey.py report` to journeys.md
 #
-# App config (MONACO_QA_IOS_CONFIG): `generate` (default) builds the app from .env.local
-# via scripts/ensure-ios-privy-config.sh; `placeholder` builds against a compile-only
-# config with no Privy app, which is all the sample-data steps need (CI uses it).
-#
 # Safety: holds scripts/qa/xcode-lock.sh (class `xcode` for xcodebuild, `swiftpm` for swift test)
 # around every Xcode and SwiftPM job, slims the simulator
 # before use, shuts it down at the end, keeps the Mac awake with caffeinate, and stops
@@ -52,7 +48,6 @@ journeys=0
 only_ui=""
 sim="${MONACO_QA_SIM:-}"
 screenshots="${MONACO_QA_SCREENSHOTS:-0}"
-ios_config="${MONACO_QA_IOS_CONFIG:-generate}"
 class_timeout="${MONACO_QA_CLASS_TIMEOUT:-1500}"
 min_free_swap_mb="${MONACO_QA_MIN_FREE_SWAP_MB:-256}"
 boot_timeout="${MONACO_QA_BOOT_TIMEOUT:-180}"
@@ -71,11 +66,6 @@ while [[ $# -gt 0 ]]; do
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
-
-case "$ios_config" in
-  generate|placeholder) ;;
-  *) echo "MONACO_QA_IOS_CONFIG must be generate or placeholder, not '$ios_config'" >&2; exit 2 ;;
-esac
 
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 out="$root/.logs/qa/$stamp"
@@ -245,11 +235,7 @@ while (( round < rounds )); do
   run_step "$round" mobile-core 1200 "$lock" swiftpm bash -c 'cd packages/mobile-core && swift test' || true
 
   if (( ! skip_ui )); then
-    if ! run_step "$round" ios-config 120 "$root/scripts/ensure-ios-privy-config.sh" "$ios_config"; then
-      # The app's xcconfig includes a generated file, so there is nothing to build without it.
-      # The usual cause is PRIVY_APP_ID or PRIVY_APP_CLIENT_ID missing from .env.local; the step log says so.
-      record "$round" app-build skipped 0 "no Privy config; see r${round}-ios-config.log"
-    elif ! resolve_sim; then
+    if ! resolve_sim; then
       record "$round" simulator fail 0 "no simulator found; create one named 'Monaco Night QA'"
     else
       prepare_sim
@@ -294,7 +280,7 @@ fi
 {
   echo "# Monaco overnight QA — $stamp (UTC)"
   echo
-  echo "Commit \`$(git rev-parse --short HEAD)\` on \`$(git rev-parse --abbrev-ref HEAD)\` · simulator \`${sim:-none}\` · app config \`$ios_config\`"
+  echo "Commit \`$(git rev-parse --short HEAD)\` on \`$(git rev-parse --abbrev-ref HEAD)\` · simulator \`${sim:-none}\`"
   echo
   echo "| Round | Step | Result | Seconds | Log |"
   echo "| --- | --- | --- | --- | --- |"

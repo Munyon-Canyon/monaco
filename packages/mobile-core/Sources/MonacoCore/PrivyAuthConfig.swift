@@ -72,7 +72,7 @@ public enum PrivyAuthConfigError: Error, Equatable, LocalizedError {
     case missingApp
 
     public var errorDescription: String? {
-        "PRIVY_APP_ID and PRIVY_APP_CLIENT_ID are empty for the selected environment. A production build reads them from .env.production through scripts/ensure-ios-privy-config.sh."
+        "PRIVY_APP_ID and PRIVY_APP_CLIENT_ID are empty for the selected environment. Set them in apps/mobile/Config/Environments."
     }
 }
 

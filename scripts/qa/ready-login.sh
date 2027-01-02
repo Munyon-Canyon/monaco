@@ -26,7 +26,7 @@ qa_handle_fallback() {
 }
 
 qa_privy_ids() {
-  (cd "$QA_ROOT" && scripts/with-dotenv-local.sh env 2> >(_qa_quiet)) | grep -E '^PRIVY_APP_(ID|CLIENT_ID)='
+  (cd "$QA_ROOT" && scripts/with-local-env.sh env) | grep -E '^PRIVY_APP_(ID|CLIENT_ID)='
 }
 
 qa_privy_post() {

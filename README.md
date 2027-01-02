@@ -52,12 +52,11 @@ The Xcode version in `.xcode-version` is required for journeys and MonacoTests; 
 ## Clone setup
 
 1. Clone this repo. `cd` into the clone. Do not hard-code another machine's home path.
-2. Place the encrypted `.env.local` a teammate shares in the repo root. Give dotenvx its private key in one of these ways, which `scripts/with-dotenv-local.sh` tries in this order: gitignored `.env.keys` in the checkout, `.env.keys` in the primary clone (so worktrees under `.worktrees/` need no copy), `DOTENV_PRIVATE_KEY_LOCAL` or `DOTENV_PRIVATE_KEY` in the environment, then Dotenvx Armor (`dotenvx armor`).
-3. If you have no `.env.local` yet, copy `.env.example` to `.env.local` and set Privy plus relayer values with `dotenvx set KEY value -f .env.local`.
-4. Run `./scripts/install-dev.sh` (or `just install`). It asks before each install (Go, golangci-lint, jq, just, dotenvx, Graphite, optional native SwiftLint and SimSlim). `just install --check` only reports. Then run `gt auth --token <token>` with the token from https://app.graphite.com/activate, and `gt init --trunk main`.
-5. `just run` starts the iOS app. The backend is being rebuilt from scratch ([backend platform RFC](docs/architecture/backend-platform.md)), so until its routes return the app has no working backend; mobile UI work uses sample data. Privy is injected via `scripts/ensure-ios-privy-config.sh` and `SIMCTL_CHILD_*`. If SimSlim is missing, the scripts warn and boot a stock simulator.
+2. Nothing to decrypt. Local work runs on committed defaults: Docker Compose Postgres and NATS, `bin/fakes` for every upstream (Privy, Jupiter, Solana RPC and the rest), and the app config committed in `apps/mobile/Config`. Only staging operations (deploy env, Grafana sync, wallet sweeps) still read `.env.staging` with dotenvx.
+3. Run `./scripts/install-dev.sh` (or `just install`). It asks before each install (Go, golangci-lint, jq, just, Graphite, optional native SwiftLint and SimSlim). `just install --check` only reports. Then run `gt auth --token <token>` with the token from https://app.graphite.com/activate, and `gt init --trunk main`.
+4. `just run` starts the iOS app. The backend is being rebuilt from scratch ([backend platform RFC](docs/architecture/backend-platform.md)), so until its routes return the app has no working backend; mobile UI work uses sample data. The Privy ids and API URLs come from `apps/mobile/Config/Environments/*.xcconfig`. If SimSlim is missing, the scripts warn and boot a stock simulator.
 
-Do not wrap `just` with `dotenvx run` yourself. Recipes that need secrets re-exec under `scripts/with-dotenv-local.sh`.
+Local recipes run under `scripts/with-local-env.sh`. It sets the local database, NATS and dev-token key, and points every upstream at `bin/fakes` (`FAKES_ADDR`, default `127.0.0.1:8099`; `just run backend` starts it). An exported variable wins, and so does a line in `~/.config/monaco/local.env` (plain `KEY=value` lines outside the repo, or `LOCAL_ENV_FILE`) for a value you choose to supply yourself, such as a real Privy app for journey test logins.
 
 Local DB is Docker Compose Postgres only (`monaco`, host port `54322`), next to a Compose NATS on `4222`. Tests use a separate throwaway Postgres, `monaco-postgres-test` on `54323`, that `just test backend` starts. The services live in `apps/backend/deployments/compose.yml`. Never point `just run` / `just test backend` at hosted or production Supabase.
 
@@ -75,18 +74,14 @@ Fixed OTP. Dashboard Login Methods must have **Email** and **SMS** on. Product p
 
 The API takes two kinds of bearer token. A Privy access token (ES256) names a Privy user, and the API answers 401 `session_required` until that user has a `users` row. A dev token (HS256) names a Monaco user id and works only outside production.
 
-`monacoctl dev privy-token` signs a Privy token with the fakes server's fixture key, valid for 1 h, so curl checks need no Privy dashboard. It refuses `MONACO_ENV=staging` and `MONACO_ENV=production`. The api also refuses to boot in those environments when `PRIVY_VERIFICATION_KEY` is the public key that `--print-public-key` prints. Run the backend against the fakes with the matching key:
+`monacoctl dev privy-token` signs a Privy token with the fakes server's fixture key, valid for 1 h, so curl checks need no Privy dashboard. It refuses `MONACO_ENV=staging` and `MONACO_ENV=production`. The api also refuses to boot in those environments when `PRIVY_VERIFICATION_KEY` is the public key that `--print-public-key` prints. `just run backend` already runs against the fakes with that key:
 
 ```bash
-just build backend
-(cd apps/backend && FAKES_ADDR=:8099 go run ./cmd/fakes) &
-export PRIVY_BASE_URL=http://localhost:8099/privy
-export PRIVY_VERIFICATION_KEY="$(scripts/with-dotenv-local.sh bin/monacoctl dev privy-token --print-public-key)"
 just run backend &
-TOKEN=$(scripts/with-dotenv-local.sh bin/monacoctl dev privy-token --sub did:privy:qa-1)
+TOKEN=$(scripts/with-local-env.sh bin/monacoctl dev privy-token --sub did:privy:qa-1)
 ```
 
-Send it as `Authorization: Bearer $TOKEN`. `scripts/with-dotenv-local.sh bin/monacoctl dev token --user <id>` mints a dev token.
+Send it as `Authorization: Bearer $TOKEN`. `scripts/with-local-env.sh bin/monacoctl dev token --user <id>` mints a dev token.
 
 ## Deposits
 
@@ -117,9 +112,6 @@ To get QA cash back out: **Cash out** of the cabal (USDC returns to the account 
 | Command                      | What it does                                                                                                                                                           |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `just install`               | Ask before installing missing tools. `just install --check` reports only                                                                                               |
-| `just encrypt`               | `dotenvx encrypt` on `.env.local` (and `.env.production`, `.env.staging` if present)                                                                                                 |
-| `just decrypt`               | `dotenvx decrypt` on `.env.local` (and `.env.production`, `.env.staging` if present)                                                                                                 |
-| `just show-env`              | Print decrypted `.env.local` keys/values via dotenvx (`export KEY='value'` lines; `.env.production` omitted). Needs `.env.local`, dotenvx, and `.env.keys` or Keychain |
 | `just run`                   | `just run backend` in the background, then `just run mobile`; prints a `==>` line per step. Ctrl+C or a failed build stops both                                        |
 | `just run backend`           | `bin/api` on `MONACO_HTTP_ADDR` (default `:8080`) and `bin/worker` on `MONACO_WORKER_HEALTH_ADDR` (default `:8081`); both serve `GET /healthz`. Also serves the card fund page (`apps/web`) on `:5173` |
 | `just run mobile`            | iOS with Privy xcconfig + `SIMCTL_CHILD_*` via `./scripts/ios-sim`                                                                                                     |
@@ -127,10 +119,10 @@ To get QA cash back out: **Cash out** of the cabal (USDC returns to the account 
 | `just stop`                  | `just stop backend`, then `just stop mobile`                                                                                                                           |
 | `just stop backend`          | SIGTERM `bin/api` and `bin/worker`, wait for both to exit                                                                                                              |
 | `just stop mobile`           | Terminate Monaco on the resolved sim; stop `xcodebuild` if running                                                                                                     |
-| `just reset`                 | Stop all + wipe the local Postgres and NATS volumes (dotenvx)                                                                                                          |
+| `just reset`                 | Stop all + wipe the local Postgres and NATS volumes                                                                                                          |
 | `just reset backend`         | Stop backend + remove `bin/api`, `bin/worker`, `bin/monacoctl`                                                                                                         |
 | `just reset mobile`          | Stop app + `xcodebuild clean` on the resolved sim                                                                                                                      |
-| `just reset db`              | Wipe the local Docker Postgres volume only and start it empty; NATS data is kept (localhost only, dotenvx)                                                             |
+| `just reset db`              | Wipe the local Docker Postgres volume only and start it empty; NATS data is kept (localhost only)                                                             |
 | `just migrate db`            | Apply pending migrations to the `.env.local` database, print its revision, then apply the NATS stream config. `just run backend` does neither; a behind database stops boot with `db_schema_behind`, a stale stream with `config differs from the declared one` |
 | `just killports`             | Kill listeners on the api, worker and fund page ports (default 8080, 8081 and 5173; not Postgres 54322)                                                                                 |
 | `just test backend`          | `go test -race -shuffle=on -short ./...` in `apps/backend`, the slowest-ten report and 90 s budget, then the `scripts/` Go tests                                       |
@@ -144,18 +136,9 @@ Simulator UDID is **per machine**. Never commit one. Recipes call `scripts/resol
 
 ## Local env
 
-Secrets use [dotenvx](https://dotenvx.com). Install the CLI (not a repo dependency):
+Local runs need no env file: `scripts/with-local-env.sh` supplies every value (see [Clone setup](#clone-setup)). `.env.example` lists the variables the backend reads.
 
-```bash
-brew tap dotenvx/brew && brew trust dotenvx/brew && brew install dotenvx
-```
-
-Or `curl -sfS https://dotenvx.sh | sh`. See [install docs](https://dotenvx.com/docs/install).
-
-1. Copy `.env.example` → `.env.local` for local dev. Optionally add `.env.production`.
-2. Encrypt: `just encrypt` (or `dotenvx encrypt -f .env.local`; also encrypts `.env.production` and `.env.staging` when they exist). Decrypt: `just decrypt`.
-3. Inspect: `just show-env` prints decrypted `.env.local` as `export KEY='value'` lines via dotenvx (`.env.production` omitted). Needs `.env.local`, dotenvx, and `.env.keys` or Keychain.
-4. Set values: `dotenvx set KEY value -f .env.local` (encrypts by default; `--plain` for non-secrets).
+Staging operations (deploy env, Grafana sync, NATS credentials, wallet sweeps) read the encrypted `.env.staging` with [dotenvx](https://dotenvx.com): `brew tap dotenvx/brew && brew trust dotenvx/brew && brew install dotenvx`.
 
 | Env | Default | Meaning |
 | --- | --- | --- |
@@ -166,7 +149,7 @@ Or `curl -sfS https://dotenvx.sh | sh`. See [install docs](https://dotenvx.com/d
 
 `PUBLIC_API_BASE_URL` is the API's public URL. `scripts/grafana-sync.sh` reads the staging value for the Grafana data source. It is not a secret and defaults to `http://127.0.0.1:8080`. Set it to the public https URL in a deployed env.
 
-Justfile `dotenv-load` only reads plain `.env` — not dotenvx ciphertext. Recipes that need secrets re-exec once under `dotenvx run -f .env.local` (via `scripts/with-dotenv-local.sh`). Mobile Privy uses `scripts/ensure-ios-privy-config.sh` (xcconfig) + `SIMCTL_CHILD_*` at sim launch.
+Justfile `dotenv-load` only reads plain `.env`. Local recipes take their values from `scripts/with-local-env.sh`; the app reads its Privy ids from the committed `apps/mobile/Config`.
 
 Private keys: `DOTENV_PRIVATE_KEY` for `.env` / `.env.local`; `DOTENV_PRIVATE_KEY_PRODUCTION` for `.env.production`; `DOTENV_PRIVATE_KEY_STAGING` for `.env.staging`. On macOS, new keys often land in Keychain, not `.env.keys`. Export with `dotenvx native pull` or `dotenvx keypair -f .env.local`.
 
@@ -184,17 +167,16 @@ Run `just relayer balance` to print the fee payer's pubkey and its SOL balance. 
 
 The app's API base URL comes from the build, not from source: `apps/mobile/Config/Monaco.xcconfig` → Info.plist (`MONACO_ENVIRONMENT`, `MONACO_API_BASE_URL`) → `MonacoConfig.api` in `packages/mobile-core`, which both API clients use.
 
-| Environment  | Default for | Base URL                                                                 |
+| Environment  | Default for | Base URL and Privy app                                                  |
 | ------------ | ----------- | ------------------------------------------------------------------------ |
-| `local`      | Debug       | `http://localhost:8080` (`Config/Environments/Local.xcconfig`)           |
-| `staging`    | —           | `MONACO_STAGING_API_BASE_URL` — **placeholder, empty until you set it**   |
-| `production` | Release     | `MONACO_PRODUCTION_API_BASE_URL` — **placeholder, empty until you set it** |
+| `local`      | Debug       | `http://localhost:8080`, the staging Privy app (`Config/Environments/Local.xcconfig`) |
+| `staging`    | —           | `https://monaco-api-tw4p.onrender.com`, the staging Privy app (`Staging.xcconfig`) |
+| `production` | Release     | **placeholder, empty until production exists** (`Production.xcconfig`)   |
 
+- Every value in `Config/Environments/*.xcconfig` ships inside the app binary, so none is a secret, and all are committed: the Privy app and client ids, the GIPHY SDK key, the PostHog project key and the API URLs. Server keys (Privy app secret, database, RPC, App Store Connect) never go there.
 - `just run` / `just run mobile` need nothing extra: Debug is `local`.
-- Set the remote URLs once (not secrets, `https://` only): `dotenvx set MONACO_STAGING_API_BASE_URL https://… -f .env.local --plain` (same for `MONACO_PRODUCTION_API_BASE_URL`). `scripts/ensure-ios-privy-config.sh` writes them to the gitignored `Config/Environment.local.xcconfig` and rejects a non-https value.
-- Each environment signs in with its own Privy app: `local` uses the dev app from `.env.local`, `staging` the app from `.env.staging`, `production` the app from `.env.production`. `scripts/ensure-ios-privy-config.sh` reads `PRIVY_APP_ID` and `PRIVY_APP_CLIENT_ID` (`client-…`) from each file that exists; a missing or incomplete file leaves that environment empty and its build refuses to launch.
-- Build for another environment: `xcodebuild … MONACO_ENVIRONMENT=staging` (or pass `MONACO_STAGING_API_BASE_URL=https://…` on the same command line).
-- Run the app against staging: `just run mobile --env staging` (or `just run --env staging`). It runs no local backend, and launches a Debug build on the simulator with `MONACO_ENVIRONMENT=staging`, the staging Privy app and `MONACO_STAGING_API_BASE_URL` from `.env.local`. `just run backend --env staging` is an error; the staging backend runs on Render.
+- Build for another environment: `xcodebuild … MONACO_ENVIRONMENT=staging`.
+- Run the app against staging: `just run mobile --env staging` (or `just run --env staging`). It runs no local backend, and builds and launches a Debug build on the simulator with `MONACO_ENVIRONMENT=staging`, so it carries the staging Privy app and API URL. `just run backend --env staging` is an error; the staging backend runs on Render.
 - Point an already-built Debug sim at a tunnel without rebuilding: `MONACO_API_BASE_URL=https://<tunnel-host> just run mobile` (exported as `SIMCTL_CHILD_MONACO_API_BASE_URL`; add `MONACO_ENVIRONMENT=staging` to label it). Debug builds only.
 - Release builds ignore the process environment and refuse to launch (`fatalError` naming the setting to fix) when the URL is empty, malformed, not `https`, a local host, or the environment is `local`. The rules live in `MonacoAPIConfiguration` and are covered by `just test mobile`.
 - ATS stays strict. Only the Debug Info.plist carries `NSAllowsLocalNetworking`; there is no `NSAllowsArbitraryLoads`, so a Debug tunnel/staging URL must be `https` too.
@@ -203,13 +185,13 @@ The app's API base URL comes from the build, not from source: `apps/mobile/Confi
 
 ## Simulator
 
-Slim is **not** required. `just run`, `just run mobile`, and `./scripts/ios-sim` warn and use a stock Xcode simulator when SimSlim is missing or `SIMSLIM_UDID` is unset. Privy xcconfig and `SIMCTL_CHILD_*` still apply.
+Slim is **not** required. `just run`, `just run mobile`, and `./scripts/ios-sim` warn and use a stock Xcode simulator when SimSlim is missing or `SIMSLIM_UDID` is unset.
 
 `just test mobile` never boots a sim (host `swift test` in `packages/mobile-core`).
 
 Fail only if no iOS Simulator exists: Xcode → Settings → Platforms, download an iOS 18+ runtime, create an iPhone sim.
 
-Xcode Cmd+R also works after `./scripts/ensure-ios-privy-config.sh generate`. Without that file the app shows “Privy not configured”.
+Xcode Cmd+R works with no setup.
 
 Never `simctl erase` a sim you later want as gold. Never commit a UDID. Never target by device name (`iPhone 17`).
 
@@ -247,7 +229,7 @@ Never `simctl erase` a sim you later want as gold. Never commit a UDID. Never ta
 
    `except` in a profile means **keep** that daemon category on. base-slim keeps `siri`: without it the keyboard's dictation handler spins the app's main thread once a text field takes focus. Lane and journey simulators use the repo copy, so `scripts/simslim-ensure.sh` ignores the one in `~/.config`.
 
-Repo `./scripts/ios-sim` and `./scripts/ios-build` call `xcodebuild` and `simctl` after Privy injection. Optional PATH wrappers in `~/.local/bin` are **not** in git and **not** required.
+Repo `./scripts/ios-sim` and `./scripts/ios-build` call `xcodebuild` and `simctl`. Optional PATH wrappers in `~/.local/bin` are **not** in git and **not** required.
 
 Keep gold **booted** between agent sessions when you can. Clone gold after slim-once if you need a second sim.
 
