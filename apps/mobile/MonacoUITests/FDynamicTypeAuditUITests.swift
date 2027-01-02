@@ -36,7 +36,7 @@ nonisolated final class FDynamicTypeAuditUITests: XCTestCase {
         "the audit moved the element after the layout settled, so its frame no longer describes the drawn text (#7401)"
 
     private static let proposeBuyBackdropReason =
-        "the 'Propose buy' text behind the presented review sheet is flagged at every scroll position "
+        "the 'Buy' text behind the presented review sheet is flagged at every scroll position "
         + "after the sheet title wraps (#7285) and the asset buttons stack (#7206); the sheet covers it"
 
     private static let allowed: [AllowedIssue] = [
@@ -50,10 +50,10 @@ nonisolated final class FDynamicTypeAuditUITests: XCTestCase {
             screen: "f__03-cabal-members-all", element: "'Asked to join · ",
             reason: requestRowReason),
         AllowedIssue(
-            screen: "f__08-review-sheet", element: "48 'Propose buy'",
+            screen: "f__08-review-sheet", element: "48 'Buy'",
             reason: proposeBuyBackdropReason),
         AllowedIssue(
-            screen: "f__08-review-sheet-preipo", element: "48 'Propose buy'",
+            screen: "f__08-review-sheet-preipo", element: "48 'Buy'",
             reason: proposeBuyBackdropReason),
     ]
 

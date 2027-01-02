@@ -33,7 +33,7 @@ Finish, look at and commit each step before the next. [handoff.md](handoff.md) s
 | 5 | The proposal | `prop3` `voteword` `passed2` `notpassed` | Done on `logan/feat/layouts-proposal` |
 | 6 | Propose a trade | `pstock` `pamount2` `why` | To do |
 | 7 | Cabals, leaderboard, joining | `cabalscov` `leaders` `addcabal` `join` `joinlook` `newcabal` | Done. Join takes an invite link, because the API has no codes |
-| 8 | Markets and a stock | `mk3` `results` `nomatch` `stock4` `stockabout` | To do |
+| 8 | Markets and a stock | `mk3` `results` `nomatch` `stock4` `stockabout` | Done on `logan/feat/layouts-markets` |
 | 9 | Profiles | `profx` `person3` `followers` `race` | To do |
 | 10 | Feed and posts | `homefeed2` `thread` `compose` `peek` `nofeed` | To do |
 | 11 | Money | `deposit` `fund` `cashout` `withdraw` `history` `receipt` `moneyfail` | Done on `logan/feat/layouts-money` |

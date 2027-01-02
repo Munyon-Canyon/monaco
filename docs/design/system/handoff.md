@@ -185,6 +185,15 @@ There may be more. This list comes from a text search, not from a compiler.
 - `CommentRow` and `CommentThreadView` draw every reply list. `showsHeader: false` drops the title.
 - `MonacoFaceStack` takes a `size` and `maxFaces`. `MonacoMomentBackdrop` is the glow behind a full-screen moment.
 
+## Step 8, done: Markets and a stock
+
+`docs/screens.md` describes every state. Later steps can reuse these parts:
+
+- `MarketsTileRail` is a titled rail of stock tiles. `MarketsWatchRow` is the 68 pt stock row, and `MarketsRowFrame` is its frame for people and cabals.
+- `MonacoSparkline` now draws a small ribbon everywhere it is used.
+- `MonacoSearchField` is 50 tall with a round clear button, as in the system page.
+- `AssetDiscussionModel` reads the posts about one stock and the trades that put faces on its chart.
+
 ## Step 11, done: money
 
 `docs/screens.md` describes every state. Later steps can reuse these parts:
@@ -216,6 +225,9 @@ The API has no fee, card digits or wallet address on a receipt, and does not say
 - A cabal description. The header shows only the name and member count.
 - The viewer's own share of each stock. Home's stock list shows what the viewer's cabals hold in total, under "Held by your cabals".
 - Invite codes. The app has links only.
+- A company description, usual-day volume, revenue, profit, price to earnings, dividend, next earnings, analysts and company facts. About leaves them out.
+- Moves over a week. Markets says "Big movers today".
+- How often a person posted about a stock. Search shows the handle.
 
 ## Differences from the drawings so far, for the report
 
@@ -231,6 +243,7 @@ The API has no fee, card digits or wallet address on a receipt, and does not say
 - **Looked at once, not opened after its last change:** Home for a new user, after Deposit became a quiet button.
 - **Looked at in step 4:** every cabal tab and state, Home, Pending votes, Leaderboard, Profile and another person's profile.
 - **Looked at in step 5:** every proposal state, with Large Text and Reduce Motion, and Home, Cabal, Leaderboard, Profile and Pending votes in Inter.
+- **Looked at in step 8:** every Markets, search and stock page state, with Large Text and Reduce Motion.
 - **Not looked at:** the cabal ··· menu open.
 
 ## Traps
