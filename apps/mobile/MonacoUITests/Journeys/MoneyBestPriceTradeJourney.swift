@@ -32,7 +32,7 @@ enum MoneyBestPriceTradeJourney {
             MoneyFundCabalJourney.typeAmount(app, "1")
             GovernanceProposeBuyJourney.tap(app, "amount-keypad-action", step: "S2.2")
             GovernanceProposeBuyJourney.expectReview(
-                app, cabal: cabal, step: "S2.2", toPass: "1 of 1 to pass")
+                app, cabal: cabal, title: "Buy AAPL", step: "S2.2")
         }
 
         recorder.step("S2.3", "send to the cabal") {

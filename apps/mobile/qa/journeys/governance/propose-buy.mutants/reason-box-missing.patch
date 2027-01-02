@@ -1,0 +1,17 @@
+journey: governance/propose-buy
+expect-fail: S2
+
+The why page loses its reason box. S2.5 expects `propose-review-thesis-field`, so it must fail.
+scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
+
+diff --git a/apps/mobile/Monaco/Features/Proposals/ProposeReviewScreen.swift b/apps/mobile/Monaco/Features/Proposals/ProposeReviewScreen.swift
+--- a/apps/mobile/Monaco/Features/Proposals/ProposeReviewScreen.swift
++++ b/apps/mobile/Monaco/Features/Proposals/ProposeReviewScreen.swift
+@@ -83,7 +83,6 @@
+         ScrollView {
+             VStack(alignment: .leading, spacing: MonacoTheme.Space.m) {
+                 tradeRow(model)
+-                reasonBox(model)
+                 if model.isPreIpoBuy {
+                     ProposalPreIpoLedger(
+                         lines: model.preIpoLedger, eligibility: .eligible, showsEligibility: false,

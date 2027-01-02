@@ -326,7 +326,7 @@ extension FeedReactAndReplyJourney {
             FeedBrowseJourney.openFeed(app, step: "S5.1")
             app.scrollIntoReach(cell)
             XCTAssertTrue(cell.waitForExistence(timeout: 15), "S5.1: no trade post within 15 s")
-            for text in ["Buy", "$5", "left to vote", "QA feed \(run)"] {
+            for text in ["Buy", "$5", "to vote", "QA feed \(run)"] {
                 XCTAssertTrue(
                     waitForLabel(cell, containing: text, timeout: 5),
                     "S5.1: the post does not read '\(text)'; it reads '\(cell.label)'")

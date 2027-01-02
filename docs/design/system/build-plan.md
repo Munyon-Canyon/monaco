@@ -31,7 +31,7 @@ Finish, look at and commit each step before the next. [handoff.md](handoff.md) s
 | 3 | Home | `homefeed` `homefeed2` `newuser` | Done |
 | 4 | A cabal | `portfolio` `chatcards` `cabalabout` `members` `cabalmenu` `invite` `rules` `empty3` | Done |
 | 5 | The proposal | `prop3` `voteword` `passed2` `notpassed` | Done on `logan/feat/layouts-proposal` |
-| 6 | Propose a trade | `pstock` `pamount2` `why` | To do |
+| 6 | Propose a trade | `pstock` `pamount2` `why` | Done |
 | 7 | Cabals, leaderboard, joining | `cabalscov` `leaders` `addcabal` `join` `joinlook` `newcabal` | Done. Join takes an invite link, because the API has no codes |
 | 8 | Markets and a stock | `mk3` `results` `nomatch` `stock4` `stockabout` | Done on `logan/feat/layouts-markets` |
 | 9 | Profiles | `profx` `person3` `followers` `race` | Done on `logan/feat/layouts-profile`. No race lines, no chart on another person: the API has no history for other people |

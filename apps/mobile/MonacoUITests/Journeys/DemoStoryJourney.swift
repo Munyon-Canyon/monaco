@@ -137,7 +137,7 @@ enum DemoStoryJourney {
             tapAction(app, "tab-propose", run: run, step: "S4.1")
             XCTAssertTrue(
                 app.buttons["propose-kind-buy"].waitForExistence(timeout: formTimeout),
-                "S4.1: no Buy stock row in the Propose sheet")
+                "S4.1: no Buy on the Propose screen")
         }
 
         recorder.step("S4.2", "propose $1 with a thesis and send") {
@@ -155,11 +155,11 @@ enum DemoStoryJourney {
             MoneyFundCabalJourney.typeAmount(app, "1")
             app.buttons["amount-keypad-action"].tap()
             XCTAssertTrue(
-                app.element("propose-review-screen").waitForExistence(timeout: formTimeout), "S4.2: no review sheet")
-            app.buttons["propose-review-send"].tap()
+                app.element("propose-review-screen").waitForExistence(timeout: formTimeout), "S4.2: no why page")
+            GovernanceProposeBuyJourney.slide(app, step: "S4.2")
             XCTAssertTrue(
                 app.staticTexts["Proposal sent"].firstMatch.waitForExistence(timeout: formTimeout),
-                "S4.2: the sheet does not say Proposal sent")
+                "S4.2: the page does not say Proposal sent")
             app.buttons["Close"].firstMatch.tap()
             let card = GovernanceProposeBuyJourney.pendingCard(app)
             app.scrollIntoReach(card)

@@ -3,11 +3,12 @@ import SwiftUI
 
 /// Size role for every figure that renders `$`, `%` or a share count.
 enum MoneyStyle {
-    case amount, hero, home, display, large, card, row, caption
+    case entry, amount, hero, home, display, large, card, row, caption
 
     /// Design size at the default text size.
     var baseSize: CGFloat {
         switch self {
+        case .entry: return 88
         case .amount: return 52
         case .hero: return 40
         case .home: return 40
@@ -22,7 +23,7 @@ enum MoneyStyle {
     /// The text style the figure scales with.
     var textStyle: Font.TextStyle {
         switch self {
-        case .amount, .hero, .home: return .largeTitle
+        case .entry, .amount, .hero, .home: return .largeTitle
         case .display: return .title
         case .large: return .title2
         case .card: return .title3
@@ -33,6 +34,7 @@ enum MoneyStyle {
 
     var weight: Font.Weight {
         switch self {
+        case .entry: return .bold
         case .amount: return .bold
         case .hero: return .semibold
         case .home: return .semibold
@@ -45,6 +47,7 @@ enum MoneyStyle {
 
     var tracking: CGFloat {
         switch self {
+        case .entry: return -4
         case .amount: return -1.6
         case .hero: return -1.4
         case .home: return -1.4
@@ -57,7 +60,7 @@ enum MoneyStyle {
     /// Hero figures shrink before they wrap; rows keep their size and truncate last.
     var minimumScaleFactor: CGFloat {
         switch self {
-        case .amount, .hero, .home: return 0.5
+        case .entry, .amount, .hero, .home: return 0.5
         case .display: return 0.5
         case .large: return 0.6
         case .card: return 0.7
@@ -77,6 +80,7 @@ struct MoneyFont: ViewModifier {
     // `@ScaledMetric` needs its text style and base size as literals in the property wrapper, so
     // there is one per role rather than one driven by `style`. The sizes come from `MoneyStyle`
     // so the two cannot drift; the text styles are asserted against it in `MoneyStyleScalingTests`.
+    @ScaledMetric(relativeTo: .largeTitle) private var entry = MoneyStyle.entry.baseSize
     @ScaledMetric(relativeTo: .largeTitle) private var amount = MoneyStyle.amount.baseSize
     @ScaledMetric(relativeTo: .largeTitle) private var hero = MoneyStyle.hero.baseSize
     @ScaledMetric(relativeTo: .largeTitle) private var home = MoneyStyle.home.baseSize
@@ -88,6 +92,7 @@ struct MoneyFont: ViewModifier {
 
     private var size: CGFloat {
         switch style {
+        case .entry: return entry
         case .amount: return amount
         case .hero: return hero
         case .home: return home

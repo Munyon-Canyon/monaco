@@ -49,7 +49,7 @@ nonisolated final class ProposeFromAssetSheetUITests: XCTestCase {
         row.tap()
         let header = element(app, "propose-amount-operation")
         XCTAssertTrue(header.waitForExistence(timeout: 15), "no amount step after a pick")
-        XCTAssertEqual(header.label, "Buy Alphabet")
+        XCTAssertEqual(header.label, "Buy GOOGL")
         XCTAssertFalse(element(app, "propose-pick-cabal-sheet").exists, "the sheet should be closed")
     }
 }

@@ -504,10 +504,7 @@ chat-loading                      -MonacoChatSampleQA -MonacoChatSampleLoading
 chat-thread-toggle            -MonacoChatThreadSampleQA
 chat-thread-proposal          -MonacoChatThreadSampleQA -MonacoChatThreadSampleProposal
 propose-chooser                -MonacoProposeSample chooser
-propose-chooser-no-holdings    -MonacoProposeSample chooserNoHoldings
 propose-chooser-not-member     -MonacoProposeSample chooserNotMember
-propose-chooser-pushed         -MonacoProposeSample chooserPushed
-propose-chooser-cash-only      -MonacoProposeSample chooserCashOnly
 propose-buy-list               -MonacoProposeSample buyList
 propose-buy-list-paused        -MonacoProposeSample buyListPaused
 propose-buy-loading            -MonacoProposeSample buyLoading
@@ -533,9 +530,7 @@ propose-review-submitting      -MonacoProposeSample reviewSubmitting
 propose-review-sent            -MonacoProposeSample reviewSent
 propose-review-error           -MonacoProposeSample reviewError
 propose-review-nvidia          -MonacoProposeSample reviewNvidia
-propose-review-nvidia-two      -MonacoProposeSample reviewNvidiaTwoCabals
 propose-review-spacex          -MonacoProposeSample reviewSpaceX
-propose-review-thesis-empty    -MonacoProposeSample reviewThesisEmpty
 propose-review-thesis-typing   -MonacoProposeSample reviewThesisTyping
 propose-review-thesis-preipo   -MonacoProposeSample reviewThesisPreIpo
 propose-review-expanded        -MonacoProposeSample review -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityL

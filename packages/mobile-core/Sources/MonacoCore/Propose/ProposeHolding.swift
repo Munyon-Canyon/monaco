@@ -95,6 +95,10 @@ public struct ProposeHolding: Equatable, Hashable, Sendable, Identifiable {
         return priceMicros.dividingFullWidth(valueMicros.multipliedFullWidth(by: 10_000)).quotient
     }
 
+    public var totalValueMicros: Int64 {
+        locations.isEmpty ? valueMicros : locations.reduce(0) { $0 + $1.valueMicros }
+    }
+
     public var detail: String {
         "\(name) · \(heldQuantity)"
     }

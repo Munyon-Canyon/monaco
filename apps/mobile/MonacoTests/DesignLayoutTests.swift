@@ -10,6 +10,7 @@ import UIKit
 /// (`designs/tokens.json`): typed amount 52 bold, balances 40 semibold, row 17.
 struct MoneyStyleScalingTests {
     @Test func everyStyleHasItsDesignSize() {
+        #expect(MoneyStyle.entry.baseSize == 88)
         #expect(MoneyStyle.amount.baseSize == 52)
         #expect(MoneyStyle.hero.baseSize == 40)
         #expect(MoneyStyle.home.baseSize == 40)

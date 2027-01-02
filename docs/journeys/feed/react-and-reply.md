@@ -66,7 +66,7 @@ The format of this doc is in [App journeys](../README.md).
 
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
-| S5.1 | A | tap, then scroll to | the Feed tab, then `feed-cell-<vote item id>` | | Within 15 s the post's label contains "Buy", "$5", "left to vote" and the cabal `QA feed {QA.run}`, and does not contain "voted" (vote counts show only after a vote) |
+| S5.1 | A | tap, then scroll to | the Feed tab, then `feed-cell-<vote item id>` | | Within 15 s the post's label contains "Buy", "$5", "to vote" and the cabal `QA feed {QA.run}`, and does not contain "voted" (vote counts show only after a vote) |
 | S5.2 | A | tap, pick and hold, then tap | `feed-cell-<vote item id>`, `proposal-vote-yes` (a tap, then a hold), then `voted-sheet-skip` | | The post opens the proposal within 15 s. After the hold the voted sheet reads "You voted yes". With it skipped, `proposal-change-vote` shows within 15 s: A's ballot is on the server. The push pre-prompt is answered "Not now" if it shows |
 
 ## Ground truth

@@ -1,0 +1,18 @@
+journey: money/best-price-trade
+expect-fail: S2
+
+The trade row drops the shares. S2.2 expects `propose-review-header` to read "shares", so it must fail.
+scripts/qa/journey.py mutants applies this, runs the test, and reverts it.
+
+diff --git a/packages/mobile-core/Sources/MonacoCore/Propose/ProposeReviewModel+Frame.swift b/packages/mobile-core/Sources/MonacoCore/Propose/ProposeReviewModel+Frame.swift
+--- a/packages/mobile-core/Sources/MonacoCore/Propose/ProposeReviewModel+Frame.swift
++++ b/packages/mobile-core/Sources/MonacoCore/Propose/ProposeReviewModel+Frame.swift
+@@ -14,7 +14,7 @@
+ 
+     public var tradeLine: String {
+         if isSell { return "\(cabal.name) · \(heroAmount)" }
+-        return sharesValue.map { "\(cabal.name) · about \($0) shares" } ?? cabal.name
++        return cabal.name
+     }
+ 
+     public var tradeAmount: String? {

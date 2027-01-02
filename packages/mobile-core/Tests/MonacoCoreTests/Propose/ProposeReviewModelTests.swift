@@ -83,7 +83,7 @@ final class ProposeReviewModelTests: XCTestCase {
         let service = ReviewService()
         let model = makeModel(kind: .stock, service: service)
 
-        XCTAssertEqual(model.sendTitle, "Send to vote")
+        XCTAssertEqual(model.sendTitle, "Slide to send to vote")
         await model.send()
 
         XCTAssertEqual(model.proposalID, "proposal-1")
