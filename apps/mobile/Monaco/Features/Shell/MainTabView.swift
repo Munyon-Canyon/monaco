@@ -36,7 +36,13 @@ struct MainTabView: View {
                 MainTabBar(
                     selection: Binding(get: { navigator.selectedTab }, set: { navigator.select($0) }),
                     badges: navigator.tabBadges
-                ) { isProposing = true }
+                ) {
+                    if let id = navigator.openCabalID {
+                        navigator.open(ProposeRoute(cabalID: id), in: navigator.selectedTab)
+                    } else {
+                        isProposing = true
+                    }
+                }
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -49,9 +55,9 @@ struct MainTabView: View {
         // the member switched away from stop polling. See `pollWhileVisible`.
         .environment(\.selectedMainTab, navigator.selectedTab)
         .sheet(isPresented: $isProposing) {
-            ProposeStartSheet(cabalID: navigator.openCabalID) { route in
+            ProposeCabalSheet { id in
                 isProposing = false
-                if let route { navigator.open(route, in: navigator.selectedTab) }
+                if let id { navigator.open(ProposeRoute(cabalID: id), in: navigator.selectedTab) }
             }
         }
         .sheet(item: $navigator.deposit) { request in

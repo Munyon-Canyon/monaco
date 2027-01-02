@@ -27,23 +27,11 @@ nonisolated final class ProposeReviewSendingUITests: XCTestCase {
     }
 
     @MainActor
-    func testChangeCabalIsDisabledWhileSending() throws {
+    func testBackIsGoneAndSendIsDisabledWhileSending() throws {
         let app = launch("reviewSubmitting")
-        let change = element(app, "propose-review-change-cabal")
-        XCTAssertTrue(change.waitForExistence(timeout: 30), "the review never drew its Change button")
+        XCTAssertTrue(element(app, "propose-review-send").waitForExistence(timeout: 30), "the why page never drew")
         waitForSending(app)
-        XCTAssertFalse(change.isEnabled, "Change stayed tappable while the proposal was sending")
-        XCTAssertFalse(element(app, "propose-review-send").isEnabled, "Send stayed tappable while sending")
-    }
-
-    @MainActor
-    func testCloseIsGoneAndTheSheetStaysWhileSending() throws {
-        let app = launch("reviewSubmitting")
-        let sheet = element(app, "propose-review-sheet")
-        XCTAssertTrue(sheet.waitForExistence(timeout: 30), "the review sheet never opened")
-        waitForSending(app)
-        XCTAssertFalse(app.buttons["Close"].exists, "the X stayed on the sheet while it was sending")
-        app.swipeDown()
-        XCTAssertTrue(sheet.exists, "the sheet dismissed mid-send")
+        XCTAssertFalse(element(app, "propose-review-send").isEnabled, "Send stayed active while sending")
+        XCTAssertFalse(app.navigationBars.buttons["Back"].exists, "Back stayed while sending")
     }
 }

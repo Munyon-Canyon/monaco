@@ -48,6 +48,7 @@ struct AmountKeypadScreen<Source: View, Header: View>: View {
     private let action: AmountKeypadAction?
     private let onClose: () -> Void
     private let onSource: (() -> Void)?
+    private let isLeading: Bool
     private let source: Source
     private let header: Header
 
@@ -66,6 +67,7 @@ struct AmountKeypadScreen<Source: View, Header: View>: View {
         action: AmountKeypadAction?,
         onClose: @escaping () -> Void,
         onSource: (() -> Void)? = nil,
+        isLeading: Bool = false,
         @ViewBuilder source: () -> Source,
         @ViewBuilder header: () -> Header
     ) {
@@ -78,6 +80,7 @@ struct AmountKeypadScreen<Source: View, Header: View>: View {
         self.action = action
         self.onClose = onClose
         self.onSource = onSource
+        self.isLeading = isLeading
         self.source = source()
         self.header = header()
     }
@@ -121,7 +124,23 @@ struct AmountKeypadScreen<Source: View, Header: View>: View {
 
     private var isWorking: Bool { action?.isWorking == true }
 
-    private var navRow: some View {
+    @ViewBuilder private var navRow: some View {
+        if isLeading {
+            closeButton
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, MonacoTheme.Space.gutter)
+        } else {
+            sourceRow
+        }
+    }
+
+    private var closeButton: some View {
+        MonacoGlassButton(systemImage: "xmark", accessibilityLabel: "Close", action: onClose)
+            .disabled(action?.keepsOpen == true)
+            .accessibilityIdentifier("amount-keypad-close")
+    }
+
+    private var sourceRow: some View {
         ZStack {
             ViewThatFits(in: .horizontal) {
                 sourcePill
@@ -134,9 +153,7 @@ struct AmountKeypadScreen<Source: View, Header: View>: View {
             }
             HStack {
                 Spacer(minLength: 0)
-                MonacoGlassButton(systemImage: "xmark", accessibilityLabel: "Close", action: onClose)
-                    .disabled(action?.keepsOpen == true)
-                    .accessibilityIdentifier("amount-keypad-close")
+                closeButton
             }
         }
         .padding(.horizontal, MonacoTheme.Space.gutter)
@@ -183,15 +200,15 @@ struct AmountKeypadScreen<Source: View, Header: View>: View {
     }
 
     private var amountBlock: some View {
-        VStack(spacing: MonacoTheme.Space.xs) {
+        VStack(alignment: isLeading ? .leading : .center, spacing: MonacoTheme.Space.xs) {
             Text(AmountText.display(amountText))
-                .moneyFigure(.amount)
+                .moneyFigure(amountStyle)
                 .foregroundStyle(AmountKeypadColors.amount(for: amountText))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .contentTransition(reduceMotion ? .identity : .numericText())
                 .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: amountText)
-                .modifier(AmountHeroFloor())
+                .modifier(AmountHeroFloor(style: amountStyle))
                 .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Amount")
@@ -199,8 +216,10 @@ struct AmountKeypadScreen<Source: View, Header: View>: View {
                 .accessibilityIdentifier("amount-keypad-amount")
             lineView
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isLeading ? .bottomLeading : .center)
     }
+
+    private var amountStyle: MoneyStyle { isLeading ? .entry : .amount }
 
     @ViewBuilder
     private var presetsOrLimit: some View {
@@ -221,7 +240,7 @@ struct AmountKeypadScreen<Source: View, Header: View>: View {
     }
 
     private var presetRow: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: MonacoTheme.Space.s) {
             ForEach(
                 Array(AmountText.presetRows(presets.count, stacked: dynamicTypeSize.isAccessibilitySize).enumerated()),
                 id: \.offset
@@ -244,9 +263,9 @@ struct AmountKeypadScreen<Source: View, Header: View>: View {
             Haptics.selection()
             amountText = next
         } label: {
-            Text(preset.label).monacoChipLabel(isSelected: false, fillsWidth: true)
+            Text(preset.label).frame(maxWidth: .infinity)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.monacoCompact)
         .disabled(state.isSettled || isWorking || next == nil)
         .accessibilityIdentifier("amount-keypad-preset-\(preset.label)")
     }
@@ -322,7 +341,7 @@ extension AmountKeypadScreen {
         Text(text)
             .font(MonacoTheme.Typo.subhead)
             .foregroundStyle(MonacoTheme.secondaryText)
-            .multilineTextAlignment(.center)
+            .multilineTextAlignment(isLeading ? .leading : .center)
             .fixedSize(horizontal: false, vertical: true)
             .monacoPrivateFigure()
             .accessibilityIdentifier("amount-keypad-line")
@@ -364,6 +383,23 @@ private struct AmountKeypadSettledButton: View {
         .monacoPrivate()
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("amount-keypad-settled")
+    }
+}
+
+extension AmountKeypadScreen where Source == EmptyView {
+    init(
+        amountText: Binding<String>,
+        state: AmountKeypadState,
+        line: AmountKeypadLine?,
+        presets: [AmountPreset],
+        max: Decimal?,
+        action: AmountKeypadAction?,
+        onClose: @escaping () -> Void,
+        @ViewBuilder header: () -> Header
+    ) {
+        self.init(
+            amountText: amountText, state: state, line: line, presets: presets, max: max, action: action,
+            onClose: onClose, isLeading: true, source: { EmptyView() }, header: header)
     }
 }
 
@@ -433,7 +469,11 @@ enum AmountKeypadSourceLayout {
 }
 
 private struct AmountHeroFloor: ViewModifier {
-    @ScaledMetric(relativeTo: .largeTitle) private var heroLine = MoneyStyle.amount.baseSize * 1.2
+    @ScaledMetric private var heroLine: CGFloat
+
+    init(style: MoneyStyle) {
+        _heroLine = ScaledMetric(wrappedValue: style.baseSize * (style == .entry ? 1.05 : 1.2), relativeTo: .largeTitle)
+    }
 
     func body(content: Content) -> some View {
         content.frame(minHeight: heroLine)

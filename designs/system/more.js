@@ -42,6 +42,11 @@
   oi.addEventListener('input', () => { oi.value = oi.value.replace(/\D/g, '').slice(0, 6); if (otp.classList.contains('err')) { otp.classList.remove('err'); note('Enter any 6 digits'); } paint(); if (oi.value.length < 6) return; oi.readOnly = true; otp.classList.add('wait'); note('Checking…'); oT.push(setTimeout(() => { otp.classList.remove('wait'); otp.classList.add(bad ? 'err' : 'ok'); note(bad ? 'Wrong code. Try again.' : 'You’re in', bad ? 'down' : ''); if (bad) { oi.readOnly = false; oi.value = ''; oT.push(setTimeout(paint, 500)); } }, 900)); });
   $('#om').addEventListener('pick', (e) => { bad = e.detail === 1; clear('Enter any 6 digits'); }); $('#on').addEventListener('click', () => clear('New code sent.')); paint();
 
+  const sl = $('#slide'), sd = $('.dome', sl); let s0 = null;
+  sl.addEventListener('pointerdown', (e) => { s0 = e.clientX; sl.classList.remove('back'); sl.setPointerCapture(e.pointerId); });
+  sl.addEventListener('pointermove', (e) => { if (s0 !== null) sd.style.transform = `translateX(${Math.min(Math.max(e.clientX - s0, 0), sl.clientWidth - 64)}px)`; });
+  ['pointerup', 'pointercancel'].forEach((n) => sl.addEventListener(n, () => { s0 = null; sl.classList.add('back'); sd.style.transform = ''; }));
+
   // the counter stays quiet until the last 40 characters
   const ta = $('#ta'), tc = $('#tc'); ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; const n = ta.value.length; tc.textContent = n >= 240 ? `${n} / 280` : ''; tc.classList.toggle('down', n === 280); dispatchEvent(new Event('resize')); });
 

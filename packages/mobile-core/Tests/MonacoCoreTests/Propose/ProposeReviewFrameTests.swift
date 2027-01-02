@@ -24,51 +24,31 @@ final class ProposeReviewFrameTests: XCTestCase {
             trade: .buy(symbol: "NVDA", kind: kind, tokenDecimals: 8), buyName: "NVIDIA")
     }
 
-    func testListedBuyLinesAndStatsReadAsTheFrame() {
+    func testTheTradeRowReadsAsTheDrawing() {
         let model = frameModel()
 
-        XCTAssertEqual(model.assetLine, "Buy at the market price")
-        XCTAssertEqual(model.treasuryLine, "2% of treasury")
-        XCTAssertEqual(model.amountLabel, "$400")
-        XCTAssertEqual(model.cabalLine, "$5,100 cash · 6 hours to vote")
-        XCTAssertTrue(model.showsThesis)
-        XCTAssertEqual(model.factsLine, "About 1.82 shares at $219.78 · 5 of 8 to pass")
-        XCTAssertEqual(model.factsLeading, "About 1.82 shares at $219.78")
-        XCTAssertEqual(model.factsTrailing, "5 of 8 to pass")
+        XCTAssertEqual(model.tradeTitle, "Buy NVDA")
+        XCTAssertEqual(model.tradeLine, "AC Capital · about 1.82 shares")
+        XCTAssertEqual(model.tradeAmount, "$400")
         XCTAssertEqual(model.preIpoLedger, [])
-        XCTAssertEqual(model.sendTitle, "Send to vote")
+        XCTAssertEqual(model.sendTitle, "Slide to send to vote")
     }
 
-    func testSellLineSaysSellAndStatsUseTheExactShares() {
+    func testASellRowNamesTheExactSharesAndWhatTheyRaise() {
         let apple = ProposeHoldingTests.holding(name: "Apple", units: "1.2034", tokenAmount: 120_345_678)
         let model = makeSellModel(apple, selling: 60_172_839)
 
-        XCTAssertEqual(model.assetLine, "Sell at the market price")
-        XCTAssertEqual(model.amountLabel, "0.6017 shares")
-        XCTAssertEqual(
-            model.factsLine, "About 0.6017 shares at \(UsdAmountFormatter.format(micros: apple.priceMicros))")
-        XCTAssertEqual(model.factsTrailing, "")
-        XCTAssertEqual(model.treasuryLine, "28% of treasury")
-        XCTAssertEqual(model.cabalLine, "")
+        XCTAssertEqual(model.tradeTitle, "Sell AAPL")
+        XCTAssertTrue(model.tradeLine.hasSuffix(" · 0.6017 shares"), model.tradeLine)
+        XCTAssertEqual(model.tradeAmount, "$139")
     }
 
-    func testPreIpoBuyUsesTheEstimateLedgerAndPutsToPassOnTheCabalRow() async throws {
+    func testAPreIpoBuyShowsItsLedger() throws {
         let model = frameModel(kind: .preIpo, amount: 500_000_000)
-        XCTAssertEqual(model.assetLine, "Buy at the estimate")
         XCTAssertEqual(model.preIpoLedger, [])
-        let bare = ProposeCabalInfo(name: "A", voters: "B")
-        let empty = ProposePreview(
-            .init(quoteOutAmount: nil, advisoryCode: nil, advisoryMessage: nil, potValueMicros: 0))
-        let draft = ProposalDraft.buy(symbol: "S", usdcMicros: 1, thesis: "")
-        let bareModel = ProposeReviewModel(
-            service: ReviewService(), cabalID: "c", cabal: bare, draft: draft, preview: empty,
-            trade: .buy(symbol: "S", kind: .preIpo, tokenDecimals: 8))
-        XCTAssertEqual(bareModel.cabalLine, "— to pass")
+
         model.setPreIpo(try spaceXProfile())
 
-        XCTAssertEqual(model.assetLine, "Buy ≈ 2.70 sh at the estimate")
-        XCTAssertEqual(model.cabalLine, "$5,100 cash · 6 hours to vote · 5 of 8 to pass")
-        XCTAssertTrue(model.showsThesis)
         XCTAssertEqual(
             model.preIpoLedger,
             [
@@ -77,20 +57,11 @@ final class ProposeReviewFrameTests: XCTestCase {
             ])
     }
 
-    func testThePromptNamesTheAssetAndIsOptional() {
+    func testThePromptAsksWhyForTheSideBeingProposed() {
         let apple = ProposeHoldingTests.holding(name: "Apple", units: "1.2034", tokenAmount: 120_345_678)
 
-        XCTAssertEqual(frameModel().thesisPrompt, "Why NVDA?")
-        XCTAssertEqual(frameModel(kind: .preIpo).thesisPrompt, "Why NVDA?")
-        XCTAssertEqual(makeSellModel(apple, selling: 60_172_839).thesisPrompt, "Why AAPL?")
-        XCTAssertEqual(frameModel().thesisOptionalLabel, "Optional")
-    }
-
-    func testTheFoldedLineIsTheTradeOnOneLine() {
-        let apple = ProposeHoldingTests.holding(name: "Apple", units: "1.2034", tokenAmount: 120_345_678)
-
-        XCTAssertEqual(frameModel().foldedTradeLine, "Buy NVDA · $400")
-        XCTAssertEqual(makeSellModel(apple, selling: 60_172_839).foldedTradeLine, "Sell AAPL · 0.6017 shares")
+        XCTAssertEqual(frameModel().thesisPrompt, "Why should we buy this?")
+        XCTAssertEqual(makeSellModel(apple, selling: 60_172_839).thesisPrompt, "Why should we sell this?")
     }
 
     func testEveryProposalShowsTheThesisBox() {
@@ -98,18 +69,15 @@ final class ProposeReviewFrameTests: XCTestCase {
         XCTAssertTrue(frameModel().showsThesis)
     }
 
-    func testMissingQuoteAndPotShowDashes() {
+    func testARowWithNoQuoteNamesOnlyTheCabal() {
         let preview = ProposePreview(
             .init(quoteOutAmount: nil, advisoryCode: nil, advisoryMessage: nil, potValueMicros: 0))
         let model = ProposeReviewModel(
             service: ReviewService(), cabalID: "cabal", cabal: .init(name: "A", voters: "B"),
-            draft: .buy(symbol: "NVDA", usdcMicros: 1, thesis: ""), preview: preview,
+            draft: .buy(symbol: "NVDA", usdcMicros: 1_000_000, thesis: ""), preview: preview,
             trade: .buy(symbol: "NVDA", kind: .stock, tokenDecimals: 8))
 
-        XCTAssertEqual(model.factsLine, "")
-        XCTAssertEqual(model.factsLeading, "")
-        XCTAssertNil(model.treasuryLine)
-        XCTAssertEqual(model.cabalLine, "")
+        XCTAssertEqual(model.tradeLine, "A")
     }
 
     func testCabalInfoCountsVotersAndWhatPasses() {
@@ -127,35 +95,6 @@ final class ProposeReviewFrameTests: XCTestCase {
     func testShortWindowPluralisesAndSwitchesToDays() async throws {
         XCTAssertEqual(ProposeCabalInfo.shortWindow(seconds: 172_800), "2 days")
         XCTAssertEqual(ProposeCabalInfo.shortWindow(seconds: 3_600), "1 hour")
-    }
-
-    func testTinyTreasuryShareReadsLessThanATenth() async throws {
-        let preview = ProposePreview(
-            .init(
-                quoteOutAmount: 1_000_000, advisoryCode: nil, advisoryMessage: nil,
-                potValueMicros: 1_000_000_000_000))
-        let model = ProposeReviewModel(
-            service: ReviewService(), cabalID: "c", cabal: Self.ruled,
-            draft: .buy(symbol: "NVDA", usdcMicros: 100_000_000, thesis: ""), preview: preview,
-            trade: .buy(symbol: "NVDA", kind: .stock, tokenDecimals: 8))
-        XCTAssertEqual(model.treasuryLine, "<0.1% of treasury")
-    }
-
-    func testFactsLineLeavesOutUnknownParts() async throws {
-        func buy(quote: Int64?, cabal: ProposeCabalInfo) -> ProposeReviewModel {
-            let preview = ProposePreview(
-                .init(
-                    quoteOutAmount: quote, advisoryCode: nil, advisoryMessage: nil,
-                    potValueMicros: 20_000_000_000))
-            return ProposeReviewModel(
-                service: ReviewService(), cabalID: "c", cabal: cabal,
-                draft: .buy(symbol: "NVDA", usdcMicros: 400_000_000, thesis: ""), preview: preview,
-                trade: .buy(symbol: "NVDA", kind: .stock, tokenDecimals: 8))
-        }
-        let unruled = ProposeCabalInfo(name: "A", voters: "B")
-        XCTAssertEqual(buy(quote: 182_000_000, cabal: unruled).factsLine, "About 1.82 shares at $219.78")
-        XCTAssertEqual(buy(quote: nil, cabal: Self.ruled).factsLine, "5 of 8 to pass")
-        XCTAssertEqual(buy(quote: nil, cabal: unruled).factsLine, "")
     }
 
     private func makeSellModel(_ holding: ProposeHolding, selling amount: Decimal) -> ProposeReviewModel {

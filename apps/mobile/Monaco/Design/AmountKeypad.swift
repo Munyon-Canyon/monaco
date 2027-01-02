@@ -11,9 +11,9 @@ struct AmountKeypad: View {
 }
 
 enum AmountKeypadMetrics {
-    static let keyHeight: CGFloat = 60
-    static let keyFont = Font.largeTitle
-    static let deleteFont = Font.title3
+    static let keyHeight = MonacoTheme.Size.key + 2 * pressedInset
+    static let keyFont = Font.monaco(26, relativeTo: .title).weight(.medium)
+    static let deleteFont = Font.title3.weight(.semibold)
     static let pressedInset: CGFloat = MonacoTheme.Space.xs
 }
 
