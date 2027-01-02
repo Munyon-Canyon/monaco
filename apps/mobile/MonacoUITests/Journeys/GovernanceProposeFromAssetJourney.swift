@@ -2,7 +2,7 @@ import XCTest
 
 enum GovernanceProposeFromAssetJourney {
     static let id = "governance/propose-from-asset"
-    static let version = 11
+    static let version = 12
 
     static func recorder() -> JourneyRecorder {
         JourneyRecorder(journey: id, version: version)
@@ -56,7 +56,7 @@ enum GovernanceProposeFromAssetJourney {
             let source = app.element("amount-keypad-source")
             XCTAssertTrue(source.waitForExistence(timeout: 10), "S1.3: no keypad source")
             XCTAssertTrue(source.label.contains(name), "S1.3: the source reads \(source.label), not \(name)")
-            for chip in ["$25", "$50", "$100", "Max"] {
+            for chip in ["10%", "25%", "50%", "Max"] {
                 XCTAssertTrue(
                     app.element("amount-keypad-preset-\(chip)").waitForExistence(timeout: 10),
                     "S1.3: no \(chip) chip on the keypad")

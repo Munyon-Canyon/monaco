@@ -19,6 +19,9 @@ extension MonacoTheme {
         static let tab: CGFloat = 46
         static let crest: CGFloat = 72
         static let label: CGFloat = 28
+        static let key: CGFloat = 54
+        static let slide: CGFloat = 64
+        static let slideDome: CGFloat = 52
     }
 
     enum Motion {
@@ -87,6 +90,13 @@ extension MonacoMaterial {
         floor: Color(hex: 0xFFF9EC, alpha: 0.1),
         rim: Color(hex: 0xFFF9EC, alpha: 0.12),
         edge: Color(hex: 0x0B3318))
+    static let goTrack = MonacoMaterial(
+        fill: [
+            .init(color: Color(hex: 0x14371F), location: 0),
+            .init(color: Color(hex: 0x14371F), location: 1),
+        ],
+        light: Color(hex: 0x000000, alpha: 0.5),
+        rim: Color(hex: 0x2B7A3E))
     static let goOff = MonacoMaterial(
         fill: [
             .init(color: Color(hex: 0x2F8244, alpha: 0.42), location: 0),

@@ -16,9 +16,9 @@ xcuitest: [apps/mobile/MonacoUITests/Journeys/GovernanceProposeBuyJourney.swift,
 
 A funds the Treasury with $2.00 and B with $1.00 on the amount keypad. A proposes a $1.00 buy of GOOGL, the cabal's two voters vote it through by pick and hold, and the trade engine buys for real. The Portfolio tab then shows GOOGL under Positions and Treasury history shows "Bought". Last, A and B cash out their slices and withdraw what is left to the wallet that funded the run. The rules are [Proposals](../../architecture/proposals.md).
 
-This version extends version 1 (propose only) and version 5 (stop at the stub) instead of adding a second id. `governance/vote` covers voting on a seeded proposal, ballot changes and See all; this journey covers the path from the propose chooser to the hand-off.
+This version extends version 1 (propose only) and version 5 (stop at the stub) instead of adding a second id. `governance/vote` covers voting on a seeded proposal, ballot changes and See all; this journey covers the path from the stock picker to the hand-off.
 
-Flow: Cabal -> Propose -> stock search -> amount keypad -> review sheet -> Send to vote. Spec: "Propose" in [screens.md](../../screens.md#propose-613).
+Flow: Cabal -> Propose -> stock search -> amount keypad -> why page -> slide to send. Spec: "Propose" in [screens.md](../../screens.md#propose-613).
 
 The format of this doc is in [App journeys](../README.md).
 
@@ -48,11 +48,11 @@ With two voters and "Majority", a buy needs both yes votes.
 | Step | Actor | Action | Target | Input | Expect |
 | --- | --- | --- | --- | --- | --- |
 | S2.1 | A | run | `openCabal(named:)` | `{cabalName}` | `cabal-header-name` reads `{cabalName}`, and `tab-propose` in the tab bar is enabled, within 15 s |
-| S2.2 | A | tap | `tab-propose` | | The Propose action sheet (`propose-chooser-sheet`) shows `propose-kind-buy` "Buy stock", `propose-kind-sell` "Sell a holding" with "No holdings to sell" and disabled, and `propose-chooser-cancel` "Cancel", within 10 s |
-| S2.3 | A | tap, type, then tap | `propose-kind-buy`, `monaco-search-field`, then the `propose-buy-stock-<symbol>` row for GOOGL | `GOOGL` | The screen titled "Buy stock" shows the search field within 10 s. Then `propose-amount-screen` shows within 10 s |
+| S2.2 | A | tap, then tap | `tab-propose`, then `propose-kind-sell` | | The stock picker (`propose-pick-stock`) shows within 10 s with the Buy and Sell switch, and Sell reads "No holdings to sell" |
+| S2.3 | A | tap, type, then tap | `propose-kind-buy`, `monaco-search-field`, then the `propose-buy-stock-<symbol>` row for GOOGL | `GOOGL` | The search field shows within 10 s. Then `propose-amount-screen` shows within 10 s |
 | S2.4 | A | tap | `amount-keypad-5` | `5` | `amount-keypad-limit-line` shows within 5 s, and there is no `amount-keypad-action` |
-| S2.5 | A | tap, tap, then tap | `amount-keypad-delete`, `amount-keypad-1`, then `amount-keypad-action` | `1` | The sheet `propose-review-screen` shows within 10 s: the asset row `propose-review-header` reads "Buy at the market price" with "of treasury" under the amount, the cabal row names `{cabalName}` and reads "$3.00 cash · " (the pot after S1) and " to vote", `propose-review-thesis` reads "Share your thesis", and the facts line `propose-review-facts` reads "About {n} shares" then "at {price}" and "2 of 2 to pass" (two voters, "Majority"). The old grid and its words are gone |
-| S2.6 | A | tap | `propose-review-send` | | `propose-review-sent` shows within 10 s. Close returns to the cabal page (`cabal-header-name` reads `{cabalName}`) within 10 s |
+| S2.5 | A | tap, tap, then tap | `amount-keypad-delete`, `amount-keypad-1`, then `amount-keypad-action` | `1` | The page `propose-review-screen` shows within 10 s. The trade row `propose-review-header` reads "Buy GOOGL", `{cabalName}` and the shares, and the reason box `propose-review-thesis-field` shows |
+| S2.6 | A | slide | `propose-review-send` | | `propose-review-sent` shows within 10 s. Close returns to the cabal page (`cabal-header-name` reads `{cabalName}`) within 10 s |
 
 ### S3 The cabal votes it through
 
@@ -87,7 +87,7 @@ With two voters and "Majority", a buy needs both yes votes.
 
 ## Known failures on staging
 
-- S2.5 cannot type the thesis `Journey buy {QA.run}`: F's Propose flow has no thesis field (`propose-review-thesis` is a text row, and `ProposeAmountScreen` only seeds a thesis). The row is display-only and shows "Share your thesis"; the ground truth no longer matches the reason. Follow-up against the PV ticket (#6573).
+- S2.5 checks that the reason box `propose-review-thesis-field` shows, and it does not type the reason `Journey buy {QA.run}`. The ground truth does not match the reason. Follow-up against the PV ticket (#6573).
 - The ticket names `cabal-position-GOOGL`; the app's Positions row is `cabal-holding-GOOGL`, which S4.1 uses.
 - The status line has no step for the tracker (`proposal-tracker`), which F replaced.
 - S2.1: the test checks "Proposal sent", which the doc step does not quote. Blocked by #7983.

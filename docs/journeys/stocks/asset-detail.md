@@ -1,7 +1,7 @@
 ---
 id: stocks/asset-detail
 title: Look at a stock
-version: 20
+version: 21
 rpc: fake-trade
 milestone: M11
 requires: [auth/sign-in, stocks/browse]
@@ -44,7 +44,7 @@ Starts signed in (auth/sign-in).
 | S1.6 | tap | "All" in `asset-chart-ranges` | | Within 10 s, "All" is selected |
 | S1.7 | scroll to | `asset-detail-propose-buy` | | `asset-detail-propose-buy` reads "Buy" and is enabled, and there is no `asset-detail-propose-sell` (S1 runs before S5 seeds the holding, P4), so Buy stands alone |
 | S1.8 | tap | `asset-detail-propose-buy` | | Within 10 s, the cabal picker shows as a half sheet titled "Choose a cabal", `propose-pick-cabal-question` asks "Which cabal should buy JRNYA?", and at least two cabal rows follow |
-| S1.9 | tap | the first cabal row | | Within 10 s, `propose-amount-screen` shows with no navigation title and the header `propose-amount-operation` reading "Buy Journey Alpha". A taps the close X `amount-keypad-close` and, within 10 s, `asset-detail-root` shows again; A taps back to Markets, clears the search and, within 10 s, the tab bar `tab-assets` shows; nothing is proposed. Old app: the picker opened the amount screen. screens.md: Propose from a stock (#613) |
+| S1.9 | tap | the first cabal row | | Within 10 s, `propose-amount-screen` shows with no navigation title and the header `propose-amount-operation` naming Buy and the ticker JRNYA. A taps the close X `amount-keypad-close` and, within 10 s, `asset-detail-root` shows again; A taps back to Markets, clears the search and, within 10 s, the tab bar `tab-assets` shows; nothing is proposed. Old app: the picker opened the amount screen. screens.md: Propose from a stock (#613) |
 
 ### S2 About
 
@@ -82,7 +82,7 @@ Starts signed in (auth/sign-in), with a cabal of A's holding `JRNYAx` (P4).
 | --- | --- | --- | --- | --- |
 | S5.1 | tap, type, then tap | the Markets tab `tab-assets`, then `monaco-search-field`, then `assets-row-JRNYAx` | `JRNYA` | Within 15 s, `asset-detail-root` shows |
 | S5.2 | tap, then scroll to | `asset-tab-about`, then `asset-in-your-cabals` | | Within 10 s, `asset-in-your-cabals` ("In your cabals") shows one `asset-held-<cabal id>` row per cabal that holds it, reading "<n> shares · <p>% of the treasury". Old app: the position card. screens.md: "Cabals holding <TICKER>" with one row per cabal of the viewer's that holds it |
-| S5.3 | scroll to, then tap | `asset-detail-propose-sell` | | Within 10 s, `propose-amount-screen` shows with no navigation title and the header `propose-amount-operation` reads "Sell Journey Alpha". Old app: Propose sell from the position card. screens.md: a sell action when a cabal holds it |
+| S5.3 | scroll to, then tap | `asset-detail-propose-sell` | | Within 10 s, `propose-amount-screen` shows with no navigation title and the header `propose-amount-operation` names Sell and the ticker JRNYA. Old app: Propose sell from the position card. screens.md: a sell action when a cabal holds it |
 
 ## Ground truth
 

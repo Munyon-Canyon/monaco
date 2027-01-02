@@ -259,6 +259,7 @@ enum MonacoTheme {
         static let moment = Font.monaco(60, relativeTo: .largeTitle).weight(.bold)
         static let count = Font.monaco(40, relativeTo: .largeTitle).weight(.semibold)
         static let lead = Font.monaco(24, relativeTo: .title2).weight(.medium)
+        static let writing = Font.monaco(20, relativeTo: .title3)
         static let section = Font.monaco(20, relativeTo: .title3).weight(.semibold)
         static let headline = Font.monaco(17, relativeTo: .body).weight(.semibold)
         static let body = Font.monaco(15, relativeTo: .subheadline)

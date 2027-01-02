@@ -99,7 +99,6 @@ public enum ProposalFeedCopy {
 
 /// Strings for the propose chooser and the Buy / Sell / trading bot flows.
 public enum ProposeFlowCopy {
-    public static let chooserTitle = "Propose"
     public static let buyRow = "Buy a stock"
     public static let buyRowDetail = "Your cabal votes on it first"
     public static let sellRow = "Sell something the cabal owns"
@@ -226,31 +225,14 @@ public enum ProposeFlowCopy {
         }
     }
 
-    public static let chooserBuy = "Buy stock"
-    public static let chooserSell = "Sell a holding"
-    public static let chooserCancel = "Cancel"
     public static let noHoldingsToSell = "No holdings to sell"
-    public static let botOpensSoon = "Trading bots open soon."
     public static let joinFirstTitle = "Join this cabal first"
     public static let joinFirstMessage = "Membership is required to propose."
     public static let onlyVoters = "Only voters can propose"
-    public static let fallbackBuyDetail = "Choose an investment and an amount"
-    public static let fallbackSellDetail = "Choose from the cabal’s holdings"
-    public static let fallbackBotDetail = "Propose a capped budget from the pot"
-    public static let buyListTitle = "Buy stock"
-    public static let sellListTitle = "Sell a holding"
-    public static let buySearchPlaceholder = "Search stocks or tickers"
-    public static let sellSearchPlaceholder = "Search holdings"
-    public static let sortVolume = "Volume"
-    public static let sortName = "Name A–Z"
-    public static let sortChange = "Price change"
-    public static let filterAll = "All"
-    public static let filterPopular = "Popular"
-    public static let filterPreIpo = "Pre-IPO"
-    public static let noStocksTitle = "No stocks found"
-    public static let noStocksMessage = "Try another search or filter."
+    public static let buySearchPlaceholder = "Search stocks"
+    public static let noStocksToBuy = "No stocks to buy right now"
+    public static let noStocksMessage = "No stock by that name."
     public static let noPositionsMessage = "This cabal has no stock positions."
-    public static let backToCabal = "Back to cabal"
     public static let buyAmountEyebrow = "Buy amount"
     public static let sellAmountEyebrow = "Sale amount"
     public static let sellFromTitle = "Sell from"
@@ -261,15 +243,16 @@ public enum ProposeFlowCopy {
     public static let thesisTitle = "Thesis"
     public static let thesisPlaceholder = "Why should the cabal make this trade?"
     public static let thesisRequired = "Add a thesis before sending your proposal."
-    public static let reviewProposal = "Review proposal"
+    public static func cabalHas(_ cabal: String, _ amount: String?) -> String {
+        amount.map { "\(cabal) has \(trimmingCents($0))" } ?? cabal
+    }
+    public static func trimmingCents(_ amount: String) -> String {
+        amount.hasSuffix(".00") ? String(amount.dropLast(3)) : amount
+    }
+    public static let reviewProposal = "Next"
     public static let votingWindowRow = "Voting window"
     public static let votesToPassRow = "Votes to pass"
-    public static let sendProposal = "Send to vote"
-    public static let changeCabal = "Change"
-    public static let shareYourThesis = "Share your thesis"
-    public static let marketOrderTitle = "Market order"
-    public static let marketOrderBody =
-        "The cabal buys at the market price when the vote passes. Monaco fills at the best price it finds."
+    public static let sendProposal = "Slide to send to vote"
     public static let sending = "Sending…"
     public static let sendFailedNotice = "Couldn’t send your proposal. Your draft is saved here."
     public static let proposalSentTitle = "Proposal sent"
@@ -280,16 +263,16 @@ public enum ProposeFlowCopy {
     }
 
     public static let auditedStrings: [String] = [
-        chooserBuy, chooserSell, chooserCancel, noHoldingsToSell, botOpensSoon, joinFirstTitle, joinFirstMessage,
-        onlyVoters, fallbackBuyDetail, fallbackSellDetail, fallbackBotDetail, buyListTitle, sellListTitle,
-        buySearchPlaceholder, sellSearchPlaceholder, sortVolume, sortName, sortChange, filterAll, filterPopular,
-        filterPreIpo, noStocksTitle, noStocksMessage, noPositionsMessage, backToCabal, buyAmountEyebrow,
+        noHoldingsToSell, joinFirstTitle, joinFirstMessage,
+        onlyVoters,
+        buySearchPlaceholder,
+        noStocksToBuy, noStocksMessage, noPositionsMessage, buyAmountEyebrow,
         sellAmountEyebrow, sellFromTitle, sellFromHint, overCash, overHolding,
-        upTo(5_100_000_000), thesisTitle, thesisPlaceholder, shareYourThesis,
+        upTo(5_100_000_000), thesisTitle, thesisPlaceholder,
         thesisRequired, reviewProposal,
         votingWindowRow, votesToPassRow, sendProposal, sending, sendFailedNotice, proposalSentTitle, viewProposal,
         chooseCabalTitle, chooseCabalQuestion(verb: "buy", ticker: "NVDA"),
-        chooserTitle, buyRow, buyRowDetail, sellRow, sellRowEmpty, addBotRow, addBotRowDetail,
+        buyRow, buyRowDetail, sellRow, sellRowEmpty, addBotRow, addBotRowDetail,
         pauseBotRow, resumeBotRow, removeBotRow,
         buyTitle, searchPlaceholder, popularTitle, resultsTitle, cantBuy, stocksLoadFailed, noMatches("Apple"),
         amountTitle, potHelper("$548.20"), overPot, addReason, reasonPlaceholderBuy, reasonPlaceholderSell,
